@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/panels/panelTabs.mjs
 // This module owns per-panel tab collections for Nodevision workspace cells. It creates compact tab bars, preserves mounted content sessions where possible, and exposes generic operations for opening, activating, closing, reordering, moving, orienting, and serializing tabs.
 
+import { measureMidiActivation } from "./midiActivationProfile.mjs";
 import { setStatus } from "/StatusBar.mjs";
 import {
   activatePanelContentLifecycle,
@@ -262,7 +263,7 @@ export function renderPanelTabs(cell) {
   setContentVisibility(state);
 }
 
-export function activatePanelTab(cell, tabId, options = {}) {
+function activatePanelTabImpl(cell, tabId, options = {}) {
   const state = ensurePanelTabs(cell);
   const tab = tabById(state, tabId);
   if (!tab) return null;
@@ -282,6 +283,8 @@ export function activatePanelTab(cell, tabId, options = {}) {
   return tab;
 }
 
+
+export function activatePanelTab(cell, tabId, options) { return measureMidiActivation("workspace:activateTab", () => activatePanelTabImpl(cell, tabId, options)); }
 
 export async function openPanelTabInCell(cell, descriptor, mountContent) {
   const state = ensurePanelTabs(cell, { orientation: descriptor?.tabOrientation });

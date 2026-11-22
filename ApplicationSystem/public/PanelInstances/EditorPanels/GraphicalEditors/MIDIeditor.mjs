@@ -1,3 +1,4 @@
+import { measureMidiActivation } from "/panels/midiActivationProfile.mjs";
 import { structuralReplaySplices } from "./MIDIeditorComponents/MidiStructuralReplay.mjs";
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs
 // This file defines browser-side MIDIeditor logic for the Nodevision UI. It renders interface components and handles user interactions.
@@ -74,6 +75,7 @@ let noteScrollFrame = null;
 let scoreWidth = 0;
 let scoreStaveWidth = 0;
 let scoreFormatWidth = 0;
+let lastViewportHeight = null;
 let dragState = null;
 let marqueeState = null;
 let selectedElementType = null; // "note" | "rest" | "cleff" | null
@@ -134,7 +136,7 @@ function rebuildScoreView() {
 }
 function extractNotesForEditor(buffer) {
   const parseStart = scoreProfileStart();
-  midiDocument = parseMidiDocument(buffer);
+  midiDocument = measureMidiActivation("midi:parseAndIndexes", () => parseMidiDocument(buffer));
   scoreProfileEnd("parseAndIndexes", parseStart);
   midiHistory = createMidiHistory(midiDocument);
   rebuildScoreView();
@@ -347,6 +349,7 @@ function renderVisibleSystems(viewport = null) {
   const geometryStart = scoreProfileStart();
   const viewportTop = Math.max(0, viewport ? viewport.scrollTop - viewport.rendererTop : editorAreaDiv.scrollTop - rendererDiv.offsetTop);
   const viewportHeight = viewport ? viewport.height : editorAreaDiv.clientHeight;
+  lastViewportHeight = viewportHeight;
   scoreProfileEnd("viewportRead", geometryStart);
   const { first, end } = visibleSystemRange(scoreLayout, viewportTop, viewportHeight);
   for (const [rowIndex, mounted] of mountedSystems) {
@@ -564,17 +567,17 @@ function makeVexNote(entry, index) {
 }
 
 
-function renderSheetMusic() {
+function renderSheetMusicImpl() {
   if (!rendererDiv || !midiRoot) return;
 
   try {
+    const hostWidth = rendererDiv.parentElement?.clientWidth || midiRoot.clientWidth || 800;
     if (systemScrollFrame !== null) { window.cancelAnimationFrame(systemScrollFrame); systemScrollFrame = null; }
     rendererDiv.innerHTML = "";
     rendererDiv.style.position = "relative";
     rendererDiv.style.width = "100%";
     renderedNotes = []; renderedNoteXs = []; renderedNoteBoxes = [];
     mountedSystems = new Map(); activeStave = null;
-    const hostWidth = rendererDiv.parentElement?.clientWidth || midiRoot.clientWidth || 800;
     scoreWidth = Math.max(360, hostWidth - 24);
     scoreStaveWidth = Math.max(320, scoreWidth - 30);
     const nextFormatWidth = Math.max(180, scoreStaveWidth - 78);
@@ -733,6 +736,8 @@ function renderSheetMusic() {
     }
   }
 }
+
+function renderSheetMusic() { return measureMidiActivation("midi:renderSheetMusic", renderSheetMusicImpl); }
 
 function insertNote(midi = null, duration = "q") {
   const baseMidi = selectedNoteIndex >= 0 && currentNotesData[selectedNoteIndex] && !currentNotesData[selectedNoteIndex].rest
@@ -1412,18 +1417,22 @@ async function renderEditor(filePath, container) {
       if (window.NodevisionMIDITools === midiTools) delete window.NodevisionMIDITools;
       if (window.NodevisionState?.activeActionHandler === handleMIDIAction) window.NodevisionState.activeActionHandler = null;
     },
-    activate: (extraState = {}) => {
+    activate: (extraState = {}) => measureMidiActivation("midi:activate", () => {
       if (midiRoot !== wrapper || generation !== midiRenderGeneration) return false;
       activeMidiInstance = instanceToken;
       window.getEditorMIDI = getEditorMIDI;
       window.saveMIDIFile = saveMIDIFile;
       window.NodevisionMIDITools = midiTools;
-      if (needsForegroundLayout && midiDocument) renderSheetMusic();
+      if (needsForegroundLayout && midiDocument) {
+        const hostWidth = rendererDiv?.parentElement?.clientWidth || midiRoot.clientWidth || 800;
+        if (Math.max(360, hostWidth - 24) !== scoreWidth) renderSheetMusic();
+        else renderVisibleSystems();
+      }
       needsForegroundLayout = false;
       midiIsDirty = Boolean(midiHistory?.dirty);
       syncMIDIToolbarState({ ...extraState, fileIsDirty: midiIsDirty });
       return true;
-    },
+    }),
   };
   container.__nvMidiEditorContext = hostContext;
 
@@ -1586,7 +1595,11 @@ async function renderEditor(filePath, container) {
     window.removeEventListener("resize", resizeHandler);
   }
   resizeHandler = () => {
-    if (activeMidiInstance === instanceToken && midiRoot?.isConnected) renderSheetMusic();
+    if (!midiRoot?.isConnected) return;
+    if (activeMidiInstance !== instanceToken) { needsForegroundLayout = true; return; }
+    const hostWidth = rendererDiv?.parentElement?.clientWidth || midiRoot.clientWidth || 800;
+    if (Math.max(360, hostWidth - 24) !== scoreWidth) renderSheetMusic();
+    else if (editorAreaDiv.clientHeight !== lastViewportHeight) renderVisibleSystems();
   };
   window.addEventListener("resize", resizeHandler);
 

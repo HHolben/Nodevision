@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/panels/workspaceParts/workspaceActiveTracking.mjs
 // This module installs global pointer and click tracking for active panels and modifier-key panel splitting.
 
+import { beginMidiActivation, markMidiActivation } from "../midiActivationProfile.mjs";
 import { installActivePanelFileSelection } from "../activePanelFileSelection.mjs";
 import { activatePanelCell, clearActivePanelSelection } from "./workspaceActivePanels.mjs";
 import {
@@ -21,11 +22,16 @@ export function setupActivePanelTracking() {
   installActivePanelFileSelection();
   const activateHandler = (event) => {
     const target = event?.target?.nodeType === 1 ? event.target : null;
+    markMidiActivation("workspace:click");
+    // A tab's own click handler activates the requested tab. Activating the
+    // currently selected tab in capture first duplicates the entire transition.
+    if (target?.closest?.(".nv-panel-tab")) return;
     const cell = target?.closest?.(".panel-cell");
     if (cell) return activatePanelCell(cell);
     if (target?.closest?.("#workspace")) clearActivePanelSelection();
   };
   const splitGestureHandler = (event) => {
+    beginMidiActivation(event);
     updatePanelSplitModifierClass(event);
     if (!isPanelSplitGesture(event)) return;
     if (event?.target?.closest?.(".layout-divider, .divider")) return;

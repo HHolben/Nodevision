@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs
 // This module implements get Graphical Editor Host behavior for the GraphicalEditor feature. Its dependencies and instance state are supplied explicitly so other editor instances remain independent.
 
+import { measureMidiActivation } from "/panels/midiActivationProfile.mjs";
 import { claimGraphicalEditorHost, activeGraphicalEditorHost, cleanupEditorHost, registerGraphicalEditorLiveProvider } from "./ReadGraphicalLiveContent.mjs";
 import { GraphicalEditorModuleState } from "./LoadModuleMap.mjs";
 import { updateToolbarState } from "/panels/createToolbar.mjs";
@@ -21,14 +22,17 @@ export function getGraphicalEditorHost(host = null) {
   return null;
 }
 
-export function activateGraphicalEditorHost(host) {
+function activateGraphicalEditorHostImpl(host, { fromTabContext = false } = {}) {
   if (host && window.__nvPanelTabContentIsActive && !window.__nvPanelTabContentIsActive(host)) return false;
   const editorDiv = getGraphicalEditorHost(host);
   if (!editorDiv) return false;
   const filePath = editorDiv.dataset.nvGraphicalEditorPath || editorDiv.dataset.currentFilePath || editorDiv.closest(".nv-panel-tab-content")?.dataset?.currentFilePath || GraphicalEditorModuleState.lastEditedPath || "";
   const owningCell = editorDiv.closest?.(".panel-cell") || null;
   if (editorDiv.__nvHtmlEditorContext && editorDiv.__nvHtmlEditorContext === window.__nvActiveHtmlEditorContext && window.activeCell === owningCell && window.activePanel === 'GraphicalEditor') return true;
-  if (editorDiv.__nvMidiEditorContext?.isActive?.() && window.NodevisionState?.currentMode === "MIDIediting" && window.currentActiveFilePath === filePath && (!owningCell || (window.activeCell === owningCell && window.activePanel === "GraphicalEditor"))) return true;
+  if (editorDiv.__nvMidiEditorContext?.isActive?.() && window.NodevisionState?.currentMode === "MIDIediting" && window.currentActiveFilePath === filePath && window.NodevisionState?.activeEditorFilePath === filePath && window.NodevisionState?.selectedFile === filePath && (!owningCell || (window.activeCell === owningCell && window.activePanel === "GraphicalEditor"))) {
+    window.NodevisionState.activePanelType = "GraphicalEditor";
+    return true;
+  }
   if (owningCell) {
     window.activeCell = owningCell;
     window.activePanel = "GraphicalEditor";
@@ -77,8 +81,8 @@ export function activateGraphicalEditorHost(host) {
       htmlContext.activate();
     }
   }
-  window.highlightActiveCell?.(owningCell);
-  if (owningCell) {
+  if (!fromTabContext) window.highlightActiveCell?.(owningCell);
+  if (owningCell && !fromTabContext) {
     window.dispatchEvent(new CustomEvent("activePanelChanged", {
       detail: {
         panel: "GraphicalEditor",
@@ -89,6 +93,8 @@ export function activateGraphicalEditorHost(host) {
   }
   return true;
 }
+
+export function activateGraphicalEditorHost(host, options) { return measureMidiActivation("editor:activateHost", () => activateGraphicalEditorHostImpl(host, options)); }
 
 export function enableGraphicalEditorActivation(editorDiv) {
   if (!editorDiv || editorDiv.dataset.nvGraphicalEditorActivationBound === "true") return;

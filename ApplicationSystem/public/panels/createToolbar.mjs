@@ -1,5 +1,6 @@
 // Nodevision/ApplicationSystem/public/panels/createToolbar.mjs
 // This file defines browser-side create Toolbar logic for the Nodevision UI. It renders interface components and handles user interactions.
+import { measureMidiActivation } from "./midiActivationProfile.mjs";
 import {sessionActionAvailable} from "../Sessions/SessionActionAvailability.mjs";
 
 import { getActiveAnalysisTools } from '../RasterAnalysis/AnalysisToolsContext.mjs';
@@ -1318,7 +1319,7 @@ export function showToolbarSubToolbar(panelHeading, options = {}) {
 }
 
 // === Update toolbar state dynamically ===
-export function updateToolbarState(newState = {}, options = {}) {
+function updateToolbarStateImpl(newState = {}, options = {}) {
   if(!sessionActionAvailable("toolbar.refresh")) { Object.assign(window.NodevisionState ||= {},newState); return; }
   const { rebuildDropdowns = true } = options || {};
   recordToolbarLineProbe("toolbar:updateToolbarState:start", { rebuildDropdowns });
@@ -1363,4 +1364,9 @@ export function updateToolbarState(newState = {}, options = {}) {
 
   recordToolbarLineProbe("toolbar:updateToolbarState:end");
   console.log("Toolbar updated for mode: " + currentMode);
+}
+
+export function updateToolbarState(newState = {}, options = {}) {
+  const { rebuildDropdowns = true } = options || {};
+  return measureMidiActivation("toolbar:update", () => updateToolbarStateImpl(newState, { ...options, rebuildDropdowns }));
 }

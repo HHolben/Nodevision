@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/panels/panelTabContext.mjs
 // This module reapplies Nodevision's active panel and toolbar context when a workspace panel tab becomes selected. It bridges the new tab session model to older viewer and editor modules that still use singleton globals.
 
+import { measureMidiActivation } from "./midiActivationProfile.mjs";
 import { setStatus, setWordCountVisibility } from "/StatusBar.mjs";
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { referenceToApiPath } from "../NodevisionReference.mjs";
@@ -72,6 +73,7 @@ function applyFileViewContext(tab) {
 
 function applyGraphicalEditorContext(tab) {
   const host = tab.contentElement?.querySelector?.("[data-nv-graphical-editor-root], #graphical-editor");
+  if (host?.__nvMidiEditorContext && window.__nvActivateGraphicalEditorHost?.(host, { fromTabContext: true })) return;
   window.__nvActivateGraphicalEditorHost?.(host);
   const path = tabResourcePath(tab);
   window.currentActiveFilePath = path || null;
@@ -117,7 +119,7 @@ function applyGenericContext(tab) {
   updateToolbarState({ selectedFile: path || window.NodevisionState.selectedFile || null });
 }
 
-export function applyPanelTabContext(cell, tab, { announce = true } = {}) {
+function applyPanelTabContextImpl(cell, tab, { announce = true } = {}) {
   if (!cell || !tab) return null;
   removeDuplicateActiveIds(cell, tab);
   setCellContext(cell, tab);
@@ -134,3 +136,5 @@ export function applyPanelTabContext(cell, tab, { announce = true } = {}) {
   window.dispatchEvent(new CustomEvent("nv-panel-tab-activated", { detail: { cell, tab } }));
   return tab;
 }
+
+export function applyPanelTabContext(cell, tab, options) { return measureMidiActivation("workspace:applyTabContext", () => applyPanelTabContextImpl(cell, tab, options)); }

@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/panels/workspaceParts/workspaceActivePanels.mjs
 // This module tracks the active Nodevision workspace panel and exposes highlight helpers used by layout and toolbar modules.
 
+import { measureMidiActivation } from "../midiActivationProfile.mjs";
 import { logStatus } from "../../StatusBar.mjs";
 import { setStatus } from "../../StatusBar.mjs";
 import { activatePanelTab, getActivePanelTab } from "../panelTabs.mjs";
@@ -13,10 +14,13 @@ export function highlightActiveCell(cell) {
   if (cell) cell.classList.add("active-panel");
 }
 
-export function activatePanelCell(cell, { announce = true } = {}) {
+function activatePanelCellImpl(cell, { announce = true } = {}) {
   if (!cell) return null;
   const activeTab = getActivePanelTab(cell);
   if (activeTab) {
+    const host = activeTab.contentElement?.querySelector?.('[data-nv-graphical-editor-root]');
+    const midi = host?.__nvMidiEditorContext;
+    if (midi?.isActive?.() && window.activeCell === cell && window.activePanel === "GraphicalEditor" && window.NodevisionState?.currentMode === "MIDIediting" && window.NodevisionState?.activeEditorFilePath === host.dataset.nvGraphicalEditorPath && window.NodevisionState?.selectedFile === host.dataset.nvGraphicalEditorPath) return cell;
     activatePanelTab(cell, activeTab.tabId, { announce });
     return cell;
   }
@@ -35,6 +39,8 @@ export function activatePanelCell(cell, { announce = true } = {}) {
   window.dispatchEvent(new CustomEvent("activePanelChanged", { detail: { panel: panelId, cell, panelClass } }));
   return cell;
 }
+
+export function activatePanelCell(cell, options) { return measureMidiActivation("workspace:activateCell", () => activatePanelCellImpl(cell, options)); }
 
 export function clearActivePanelSelection({ announce = true } = {}) {
   window.activeCell = null;

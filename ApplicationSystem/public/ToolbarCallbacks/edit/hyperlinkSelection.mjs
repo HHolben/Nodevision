@@ -85,10 +85,11 @@ export function selectedHyperlinkContext() {
 export function publishHyperlinkSelection(context) {
   window.NodevisionState = window.NodevisionState || {};
   window.NodevisionState.activeHtmlHyperlinkContext = context || null;
-  updateToolbarState({
+  const next = {
     htmlHyperlinkSelected: Boolean(context),
     htmlHyperlinkHref: context?.href || null,
-  });
+  };
+  if (Object.entries(next).some(([key, value]) => window.NodevisionState[key] !== value)) updateToolbarState(next);
 }
 
 export function refreshHyperlinkSelectionState({ force = false } = {}) {
