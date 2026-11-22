@@ -33,6 +33,7 @@ export async function setupPanel(panel, instanceVars = {}) {
   const releaseFileViewSelectionFollower = retainFileViewSelectionFollower();
   const quietFileViewPanel = () => {
     incrementPerformanceCounter("FileView.lifecycleDeactivateCalls");
+    viewDiv.__nvMidiViewContext?.deactivate();
     cancelScheduledSelectedFileViewRender();
     if (FileViewModuleState.pendingFileViewAnchorTimer) {
       window.clearTimeout(FileViewModuleState.pendingFileViewAnchorTimer);
@@ -48,6 +49,8 @@ export async function setupPanel(panel, instanceVars = {}) {
   };
   const cleanupFileViewPanel = () => {
     viewDiv.dataset.nvFileViewDestroyed = "true";
+    delete viewDiv.__nvFileViewRenderToken;
+    if (FileViewModuleState.lastActivatedHost === viewDiv) FileViewModuleState.lastActivatedHost = null;
     delete viewDiv.dataset.nvFileViewPendingSavedPath;
     quietFileViewPanel();
     viewDiv._dispose?.();

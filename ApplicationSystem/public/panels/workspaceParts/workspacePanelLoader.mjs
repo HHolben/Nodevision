@@ -105,6 +105,7 @@ export async function loadPanelIntoCell(panelType, panelVars = {}) {
     panelType: normalizedPanelType, panelClass, panelVars: { ...panelVars, panelClass },
     tabOrientation: panelVars.tabOrientation || cell.dataset.nvTabOrientation || "top",
     allowDuplicate: panelVars.allowDuplicateTab === true, tabId: panelVars.__nvTabId || panelVars.tabId || null,
+    preserveActiveContext: panelVars.__nvPreserveActiveContext === true,
     index: panelVars.__nvTabIndex,
   }, (host, vars) => mountPanelModuleIntoElement(host, normalizedPanelType, vars, panelClass));
   ensurePanelEdgeSplitHandles(cell);

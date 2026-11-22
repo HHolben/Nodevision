@@ -17,7 +17,7 @@ export async function refreshSavedFileView(root,path){
   const shouldActivate=()=>wasActive&&window.activeCell?.contains(root)&&!root.closest('[hidden],[aria-hidden="true"]');
   root._dispose?.();root._dispose=null;cleanupViewIframeActivation(root);root.replaceChildren();
   const stillCurrent=()=>mounted(root)&&sameSavePath(fileViewRootPath(root),path);
-  const success=await renderFile(path,root,getNodevisionRouteBase({route:/\.php$/i.test(path)?'php':'Notebook'}),{background:true,shouldActivate,restoreToolbar,isCurrent:stillCurrent,selectionPath:root.dataset.nvFileViewSelectionPath||path,selectionIsDirectory:root.dataset.nvFileViewSelectionIsDirectory==='true'});
+  const success=await renderFile(path,root,getNodevisionRouteBase({route:/\.php$/i.test(path)?'php':'Notebook'}),{background:true,freshMidiRequest:true,shouldActivate,restoreToolbar,isCurrent:stillCurrent,selectionPath:root.dataset.nvFileViewSelectionPath||path,selectionIsDirectory:root.dataset.nvFileViewSelectionIsDirectory==='true'});
   if(!stillCurrent())return false;
   if(!success)throw Error('Viewer could not reload the persisted file: '+path);
   return true;
@@ -31,7 +31,12 @@ function schedule(root){
       try{await updateViewPanel(path,{viewPanel:root,force:true,refreshOnly:true});}
       catch(error){console.error('[FileView] File saved, but viewer refresh failed:',path,error);}
     }
-  }).finally(()=>running.delete(root));running.set(root,work);return work;
+  }).finally(()=>{
+    running.delete(root);
+    // Activation can occur while a hidden-view refresh is still settling.
+    // Do not lose that wakeup merely because the old task was in the map.
+    if(ready(root)&&root.dataset.nvFileViewPendingSavedPath)schedule(root);
+  });running.set(root,work);return work;
 }
 export function refreshViewsForSavedPath(path){
   if(!path)return Promise.resolve([]);

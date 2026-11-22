@@ -7,7 +7,7 @@ import { rememberSelectionFollowingFileView, FileViewModuleState } from "./Cance
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 
 // Activate File View Panel operations.
-export function activateFileViewPanel(cell = getFileViewCell()) {
+export function activateFileViewPanel(cell = getFileViewCell(), { fromTabContext = false } = {}) {
   if (!cell) return;
   window.activeCell = cell;
   window.activePanel = "FileView";
@@ -16,10 +16,10 @@ export function activateFileViewPanel(cell = getFileViewCell()) {
   if (window.NodevisionState) {
     window.NodevisionState.activePanelType = window.activePanelClass;
   }
-  if (window.highlightActiveCell) {
+  if (!fromTabContext && window.highlightActiveCell) {
     window.highlightActiveCell(cell);
   }
-  window.dispatchEvent(new CustomEvent("activePanelChanged", {
+  if (!fromTabContext) window.dispatchEvent(new CustomEvent("activePanelChanged", {
     detail: {
       panel: "FileView",
       cell,
@@ -35,11 +35,17 @@ export function activateFileViewPanel(cell = getFileViewCell()) {
   }));
 }
 
-export function activateFileViewHost(host) {
+export function activateFileViewHost(host, { fromTabContext = false } = {}) {
   const viewDiv = host?.matches?.("[data-nv-file-view-root=\"true\"]") ? host : host?.querySelector?.("[data-nv-file-view-root=\"true\"], #element-view");
   if (!claimFileViewHost(viewDiv)) return false;
+  const currentPath = normalizeNotebookPath(viewDiv.dataset.nvFileViewRenderedPath || viewDiv.dataset.currentFilePath || "");
+  const selectedPath = normalizeNotebookPath(viewDiv.dataset.nvFileViewSelectionPath || currentPath);
+  const mode = viewDiv.__nvMidiViewContext ? "MIDIviewing" : "Default";
+  if (currentPath && FileViewModuleState.lastActivatedHost === viewDiv && window.activeCell === viewDiv.closest?.(".panel-cell") && window.activePanel === "FileView" && window.NodevisionState?.currentMode === mode && window.NodevisionState?.activeFileViewPath === currentPath && window.NodevisionState?.selectedFile === selectedPath && window.NodevisionState?.selectedFileIsDirectory === (viewDiv.dataset.nvFileViewSelectionIsDirectory === "true")) return true;
+  FileViewModuleState.lastActivatedHost = viewDiv;
+  viewDiv.__nvMidiViewContext?.activate();
   rememberSelectionFollowingFileView(viewDiv);
-  activateFileViewPanel(viewDiv.closest?.(".panel-cell") || getFileViewCell());
+  activateFileViewPanel(viewDiv.closest?.(".panel-cell") || getFileViewCell(), { fromTabContext });
   const path = normalizeNotebookPath(viewDiv.dataset.nvFileViewRenderedPath || viewDiv.dataset.currentFilePath || viewDiv.closest(".nv-panel-tab-content")?.dataset?.currentFilePath || viewDiv.closest(".panel-cell")?.dataset?.currentFilePath || "");
   if (path) {
     const selectedPath = normalizeNotebookPath(viewDiv.dataset.nvFileViewSelectionPath || path);
@@ -51,11 +57,11 @@ export function activateFileViewHost(host) {
     window.currentActiveFilePath = path;
     try {
       updateToolbarState({
-        currentMode: "Default",
+        currentMode: mode,
         selectedFile: selectedPath,
         activeFileViewPath: path,
         liveFileViewerEnabled: FileViewModuleState.liveFileViewerEnabled
-      });
+      }, { rebuildDropdowns: mode !== "MIDIviewing" });
     } catch (err) {
       console.warn("Failed to update toolbar state for FileView tab activation:", err);
     }

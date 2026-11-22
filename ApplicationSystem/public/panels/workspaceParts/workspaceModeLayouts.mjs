@@ -88,7 +88,7 @@ function cloneModeLayoutWithPanelVars(layout, panelId, panelVars = {}) {
   return cloneNode(layout);
 }
 
-export async function ensureEditorModeLayout({ editorCell, layout, modeId = layout?.id || "EditorMode", preserveExistingPanelIds = [] } = {}) {
+export async function ensureEditorModeLayout({ editorCell, layout, modeId = layout?.id || "EditorMode", preserveExistingPanelIds = [], operation = null } = {}) {
   const cell = resolvePanelCell(editorCell || window.activeCell);
   if (!cell || !layout?.children?.length) return null;
   const replacementTarget = findReplacementContainer(cell);
@@ -104,7 +104,9 @@ export async function ensureEditorModeLayout({ editorCell, layout, modeId = layo
     if (id && candidate !== cell && !candidate.contains(cell)) existingCells.set(id, candidate);
   });
   const panelsToLoad = [];
+  operation?.record("layout-materialize-start");
   const root = await materializeModeLayoutNode(layout, { editorCell: cell, cellsById: existingCells, panelsToLoad });
+  operation?.record("layout-materialize-end", { panelCount: panelsToLoad.length });
   if (!root) { insertionPoint?.remove(); return null; }
   root.dataset.nvModeLayoutId = modeId;
   let rootToInsert = root;
@@ -125,19 +127,31 @@ export async function ensureEditorModeLayout({ editorCell, layout, modeId = layo
   rebuildLayoutDividersForContainer(root, root.dataset.direction === "column");
   rebuildLayoutDividersForContainer(rootToInsert, rootToInsert.dataset.direction === "column");
   rebuildLayoutDividersForContainer(targetParent);
-  for (const panel of panelsToLoad) await loadPanelIntoSpecificCell(panel.cell, panel.panelType, panel.panelVars);
+  for (const panel of panelsToLoad) {
+    operation?.record("layout-panel-start", { panelType: panel.panelType });
+    const preserveActiveContext = modeId === "MidEditorMode" && !panel.cell.__nvPanelTabs?.tabs?.length && ["FileManager", "VirtualMidiKeyboard"].includes(panel.panelType);
+    await loadPanelIntoSpecificCell(panel.cell, panel.panelType, preserveActiveContext ? { ...panel.panelVars, __nvPreserveActiveContext: true } : panel.panelVars);
+    operation?.record("layout-panel-end", { panelType: panel.panelType });
+  }
   window.activeCell = cell;
   highlightActiveCell(cell);
   return { root, editorCell: cell, cellsById: existingCells };
 }
 
 async function ensureNamedModeLayout(name, editorCell, options = {}) {
+  options.operation?.record("layout-import-start");
   const layout = await importModeLayout(options);
-  return ensureEditorModeLayout({ editorCell, layout, modeId: layout?.id || name, preserveExistingPanelIds: options.preserveExistingPanelIds || [] });
+  options.operation?.record("layout-import-end");
+  return ensureEditorModeLayout({ editorCell, layout, modeId: layout?.id || name, preserveExistingPanelIds: options.preserveExistingPanelIds || [], operation: options.operation });
 }
 
 export const ensureSvgEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("SVGEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/SVGEditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/DefualtSVGEditorMode.mjs" });
-export const ensureMidEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("MidEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/MidEditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/MidEditorMode.mjs" });
+export const ensureMidEditorModeLayout = ({ editorCell, operation } = {}) => {
+  const cell = resolvePanelCell(editorCell || window.activeCell);
+  const existing = cell?.closest?.('[data-nv-mode-layout-id="MidEditorMode"]');
+  if (existing) return Promise.resolve({ root: existing, editorCell: cell });
+  return ensureNamedModeLayout("MidEditorMode", cell, { userModulePath: "/UserSettings/ModeLayouts/MidEditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/MidEditorMode.mjs", operation });
+};
 export const ensureScadEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("ScadEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/ScadEditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/ScadEditorMode.mjs", preserveExistingPanelIds: ["FileManager"] });
 export const ensureGifEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("GifEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/GifEditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/GifEditorMode.mjs", preserveExistingPanelIds: ["FileManager"] });
 export const ensureKMLViewerModeLayout = ({ viewerCell } = {}) => ensureNamedModeLayout("KMLviewerMode", viewerCell, { userModulePath: "/UserSettings/ModeLayouts/KMLviewerMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/KMLviewerMode.mjs" });

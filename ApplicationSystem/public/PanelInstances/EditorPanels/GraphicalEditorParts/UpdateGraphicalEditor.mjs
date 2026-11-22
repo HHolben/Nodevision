@@ -71,7 +71,7 @@ export async function updateGraphicalEditor(filePath, {
   updateToolbarState({
     currentMode: "GraphicalEditing",
     activeActionHandler: null
-  });
+  }, { rebuildDropdowns: !/\.(mid|midi)$/i.test(filePath) });
   console.log("🧭 Loading graphical editor for:", filePath);
   const loadToken = {};
   GraphicalEditorModuleState.activeLoadToken = loadToken;

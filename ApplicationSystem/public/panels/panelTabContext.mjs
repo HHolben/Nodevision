@@ -60,7 +60,7 @@ function setCellContext(cell, tab) {
 
 function applyFileViewContext(tab) {
   const host = tab.contentElement?.querySelector?.("[data-nv-file-view-root], #element-view");
-  window.__nvActivateFileViewHost?.(host);
+  if (window.__nvActivateFileViewHost?.(host, { fromTabContext: true })) return;
   const path = tabResourcePath(tab);
   if (!path) return;
   window.currentActiveFilePath = path;
@@ -82,7 +82,7 @@ function applyGraphicalEditorContext(tab) {
   window.NodevisionState.selectedFile = path || null;
   window.NodevisionState.selectedFileIsDirectory = false;
   window.NodevisionState.activeEditorFilePath = path || null;
-  updateToolbarState({ currentMode: "GraphicalEditing", selectedFile: path || null, activeEditorFilePath: path || null });
+  updateToolbarState({ currentMode: "GraphicalEditing", selectedFile: path || null, activeEditorFilePath: path || null }, { rebuildDropdowns: !/\.(mid|midi)$/i.test(path) });
   const svgContext = host?.__nvSvgEditorContext || tab.contentElement?.__nvSvgEditorContext || tab.contentElement?.querySelector?.("[data-nv-graphical-editor-root]")?.__nvSvgEditorContext || null;
   if (svgContext?.kind === "svg" && typeof svgContext.activate === "function" && svgContext.activate()) {
     return;

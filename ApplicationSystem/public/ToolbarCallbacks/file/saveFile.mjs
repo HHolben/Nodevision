@@ -151,7 +151,7 @@ export default async function saveFile(options = {}) {
 
     // 2) Editor-specific save hooks (guarded by mode/context).
     if (inMidiEditor && typeof window.saveMIDIFile === "function") {
-      await window.saveMIDIFile(filePath);
+      await window.saveMIDIFile(filePath, { notify: false });
       return notifyFileSaved(filePath);
     }
     if (inKMLEditor && typeof window.currentSaveKML === "function") {

@@ -29,10 +29,17 @@ export function installWorkspaceToolbarActions() {
   if (window.__nvWorkspaceToolbarActionsInstalled) return;
   window.__nvWorkspaceToolbarActionsInstalled = true;
   window.addEventListener("toolbarAction", async (e) => {
-    const { id, type, replaceActive, panelVars = {} } = e.detail || {};
+    const { id, type, replaceActive } = e.detail || {};
+    let { panelVars = {} } = e.detail || {};
     const normalizedId = normalizePanelIdentifier(id) || id;
     if (normalizedId !== id) console.log(`Alias: toolbarAction alias: ${id} -> ${normalizedId}`);
     const panelClass = type || "InfoPanel";
+    // Capture the viewer's file before changing the active cell to an editor.
+    // Otherwise editor path resolution can pick up a previously active editor.
+    if (normalizedId === "GraphicalEditor" && !panelVars.filePath && window.activePanel === "FileView" && !window.NodevisionState?.selectedFileIsDirectory) {
+      const path = normalizeNotebookPath(window.NodevisionState?.selectedFile || window.NodevisionState?.activeFileViewPath || "");
+      if (path) panelVars = { ...panelVars, filePath: path };
+    }
     if (shouldOpenDirectoryEditingWorkspace(e.detail, normalizedId, panelClass)) {
       const directoryPath = selectedDirectoryPathForEditorRequest(e.detail);
       const openWorkspace = () => openDirectoryEditingWorkspace(directoryPath, { originCell: window.activeCell });

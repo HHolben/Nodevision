@@ -21,6 +21,8 @@ function activatePanelCellImpl(cell, { announce = true } = {}) {
     const host = activeTab.contentElement?.querySelector?.('[data-nv-graphical-editor-root]');
     const midi = host?.__nvMidiEditorContext;
     if (midi?.isActive?.() && window.activeCell === cell && window.activePanel === "GraphicalEditor" && window.NodevisionState?.currentMode === "MIDIediting" && window.NodevisionState?.activeEditorFilePath === host.dataset.nvGraphicalEditorPath && window.NodevisionState?.selectedFile === host.dataset.nvGraphicalEditorPath) return cell;
+    const viewer = activeTab.contentElement?.querySelector?.('[data-nv-file-view-root]');
+    if (viewer && window.activeCell === cell && window.activePanel === "FileView" && window.NodevisionState?.currentMode === (viewer.__nvMidiViewContext ? "MIDIviewing" : "Default") && window.NodevisionState?.activeFileViewPath === viewer.dataset.nvFileViewRenderedPath && window.NodevisionState?.selectedFile === (viewer.dataset.nvFileViewSelectionPath || viewer.dataset.nvFileViewRenderedPath) && window.NodevisionState?.selectedFileIsDirectory === (viewer.dataset.nvFileViewSelectionIsDirectory === "true")) return cell;
     activatePanelTab(cell, activeTab.tabId, { announce });
     return cell;
   }

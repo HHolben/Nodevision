@@ -1,3 +1,5 @@
+import { beginMidiLoad } from "/utils/midiLoadDiagnostics.mjs";
+import { fetchMidiFile } from "/utils/midiFileLoading.mjs";
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewMidi.mjs
 // This file defines browser-side View Midi logic for the Nodevision UI. It renders interface components and handles user interactions.
 
@@ -7,11 +9,8 @@ import { extractNoteOnEventsFromMIDI, extractNoteRangesFromMIDI } from '/utils/m
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { buildStaffEventsFromNoteRanges, buildPolyphonicStaffPlan } from "/utils/midiStaffPreview.mjs";
 
-// Playhead updaters are assigned by the renderers so the playback scheduler can animate them.
-let updatePianoRollPlayhead = null;
-let updateSheetPlayhead = null;
 
-export async function renderFile(filePath, panel) {
+export async function renderFile(filePath, panel, iframe, serverBase, options = {}) {
   panel.innerHTML = '';
 
   const normalizedPath = normalizeNotebookRelativePath(filePath);
@@ -25,50 +24,66 @@ export async function renderFile(filePath, panel) {
     return;
   }
 
-  console.log('ViewMIDI: loading', normalizedPath);
+  const operation = beginMidiLoad("viewer");
+  const controller = new AbortController();
+  const token = {};
+  panel.__nvMidiViewToken = token;
+  panel._dispose = () => { controller.abort(); panel.__nvMidiViewContext?.destroy(); delete panel.__nvMidiViewContext; if (panel.__nvMidiViewToken === token) delete panel.__nvMidiViewToken; };
+  const isCurrent = () => panel.isConnected && panel.__nvMidiViewToken === token && (!options.isCurrent || options.isCurrent());
+  panel.textContent = 'Loading MIDI file…';
 
   try {
-    window.NodevisionState = window.NodevisionState || {};
-    window.NodevisionState.currentMode = "MIDIviewing";
-    updateToolbarState({ currentMode: "MIDIviewing" });
-
-    const response = await fetch(toNotebookAssetUrl(normalizedPath), { cache: "no-store" });
-    if (!response.ok) throw new Error(`HTTP ${response.status} - ${response.statusText}`);
-
-    const buffer = await response.arrayBuffer();
+    const buffer = await fetchMidiFile(toNotebookAssetUrl(normalizedPath), { signal: controller.signal, operation, force: options.freshMidiRequest === true });
+    if (!isCurrent()) return false;
+    panel.replaceChildren();
+    operation?.record("parse-start");
     let header = { format: 0, tracks: 0, division: 480 };
     let tracks = [];
     let noteRanges = { division: 480, notes: [] };
 
-    try {
-      const parsed = parseMIDI(buffer);
-      header = parsed.header;
-      tracks = parsed.tracks;
-      renderInfoTable(header, tracks, panel);
-    } catch (parseErr) {
-      console.warn("ViewMIDI parse fallback:", parseErr);
-      panel.insertAdjacentHTML(
-        "beforeend",
-        `<p style="color:#b36b00;">MIDI header/track parse fallback: ${parseErr.message}</p>`
-      );
-    }
+    const parsed = parseMIDI(buffer);
+    header = parsed.header;
+    tracks = parsed.tracks;
+    renderInfoTable(header, tracks, panel);
 
     try {
       noteRanges = extractNoteRangesFromMIDI(buffer, { maxNotes: 200000 });
     } catch (err) {
       console.warn("ViewMIDI note range parse fallback:", err);
-      noteRanges = { division: header.division || 480, notes: [] };
+      throw new Error(`Cannot read MIDI note data: ${err.message}`, { cause: err });
     }
 
-    const viewState = renderPianoRoll(noteRanges, panel);
-    installPlaybackTools(viewState, noteRanges);
-    const renderStaff = () => renderSheet({ buffer, division: header.division, noteRanges, viewState }, panel);
+    if (noteRanges.notes.length >= 200000) {
+      const notice = document.createElement('p');
+      notice.textContent = 'The viewer displays up to 200,000 notes; the MIDI file itself is unchanged.';
+      panel.appendChild(notice);
+    }
+
+    operation?.record("parsed");
+    const playheads = {};
+    const viewState = renderPianoRoll(noteRanges, panel, playheads);
+    operation?.record("piano-roll");
+    const playback = installPlaybackTools(viewState, noteRanges, playheads);
+    panel.__nvMidiViewContext = playback;
+    if (!window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(panel)) {
+      playback.activate();
+      window.__nvActivateFileViewHost?.(panel);
+    }
+    const pageState = { offset: 0 };
+    const renderStaff = () => renderSheet({ buffer, division: header.division, noteRanges, viewState }, panel, playheads, pageState, renderStaff);
     renderStaff();
-    viewState?.onSelectionChanged?.(() => renderStaff());
+    operation?.record("staff-mounted");
+    viewState?.onSelectionChanged?.(() => { pageState.offset = 0; renderStaff(); });
 
   } catch (err) {
+    if (!isCurrent() || err?.name === 'AbortError') return false;
+    operation?.record('error', { message: err?.message || String(err) });
     console.error('Error loading MIDI:', err);
-    panel.innerHTML = `<p style="color:red;">Error loading MIDI file: ${err.message}</p>`;
+    const message = document.createElement('p');
+    message.style.color = 'red';
+    message.textContent = `Error loading MIDI file: ${err.message}`;
+    panel.replaceChildren(message);
+    return false;
   }
 }
 
@@ -112,23 +127,21 @@ function parseMIDI(buffer) {
   const format = readUint16();
   const numTracks = readUint16();
   const division = readUint16();
+  if (format > 2 || !numTracks || !division) throw new Error("Unsupported or invalid MIDI header fields.");
   offset += Math.max(0, hdrLen - 6);
   if (offset > total) {
     throw new Error("Invalid MIDI: header length exceeds file size.");
   }
 
   const tracks = [];
-  for (let i = 0; i < numTracks; i++) {
-    if (offset + 8 > total) break;
-    if (readFourCC() !== 'MTrk')
-      throw new Error(`Invalid MIDI: missing MTrk at track ${i}`);
+  while (tracks.length < numTracks) {
+    if (offset + 8 > total) throw new Error("Truncated MIDI track header.");
+    const chunkType = readFourCC();
     const length = readUint32();
     if (offset + length > total) {
-      tracks.push({ index: i + 1, offset, length: Math.max(0, total - offset) });
-      offset = total;
-      break;
+      throw new Error("Truncated MIDI chunk.");
     }
-    tracks.push({ index: i + 1, offset, length });
+    if (chunkType === 'MTrk') tracks.push({ index: tracks.length + 1, offset, length });
     offset += length;
   }
   return { header: { format, tracks: numTracks, division }, tracks };
@@ -137,11 +150,14 @@ function parseMIDI(buffer) {
 /* ------------------------------ INFO TABLE -------------------------------- */
 
 function renderInfoTable(header, tracks, container) {
+  const divisionLabel = header.division & 0x8000
+    ? `SMPTE (${header.division}); preview uses approximate quarter-note timing`
+    : `${header.division} ticks/quarter`;
   let html = `
     <h3>MIDI File Information</h3>
     <p><strong>Format:</strong> ${header.format}</p>
     <p><strong>Tracks:</strong> ${header.tracks}</p>
-    <p><strong>Division:</strong> ${header.division} ticks/quarter</p>
+    <p><strong>Division:</strong> ${divisionLabel}</p>
     <table style="border-collapse:collapse;">
       <thead>
         <tr>
@@ -222,7 +238,7 @@ function midiToName(n) {
   return `${names[n % 12]}${oct}`;
 }
 
-function renderPianoRoll(noteRanges, container) {
+function renderPianoRoll(noteRanges, container, playheads) {
   const notes = Array.isArray(noteRanges?.notes) ? noteRanges.notes : [];
   const division = Number(noteRanges?.division) || 480;
 
@@ -315,6 +331,7 @@ function renderPianoRoll(noteRanges, container) {
     "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf",
   ];
 
+  let currentPxPerTick = 40 / division;
   const draw = () => {
     const selection = trackSelect.value;
     const selectedNotes = selection === "all"
@@ -343,10 +360,11 @@ function renderPianoRoll(noteRanges, container) {
     }
 
     const pxPerBeat = Number(zoom.value) || 40;
-    const pxPerTick = pxPerBeat / division;
+    const pxPerTick = Math.min(pxPerBeat / division, 16340 / Math.max(1, maxTick));
     const noteHeight = 6;
     const padding = 20;
 
+    currentPxPerTick = pxPerTick;
     const pitchSpan = Math.max(1, (maxMidi - minMidi + 1));
     const width = Math.max(600, Math.ceil(maxTick * pxPerTick) + padding * 2);
     const height = Math.max(160, pitchSpan * noteHeight + padding * 2);
@@ -366,7 +384,7 @@ function renderPianoRoll(noteRanges, container) {
     ctx.fillRect(0, 0, innerW, innerH);
 
     // Beat lines.
-    const beatTicks = division;
+    const beatTicks = Math.max(division, Math.ceil(maxTick / 2000 / division) * division);
     ctx.strokeStyle = "#e6e6e6";
     ctx.lineWidth = 1;
     for (let t = 0; t <= maxTick; t += beatTicks) {
@@ -412,7 +430,8 @@ function renderPianoRoll(noteRanges, container) {
     }
 
     ctx.restore();
-    stats.textContent = `Rendering ${selectedNotes.length} notes.`;
+    const compressed = maxTick * (pxPerBeat / division) > 16340;
+    stats.textContent = `Rendering ${selectedNotes.length} notes.${compressed ? " Time axis compressed to fit the canvas." : ""}`;
 
     // Make playhead match canvas height.
     playhead.style.height = `${height}px`;
@@ -425,7 +444,7 @@ function renderPianoRoll(noteRanges, container) {
       return;
     }
     const pxPerBeat = Number(zoom.value) || 40;
-    const pxPerTick = pxPerBeat / division;
+    const pxPerTick = currentPxPerTick;
     const padding = 20;
     const x = padding + Math.max(0, tick) * pxPerTick;
     playhead.style.display = "block";
@@ -443,7 +462,7 @@ function renderPianoRoll(noteRanges, container) {
     if (!selectedNotes.length) return null;
 
     const pxPerBeat = Number(zoom.value) || 40;
-    const pxPerTick = pxPerBeat / division;
+    const pxPerTick = currentPxPerTick;
     const noteHeight = 6;
     const padding = 20;
 
@@ -500,7 +519,7 @@ function renderPianoRoll(noteRanges, container) {
   // Default selection tries to match common "main" track behavior (avoid meta-only tracks).
   draw();
 
-  updatePianoRollPlayhead = syncPlayhead;
+  playheads.pianoRoll = syncPlayhead;
 
   return {
     getSelectedTrack: () => trackSelect.value,
@@ -533,7 +552,7 @@ function buildStaffNotesFromRanges(noteRanges, { track = "all", maxEvents = 4000
   });
 }
 
-function renderSheet({ buffer, division, noteRanges, viewState }, container) {
+function renderSheet({ buffer, division, noteRanges, viewState }, container, playheads, pageState, rerender) {
   if (!VF || !VF.Renderer) {
     container.insertAdjacentHTML(
       'beforeend',
@@ -542,7 +561,7 @@ function renderSheet({ buffer, division, noteRanges, viewState }, container) {
     return;
   }
 
-  const old = document.getElementById('sheetPanel');
+  const old = container.querySelector('#sheetPanel');
   if (old) old.remove();
 
   const sheetDiv = document.createElement('div');
@@ -562,8 +581,29 @@ function renderSheet({ buffer, division, noteRanges, viewState }, container) {
       sheetDiv.insertAdjacentHTML('beforeend', '<p>No note ranges found; falling back to simplified preview.</p>');
     }
 
+    // This is a preview, not the editor score: bound VexFlow construction so a
+    // large file cannot synchronously mount thousands of offscreen SVG notes.
+    const selected = hasRanges ? noteRanges.notes.filter(n => selectedTrack === "all" || String(n.track) === String(selectedTrack)) : [];
+    const previewLimit = 128;
+    pageState.offset = Math.min(pageState.offset, Math.max(0, selected.length - 1));
+    const page = selected.slice(pageState.offset, pageState.offset + previewLimit);
+    const pageStartTick = Number(page[0]?.startTick) || 0;
+    if (selected.length > previewLimit) {
+      const controls = document.createElement('div');
+      const previous = document.createElement('button');
+      previous.type = 'button'; previous.textContent = 'Previous notes'; previous.disabled = pageState.offset === 0;
+      previous.addEventListener('click', () => { pageState.offset = Math.max(0, pageState.offset - previewLimit); rerender(); });
+      const next = document.createElement('button');
+      next.type = 'button'; next.textContent = 'Next notes'; next.disabled = pageState.offset + previewLimit >= selected.length;
+      next.addEventListener('click', () => { pageState.offset += previewLimit; rerender(); });
+      const label = document.createElement('span');
+      label.textContent = ` Notes ${pageState.offset + 1}–${pageState.offset + page.length} of ${selected.length}. `;
+      controls.append(previous, label, next);
+      sheetDiv.appendChild(controls);
+    }
+    const previewRanges = hasRanges ? { ...noteRanges, notes: page.map(note => ({ ...note, startTick: note.startTick - pageStartTick })) } : null;
     const plan = hasRanges
-      ? buildPolyphonicStaffPlan(noteRanges, { track: selectedTrack, maxVoices: 6, maxItemsPerVoice: 5000 })
+      ? buildPolyphonicStaffPlan(previewRanges, { track: "all", maxVoices: 6, maxItemsPerVoice: 512 })
       : null;
 
     const notesData = plan?.voices?.length
@@ -734,10 +774,11 @@ function renderSheet({ buffer, division, noteRanges, viewState }, container) {
     );
 
     const syncSheetPlayhead = (tick, isActive = false) => {
-      if (!isActive || !lineMeta.length) {
+      if (!isActive || !lineMeta.length || tick < pageStartTick) {
         sheetPlayhead.style.display = "none";
         return;
       }
+      tick -= pageStartTick;
       let lineIdx = lineMeta.findIndex((m) => tick < m.startTick + m.tickLength);
       if (lineIdx === -1) {
         sheetPlayhead.style.display = "none";
@@ -752,7 +793,7 @@ function renderSheet({ buffer, division, noteRanges, viewState }, container) {
       sheetPlayhead.style.height = `${lineHeight - 30}px`;
       sheetPlayhead.style.transform = `translate(${x}px, ${y}px)`;
     };
-    updateSheetPlayhead = syncSheetPlayhead;
+    playheads.sheet = syncSheetPlayhead;
   } else {
     // Fallback to simplified (non-polyphonic) preview.
     const vfNotes = notesData.map((n) => {
@@ -798,7 +839,7 @@ function renderSheet({ buffer, division, noteRanges, viewState }, container) {
       sheetPlayhead.style.display = "block";
       sheetPlayhead.style.transform = `translateX(${x}px)`;
     };
-    updateSheetPlayhead = syncSheetPlayhead;
+    playheads.sheet = syncSheetPlayhead;
   }
 
 } catch (err) {
@@ -810,7 +851,7 @@ function renderSheet({ buffer, division, noteRanges, viewState }, container) {
   }
 }
 
-function installPlaybackTools(viewState, noteRanges) {
+function installPlaybackTools(viewState, noteRanges, playheads) {
   const notes = Array.isArray(noteRanges?.notes) ? noteRanges.notes : [];
   const division = Number(noteRanges?.division) || 480;
 
@@ -826,12 +867,8 @@ function installPlaybackTools(viewState, noteRanges) {
   let totalDurationSec = 0;
 
   const updatePlayheads = (tick, isActive) => {
-    if (typeof updatePianoRollPlayhead === "function") {
-      updatePianoRollPlayhead(tick, isActive);
-    }
-    if (typeof updateSheetPlayhead === "function") {
-      updateSheetPlayhead(tick, isActive);
-    }
+    playheads.pianoRoll?.(tick, isActive);
+    playheads.sheet?.(tick, isActive);
   };
 
   const stopPlayhead = () => {
@@ -955,7 +992,7 @@ function installPlaybackTools(viewState, noteRanges) {
     startPlayhead();
   };
 
-  window.NodevisionMIDITools = {
+  const tools = {
     play: () => {
       try {
         schedule();
@@ -995,10 +1032,13 @@ function installPlaybackTools(viewState, noteRanges) {
   if (typeof window.NodevisionState.midiClickTrackEnabled !== "boolean") {
     window.NodevisionState.midiClickTrackEnabled = false;
   }
-  updateToolbarState({ midiTempoBpm: window.NodevisionState.midiTempoBpm });
-
   // Changing track selection while playing should restart (simple behavior).
   viewState?.onSelectionChanged?.(() => {
     if (playing) schedule();
   });
+  return {
+    activate() { window.NodevisionMIDITools = tools; },
+    deactivate() { stopAll(); if (window.NodevisionMIDITools === tools) delete window.NodevisionMIDITools; },
+    destroy() { this.deactivate(); if (audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(() => {}); audioCtx = null; }
+  };
 }

@@ -1,3 +1,6 @@
+import { beginMidiLoad } from "/utils/midiLoadDiagnostics.mjs";
+import { fetchMidiFile } from "/utils/midiFileLoading.mjs";
+import { notifyFileSaved } from "/ToolbarCallbacks/file/saveFile/utils.mjs";
 import { measureMidiActivation } from "/panels/midiActivationProfile.mjs";
 import { structuralReplaySplices } from "./MIDIeditorComponents/MidiStructuralReplay.mjs";
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs
@@ -1082,7 +1085,7 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
-const saveMIDIFile = async (path) => {
+const saveMIDIFile = async (path, { notify = true } = {}) => {
   const targetPath = path || currentFilePath || window.currentActiveFilePath || window.selectedFilePath;
   if (!targetPath) throw new Error("Failed to save MIDI file: no target path.");
 
@@ -1120,6 +1123,7 @@ const saveMIDIFile = async (path) => {
   console.log("Saved MIDI file:", targetPath);
   savingHistory?.markSaved(savingRevision);
   if (midiDocument === savingDocument && midiHistory === savingHistory) syncMidiDirty();
+  if (notify) notifyFileSaved(targetPath);
 };
 
 function midiToFrequency(midi) {
@@ -1364,9 +1368,8 @@ async function renderEditor(filePath, container) {
   marqueeState = null;
   currentClef = "treble";
   midiIsDirty = false;
-  setTempo(playbackTempoBpm);
+  playbackTempoBpm = clampNumber(playbackTempoBpm, 20, 400, 120);
   stopPlayback({ resetIndex: true });
-  if (foreground) updateToolbarState({ fileIsDirty: false });
 
   if (foreground) {
     window.NodevisionState.currentMode = "MIDIediting";
@@ -1383,7 +1386,7 @@ async function renderEditor(filePath, container) {
     status: () => ({ ...playbackState, tempoBpm: playbackTempoBpm }),
   };
   if (foreground) window.NodevisionMIDITools = midiTools;
-  syncMIDIToolbarState();
+  syncMIDIToolbarState(foreground ? { fileIsDirty: false } : {});
 
   const wrapper = document.createElement("div");
   wrapper.id = "midi-editor-root";
@@ -1507,6 +1510,7 @@ async function renderEditor(filePath, container) {
   statusDiv = document.createElement("div");
   statusDiv.id = "midi-status";
   statusDiv.style.marginTop = "1em";
+  statusDiv.textContent = "Loading MIDI file…";
   editorArea.appendChild(statusDiv);
 
   melodyCaptureHost = document.createElement("div");
@@ -1518,7 +1522,10 @@ async function renderEditor(filePath, container) {
   editorArea.appendChild(melodyPreviewHost);
 
   // GraphicalEditor invokes the returned cleanup when this host is replaced.
+  const operation = beginMidiLoad("editor");
+  const loadController = new AbortController();
   const cleanup = () => {
+    loadController.abort();
     if (midiRoot !== wrapper || generation !== midiRenderGeneration) return;
     if (container.__nvMidiEditorContext === hostContext) delete container.__nvMidiEditorContext;
     if (activeMidiInstance === instanceToken) activeMidiInstance = null;
@@ -1557,15 +1564,15 @@ async function renderEditor(filePath, container) {
   hostContext.destroy = cleanup;
 
   try {
-    const res = await fetch(toNotebookAssetUrl(normalizedPath), { cache: "no-store" });
-    if (!res.ok) throw new Error(res.statusText);
-
-    const buffer = await res.arrayBuffer();
+    const buffer = await fetchMidiFile(toNotebookAssetUrl(normalizedPath), { signal: loadController.signal, operation });
     if (generation !== midiRenderGeneration || midiRoot !== wrapper || !container.isConnected || !container.contains(wrapper)) { cleanup(); return; }
     currentMidiBuffer = buffer;
     try {
+      operation?.record("parse-start");
       currentNotesData = extractNotesForEditor(currentMidiBuffer);
+      operation?.record("parse-and-indexes");
       renderSheetMusic();
+      operation?.record("score-mounted");
       syncMIDIToolbarState();
       statusDiv.innerHTML = "<p style='color:green;'>MIDI loaded. Insert notes/rests, click to select, delete notes, drag notes vertically.</p>";
     } catch (parseErr) {
@@ -1574,7 +1581,11 @@ async function renderEditor(filePath, container) {
     }
   } catch (err) {
     if (generation !== midiRenderGeneration || midiRoot !== wrapper || !container.isConnected || !container.contains(wrapper)) { cleanup(); return; }
-    wrapper.innerHTML = `<div style=\"color:red;padding:12px\">Failed to load MIDI file: ${err.message}</div>`;
+    operation?.record("error", { message: err?.message || String(err) });
+    const message = document.createElement("div");
+    message.style.cssText = "color:red;padding:12px";
+    message.textContent = `Failed to load MIDI file: ${err.message}`;
+    wrapper.replaceChildren(message);
     console.error(err);
     return cleanup;
   }
@@ -1584,7 +1595,9 @@ async function renderEditor(filePath, container) {
   try {
     const editorCell = container?.closest?.(".panel-cell");
     if (editorCell && activeMidiInstance === instanceToken && (!window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(container))) {
-      await ensureMidEditorModeLayout({ editorCell });
+      operation?.record("mode-layout-start");
+      await ensureMidEditorModeLayout({ editorCell, operation });
+      operation?.record("mode-layout-end");
     }
   } catch (err) {
     console.warn("MIDI editor: failed to apply MIDI editor mode layout:", err);

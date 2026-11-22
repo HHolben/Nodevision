@@ -1,0 +1,25 @@
+# Phase 4J progress
+
+## Checkpoint
+
+The starting tree contained the uncommitted Phase 4I changes; they have been preserved. Phase 4I's two unrelated Node test-harness failures are recorded in its report. This investigation is incomplete: the affected device's reported 5–10 second delay remains unexplained, and sequential viewer-to-editor loading still fetches twice.
+
+The existing MIDI editor builds its initial score before it awaits mode layout and auxiliary panels, but its opening operation still awaits those panels; this does not prove the browser paints or the editor accepts input before they finish. Phase 4I already stopped newly created File Manager and keyboard tabs from publishing global active context. Lazy mounting was not introduced: its effects on workspace visibility, focus and cancellation need further lifecycle design and tests.
+
+A fresh benchmark against the current 4I implementation recorded one first opening each for 100/1,000/10,000/50,000 notes: viewer 1,003/519/638/767 ms; editor 1,256/609/759/1,106 ms. The first editor's mode layout took 173 ms, including File Manager 80 ms and keyboard 24 ms; subsequent layouts reused the existing layout. These are exploratory, not a statistical baseline or physical-display timing.
+
+## Changes
+
+- The MIDI loader shares only overlapping requests keyed by complete resolved URL. Each consumer receives an independent ArrayBuffer; cancellation removes only that consumer and aborts the underlying fetch when none remain. A forced load bypasses an older request. Failures and completed requests are removed, and successful save notifications invalidate the pending lookup. There is no persistent cache: external edits are not hidden by completed cached data. Sequential viewer/editor loads remain separate and parsed document ownership remains independent.
+- MIDI direct saves now publish the existing saved-file notification after success, while the toolbar path suppresses the duplicate and sends its normal notification. A saved hidden viewer could miss its activation wakeup while an earlier refresh task was settling; the refresh scheduler now reschedules pending work when that task finishes. The browser regression reproduces this race and verifies refresh on activation.
+- Initial MIDI graphical-tab context no longer rebuilds unrelated toolbar dropdowns before the MIDI editor is mounted. Existing tab/editor identity and unsaved state remain unchanged.
+
+## Comparison and validation
+
+Three alternating fresh-browser process pairs used `NV_MIDI_4J_GENERIC_DROPDOWNS=1` to emulate only the prior generic MIDI tab dropdown update, and the normal implementation as comparison. Both use the same current code for all other behavior. Raw records: `midi-phase-4j-toolbar-trials.json`. For 100 notes, first editor opening samples were 750/971/867 ms before and 440/498/419 ms after; the initial toolbar update samples were 183/277/162 and 13/17/13 ms. For 1,000 notes, editor samples were 583/783/643 and 433/273/289 ms; initial toolbar updates were 333/423/404 and 35/34/21 ms. Each process used a fresh disposable runtime, fixed Chromium configuration and viewport; the 1,000-note opening follows the 100-note opening in the same process. Three pairs are too few for p95 or general performance conclusions, and concurrent system load is not controlled. Selection-to-physical-presentation was not measured.
+
+Commands passed: `node ApplicationSystem/public/utils/midiFileLoading.test.mjs`; `node --import ./scripts/register-browser-test-imports.mjs --test ApplicationSystem/public/utils/midiFileLoading.test.mjs ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/*.test.mjs ApplicationSystem/public/panels/panelTabContextRegression.test.mjs ApplicationSystem/public/panels/panelTabsLifecycle.test.mjs`; `node --import ./scripts/register-browser-test-imports.mjs --test ApplicationSystem/public/ToolbarCallbacks/file/saveFile/SaveFailure.test.mjs`; and, with disposable loopback server, `node scripts/test-midi-viewer-phase-4i.mjs`, `node scripts/test-midi-workspace.mjs`, `node scripts/test-midi-browser.mjs`. The added loader tests cover overlapping consumers, independent cancellation, force, invalidation, retry, binary preservation and invalid input. The viewer test covers direct save notification and hidden-view refresh.
+
+Next: profile the actual affected machine; design and validate server-version-based sequential byte reuse; investigate safe lazy auxiliary mounting and remaining first-open toolbar/workspace costs; run longer, independent comparisons including dense and real authorized files and full lifecycle/memory checks.
+
+A follow-up `NV_MIDI_STRESS=1 NV_MIDI_STRESS_CYCLES=12 node scripts/test-midi-workspace.mjs` passed 12 open/close cycles and the stress edit checks. Reported heap was 12,049,638 bytes before and 12,177,378 bytes at the final cycle after the script's explicit collection. This short run and heap total do not prove absence of leaks; it did not measure listener counts in this configuration. `git diff --check` passed.

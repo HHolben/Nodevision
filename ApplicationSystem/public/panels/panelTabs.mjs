@@ -299,7 +299,10 @@ export async function openPanelTabInCell(cell, descriptor, mountContent) {
   const index = Math.max(0, Math.min(descriptor.index ?? state.tabs.length, state.tabs.length));
   state.tabs.splice(index, 0, tab);
   state.stack.appendChild(tab.contentElement);
-  activatePanelTab(cell, tab.tabId, { announce: false });
+  if (descriptor.preserveActiveContext) {
+    state.activeTabId = tab.tabId;
+    renderPanelTabs(cell);
+  } else activatePanelTab(cell, tab.tabId, { announce: false });
   const previousActiveCell = window.activeCell;
   window.activeCell = tab.contentElement;
   try {
@@ -324,7 +327,8 @@ export async function openPanelTabInCell(cell, descriptor, mountContent) {
     window.activeCell = cell || previousActiveCell;
   }
   refreshPanelTabMetadata(tab, cell);
-  if (state.activeTabId === tab.tabId) activatePanelTab(cell, tab.tabId, { announce: false });
+  if (state.activeTabId === tab.tabId && !descriptor.preserveActiveContext) activatePanelTab(cell, tab.tabId, { announce: false });
+  else if (state.activeTabId === tab.tabId) renderPanelTabs(cell);
   else tab.lifecycle?.deactivate?.({ reason: "mounted-inactive" });
   return tab;
 }

@@ -26,6 +26,9 @@ export async function updateViewPanel(element, {
   const viewPanel = requestedViewPanel || getViewPanelElement();
   if (!viewPanel?.isConnected || viewPanel.dataset.nvFileViewDestroyed === 'true') return false;
   if (refreshOnly) return refreshSavedFileView(viewPanel, element);
+  const renderToken = {};
+  viewPanel.__nvFileViewRenderToken = renderToken;
+  const isCurrent = () => viewPanel.isConnected && viewPanel.dataset.nvFileViewDestroyed !== 'true' && viewPanel.__nvFileViewRenderToken === renderToken;
   cancelScheduledSelectedFileViewRender();
   const requestedReference = selectionReference ? createNotebookReference(selectionReference) : null;
   let renderReference = requestedReference?.kind === "file" ? requestedReference : null;
@@ -37,6 +40,7 @@ export async function updateViewPanel(element, {
   let selectedFolderPath = "";
   if (!filename) {
     const defaultTarget = await resolveDefaultIndexTarget();
+    if (!isCurrent()) return false;
     if (!defaultTarget.exists) {
       console.warn("⚠️ FileView default index missing:", defaultTarget.indexPath);
       renderCreateIndexButton(viewPanel, defaultTarget.directoryPath, {
@@ -62,7 +66,9 @@ export async function updateViewPanel(element, {
     const directoryPath = referenceToApiPath(directoryReference);
     const indexReference = resolveDirectoryIndexReference(directoryReference);
     const indexPath = referenceToApiPath(indexReference);
-    if (!(await notebookFileExists(indexPath))) {
+    const indexExists = await notebookFileExists(indexPath);
+    if (!isCurrent()) return false;
+    if (!indexExists) {
       console.log("📁 Directory index missing:", indexPath);
       FileViewModuleState.lastRenderedPath = directoryPath;
       viewPanel.dataset.currentFilePath = directoryPath;
@@ -87,7 +93,7 @@ export async function updateViewPanel(element, {
   }
 
   // Prevent redundant rerenders unless forced
-  if (!force && filename === FileViewModuleState.lastRenderedPath) {
+  if (!force && filename === viewPanel.dataset.nvFileViewRenderedPath) {
     console.log("🔁 File already displayed:", filename);
     setFileViewStatus("File Viewer", filename);
     return true;
@@ -116,7 +122,7 @@ export async function updateViewPanel(element, {
     modelCanExportSTL: false,
     modelCanExport2DPattern: false,
     liveFileViewerEnabled: FileViewModuleState.liveFileViewerEnabled
-  });
+  }, { rebuildDropdowns: !['mid', 'midi'].includes(ext) });
   setFileViewStatus("File Viewer", filename);
   if (typeof viewPanel._dispose === "function") {
     try {
@@ -147,8 +153,10 @@ export async function updateViewPanel(element, {
     liveContent,
     liveFileViewerEnabled: FileViewModuleState.liveFileViewerEnabled,
     selectionPath: toolbarSelectedPath,
-    selectionIsDirectory: preserveSelectedFolder
+    selectionIsDirectory: preserveSelectedFolder,
+    isCurrent
   });
+  if (!isCurrent()) return false;
   if (success) {
     setFileViewStatus(liveContent ? "Live File Viewer" : "File Viewer", (liveContent ? "Live: " : "Loaded: ") + filename);
     tryScrollToPendingFileViewAnchor(filename);
