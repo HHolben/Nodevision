@@ -1,3 +1,4 @@
+import {disposeWildlife} from '/MetaWorld/WorldMap/Population.mjs';
 import {captureCreatureSession,allowCreatureSwitch} from '/MetaWorld/Creatures/Session.mjs';
 import {disposeWorldSensorySignals} from '/MetaWorld/Mobs/SensorySignals.mjs';
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/GameView.mjs
@@ -39,7 +40,7 @@ async function ensureMetaWorldLayersPanelVisible(panel) {
 }
 
 function cleanupLegacyGameView(panel, state = {}) {
-  if(window.VRWorldContext?.panel===panel){captureCreatureSession(window.VRWorldContext);window.VRWorldContext.creaturePreview?.dispose();window.VRWorldContext.anatomyEditor?.dispose();window.VRWorldContext.behaviorEditor?.dispose();}
+  if(window.VRWorldContext?.panel===panel){captureCreatureSession(window.VRWorldContext);window.VRWorldContext.creaturePreview?.dispose();window.VRWorldContext.anatomyEditor?.dispose();window.VRWorldContext.behaviorEditor?.dispose();window.VRWorldContext.worldMapEditor?.dispose();disposeWildlife(window.VRWorldContext);}
   try { if (window.VRWorldContext?.panel === panel) state.beforeWorldDispose?.(window.VRWorldContext); }
   catch (error) { console.warn("World draft capture failed during cleanup:", error); }
   if(window.VRWorldContext?.panel===panel){window.VRWorldContext.cancelConstructionCapture?.();window.VRWorldContext.captureCommandAbort?.abort();window.VRWorldContext.stopSessionVoxelTools?.();window.VRWorldContext.sessionVoxels?.detach();}

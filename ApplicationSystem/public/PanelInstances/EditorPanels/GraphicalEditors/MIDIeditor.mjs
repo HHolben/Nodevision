@@ -1,7 +1,11 @@
+import { structuralReplaySplices } from "./MIDIeditorComponents/MidiStructuralReplay.mjs";
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs
 // This file defines browser-side MIDIeditor logic for the Nodevision UI. It renders interface components and handles user interactions.
 // note deletion, and vertical drag pitch editing.
 
+import { parseMidiDocument, serializeMidiDocument } from "./MIDIeditorComponents/MidiDocument.mjs";
+import { createScoreLayout, updateScoreLayoutDurations, updateScoreLayoutStructure, visibleSystemRange, systemForNote, STAFF_GAP, STAFF_TOP } from "./MIDIeditorComponents/MidiScoreLayout.mjs";
+import { createMidiHistory } from "./MIDIeditorComponents/MidiHistory.mjs";
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { ensureMidEditorModeLayout } from "/panels/workspace.mjs";
 import { VexFlow as VF } from "/lib/vexflow/build/esm/entry/vexflow.js";
@@ -9,14 +13,24 @@ import { normalizeNotebookRelativePath, toNotebookAssetUrl } from "/utils/notebo
 import { MelodyRecorder } from "./MIDIeditorComponents/MelodyRecorder.mjs";
 import { framesToQuantizedNotes } from "./MIDIeditorComponents/MelodyQuantizer.mjs";
 import { createMelodyPreviewPanel } from "./MIDIeditorComponents/MelodyPreviewPanel.mjs";
-import { insertMelodyEntries, melodyNotesToEditorEntries } from "./MIDIeditorComponents/MidiInsertHelpers.mjs";
 
+// The workspace may keep several MIDI tabs alive at once. Each instance owns
+// its document, history, rendering, and callbacks; only the foreground instance
+// publishes the legacy global toolbar/save APIs.
+let activeMidiInstance = null;
+const midiHostInstances = new WeakMap();
+function createMidiEditorInstance() {
+const instanceToken = {};
 let currentMidiBuffer = null;
+let midiDocument = null;
+let midiHistory = null;
 let currentFilePath = null;
+let scoreTrack = null;
 let currentNotesData = []; // [{ midi: number|null, duration: 'q', rest: boolean }]
 let selectedNoteIndex = -1;
-let selectedNoteIndices = new Set();
-let selectionAnchorIndex = -1;
+let selectedNoteIds = new Set();
+let selectedNoteId = null;
+let selectionAnchorId = null;
 let midiIsDirty = false;
 
 let playbackTempoBpm = 120;
@@ -53,6 +67,13 @@ let renderedNotes = [];
 let renderedNoteXs = [];
 let renderedNoteBoxes = [];
 let activeStave = null;
+let scoreLayout = null;
+let mountedSystems = new Map();
+let systemScrollFrame = null;
+let noteScrollFrame = null;
+let scoreWidth = 0;
+let scoreStaveWidth = 0;
+let scoreFormatWidth = 0;
 let dragState = null;
 let marqueeState = null;
 let selectedElementType = null; // "note" | "rest" | "cleff" | null
@@ -62,18 +83,11 @@ let dragRenderFrame = null;
 
 let keydownHandler = null;
 let resizeHandler = null;
+let activeMidiCleanup = null;
+let midiRenderGeneration = 0;
 
 const NOTE_NAMES = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
 const DURATION_VALUES = new Set(["w", "h", "q", "8"]);
-const SELECTED_NOTE_STYLE = { fillStyle: "#ff8c00", strokeStyle: "#ff8c00" };
-const PLAYING_NOTE_STYLE = { fillStyle: "#1976d2", strokeStyle: "#1976d2" };
-const MIDI_TICKS_PER_QUARTER = 480;
-const DURATION_TO_TICKS = {
-  w: MIDI_TICKS_PER_QUARTER * 4,
-  h: MIDI_TICKS_PER_QUARTER * 2,
-  q: MIDI_TICKS_PER_QUARTER,
-  "8": Math.floor(MIDI_TICKS_PER_QUARTER / 2),
-};
 
 function clampNumber(value, min, max, fallback) {
   const n = Number(value);
@@ -81,15 +95,9 @@ function clampNumber(value, min, max, fallback) {
   return Math.max(min, Math.min(max, n));
 }
 
-function markDirty() {
-  if (midiIsDirty) return;
-  midiIsDirty = true;
-  updateToolbarState({ fileIsDirty: true });
-}
-
-function markSaved() {
-  midiIsDirty = false;
-  updateToolbarState({ fileIsDirty: false });
+function syncMidiDirty() {
+  midiIsDirty = Boolean(midiHistory?.dirty);
+  if (activeMidiInstance === instanceToken && window.NodevisionState?.fileIsDirty !== midiIsDirty) updateToolbarState({ fileIsDirty: midiIsDirty }, { rebuildDropdowns: false });
 }
 
 function midiToVexKey(midi) {
@@ -105,253 +113,42 @@ function midiFromY(baseMidi, deltaY) {
   return Math.max(24, Math.min(96, baseMidi + deltaSemitones));
 }
 
+function scoreProfileStart() { return Array.isArray(window.__midiScoreProfile) ? performance.now() : null; }
+function scoreProfileEnd(stage, start, detail) { if (start !== null) window.__midiScoreProfile?.push({ stage, ms: performance.now() - start, ...detail }); }
+function notationDuration(note) {
+  const division = midiDocument.division & 0x8000 ? null : midiDocument.division;
+  const values = [["w", 4], ["h", 2], ["q", 1], ["8", 0.5]];
+  const beats = division ? (note.off.tick - note.on.tick) / division : 1;
+  return values.reduce((best, candidate) => Math.abs(candidate[1] - beats) < Math.abs(best[1] - beats) ? candidate : best)[0];
+}
+function rebuildScoreView() {
+  const profileStart = scoreProfileStart();
+  const track = midiDocument.tracks.find(t => midiDocument.noteOrder.count(t) > 0);
+  scoreTrack = track || null;
+  currentNotesData = midiDocument.noteOrder.range(track, 0, midiDocument.noteOrder.count(track)).map(note => ({
+    midi: note.on.data[1], duration: notationDuration(note), rest: false, note,
+  }));
+  scoreLayout = null;
+  updateSelectionType();
+  scoreProfileEnd("scoreView", profileStart);
+}
 function extractNotesForEditor(buffer) {
-  const bytes = new Uint8Array(buffer || new ArrayBuffer(0));
-  const fallback = [{ midi: 60, duration: "q", rest: false }];
-  const MAX_ENTRIES = 128;
+  const parseStart = scoreProfileStart();
+  midiDocument = parseMidiDocument(buffer);
+  scoreProfileEnd("parseAndIndexes", parseStart);
+  midiHistory = createMidiHistory(midiDocument);
+  rebuildScoreView();
+  return currentNotesData;
+}
 
-  const readU16BE = (offset) => ((bytes[offset] << 8) | bytes[offset + 1]) >>> 0;
-  const readU32BE = (offset) =>
-    ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0;
-  const readStr = (offset, len) => String.fromCharCode(...bytes.subarray(offset, offset + len));
-
-  const readVlq = (offset) => {
-    let value = 0;
-    let pos = offset;
-    for (let i = 0; i < 4 && pos < bytes.length; i += 1) {
-      const b = bytes[pos++];
-      value = (value << 7) | (b & 0x7f);
-      if ((b & 0x80) === 0) break;
-    }
-    return { value, pos };
-  };
-
-  const nearestDuration = (ticks, division) => {
-    const candidates = [
-      ["w", division * 4],
-      ["h", division * 2],
-      ["q", division],
-      ["8", Math.max(1, Math.floor(division / 2))],
-    ];
-    let best = "q";
-    let bestDist = Infinity;
-    for (const [dur, val] of candidates) {
-      const dist = Math.abs(Number(ticks) - val);
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = dur;
-      }
-    }
-    return best;
-  };
-
-  const pushRestTicks = (ticks, division, out) => {
-    let remaining = Math.max(0, Math.floor(ticks));
-    const values = [
-      ["w", division * 4],
-      ["h", division * 2],
-      ["q", division],
-      ["8", Math.max(1, Math.floor(division / 2))],
-    ];
-    for (const [dur, val] of values) {
-      while (remaining >= val && out.length < MAX_ENTRIES) {
-        out.push({ midi: null, duration: dur, rest: true });
-        remaining -= val;
-      }
-    }
-    // Ignore very short leftovers; otherwise round to nearest.
-    if (remaining >= Math.floor(division / 3) && out.length < MAX_ENTRIES) {
-      out.push({ midi: null, duration: nearestDuration(remaining, division), rest: true });
-    }
-  };
-
-  try {
-    if (bytes.length < 18) return fallback;
-    if (readStr(0, 4) !== "MThd") return fallback;
-    const headerLen = readU32BE(4);
-    const division = readU16BE(12) || MIDI_TICKS_PER_QUARTER;
-
-    // Prefer a track that actually contains note events.
-    let pos = 8 + headerLen;
-    if (pos < 14) pos = 14;
-    const tracks = [];
-    while (pos + 8 <= bytes.length) {
-      const id = readStr(pos, 4);
-      const len = readU32BE(pos + 4);
-      pos += 8;
-      if (id === "MTrk") {
-        tracks.push({ start: pos, len });
-      }
-      pos += len;
-    }
-    if (!tracks.length) return fallback;
-
-    const countNoteOns = (start, end) => {
-      let p = start;
-      let runningStatus = null;
-      let count = 0;
-      while (p < end && count < 256) {
-        const delta = readVlq(p);
-        p = delta.pos;
-        if (p >= end) break;
-
-        let status = bytes[p];
-        if (status < 0x80) {
-          if (runningStatus == null) break;
-          status = runningStatus;
-        } else {
-          p += 1;
-          if (status < 0xf0) runningStatus = status;
-          else runningStatus = null;
-        }
-
-        if (status === 0xff) {
-          if (p >= end) break;
-          p += 1; // meta type
-          const lenInfo = readVlq(p);
-          p = lenInfo.pos + lenInfo.value;
-          continue;
-        }
-        if (status === 0xf0 || status === 0xf7) {
-          const lenInfo = readVlq(p);
-          p = lenInfo.pos + lenInfo.value;
-          continue;
-        }
-
-        const hi = status & 0xf0;
-        if (hi === 0xc0 || hi === 0xd0) {
-          p += 1;
-          continue;
-        }
-        if (hi === 0x80 || hi === 0x90 || hi === 0xa0 || hi === 0xb0 || hi === 0xe0) {
-          const note = bytes[p++];
-          const vel = bytes[p++];
-          if (hi === 0x90 && vel > 0) count += 1;
-          continue;
-        }
-        break;
-      }
-      return count;
-    };
-
-    let best = tracks[0];
-    let bestCount = -1;
-    for (const t of tracks) {
-      const end = Math.min(bytes.length, t.start + t.len);
-      const n = countNoteOns(t.start, end);
-      if (n > bestCount) {
-        bestCount = n;
-        best = t;
-      }
-    }
-
-    const trackStart = best.start;
-    const trackLen = best.len;
-
-    const end = Math.min(bytes.length, trackStart + trackLen);
-    const out = [];
-    let absTick = 0;
-    let runningStatus = null;
-    let active = null; // { midi, startTick }
-    let lastEndTick = 0;
-    let foundTempoBpm = null;
-
-    pos = trackStart;
-    while (pos < end && out.length < MAX_ENTRIES) {
-      const delta = readVlq(pos);
-      absTick += delta.value;
-      pos = delta.pos;
-      if (pos >= end) break;
-
-      let status = bytes[pos];
-      if (status < 0x80) {
-        if (runningStatus == null) break;
-        status = runningStatus;
-      } else {
-        pos += 1;
-        if (status < 0xf0) runningStatus = status;
-      }
-
-      if (status === 0xff) {
-        const type = bytes[pos++];
-        const lenInfo = readVlq(pos);
-        const metaLen = lenInfo.value;
-        pos = lenInfo.pos;
-        if (type === 0x51 && metaLen === 3 && pos + 3 <= end) {
-          const mpqn = (bytes[pos] << 16) | (bytes[pos + 1] << 8) | bytes[pos + 2];
-          if (mpqn > 0) {
-            foundTempoBpm = clampNumber(60000000 / mpqn, 20, 400, null);
-          }
-        }
-        pos += metaLen;
-        continue;
-      }
-
-      if (status === 0xf0 || status === 0xf7) {
-        const lenInfo = readVlq(pos);
-        pos = lenInfo.pos + lenInfo.value;
-        continue;
-      }
-
-      const hi = status & 0xf0;
-      if (hi === 0x90) {
-        const midi = bytes[pos++];
-        const vel = bytes[pos++];
-        if (vel > 0) {
-          if (active) {
-            const durTicks = Math.max(1, absTick - active.startTick);
-            out.push({ midi: active.midi, duration: nearestDuration(durTicks, division), rest: false });
-            lastEndTick = absTick;
-            active = null;
-          }
-          if (absTick > lastEndTick) {
-            pushRestTicks(absTick - lastEndTick, division, out);
-            lastEndTick = absTick;
-          }
-          active = { midi, startTick: absTick };
-        } else if (active && active.midi === midi) {
-          const durTicks = Math.max(1, absTick - active.startTick);
-          out.push({ midi: active.midi, duration: nearestDuration(durTicks, division), rest: false });
-          lastEndTick = absTick;
-          active = null;
-        }
-        continue;
-      }
-
-      if (hi === 0x80) {
-        const midi = bytes[pos++];
-        pos += 1; // velocity
-        if (active && active.midi === midi) {
-          const durTicks = Math.max(1, absTick - active.startTick);
-          out.push({ midi: active.midi, duration: nearestDuration(durTicks, division), rest: false });
-          lastEndTick = absTick;
-          active = null;
-        }
-        continue;
-      }
-
-      if (hi === 0xa0 || hi === 0xb0 || hi === 0xe0) {
-        pos += 2;
-        continue;
-      }
-      if (hi === 0xc0 || hi === 0xd0) {
-        pos += 1;
-        continue;
-      }
-
-      // Unknown event; bail out safely.
-      break;
-    }
-
-    if (foundTempoBpm) {
-      setTempo(foundTempoBpm);
-    }
-
-    return out.length ? out : fallback;
-  } catch (err) {
-    console.warn("extractNotesForEditor error:", err);
-    return fallback;
-  }
+function durationTicks(duration) {
+  if (!midiDocument || midiDocument.division & 0x8000) throw new Error("Duration editing is unavailable for SMPTE time division.");
+  const ticks = midiDocument.division * ({ w: 4, h: 2, q: 1, "8": 0.5 }[duration] || 1);
+  if (!Number.isInteger(ticks)) throw new Error("This duration cannot be represented exactly in this file's tick division.");
+  return ticks;
+}
+function reportMidiEditError(error) {
+  if (statusDiv) statusDiv.textContent = error.message || String(error);
 }
 
 function clearRenderEventHandlers() {
@@ -360,13 +157,14 @@ function clearRenderEventHandlers() {
   rendererDiv.onpointermove = null;
   rendererDiv.onpointerup = null;
   rendererDiv.onpointerleave = null;
+  rendererDiv.onpointercancel = null;
 }
 
 function closestRenderedIndexFromPoint(x, y) {
   if (!renderedNoteBoxes.length) return -1;
   let bestIdx = -1;
   let bestDist = Infinity;
-  for (let i = 0; i < renderedNoteBoxes.length; i += 1) {
+  for (const i of mountedNoteIndices()) {
     const box = renderedNoteBoxes[i];
     if (!box) continue;
     const centerX = box.x + box.w / 2;
@@ -386,7 +184,13 @@ function scheduleDragRender() {
   if (dragRenderFrame !== null) return;
   dragRenderFrame = window.requestAnimationFrame(() => {
     dragRenderFrame = null;
-    renderSheetMusic();
+    if (dragState) {
+      for (const index of dragState.indices) {
+        const note = currentNotesData[index], start = dragState.startMidis.get(index);
+        const group = renderedNotes[index]?.getSVGElement?.();
+        if (group && note && Number.isFinite(start)) group.style.transform = `translateY(${(start - note.midi) * 6}px)`;
+      }
+    }
     if (pendingDragMidi !== null && statusDiv) {
       statusDiv.innerHTML = `<p style=\"color:#333;\">Selected note moved to ${midiToVexKey(pendingDragMidi)}.</p>`;
       pendingDragMidi = null;
@@ -395,7 +199,7 @@ function scheduleDragRender() {
 }
 
 function isIndexSelected(index) {
-  return selectedNoteIndices.has(index);
+  return selectedNoteIds.has(currentNotesData[index]?.note.id);
 }
 
 function isIndexPlaying(index) {
@@ -410,68 +214,89 @@ function applyNoteStyle(vexNote, style) {
 function setPlaybackActiveIndex(index, { rerender = true } = {}) {
   const next = Number.isInteger(index) && index >= 0 ? index : -1;
   if (playbackState.activeIndex === next) return;
+  const previous = playbackState.activeIndex;
   playbackState.activeIndex = next;
-  if (rerender && rendererDiv?.isConnected) renderSheetMusic();
+  if (rerender && rendererDiv?.isConnected) {
+    updatePlaybackHighlight(previous);
+    updatePlaybackHighlight(next);
+  }
+}
+
+// VexFlow retains a group for each note. Highlight that group without formatting
+// and rebuilding every staff on each playback timer callback.
+function updatePlaybackHighlight(index) {
+  const group = renderedNotes[index]?.getSVGElement?.();
+  if (!group) return;
+  const filter = isIndexPlaying(index)
+    ? "brightness(0) saturate(100%) invert(34%) sepia(92%) saturate(1720%) hue-rotate(190deg) brightness(92%)"
+    : (isIndexSelected(index) ? "brightness(0) saturate(100%) invert(55%) sepia(100%) saturate(2086%) hue-rotate(359deg) brightness(102%)" : "");
+  if (group.style.filter !== filter) group.style.filter = filter;
+}
+function refreshNoteHighlights() {
+  for (const index of mountedNoteIndices()) updatePlaybackHighlight(index);
 }
 
 function getSelectedIndices() {
-  return [...selectedNoteIndices]
-    .filter((idx) => idx >= 0 && idx < currentNotesData.length)
-    .sort((a, b) => a - b);
-}
-
-function updateSelectionType() {
-  const indices = getSelectedIndices();
-  if (!indices.length) {
-    selectedNoteIndex = -1;
-    selectedElementType = null;
-    return;
+  if (!midiDocument || !scoreTrack) return [];
+  const indices = [];
+  for (const id of selectedNoteIds) {
+    const note = midiDocument.noteOrder.byId(id);
+    if (note?.track !== scoreTrack) continue;
+    const rank = midiDocument.noteOrder.rank(note);
+    if (rank >= 0) indices.push(rank);
   }
-  if (!indices.includes(selectedNoteIndex)) selectedNoteIndex = indices[indices.length - 1];
+  return indices.sort((a, b) => a - b);
+}
+function selectionSnapshot() {
+  return { ids: [...selectedNoteIds], primary: selectedNoteId, anchor: selectionAnchorId };
+}
+function restoreSelection(snapshot) {
+  selectedNoteIds = new Set(snapshot?.ids || []);
+  selectedNoteId = snapshot?.primary ?? null;
+  selectionAnchorId = snapshot?.anchor ?? null;
+  updateSelectionType();
+}
+function updateSelectionType() {
+  const note = midiDocument?.noteOrder.byId(selectedNoteId);
+  selectedNoteIndex = note?.track === scoreTrack && selectedNoteIds.has(selectedNoteId) ? midiDocument.noteOrder.rank(note) : -1;
+  if (selectedNoteIndex < 0) {
+    selectedNoteIndex = getSelectedIndices().at(-1) ?? -1;
+    if (selectedNoteIndex >= 0) selectedNoteId = currentNotesData[selectedNoteIndex]?.note.id ?? null;
+  }
   const selected = currentNotesData[selectedNoteIndex];
   selectedElementType = selected ? (selected.rest ? "rest" : "note") : null;
 }
 
 function clearNoteSelection() {
-  selectedNoteIndices.clear();
-  selectedNoteIndex = -1;
-  selectionAnchorIndex = -1;
-  selectedElementType = null;
+  selectedNoteIds.clear(); selectedNoteId = null; selectionAnchorId = null;
+  selectedNoteIndex = -1; selectedElementType = null;
 }
-
 function selectSingleIndex(index) {
-  selectedNoteIndices = new Set([index]);
-  selectedNoteIndex = index;
-  selectionAnchorIndex = index;
+  const id = currentNotesData[index]?.note.id;
+  if (id === undefined) { clearNoteSelection(); return; }
+  selectedNoteIds = new Set([id]); selectedNoteId = id; selectionAnchorId = id;
   updateSelectionType();
 }
-
 function addIndexToSelection(index) {
-  if (index < 0 || index >= currentNotesData.length) return;
-  selectedNoteIndices.add(index);
-  selectedNoteIndex = index;
-  if (selectionAnchorIndex < 0) selectionAnchorIndex = index;
+  const id = currentNotesData[index]?.note.id;
+  if (id === undefined) return;
+  selectedNoteIds.add(id); selectedNoteId = id;
+  if (selectionAnchorId === null) selectionAnchorId = id;
   updateSelectionType();
 }
-
 function selectRangeToIndex(index) {
-  const anchor = selectionAnchorIndex >= 0 ? selectionAnchorIndex : selectedNoteIndex;
-  if (anchor < 0) {
-    selectSingleIndex(index);
-    return;
-  }
-  const start = Math.min(anchor, index);
-  const end = Math.max(anchor, index);
-  selectedNoteIndices = new Set();
-  for (let i = start; i <= end; i += 1) selectedNoteIndices.add(i);
-  selectedNoteIndex = index;
+  const anchorNote = midiDocument?.noteOrder.byId(selectionAnchorId);
+  const anchor = anchorNote?.track === scoreTrack ? midiDocument.noteOrder.rank(anchorNote) : -1;
+  if (anchor < 0) { selectSingleIndex(index); return; }
+  const start = Math.min(anchor, index), end = Math.max(anchor, index);
+  selectedNoteIds = new Set(currentNotesData.slice(start, end + 1).map(entry => entry.note.id));
+  selectedNoteId = currentNotesData[index]?.note.id ?? null;
   updateSelectionType();
 }
-
 function setSelectionFromIndices(indices) {
-  selectedNoteIndices = new Set(indices.filter((idx) => idx >= 0 && idx < currentNotesData.length));
-  selectedNoteIndex = indices.length ? indices[indices.length - 1] : -1;
-  if (selectedNoteIndex >= 0) selectionAnchorIndex = selectedNoteIndex;
+  const ids = indices.map(index => currentNotesData[index]?.note.id).filter(id => id !== undefined);
+  selectedNoteIds = new Set(ids); selectedNoteId = ids.at(-1) ?? null;
+  if (selectedNoteId !== null) selectionAnchorId = selectedNoteId;
   updateSelectionType();
 }
 
@@ -479,9 +304,12 @@ function rectangleIntersects(a, b) {
   return a.x <= b.x + b.w && a.x + a.w >= b.x && a.y <= b.y + b.h && a.y + a.h >= b.y;
 }
 
+function* mountedNoteIndices() {
+  for (const mounted of mountedSystems.values()) yield* mounted.indices;
+}
 function indicesInsideRect(rect) {
   const selected = [];
-  for (let i = 0; i < renderedNoteBoxes.length && i < currentNotesData.length; i += 1) {
+  for (const i of mountedNoteIndices()) {
     const box = renderedNoteBoxes[i];
     if (box && rectangleIntersects(rect, box)) selected.push(i);
   }
@@ -513,43 +341,186 @@ function vexBoundingBoxToObject(bb) {
   return { x: Number(x), y: Number(y), w: Number(w), h: Number(h) };
 }
 
-function estimatedNotationWidth(entry) {
-  const duration = entry?.duration || "q";
-  if (duration === "w") return 112;
-  if (duration === "h") return 76;
-  if (duration === "8") return 38;
-  return 52;
-}
-
-function chunkNotesForStaves(notes, formatWidth) {
-  const rows = [];
-  const usableWidth = Math.max(160, Number(formatWidth) || 160);
-  let row = [];
-  let rowWidth = 0;
-
-  for (let index = 0; index < notes.length; index += 1) {
-    const noteWidth = estimatedNotationWidth(notes[index]);
-    if (row.length && rowWidth + noteWidth > usableWidth) {
-      rows.push(row);
-      row = [];
-      rowWidth = 0;
-    }
-    row.push(index);
-    rowWidth += noteWidth;
+function renderVisibleSystems(viewport = null) {
+  if (!scoreLayout || !rendererDiv || !editorAreaDiv) return;
+  const renderStart = scoreProfileStart();
+  const geometryStart = scoreProfileStart();
+  const viewportTop = Math.max(0, viewport ? viewport.scrollTop - viewport.rendererTop : editorAreaDiv.scrollTop - rendererDiv.offsetTop);
+  const viewportHeight = viewport ? viewport.height : editorAreaDiv.clientHeight;
+  scoreProfileEnd("viewportRead", geometryStart);
+  const { first, end } = visibleSystemRange(scoreLayout, viewportTop, viewportHeight);
+  for (const [rowIndex, mounted] of mountedSystems) {
+    if (rowIndex >= first && rowIndex <= end) continue;
+    mounted.host.remove();
+    for (const index of mounted.indices) { delete renderedNotes[index]; delete renderedNoteXs[index]; delete renderedNoteBoxes[index]; }
+    mountedSystems.delete(rowIndex);
   }
-
-  if (row.length) rows.push(row);
-  return rows.length ? rows : [[]];
+  const newlyMounted = [];
+  for (let rowIndex = first; rowIndex <= end; rowIndex += 1) {
+    if (mountedSystems.has(rowIndex)) continue;
+    const constructionStart = scoreProfileStart();
+    const row = scoreLayout.systems[rowIndex];
+    const host = document.createElement("div");
+    host.style.cssText = `position:absolute;left:0;top:${rowIndex * STAFF_GAP}px;`;
+    const mountStart = scoreProfileStart();
+    rendererDiv.appendChild(host);
+    scoreProfileEnd("domMount", mountStart, { systems: 1 });
+    const renderer = new VF.Renderer(host, VF.Renderer.Backends.SVG);
+    renderer.resize(scoreWidth, STAFF_GAP + STAFF_TOP);
+    const ctx = renderer.getContext(); ctx.setFont("Arial", 10);
+    const stave = new VF.Stave(10, STAFF_TOP, scoreStaveWidth);
+    stave.addClef(currentClef || "treble").setContext(ctx).draw();
+    if (!activeStave) activeStave = stave;
+    const indices = [];
+    for (let i = row.start; i < row.end; i += 1) indices.push(i);
+    const notes = indices.map(index => {
+      const note = makeVexNote(currentNotesData[index], index); renderedNotes[index] = note; return note;
+    });
+    if (notes.length) {
+      const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).setStrict(false).addTickables(notes);
+      const formatStart = scoreProfileStart();
+      new VF.Formatter().joinVoices([voice]).format([voice], scoreFormatWidth);
+      scoreProfileEnd("format", formatStart);
+      const drawStart = scoreProfileStart();
+      voice.draw(ctx, stave);
+      scoreProfileEnd("svgDraw", drawStart);
+      const hitBoxStart = scoreProfileStart();
+      for (let j = 0; j < notes.length; j += 1) {
+        const index = indices[j], box = vexBoundingBoxToObject(notes[j].getBoundingBox?.());
+        renderedNoteXs[index] = Number(notes[j].getAbsoluteX?.() || 0);
+        renderedNoteBoxes[index] = box && { ...box, y: box.y + rowIndex * STAFF_GAP };
+      }
+      scoreProfileEnd("hitBoxes", hitBoxStart, { notes: notes.length });
+    }
+    if (constructionStart !== null) scoreProfileEnd("systemConstructionInclusive", constructionStart, { notes: notes.length, svgElements: host.querySelectorAll("svg *").length });
+    mountedSystems.set(rowIndex, { host, indices });
+    newlyMounted.push(...indices);
+  }
+  const highlightStart = scoreProfileStart();
+  for (const index of newlyMounted) updatePlaybackHighlight(index);
+  updatePlaybackHighlight(playbackState.activeIndex);
+  scoreProfileEnd("highlight", highlightStart, { notes: newlyMounted.length });
+  scoreProfileEnd("mountVisible", renderStart);
+}
+function invalidateNoteSystems(indices) {
+  const rows = new Set(indices.map(index => systemForNote(scoreLayout, index)));
+  for (const row of rows) {
+    const mounted = mountedSystems.get(row);
+    if (!mounted) continue;
+    mounted.host.remove();
+    for (const index of mounted.indices) { delete renderedNotes[index]; delete renderedNoteXs[index]; delete renderedNoteBoxes[index]; }
+    mountedSystems.delete(row);
+  }
+  renderVisibleSystems();
+}
+function noteIsVisible(index) {
+  const box = renderedNoteBoxes[index];
+  if (!box || !editorAreaDiv || !rendererDiv) return false;
+  const top = rendererDiv.offsetTop + box.y;
+  return top + box.h >= editorAreaDiv.scrollTop && top <= editorAreaDiv.scrollTop + editorAreaDiv.clientHeight;
+}
+function viewportAnchor() {
+  if (!scoreLayout || !editorAreaDiv || !rendererDiv || !currentNotesData.length) return null;
+  const scrollTop = editorAreaDiv.scrollTop, rendererTop = rendererDiv.offsetTop, height = editorAreaDiv.clientHeight;
+  const top = Math.max(0, scrollTop - rendererTop);
+  const row = visibleSystemRange(scoreLayout, top, 0, 0).first;
+  const index = scoreLayout.systems[row]?.start ?? 0;
+  return { id: currentNotesData[index]?.note.id, index, row, offset: scrollTop - rendererTop - row * STAFF_GAP, scrollTop, rendererTop, height };
+}
+function restoreViewportAnchor(anchor) {
+  if (!anchor || !scoreLayout || !currentNotesData.length) return null;
+  const start = scoreProfileStart();
+  const note = midiDocument.noteOrder.byId(anchor.id);
+  let index = note?.track === scoreTrack ? midiDocument.noteOrder.rank(note) : -1;
+  if (index < 0 && note?.track === scoreTrack) index = midiDocument.noteOrder.insertionRank(note);
+  if (index < 0) index = anchor.index;
+  index = Math.min(index, currentNotesData.length - 1);
+  const row = systemForNote(scoreLayout, index);
+  const scrollTop = row >= 0 ? anchor.rendererTop + row * STAFF_GAP + anchor.offset : anchor.scrollTop;
+  if (scrollTop !== anchor.scrollTop) editorAreaDiv.scrollTop = scrollTop;
+  scoreProfileEnd("scrollAnchor", start);
+  return { scrollTop, rendererTop: anchor.rendererTop, height: anchor.height };
+}
+function incrementalBatchIsPractical(runs) {
+  // Each separate run can reflow a long suffix. Prefer one linear rebuild
+  // when that conservative work estimate exceeds a full score traversal.
+  return runs.length <= 1 || runs.length * scoreLayout.systems.length <= currentNotesData.length;
+}
+function updateStructureView(at, removed, inserted, anchor, { deferRender = false } = {}) {
+  const profileStart = scoreProfileStart();
+  const entriesStart = scoreProfileStart();
+  currentNotesData.splice(at, removed);
+  for (let i = 0; i < inserted.length; i += 1024) {
+    const entries = inserted.slice(i, i + 1024).map(note => ({ midi: note.on.data[1], duration: notationDuration(note), rest: false, note }));
+    currentNotesData.splice(at + i, 0, ...entries);
+  }
+  scoreProfileEnd("notationEntries", entriesStart);
+  const change = updateScoreLayoutStructure(scoreLayout, currentNotesData, scoreFormatWidth, at, removed, inserted.length);
+  const oldNotes = renderedNotes, oldXs = renderedNoteXs, oldBoxes = renderedNoteBoxes;
+  renderedNotes = []; renderedNoteXs = []; renderedNoteBoxes = [];
+  const nextMounted = new Map();
+  let systemsRemounted = 0;
+  for (const [oldRow, mounted] of mountedSystems) {
+    if (oldRow >= change.first && oldRow < change.oldResume) { mounted.host.remove(); systemsRemounted += 1; continue; }
+    const shifted = oldRow >= change.oldResume;
+    const row = shifted ? change.newResume + oldRow - change.oldResume : oldRow;
+    const indices = mounted.indices.map(index => index + (shifted ? change.delta : 0));
+    if (row !== oldRow) mounted.host.style.top = `${row * STAFF_GAP}px`;
+    for (let i = 0; i < indices.length; i += 1) {
+      const from = mounted.indices[i], to = indices[i], box = oldBoxes[from];
+      renderedNotes[to] = oldNotes[from]; renderedNoteXs[to] = oldXs[from];
+      renderedNoteBoxes[to] = box && { ...box, y: box.y + (row - oldRow) * STAFF_GAP };
+    }
+    nextMounted.set(row, { host: mounted.host, indices });
+  }
+  mountedSystems = nextMounted;
+  rendererDiv.style.height = `${scoreLayout.height}px`;
+  const viewport = restoreViewportAnchor(anchor);
+  if (!deferRender) updateSelectionType();
+  scoreProfileEnd("structuralReflow", profileStart, { systemsReflowed: change.systemsReflowed, systemsRemounted });
+  if (!deferRender) renderVisibleSystems(viewport);
+}
+function updateDurationSystems(indices) {
+  if (!scoreLayout || !indices.length) return;
+  const profileStart = scoreProfileStart();
+  const scrollTop = editorAreaDiv.scrollTop, rendererTop = rendererDiv.offsetTop, height = editorAreaDiv.clientHeight;
+  const top = Math.max(0, scrollTop - rendererTop);
+  const oldRow = visibleSystemRange(scoreLayout, top, 0, 0).first;
+  const anchor = scoreLayout.systems[oldRow]?.start ?? 0;
+  const { first, last, systemsReflowed } = updateScoreLayoutDurations(scoreLayout, currentNotesData, scoreFormatWidth, indices);
+  let systemsRemounted = 0;
+  for (const [row, mounted] of mountedSystems) {
+    if ((row < first || row > last) && row < scoreLayout.systems.length) continue;
+    mounted.host.remove(); systemsRemounted += 1;
+    for (const index of mounted.indices) { delete renderedNotes[index]; delete renderedNoteXs[index]; delete renderedNoteBoxes[index]; }
+    mountedSystems.delete(row);
+  }
+  rendererDiv.style.height = `${scoreLayout.height}px`;
+  const newRow = systemForNote(scoreLayout, anchor);
+  const nextScrollTop = newRow >= 0 ? scrollTop + (newRow - oldRow) * STAFF_GAP : scrollTop;
+  if (nextScrollTop !== scrollTop) editorAreaDiv.scrollTop = nextScrollTop;
+  scoreProfileEnd("durationReflow", profileStart, { systemsReflowed, systemsRemounted });
+  renderVisibleSystems({ scrollTop: nextScrollTop, rendererTop, height });
+}
+function scheduleVisibleSystems() {
+  if (systemScrollFrame !== null) return;
+  systemScrollFrame = window.requestAnimationFrame(() => {
+    systemScrollFrame = null;
+    if (rendererDiv?.isConnected) renderVisibleSystems();
+  });
 }
 
 function scrollNoteIntoView(index, { behavior = "smooth" } = {}) {
   if (!editorAreaDiv || !rendererDiv || index < 0) return;
-  const box = renderedNoteBoxes[index];
-  if (!box) return;
+  const row = scoreLayout && systemForNote(scoreLayout, index);
+  if (row == null || row < 0) return;
 
-  window.requestAnimationFrame(() => {
-    const latestBox = renderedNoteBoxes[index];
-    if (!latestBox || !editorAreaDiv || !rendererDiv) return;
+  if (noteScrollFrame !== null) window.cancelAnimationFrame(noteScrollFrame);
+  const root = midiRoot;
+  noteScrollFrame = window.requestAnimationFrame(() => {
+    noteScrollFrame = null;
+    if (midiRoot !== root || !editorAreaDiv || !rendererDiv) return;
+    const latestBox = renderedNoteBoxes[index] || { y: row * STAFF_GAP + STAFF_TOP, h: STAFF_GAP };
 
     const margin = 36;
     const targetTop = rendererDiv.offsetTop + latestBox.y - margin;
@@ -572,16 +543,11 @@ function makeVexNote(entry, index) {
       keys: ["b/4"],
       duration: String(entry.duration || "q") + "r",
     });
-    if (isIndexSelected(index)) {
-      applyNoteStyle(restNote, SELECTED_NOTE_STYLE);
-    }
     return restNote;
   }
 
   const key = midiToVexKey(Number.isFinite(entry?.midi) ? entry.midi : 60);
-  const style = isIndexPlaying(index)
-    ? PLAYING_NOTE_STYLE
-    : (isIndexSelected(index) ? SELECTED_NOTE_STYLE : null);
+  const style = null;
   const staveNote = new VF.StaveNote({
     clef: currentClef || "treble",
     keys: [key],
@@ -602,57 +568,24 @@ function renderSheetMusic() {
   if (!rendererDiv || !midiRoot) return;
 
   try {
+    if (systemScrollFrame !== null) { window.cancelAnimationFrame(systemScrollFrame); systemScrollFrame = null; }
     rendererDiv.innerHTML = "";
     rendererDiv.style.position = "relative";
     rendererDiv.style.width = "100%";
-    renderedNotes = [];
-    renderedNoteXs = [];
-    renderedNoteBoxes = [];
-    activeStave = null;
-
+    renderedNotes = []; renderedNoteXs = []; renderedNoteBoxes = [];
+    mountedSystems = new Map(); activeStave = null;
     const hostWidth = rendererDiv.parentElement?.clientWidth || midiRoot.clientWidth || 800;
-    const width = Math.max(360, hostWidth - 24);
-    const staveX = 10;
-    const staveWidth = Math.max(320, width - 30);
-    const formatWidth = Math.max(180, staveWidth - 78);
-    const staffGap = 132;
-    const topOffset = 20;
-    const rows = chunkNotesForStaves(currentNotesData, formatWidth);
-    const height = Math.max(220, topOffset + rows.length * staffGap + 30);
-
-    const renderer = new VF.Renderer(rendererDiv, VF.Renderer.Backends.SVG);
-    renderer.resize(width, height);
-    const ctx = renderer.getContext();
-    ctx.setFont("Arial", 10);
-
-    for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
-      const indices = rows[rowIndex];
-      const staveY = topOffset + rowIndex * staffGap;
-      const stave = new VF.Stave(staveX, staveY, staveWidth);
-      stave.addClef(currentClef || "treble").setContext(ctx).draw();
-      if (!activeStave) activeStave = stave;
-
-      const notesForRow = indices.map((noteIndex) => {
-        const vexNote = makeVexNote(currentNotesData[noteIndex], noteIndex);
-        renderedNotes[noteIndex] = vexNote;
-        return vexNote;
-      });
-
-      if (!notesForRow.length) continue;
-      const voice = new VF.Voice({ num_beats: 4, beat_value: 4 })
-        .setStrict(false)
-        .addTickables(notesForRow);
-
-      new VF.Formatter().joinVoices([voice]).format([voice], formatWidth);
-      voice.draw(ctx, stave);
-
-      for (let rowNoteIndex = 0; rowNoteIndex < notesForRow.length; rowNoteIndex += 1) {
-        const noteIndex = indices[rowNoteIndex];
-        const vexNote = notesForRow[rowNoteIndex];
-        renderedNoteXs[noteIndex] = Number(vexNote.getAbsoluteX?.() || 0);
-        renderedNoteBoxes[noteIndex] = vexBoundingBoxToObject(vexNote.getBoundingBox?.());
-      }
+    scoreWidth = Math.max(360, hostWidth - 24);
+    scoreStaveWidth = Math.max(320, scoreWidth - 30);
+    const nextFormatWidth = Math.max(180, scoreStaveWidth - 78);
+    if (!scoreLayout || nextFormatWidth !== scoreFormatWidth) {
+      const layoutStart = scoreProfileStart();
+      scoreLayout = createScoreLayout(currentNotesData, nextFormatWidth);
+      scoreProfileEnd("layout", layoutStart);
     }
+    scoreFormatWidth = nextFormatWidth;
+    rendererDiv.style.height = `${scoreLayout.height}px`;
+    renderVisibleSystems();
 
     clearRenderEventHandlers();
 
@@ -662,7 +595,7 @@ function renderSheetMusic() {
       const localY = event.clientY - svgRect.top;
       let idx = -1;
 
-      for (let i = 0; i < renderedNoteBoxes.length; i += 1) {
+      for (const i of mountedNoteIndices()) {
         const bb = renderedNoteBoxes[i];
         if (!bb) continue;
         if (localX >= bb.x - 6 && localX <= bb.x + bb.w + 6 && localY >= bb.y - 6 && localY <= bb.y + bb.h + 6) {
@@ -679,7 +612,7 @@ function renderSheetMusic() {
         selectedElementType = "cleff";
         dragState = null;
         marqueeState = null;
-        renderSheetMusic();
+        refreshNoteHighlights();
         syncMIDIToolbarState();
         return;
       }
@@ -704,7 +637,7 @@ function renderSheetMusic() {
       } else if (!isIndexSelected(idx)) {
         selectSingleIndex(idx);
       } else {
-        selectedNoteIndex = idx;
+        selectedNoteId = currentNotesData[idx].note.id;
         updateSelectionType();
       }
 
@@ -726,19 +659,17 @@ function renderSheetMusic() {
         dragState = null;
       }
 
-      renderSheetMusic();
+      refreshNoteHighlights();
       syncMIDIToolbarState();
     };
 
     rendererDiv.onpointermove = (event) => {
-      const svgRect = rendererDiv.getBoundingClientRect();
-      const localX = event.clientX - svgRect.left;
-      const localY = event.clientY - svgRect.top;
-
       if (marqueeState) {
+        const svgRect = rendererDiv.getBoundingClientRect();
+        const localX = event.clientX - svgRect.left;
+        const localY = event.clientY - svgRect.top;
         const rect = updateMarqueeElement(marqueeState, localX, localY);
         setSelectionFromIndices(indicesInsideRect(rect));
-        syncMIDIToolbarState();
         return;
       }
 
@@ -757,8 +688,8 @@ function renderSheetMusic() {
         }
       }
       if (changed) {
+        dragState.changed = true;
         pendingDragMidi = lastMidi;
-        markDirty();
         scheduleDragRender();
       }
     };
@@ -767,25 +698,34 @@ function renderSheetMusic() {
       if (marqueeState) {
         marqueeState.el?.remove?.();
         marqueeState = null;
-        renderSheetMusic();
+        refreshNoteHighlights();
         syncMIDIToolbarState();
         return;
       }
       if (dragRenderFrame !== null) {
         window.cancelAnimationFrame(dragRenderFrame);
         dragRenderFrame = null;
-        renderSheetMusic();
         if (pendingDragMidi !== null && statusDiv) {
           const count = getSelectedIndices().length;
           statusDiv.innerHTML = `<p style=\"color:#333;\">Moved ${count > 1 ? `${count} notes` : `selected note to ${midiToVexKey(pendingDragMidi)}`}.</p>`;
         }
         pendingDragMidi = null;
       }
+      if (dragState) {
+        try {
+          const changes = dragState.indices.filter(index => currentNotesData[index].midi !== dragState.startMidis.get(index)).map(index => ({ note: currentNotesData[index].note, pitch: currentNotesData[index].midi }));
+          if (changes.length) { midiHistory.edit(changes, selectionSnapshot()); syncMidiDirty(); }
+        }
+        catch (err) { for (const [index, pitch] of dragState.startMidis) currentNotesData[index].midi = pitch; reportMidiEditError(err); }
+      }
+      const affected = dragState?.changed ? dragState.indices : null;
       dragState = null;
+      if (affected) invalidateNoteSystems(affected);
     };
 
     rendererDiv.onpointerup = finishDragOrMarquee;
     rendererDiv.onpointerleave = finishDragOrMarquee;
+    rendererDiv.onpointercancel = finishDragOrMarquee;
   } catch (err) {
     console.warn("Failed to render MIDI sheet music:", err);
     if (statusDiv) {
@@ -798,49 +738,25 @@ function insertNote(midi = null, duration = "q") {
   const baseMidi = selectedNoteIndex >= 0 && currentNotesData[selectedNoteIndex] && !currentNotesData[selectedNoteIndex].rest
     ? currentNotesData[selectedNoteIndex].midi
     : 60;
-  const nextMidi = Number.isFinite(Number(midi)) ? Number(midi) : baseMidi;
+  const nextMidi = midi !== null && Number.isFinite(Number(midi)) ? Number(midi) : baseMidi;
   const nextDuration = DURATION_VALUES.has(duration) ? duration : "q";
 
-  const entry = { midi: Number.isFinite(nextMidi) ? nextMidi : 60, duration: nextDuration, rest: false };
-
-  if (selectedNoteIndex >= 0) {
-    currentNotesData.splice(selectedNoteIndex + 1, 0, entry);
-    selectedNoteIndex += 1;
-  } else {
-    currentNotesData.push(entry);
-    selectedNoteIndex = currentNotesData.length - 1;
-  }
-  selectedNoteIndices = new Set([selectedNoteIndex]);
-  selectionAnchorIndex = selectedNoteIndex;
-  selectedElementType = "note";
-
-  renderSheetMusic();
-  scrollNoteIntoView(selectedNoteIndex);
-  markDirty();
+  const anchor = viewportAnchor();
+  const followEdit = noteIsVisible(selectedNoteIndex);
+  let note;
+  try { note = midiHistory.insert(currentNotesData[selectedNoteIndex]?.note, Math.round(nextMidi), durationTicks(nextDuration), selectionSnapshot()); }
+  catch (err) { reportMidiEditError(err); return; }
+  const rank = midiDocument.noteOrder.rank(note);
+  updateStructureView(rank, 0, [note], anchor);
+  restoreSelection({ ids: [note.id], primary: note.id, anchor: note.id });
+  refreshNoteHighlights();
+  if (followEdit) scrollNoteIntoView(selectedNoteIndex);
+  syncMidiDirty();
   syncMIDIToolbarState();
 }
 
 function insertRest() {
-  const baseDuration = selectedNoteIndex >= 0 && currentNotesData[selectedNoteIndex]
-    ? currentNotesData[selectedNoteIndex].duration
-    : "q";
-  const entry = { midi: null, duration: DURATION_VALUES.has(baseDuration) ? baseDuration : "q", rest: true };
-
-  if (selectedNoteIndex >= 0) {
-    currentNotesData.splice(selectedNoteIndex + 1, 0, entry);
-    selectedNoteIndex += 1;
-  } else {
-    currentNotesData.push(entry);
-    selectedNoteIndex = currentNotesData.length - 1;
-  }
-  selectedNoteIndices = new Set([selectedNoteIndex]);
-  selectionAnchorIndex = selectedNoteIndex;
-  selectedElementType = "rest";
-
-  renderSheetMusic();
-  scrollNoteIntoView(selectedNoteIndex);
-  markDirty();
-  syncMIDIToolbarState();
+  reportMidiEditError(new Error("Rest insertion is unavailable because it would move existing MIDI events."));
 }
 
 function deleteSelectedNotes() {
@@ -851,20 +767,36 @@ function deleteSelectedNotes() {
     stopPlayback({ resetIndex: false, rerender: false });
   }
 
-  const deleteSet = new Set(indices);
+  const anchor = viewportAnchor();
+  const followEdit = indices.some(index => noteIsVisible(index));
+  const beforeSelection = selectionSnapshot();
+  const deletedIds = new Set(indices.map(index => currentNotesData[index].note.id));
   const firstDeleted = indices[0];
-  currentNotesData = currentNotesData.filter((_, index) => !deleteSet.has(index));
-
-  const nextIndex = currentNotesData.length ? Math.min(firstDeleted, currentNotesData.length - 1) : -1;
-  if (nextIndex >= 0) {
-    selectSingleIndex(nextIndex);
-  } else {
-    clearNoteSelection();
+  let nextIndex = firstDeleted;
+  while (nextIndex < currentNotesData.length && deletedIds.has(currentNotesData[nextIndex].note.id)) nextIndex += 1;
+  if (nextIndex === currentNotesData.length) {
+    nextIndex = firstDeleted - 1;
+    while (nextIndex >= 0 && deletedIds.has(currentNotesData[nextIndex].note.id)) nextIndex -= 1;
   }
-
-  renderSheetMusic();
-  if (nextIndex >= 0) scrollNoteIntoView(nextIndex);
-  markDirty();
+  const next = currentNotesData[nextIndex]?.note.id;
+  const afterSelection = { ids: next === undefined ? [] : [next], primary: next ?? null, anchor: next ?? null };
+  try { midiHistory.edit(indices.map(index => ({ note: currentNotesData[index].note, delete: true })), beforeSelection, afterSelection); }
+  catch (err) { reportMidiEditError(err); return; }
+  const runs = [];
+  for (const index of indices) {
+    const last = runs.at(-1);
+    if (last && last.at + last.removed === index) last.removed += 1;
+    else runs.push({ at: index, removed: 1 });
+  }
+  if (midiDocument.noteOrder.count(scoreTrack) > 0 && incrementalBatchIsPractical(runs)) {
+    runs.reverse();
+    runs.forEach((run, i) => updateStructureView(run.at, run.removed, [], i === runs.length - 1 ? anchor : null, { deferRender: i !== runs.length - 1 }));
+    restoreSelection(afterSelection); refreshNoteHighlights();
+  } else {
+    restoreSelection(afterSelection); rebuildScoreView(); renderSheetMusic(); restoreViewportAnchor(anchor);
+  }
+  if (followEdit && selectedNoteIndex >= 0) scrollNoteIntoView(selectedNoteIndex);
+  syncMidiDirty();
   syncMIDIToolbarState();
   if (statusDiv) {
     const count = indices.length;
@@ -876,12 +808,16 @@ function setSelectedDuration(duration) {
   if (!DURATION_VALUES.has(duration)) return;
   const indices = getSelectedIndices();
   if (!indices.length) return;
+  try {
+    const changed = midiHistory.edit(indices.map(index => ({ note: currentNotesData[index].note, duration: durationTicks(duration) })), selectionSnapshot());
+    if (!changed) return;
+  } catch (err) { reportMidiEditError(err); return; }
   for (const index of indices) {
     const existing = currentNotesData[index];
     if (existing) existing.duration = duration;
   }
-  renderSheetMusic();
-  markDirty();
+  updateDurationSystems(indices);
+  syncMidiDirty();
   syncMIDIToolbarState();
 }
 
@@ -889,8 +825,6 @@ function setClef(nextClef) {
   const allowed = new Set(["treble", "bass", "alto", "tenor"]);
   if (!allowed.has(nextClef)) return;
   currentClef = nextClef;
-  clearNoteSelection();
-  selectedElementType = "cleff";
   renderSheetMusic();
   syncMIDIToolbarState();
 }
@@ -970,23 +904,8 @@ function showMelodyPreview(frames) {
   }
 }
 
-function insertRecordedMelody(notes, { replace = false } = {}) {
-  const entries = melodyNotesToEditorEntries(notes, { tempoBpm: playbackTempoBpm });
-  if (!entries.length) return;
-  const insertAt = selectedNoteIndex >= 0 ? Math.min(currentNotesData.length, selectedNoteIndex + 1) : currentNotesData.length;
-  currentNotesData = insertMelodyEntries(currentNotesData, entries, { selectedIndex: selectedNoteIndex, replace });
-  const selectedStart = replace ? 0 : insertAt;
-  selectedNoteIndices = new Set(entries.map((_, offset) => selectedStart + offset));
-  selectedNoteIndex = selectedStart;
-  selectionAnchorIndex = selectedStart;
-  selectedElementType = "note";
-  renderSheetMusic();
-  scrollNoteIntoView(selectedStart);
-  markDirty();
-  syncMIDIToolbarState();
-  if (statusDiv) {
-    statusDiv.innerHTML = `<p style='color:#2e7d32;'>Inserted ${entries.length} melody sketch entries. Existing notes ${replace ? "were replaced" : "were preserved"}.</p>`;
-  }
+function insertRecordedMelody() {
+  reportMidiEditError(new Error("Melody insertion is unavailable until it can preserve existing MIDI events."));
 }
 
 function handleMIDIAction(callbackKey) {
@@ -1049,22 +968,28 @@ function handleMIDIAction(callbackKey) {
   }
 }
 
-function syncMIDIToolbarState() {
+function syncMIDIToolbarState(extraState = {}) {
+  if (activeMidiInstance !== instanceToken) return;
+  const profileStart = scoreProfileStart();
   updateSelectionType();
   const selected = selectedNoteIndex >= 0 ? currentNotesData[selectedNoteIndex] : null;
   const selectedType = selectedElementType || (selected ? (selected.rest ? "rest" : "note") : null);
-  updateToolbarState({
+  const next = {
+    ...extraState,
     currentMode: "MIDIediting",
     activeActionHandler: handleMIDIAction,
     midiHasSelection: Boolean(selectedType),
     midiSelectedType: selectedType,
     midiSelectionCount: getSelectedIndices().length,
     midiTempoBpm: playbackTempoBpm,
-  });
+  };
+  const current = window.NodevisionState;
+  if (!current || Object.entries(next).some(([key, value]) => current[key] !== value)) updateToolbarState(next, { rebuildDropdowns: false });
 
-  if (durationSelectEl && selected && DURATION_VALUES.has(selected.duration)) {
+  if (durationSelectEl && selected && DURATION_VALUES.has(selected.duration) && durationSelectEl.value !== selected.duration) {
     durationSelectEl.value = selected.duration;
   }
+  scoreProfileEnd("toolbarSelection", profileStart);
 }
 
 function registerMIDIHotkeys(filePath) {
@@ -1075,15 +1000,53 @@ function registerMIDIHotkeys(filePath) {
 
   keydownHandler = (e) => {
     const target = e.target;
-    if (target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
-
     const key = String(e.key || "").toLowerCase();
+    if (!(key === "delete" || key === "backspace" || ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y" || key === "s")))) return;
+    if (activeMidiInstance !== instanceToken || !midiRoot?.isConnected || window.NodevisionState?.currentMode !== "MIDIediting" || !midiRoot.getClientRects().length) return;
+    if (target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
+    if (target instanceof Element && target !== document.body && !midiRoot.contains(target)) return;
 
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "z" || key === "y")) {
+      if (dragState || !midiHistory) return;
+      const redo = key === "y" || e.shiftKey;
+      if (redo ? !midiHistory.canRedo : !midiHistory.canUndo) return;
+      e.preventDefault();
+      try {
+        stopPlayback({ resetIndex: false });
+        const anchor = viewportAnchor();
+        const selection = redo ? midiHistory.redo() : midiHistory.undo();
+        const replay = midiHistory.lastReplay;
+        const pitchOnly = replay?.from.every((state, i) => {
+          const target = replay.to[i];
+          return state.onTick === target.onTick && state.offTick === target.offTick && state.onDeleted === target.onDeleted && state.offDeleted === target.offDeleted;
+        });
+        const splices = structuralReplaySplices(replay, midiDocument.noteOrder, scoreTrack);
+        const sameNotes = replay?.from.every((state, i) => {
+          const target = replay.to[i];
+          return state.onTick === target.onTick && state.onDeleted === target.onDeleted && state.offDeleted === target.offDeleted;
+        });
+        if (sameNotes) {
+          const indices = replay.to.map(state => midiDocument.noteOrder.rank(state.note)).filter(index => index >= 0);
+          for (const index of indices) {
+            currentNotesData[index].midi = currentNotesData[index].note.on.data[1];
+            currentNotesData[index].duration = notationDuration(currentNotesData[index].note);
+          }
+          restoreSelection(selection);
+          if (pitchOnly) invalidateNoteSystems(indices); else updateDurationSystems(indices);
+          refreshNoteHighlights();
+        } else if (splices && incrementalBatchIsPractical(splices)) {
+          splices.forEach((splice, i) => updateStructureView(splice.at, splice.removed, splice.inserted, i === splices.length - 1 ? anchor : null, { deferRender: i !== splices.length - 1 }));
+          restoreSelection(selection); refreshNoteHighlights();
+        } else {
+          restoreSelection(selection); rebuildScoreView(); renderSheetMusic(); restoreViewportAnchor(anchor);
+        }
+        syncMidiDirty(); syncMIDIToolbarState();
+      } catch (err) { reportMidiEditError(err); }
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && key === "s") {
       e.preventDefault();
-      if (window.saveMIDIFile) {
-        window.saveMIDIFile(normalizedPath);
-      }
+      saveMIDIFile(normalizedPath).catch(reportMidiEditError);
       return;
     }
 
@@ -1098,77 +1061,9 @@ function registerMIDIHotkeys(filePath) {
   document.addEventListener("keydown", keydownHandler);
 }
 
-window.getEditorMIDI = () => {
-  const track = [];
-
-  const push = (...bytes) => {
-    for (const b of bytes) track.push(b & 0xff);
-  };
-
-  const pushVlq = (value) => {
-    let v = Math.max(0, Number.isFinite(value) ? Math.floor(value) : 0);
-    const bytes = [v & 0x7f];
-    v >>= 7;
-    while (v > 0) {
-      bytes.unshift((v & 0x7f) | 0x80);
-      v >>= 7;
-    }
-    push(...bytes);
-  };
-
-  const durationToTicks = (duration) => {
-    if (!duration) return DURATION_TO_TICKS.q;
-    return DURATION_TO_TICKS[duration] || DURATION_TO_TICKS.q;
-  };
-
-  // Meta: tempo, time signature (4/4), program change (acoustic grand).
-  const bpm = clampNumber(playbackTempoBpm, 20, 400, 120);
-  const mpqn = Math.max(1, Math.round(60000000 / bpm));
-  pushVlq(0);
-  push(0xff, 0x51, 0x03, (mpqn >> 16) & 0xff, (mpqn >> 8) & 0xff, mpqn & 0xff);
-  pushVlq(0); push(0xff, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08);
-  pushVlq(0); push(0xc0, 0x00);
-
-  let pendingDelta = 0;
-  const notes = Array.isArray(currentNotesData) ? currentNotesData : [];
-  for (const entry of notes) {
-    const ticks = Math.max(1, durationToTicks(entry?.duration));
-    if (entry?.rest || !Number.isFinite(entry?.midi)) {
-      pendingDelta += ticks;
-      continue;
-    }
-
-    const midi = Math.max(0, Math.min(127, Math.round(entry.midi)));
-    pushVlq(pendingDelta);
-    push(0x90, midi, 0x64);
-    pushVlq(ticks);
-    push(0x80, midi, 0x40);
-    pendingDelta = 0;
-  }
-
-  // Apply trailing rest before End Of Track.
-  pushVlq(pendingDelta);
-  push(0xff, 0x2f, 0x00);
-
-  const trackLength = track.length;
-  const totalLength = 14 + 8 + trackLength;
-  const out = new Uint8Array(totalLength);
-  let pos = 0;
-
-  // Header chunk: MThd, len=6, format=0, ntrks=1, division=480.
-  out.set([0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01], pos); pos += 12;
-  out[pos++] = (MIDI_TICKS_PER_QUARTER >> 8) & 0xff;
-  out[pos++] = MIDI_TICKS_PER_QUARTER & 0xff;
-
-  // Track chunk: MTrk + length + event bytes.
-  out.set([0x4d, 0x54, 0x72, 0x6b], pos); pos += 4;
-  out[pos++] = (trackLength >>> 24) & 0xff;
-  out[pos++] = (trackLength >>> 16) & 0xff;
-  out[pos++] = (trackLength >>> 8) & 0xff;
-  out[pos++] = trackLength & 0xff;
-  out.set(track, pos);
-
-  return out.buffer;
+const getEditorMIDI = () => {
+  if (!midiDocument) throw new Error("No MIDI document is loaded.");
+  return serializeMidiDocument(midiDocument);
 };
 
 function arrayBufferToBase64(buffer) {
@@ -1182,11 +1077,14 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
-window.saveMIDIFile = async (path) => {
+const saveMIDIFile = async (path) => {
   const targetPath = path || currentFilePath || window.currentActiveFilePath || window.selectedFilePath;
   if (!targetPath) throw new Error("Failed to save MIDI file: no target path.");
 
-  const midiContent = window.getEditorMIDI();
+  const savingDocument = midiDocument;
+  const savingHistory = midiHistory;
+  const savingRevision = savingHistory?.revision;
+  const midiContent = getEditorMIDI();
   if (!(midiContent instanceof ArrayBuffer)) {
     throw new Error("Failed to save MIDI file: editor content is missing.");
   }
@@ -1215,7 +1113,8 @@ window.saveMIDIFile = async (path) => {
     throw new Error(msg);
   }
   console.log("Saved MIDI file:", targetPath);
-  markSaved();
+  savingHistory?.markSaved(savingRevision);
+  if (midiDocument === savingDocument && midiHistory === savingHistory) syncMidiDirty();
 };
 
 function midiToFrequency(midi) {
@@ -1281,7 +1180,7 @@ function previewNoteEntry(entry, { durationMs = 240 } = {}) {
 }
 
 function stopPlayback({ resetIndex = false, rerender = true } = {}) {
-  const hadActiveIndex = playbackState.activeIndex >= 0;
+  const previousActiveIndex = playbackState.activeIndex;
   if (playbackState.timeoutId) {
     clearTimeout(playbackState.timeoutId);
     playbackState.timeoutId = null;
@@ -1297,7 +1196,7 @@ function stopPlayback({ resetIndex = false, rerender = true } = {}) {
   playbackState.noteDurationMs = 0;
   playbackState.activeIndex = -1;
   playbackState.status = "stopped";
-  if (hadActiveIndex && rerender && rendererDiv?.isConnected) renderSheetMusic();
+  if (previousActiveIndex >= 0 && rendererDiv?.isConnected) updatePlaybackHighlight(previousActiveIndex);
 }
 
 function ensureAudio() {
@@ -1429,14 +1328,32 @@ function pauseScore() {
 
 function setTempo(bpm) {
   playbackTempoBpm = clampNumber(bpm, 20, 400, 120);
-  updateToolbarState({ midiTempoBpm: playbackTempoBpm });
+  if (activeMidiInstance === instanceToken) updateToolbarState({ midiTempoBpm: playbackTempoBpm });
 }
 
-export async function renderEditor(filePath, container) {
+async function renderEditor(filePath, container) {
+  const foreground = !window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(container);
+  let needsForegroundLayout = !foreground;
+  if (foreground) {
+    activeMidiInstance = instanceToken;
+    window.getEditorMIDI = getEditorMIDI;
+    window.saveMIDIFile = saveMIDIFile;
+  }
   if (!container) throw new Error("Container required");
+  activeMidiCleanup?.();
+  if (keydownHandler) document.removeEventListener("keydown", keydownHandler);
+  if (resizeHandler) window.removeEventListener("resize", resizeHandler);
+  keydownHandler = null; resizeHandler = null;
+  const generation = ++midiRenderGeneration;
   container.innerHTML = "";
   const normalizedPath = normalizeNotebookRelativePath(filePath);
   currentFilePath = normalizedPath;
+  currentMidiBuffer = null;
+  currentNotesData = [];
+  midiDocument = null;
+  midiHistory = null;
+  if (systemScrollFrame !== null) { window.cancelAnimationFrame(systemScrollFrame); systemScrollFrame = null; }
+  scoreLayout = null; mountedSystems = new Map();
   clearNoteSelection();
   dragState = null;
   marqueeState = null;
@@ -1444,11 +1361,13 @@ export async function renderEditor(filePath, container) {
   midiIsDirty = false;
   setTempo(playbackTempoBpm);
   stopPlayback({ resetIndex: true });
-  updateToolbarState({ fileIsDirty: false });
+  if (foreground) updateToolbarState({ fileIsDirty: false });
 
-  window.NodevisionState.currentMode = "MIDIediting";
-  window.NodevisionState.activeActionHandler = handleMIDIAction;
-  window.NodevisionMIDITools = {
+  if (foreground) {
+    window.NodevisionState.currentMode = "MIDIediting";
+    window.NodevisionState.activeActionHandler = handleMIDIAction;
+  }
+  const midiTools = {
     play: playScore,
     pause: pauseScore,
     restart: restartScore,
@@ -1458,6 +1377,7 @@ export async function renderEditor(filePath, container) {
     insertMidiNote: (midi, duration = durationSelectEl?.value || "q") => insertNote(midi, duration),
     status: () => ({ ...playbackState, tempoBpm: playbackTempoBpm }),
   };
+  if (foreground) window.NodevisionMIDITools = midiTools;
   syncMIDIToolbarState();
 
   const wrapper = document.createElement("div");
@@ -1468,6 +1388,44 @@ export async function renderEditor(filePath, container) {
   wrapper.style.width = "100%";
   container.appendChild(wrapper);
   midiRoot = wrapper;
+
+  const hostContext = {
+    isActive: () => activeMidiInstance === instanceToken && midiRoot === wrapper && generation === midiRenderGeneration,
+    isDirty: () => Boolean(midiHistory?.dirty),
+    deactivate: () => {
+      if (activeMidiInstance !== instanceToken) return;
+      if (!midiDocument) needsForegroundLayout = true;
+      if (dragRenderFrame !== null) window.cancelAnimationFrame(dragRenderFrame);
+      dragRenderFrame = null;
+      pendingDragMidi = null;
+      if (dragState) {
+        const indices = dragState.changed ? dragState.indices : null;
+        for (const [index, pitch] of dragState.startMidis) if (currentNotesData[index]) currentNotesData[index].midi = pitch;
+        dragState = null;
+        if (indices) invalidateNoteSystems(indices);
+      }
+      marqueeState?.el?.remove?.();
+      marqueeState = null;
+      stopPlayback({ resetIndex: false, rerender: false });
+      stopNotePreview();
+      activeMidiInstance = null;
+      if (window.NodevisionMIDITools === midiTools) delete window.NodevisionMIDITools;
+      if (window.NodevisionState?.activeActionHandler === handleMIDIAction) window.NodevisionState.activeActionHandler = null;
+    },
+    activate: (extraState = {}) => {
+      if (midiRoot !== wrapper || generation !== midiRenderGeneration) return false;
+      activeMidiInstance = instanceToken;
+      window.getEditorMIDI = getEditorMIDI;
+      window.saveMIDIFile = saveMIDIFile;
+      window.NodevisionMIDITools = midiTools;
+      if (needsForegroundLayout && midiDocument) renderSheetMusic();
+      needsForegroundLayout = false;
+      midiIsDirty = Boolean(midiHistory?.dirty);
+      syncMIDIToolbarState({ ...extraState, fileIsDirty: midiIsDirty });
+      return true;
+    },
+  };
+  container.__nvMidiEditorContext = hostContext;
 
   const controls = document.createElement("div");
   controls.style.cssText = "height:56px;border-bottom:1px solid #ccc;padding:8px;display:flex;gap:8px;align-items:center;";
@@ -1510,7 +1468,7 @@ export async function renderEditor(filePath, container) {
   saveBtn.textContent = "Save";
   saveBtn.addEventListener("click", async () => {
     try {
-      await window.saveMIDIFile(normalizedPath);
+      await saveMIDIFile(normalizedPath);
       if (statusDiv) statusDiv.innerHTML = "<p style='color:green;'>Saved.</p>";
     } catch (err) {
       console.error(err);
@@ -1530,6 +1488,7 @@ export async function renderEditor(filePath, container) {
   editorArea.style.flex = "1";
   editorArea.style.overflow = "auto";
   editorArea.style.padding = "12px";
+  editorArea.addEventListener("scroll", scheduleVisibleSystems, { passive: true });
   wrapper.appendChild(editorArea);
 
   rendererDiv = document.createElement("div");
@@ -1549,46 +1508,110 @@ export async function renderEditor(filePath, container) {
   melodyPreviewHost.id = "midi-melody-preview";
   editorArea.appendChild(melodyPreviewHost);
 
+  // GraphicalEditor invokes the returned cleanup when this host is replaced.
+  const cleanup = () => {
+    if (midiRoot !== wrapper || generation !== midiRenderGeneration) return;
+    if (container.__nvMidiEditorContext === hostContext) delete container.__nvMidiEditorContext;
+    if (activeMidiInstance === instanceToken) activeMidiInstance = null;
+    midiRenderGeneration += 1;
+    activeMidiCleanup = null;
+    stopPlayback({ resetIndex: true, rerender: false });
+    const audioContext = playbackState.ctx;
+    playbackState.ctx = null; playbackState.gain = null;
+    if (audioContext && audioContext.state !== "closed") audioContext.close().catch(() => {});
+    try { notePreviewState.osc?.stop(); } catch {}
+    notePreviewState.osc = null;
+    try { notePreviewState.gain?.disconnect(); } catch {}
+    notePreviewState.gain = null;
+    melodyRecorder?.stop?.(); melodyRecorder = null;
+    melodyPreview?.destroy?.(); melodyPreview = null;
+    if (dragRenderFrame !== null) window.cancelAnimationFrame(dragRenderFrame);
+    if (systemScrollFrame !== null) window.cancelAnimationFrame(systemScrollFrame);
+    if (noteScrollFrame !== null) window.cancelAnimationFrame(noteScrollFrame);
+    dragRenderFrame = null; systemScrollFrame = null; noteScrollFrame = null;
+    editorArea.removeEventListener("scroll", scheduleVisibleSystems);
+    if (keydownHandler) document.removeEventListener("keydown", keydownHandler);
+    if (resizeHandler) window.removeEventListener("resize", resizeHandler);
+    keydownHandler = null; resizeHandler = null;
+    clearRenderEventHandlers();
+    if (window.NodevisionMIDITools === midiTools) delete window.NodevisionMIDITools;
+    if (window.NodevisionState?.activeActionHandler === handleMIDIAction) window.NodevisionState.activeActionHandler = null;
+    currentMidiBuffer = null; midiDocument = null; midiHistory = null;
+    currentNotesData = []; scoreTrack = null; scoreLayout = null;
+    renderedNotes = []; renderedNoteXs = []; renderedNoteBoxes = []; mountedSystems.clear();
+    activeStave = null; dragState = null; marqueeState = null;
+    clearNoteSelection();
+    midiRoot = null; rendererDiv = null; editorAreaDiv = null; statusDiv = null;
+    durationSelectEl = null; melodyCaptureHost = null; melodyPreviewHost = null;
+  };
+  activeMidiCleanup = cleanup;
+  hostContext.destroy = cleanup;
+
   try {
     const res = await fetch(toNotebookAssetUrl(normalizedPath), { cache: "no-store" });
     if (!res.ok) throw new Error(res.statusText);
 
-    currentMidiBuffer = await res.arrayBuffer();
+    const buffer = await res.arrayBuffer();
+    if (generation !== midiRenderGeneration || midiRoot !== wrapper || !container.isConnected || !container.contains(wrapper)) { cleanup(); return; }
+    currentMidiBuffer = buffer;
     try {
       currentNotesData = extractNotesForEditor(currentMidiBuffer);
-      if (!Array.isArray(currentNotesData) || currentNotesData.length === 0) {
-        currentNotesData = [{ midi: 60, duration: "q", rest: false }];
-      }
       renderSheetMusic();
       syncMIDIToolbarState();
       statusDiv.innerHTML = "<p style='color:green;'>MIDI loaded. Insert notes/rests, click to select, delete notes, drag notes vertically.</p>";
     } catch (parseErr) {
-      console.warn("MIDI parse/render fallback:", parseErr);
-      currentNotesData = [{ midi: 60, duration: "q", rest: false }];
-      renderSheetMusic();
-      syncMIDIToolbarState();
-      statusDiv.innerHTML = `<p style='color:#b36b00;'>MIDI loaded with fallback preview (${parseErr?.message || parseErr}). Editing is still available.</p>`;
+      midiDocument = null;
+      throw parseErr;
     }
   } catch (err) {
+    if (generation !== midiRenderGeneration || midiRoot !== wrapper || !container.isConnected || !container.contains(wrapper)) { cleanup(); return; }
     wrapper.innerHTML = `<div style=\"color:red;padding:12px\">Failed to load MIDI file: ${err.message}</div>`;
     console.error(err);
-    return;
+    return cleanup;
   }
 
   registerMIDIHotkeys(normalizedPath);
 
   try {
     const editorCell = container?.closest?.(".panel-cell");
-    if (editorCell) {
+    if (editorCell && activeMidiInstance === instanceToken && (!window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(container))) {
       await ensureMidEditorModeLayout({ editorCell });
     }
   } catch (err) {
     console.warn("MIDI editor: failed to apply MIDI editor mode layout:", err);
   }
 
+  if (generation !== midiRenderGeneration || midiRoot !== wrapper || !container.isConnected || !container.contains(wrapper)) { cleanup(); return; }
   if (resizeHandler) {
     window.removeEventListener("resize", resizeHandler);
   }
-  resizeHandler = () => renderSheetMusic();
+  resizeHandler = () => {
+    if (activeMidiInstance === instanceToken && midiRoot?.isConnected) renderSheetMusic();
+  };
   window.addEventListener("resize", resizeHandler);
+
+
+
+
+  return cleanup;
+}
+
+return { renderEditor };
+}
+
+export async function renderEditor(filePath, container) {
+  if (!container) throw new Error("Container required");
+  midiHostInstances.get(container)?.cleanup?.();
+  const entry = { cleanup: null };
+  midiHostInstances.set(container, entry);
+  const cleanup = await createMidiEditorInstance().renderEditor(filePath, container);
+  if (midiHostInstances.get(container) !== entry) {
+    cleanup?.();
+    return;
+  }
+  entry.cleanup = cleanup;
+  return () => {
+    if (midiHostInstances.get(container) === entry) midiHostInstances.delete(container);
+    cleanup?.();
+  };
 }

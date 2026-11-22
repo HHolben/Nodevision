@@ -1,0 +1,10 @@
+{
+  "reason": "Full matrix exceeded its fixed fixture deadline; independently checked unfinished case(s). This does not convert that full run into a pass.",
+  "outcomes": [
+    {
+      "name": "infinite-map",
+      "exit": 0,
+      "fullRunStillFailed": true
+    }
+  ]
+}

@@ -94,6 +94,10 @@ export async function ensureEditorModeLayout({ editorCell, layout, modeId = layo
   const replacementTarget = findReplacementContainer(cell);
   const targetParent = replacementTarget?.parentElement;
   if (!replacementTarget || !targetParent) return null;
+  // Materializing the layout reparents the active cell. Preserve its original
+  // position before that happens when the cell itself is the replacement target.
+  const insertionPoint = replacementTarget === cell ? document.createComment(`Nodevision ${modeId} insertion point`) : null;
+  if (insertionPoint) targetParent.insertBefore(insertionPoint, cell);
   const existingCells = new Map();
   Array.from(document.querySelectorAll(".panel-cell")).forEach((candidate) => {
     const id = candidate.dataset?.id || candidate.dataset?.panelId;
@@ -101,7 +105,7 @@ export async function ensureEditorModeLayout({ editorCell, layout, modeId = layo
   });
   const panelsToLoad = [];
   const root = await materializeModeLayoutNode(layout, { editorCell: cell, cellsById: existingCells, panelsToLoad });
-  if (!root) return null;
+  if (!root) { insertionPoint?.remove(); return null; }
   root.dataset.nvModeLayoutId = modeId;
   let rootToInsert = root;
   const preserveIds = new Set((preserveExistingPanelIds || []).map((id) => normalizePanelIdentifier(id) || id).filter(Boolean));
@@ -116,9 +120,7 @@ export async function ensureEditorModeLayout({ editorCell, layout, modeId = layo
     rootToInsert = wrapper;
   }
   if (replacementTarget === cell) {
-    const marker = document.createComment(`Nodevision ${modeId} insertion point`);
-    targetParent.replaceChild(marker, cell);
-    targetParent.replaceChild(rootToInsert, marker);
+    targetParent.replaceChild(rootToInsert, insertionPoint);
   } else targetParent.replaceChild(rootToInsert, replacementTarget);
   rebuildLayoutDividersForContainer(root, root.dataset.direction === "column");
   rebuildLayoutDividersForContainer(rootToInsert, rootToInsert.dataset.direction === "column");

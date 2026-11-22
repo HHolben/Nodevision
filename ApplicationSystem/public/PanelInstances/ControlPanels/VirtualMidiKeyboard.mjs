@@ -131,7 +131,7 @@ export async function setupPanel(panel, instanceVars = {}) {
   });
 
   const keydown = (event) => {
-    if (event.repeat || event.target?.matches?.("input, select, textarea")) return;
+    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target?.closest?.("input, select, textarea, [contenteditable]:not([contenteditable='false'])")) return;
     const offset = KEYBOARD_KEYS.get(String(event.key || "").toLowerCase());
     if (!Number.isFinite(offset)) return;
     event.preventDefault();

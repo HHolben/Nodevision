@@ -22,11 +22,13 @@ export function getGraphicalEditorHost(host = null) {
 }
 
 export function activateGraphicalEditorHost(host) {
+  if (host && window.__nvPanelTabContentIsActive && !window.__nvPanelTabContentIsActive(host)) return false;
   const editorDiv = getGraphicalEditorHost(host);
   if (!editorDiv) return false;
   const filePath = editorDiv.dataset.nvGraphicalEditorPath || editorDiv.dataset.currentFilePath || editorDiv.closest(".nv-panel-tab-content")?.dataset?.currentFilePath || GraphicalEditorModuleState.lastEditedPath || "";
   const owningCell = editorDiv.closest?.(".panel-cell") || null;
   if (editorDiv.__nvHtmlEditorContext && editorDiv.__nvHtmlEditorContext === window.__nvActiveHtmlEditorContext && window.activeCell === owningCell && window.activePanel === 'GraphicalEditor') return true;
+  if (editorDiv.__nvMidiEditorContext?.isActive?.() && window.NodevisionState?.currentMode === "MIDIediting" && window.currentActiveFilePath === filePath && (!owningCell || (window.activeCell === owningCell && window.activePanel === "GraphicalEditor"))) return true;
   if (owningCell) {
     window.activeCell = owningCell;
     window.activePanel = "GraphicalEditor";
@@ -37,25 +39,37 @@ export function activateGraphicalEditorHost(host) {
   }
   window.NodevisionState = window.NodevisionState || {};
   window.NodevisionState.activePanelType = "GraphicalEditor";
-  window.NodevisionState.currentMode = "GraphicalEditing";
-  window.NodevisionState.activeActionHandler = null;
+  const midiContext = editorDiv.__nvMidiEditorContext;
   if (filePath) {
     if (owningCell) owningCell.dataset.currentFilePath = filePath;
     window.currentActiveFilePath = filePath;
     window.filePath = filePath;
-    window.NodevisionState.selectedFile = filePath;
-    window.NodevisionState.selectedFileIsDirectory = false;
-    window.NodevisionState.activeEditorFilePath = filePath;
   }
-  updateToolbarState({
-    currentMode: "GraphicalEditing",
+  const midiActivated = midiContext?.activate?.({
     selectedFile: filePath || null,
+    selectedFileIsDirectory: false,
     activeEditorFilePath: filePath || null,
-    activeActionHandler: null
   });
+  if (!midiActivated) {
+    window.NodevisionState.currentMode = "GraphicalEditing";
+    window.NodevisionState.activeActionHandler = null;
+    if (filePath) {
+      window.NodevisionState.selectedFile = filePath;
+      window.NodevisionState.selectedFileIsDirectory = false;
+      window.NodevisionState.activeEditorFilePath = filePath;
+    }
+    updateToolbarState({
+      currentMode: "GraphicalEditing",
+      selectedFile: filePath || null,
+      activeEditorFilePath: filePath || null,
+      activeActionHandler: null
+    });
+  }
   editorDiv.querySelector('[data-nv-map-editor]')?.__nvMapApi?.activate();
   const svgContext = editorDiv.__nvSvgEditorContext || owningCell?.__nvSvgEditorContext || null;
-  if (svgContext?.kind === "svg" && typeof svgContext.activate === "function" && svgContext.activate()) {
+  if (midiActivated) {
+    // Restore the MIDI toolbar and action handler when this host becomes active.
+  } else if (svgContext?.kind === "svg" && typeof svgContext.activate === "function" && svgContext.activate()) {
     // SVG files need their precise toolbar mode; the generic GraphicalEditing mode hides SVG Draw/Insert items.
   } else {
     const htmlContext = editorDiv.__nvHtmlEditorContext || owningCell?.__nvHtmlEditorContext || null;
@@ -113,6 +127,12 @@ export async function setupPanel(cell, instanceVars = {}) {
   cell.appendChild(container);
   claimGraphicalEditorHost(container);
   enableGraphicalEditorActivation(container);
+  // A tab can be deactivated while its editor is still loading, before the
+  // panel loader receives the normal lifecycle hooks from this async function.
+  window.NodevisionPanelContentLifecycle?.register?.(cell, {
+    deactivate: () => container.__nvMidiEditorContext?.deactivate?.(),
+    destroy: () => container.__nvMidiEditorContext?.destroy?.(),
+  });
 
   // Initial render
   const initialPath = instanceVars.filePath || window.selectedFilePath;
@@ -133,6 +153,7 @@ export async function setupPanel(cell, instanceVars = {}) {
       }
     },
     deactivate: () => {
+      container.__nvMidiEditorContext?.deactivate?.();
       // A retained HTML tab still owns an unsaved buffer that neighboring viewers may read.
       if (container.__nvHtmlEditorContext) return;
       const cleanup = container.__nvGraphicalLiveCleanup;

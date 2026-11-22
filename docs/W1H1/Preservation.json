@@ -1,0 +1,38 @@
+{
+  "Notebook/test.html": {
+    "sha256": "75533dd604cbacc1de34bd42e1e3c5a5faeef5f4779b51c520a2e0c0edd81292",
+    "matchesBaseline": true
+  },
+  "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.obj": {
+    "sha256": "a1b98fae32e84b69ad03fc95031b49581771dc104bfdc94e91bafba8a395acec",
+    "matchesBaseline": true
+  },
+  "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.mtl": {
+    "sha256": "40b9d69ff8e1e870f79ce57712958a6f906ee26ae60a62311c6f98ba48a8d175",
+    "matchesBaseline": true
+  },
+  "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Rabbit by Poly by Google - 9OBTRVYUSmt.glb": {
+    "sha256": "b58fac979a8606d60948625783794e3afbbcb6edfe2f8c98284bbcedaa6cee3a",
+    "matchesBaseline": true
+  },
+  "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Tex_Rabbit.png": {
+    "sha256": "43ab3622a46b45f15cdf442ce3ae1f2e1b48e4f50420285bfe071bbf9f5630a1",
+    "matchesBaseline": true
+  },
+  "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/licenseNotice.md": {
+    "sha256": "dc816165d5f96006bd96a8b0cae929083f78f49dcdd76728595c395cb0271140",
+    "matchesBaseline": true
+  },
+  "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html": {
+    "sha256": "1e5fa08042b462588d672a7a8426285dc4c85e093113dfeff8b9ab561bb48adc",
+    "matchesBaseline": true
+  },
+  "Notebook/test-fixtures/GreekAlphabet/Terrain/2026-10-31-00_00_2026-10-31-23_59_DEM_COPERNICUS_90_DEM_(Raw).tiff": {
+    "sha256": "8b9aac980146e645fb2acd685d3c2486eda35872498989cf0d75b657f86f79fb",
+    "matchesBaseline": true
+  },
+  "Notebook/test-fixtures/GreekAlphabet/Terrain/2026-10-28-00_00_2026-10-28-23_59_DEM_COPERNICUS_90_Topographic.tiff": {
+    "sha256": "0f505aeb0040c11575e1505e98da0e2df9932a19939d7ef88607e1f29fecf7a3",
+    "matchesBaseline": true
+  }
+}

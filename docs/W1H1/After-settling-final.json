@@ -1,0 +1,6 @@
+{
+  "passed": false,
+  "exitCode": 1,
+  "observation": "Fixture process failed; an earlier report at the normal output path is not a pass for this run.",
+  "normalReport": "WorldMapW1HAfter-settling-final.json"
+}

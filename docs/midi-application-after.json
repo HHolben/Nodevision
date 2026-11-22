@@ -1,0 +1,222 @@
+{
+  "runs": [
+    {
+      "count": 100,
+      "open": 1923.800000000745,
+      "select": 149,
+      "duration": 42.100000001490116,
+      "durationSamples": [
+        30.699999999254942,
+        38.099999997764826,
+        45.20000000298023,
+        21.199999999254942,
+        28.099999997764826,
+        19.300000000745058,
+        28.5,
+        23.699999999254942,
+        18.5,
+        16.700000002980232,
+        18.399999998509884,
+        19.600000001490116,
+        20,
+        18.5,
+        17.199999999254942,
+        16.699999999254942,
+        18.600000001490116,
+        23.099999997764826,
+        20,
+        23
+      ],
+      "toolbarSelection": {
+        "rebuilds": 1,
+        "toolbarMs": 23.800000000745058
+      },
+      "toolbarDuration": {
+        "rebuilds": 1,
+        "toolbarMs": 16.099999997764826
+      },
+      "toolbarRepeatedDuration": {
+        "rebuilds": 0,
+        "toolbarMs": 0
+      },
+      "modeAfterSelection": "MIDIediting",
+      "mounted": 100
+    },
+    {
+      "count": 1000,
+      "open": 1653.300000000745,
+      "select": 46.19999999925494,
+      "duration": 60.100000001490116,
+      "durationSamples": [
+        28.800000000745058,
+        15.099999997764826,
+        16.199999999254942,
+        35.400000002235174,
+        27.399999998509884,
+        28.400000002235174,
+        45.69999999925494,
+        16,
+        17.5,
+        16.800000000745058,
+        18.799999997019768,
+        15.800000000745058,
+        15.400000002235174,
+        18.199999999254942,
+        17.300000000745058,
+        16.099999997764826,
+        17.100000001490116,
+        21.800000000745058,
+        17.399999998509884,
+        16
+      ],
+      "toolbarSelection": {
+        "rebuilds": 1,
+        "toolbarMs": 29.900000002235174
+      },
+      "toolbarDuration": {
+        "rebuilds": 1,
+        "toolbarMs": 19.199999999254942
+      },
+      "toolbarRepeatedDuration": {
+        "rebuilds": 0,
+        "toolbarMs": 0
+      },
+      "modeAfterSelection": "MIDIediting",
+      "mounted": 132
+    },
+    {
+      "count": 10000,
+      "open": 848.6000000014901,
+      "select": 78.30000000074506,
+      "duration": 28.5,
+      "durationSamples": [
+        13.399999998509884,
+        17.5,
+        16.400000002235174,
+        16.199999999254942,
+        15.199999999254942,
+        14.600000001490116,
+        14.699999999254942,
+        15.100000001490116,
+        15.299999997019768,
+        14.900000002235174,
+        15.699999999254942,
+        28.5,
+        22,
+        17.600000001490116,
+        15.799999997019768,
+        25.100000001490116,
+        19.5,
+        20.699999999254942,
+        16.699999999254942,
+        15.600000001490116
+      ],
+      "toolbarSelection": {
+        "rebuilds": 1,
+        "toolbarMs": 56.099999997764826
+      },
+      "toolbarDuration": {
+        "rebuilds": 1,
+        "toolbarMs": 14.699999999254942
+      },
+      "toolbarRepeatedDuration": {
+        "rebuilds": 0,
+        "toolbarMs": 0
+      },
+      "modeAfterSelection": "MIDIediting",
+      "mounted": 132
+    },
+    {
+      "count": 50000,
+      "open": 1236.6000000014901,
+      "select": 40.099999997764826,
+      "duration": 33.100000001490116,
+      "durationSamples": [
+        11.699999999254942,
+        16.5,
+        15.199999999254942,
+        13.600000001490116,
+        15.199999999254942,
+        14.699999999254942,
+        15.100000001490116,
+        15.199999999254942,
+        26.599999997764826,
+        15.600000001490116,
+        14.899999998509884,
+        17.300000000745058,
+        35.19999999925494,
+        14.900000002235174,
+        15.5,
+        14.300000000745058,
+        17.299999997019768,
+        15,
+        16.400000002235174,
+        17.199999999254942
+      ],
+      "toolbarSelection": {
+        "rebuilds": 1,
+        "toolbarMs": 27.400000002235174
+      },
+      "toolbarDuration": {
+        "rebuilds": 1,
+        "toolbarMs": 13.300000000745058
+      },
+      "toolbarRepeatedDuration": {
+        "rebuilds": 0,
+        "toolbarMs": 0
+      },
+      "modeAfterSelection": "MIDIediting",
+      "mounted": 132
+    }
+  ],
+  "checks": [
+    "note rendered 100",
+    "untouched save is byte-identical 100",
+    "selection retains MIDI mode 100",
+    "selection avoids repeated toolbar rebuilds 100",
+    "failed save keeps dirty 100",
+    "edit marks dirty 100",
+    "successful save clears dirty 100",
+    "edit changes saved MIDI 100",
+    "unrelated second track preserved 100",
+    "undo after save marks dirty 100",
+    "redo returns to saved state 100",
+    "reopened file matches saved data 100",
+    "note rendered 1000",
+    "untouched save is byte-identical 1000",
+    "selection retains MIDI mode 1000",
+    "selection avoids repeated toolbar rebuilds 1000",
+    "failed save keeps dirty 1000",
+    "edit marks dirty 1000",
+    "successful save clears dirty 1000",
+    "edit changes saved MIDI 1000",
+    "unrelated second track preserved 1000",
+    "undo after save marks dirty 1000",
+    "redo returns to saved state 1000",
+    "reopened file matches saved data 1000",
+    "note rendered 10000",
+    "untouched save is byte-identical 10000",
+    "selection retains MIDI mode 10000",
+    "selection avoids repeated toolbar rebuilds 10000",
+    "failed save keeps dirty 10000",
+    "edit marks dirty 10000",
+    "successful save clears dirty 10000",
+    "edit changes saved MIDI 10000",
+    "unrelated second track preserved 10000",
+    "undo after save marks dirty 10000",
+    "redo returns to saved state 10000",
+    "reopened file matches saved data 10000",
+    "note rendered 50000",
+    "untouched save is byte-identical 50000",
+    "selection retains MIDI mode 50000",
+    "selection avoids repeated toolbar rebuilds 50000",
+    "failed save keeps dirty 50000",
+    "edit marks dirty 50000",
+    "successful save clears dirty 50000",
+    "edit changes saved MIDI 50000",
+    "unrelated second track preserved 50000",
+    "undo after save marks dirty 50000",
+    "redo returns to saved state 50000",
+    "reopened file matches saved data 50000"
+  ]
+}

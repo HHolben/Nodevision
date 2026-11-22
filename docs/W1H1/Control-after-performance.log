@@ -1,0 +1,13 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 35411
+NV_TEST_PROGRESS CDP navigation ready
+NV_TEST_PROGRESS W1 performance small
+Saved text file: small.html (utf8)
+NV_TEST_PROGRESS W1 performance large
+Saved text file: large.html (utf8)
+NV_TEST_PROGRESS W1 performance infinite
+Saved text file: infinite.html (utf8)
+NV_TEST_PROGRESS W1 performance geographic
+NV_TEST_PROGRESS W1 performance smooth
+Saved text file: smooth.html (utf8)
+PASS: W1 small, large, infinite, geographic and natural polygonal map/brush/save/frame benchmark

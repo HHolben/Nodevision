@@ -1,0 +1,41 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 36839
+NV_TEST_PROGRESS CDP navigation ready
+NV_TEST_PROGRESS checkpoint geographic-editor
+Saved text file: missing-model.html (utf8)
+Saved text file: world.html (utf8)
+NV_TEST_PROGRESS checkpoint geographic-viewer
+Saved text file: procedural.html (utf8)
+NV_TEST_PROGRESS procedural acceptance load
+NV_TEST_PROGRESS procedural ready
+NV_TEST_PROGRESS procedural map commit
+NV_TEST_PROGRESS procedural map committed
+NV_TEST_PROGRESS settling-progress {"frames":1,"loaded":0,"queue":15,"pending":[0,null,0],"generated":0,"generationMs":0,"meshingMs":0,"maxUpdateMs":4.799999998882413}
+NV_TEST_PROGRESS settling-progress {"frames":244,"loaded":15,"queue":8,"pending":[1,0,2],"generated":15,"generationMs":406.0999999921769,"meshingMs":328.2999999858439,"maxUpdateMs":6.200000001117587}
+NV_TEST_PROGRESS checkpoint polygonal-start
+NV_TEST_PROGRESS polygonal representation switch
+NV_TEST_PROGRESS representation {"pending":true,"completed":9,"total":28}
+NV_TEST_PROGRESS checkpoint polygonal-complete
+NV_TEST_PROGRESS checkpoint smooth-start
+NV_TEST_PROGRESS smooth ground switch
+NV_TEST_PROGRESS representation {"pending":true,"completed":4,"total":28}
+NV_TEST_PROGRESS representation {"pending":true,"completed":26,"total":28}
+NV_TEST_PROGRESS smooth ground complete
+NV_TEST_PROGRESS checkpoint smooth-complete
+NV_TEST_PROGRESS settling-progress {"frames":1,"loaded":28,"queue":15,"pending":[0,null,0],"generated":84,"generationMs":674.3999999798834,"meshingMs":3287.199999999255,"maxUpdateMs":9.799999998882413}
+NV_TEST_PROGRESS settling-progress {"frames":30,"loaded":28,"queue":15,"pending":[1,1,0],"generated":86,"generationMs":707.6999999750406,"meshingMs":3335.8000000081956,"maxUpdateMs":9.799999998882413}
+NV_TEST_PROGRESS settling-progress {"frames":60,"loaded":28,"queue":14,"pending":[0,1,1],"generated":88,"generationMs":740.6999999769032,"meshingMs":3399.9000000115484,"maxUpdateMs":9.799999998882413}
+NV_TEST_PROGRESS settling-progress {"frames":88,"loaded":28,"queue":13,"pending":[1,1,1],"generated":90,"generationMs":771.5999999754131,"meshingMs":3463.500000011176,"maxUpdateMs":9.799999998882413}
+NV_TEST_PROGRESS settling-progress {"frames":120,"loaded":28,"queue":12,"pending":[2,1,0],"generated":92,"generationMs":803.2999999783933,"meshingMs":3546.700000019744,"maxUpdateMs":9.799999998882413}
+NV_TEST_PROGRESS settling-progress {"frames":156,"loaded":28,"queue":10,"pending":[0,0,2],"generated":95,"generationMs":843.5999999828637,"meshingMs":3637.900000024587,"maxUpdateMs":9.799999998882413}
+NV_TEST_PROGRESS settling-progress {"frames":192,"loaded":28,"queue":9,"pending":[2,0,1],"generated":97,"generationMs":874.2999999783933,"meshingMs":3712.2000000234693,"maxUpdateMs":10.200000001117587}
+NV_TEST_PROGRESS settling-progress {"frames":229,"loaded":28,"queue":8,"pending":[3,1,0],"generated":100,"generationMs":931.5999999754131,"meshingMs":3817.600000007078,"maxUpdateMs":10.200000001117587}
+NV_TEST_PROGRESS settling-progress {"frames":268,"loaded":29,"queue":6,"pending":[2,0,2],"generated":103,"generationMs":972.0999999791384,"meshingMs":3917.099999995902,"maxUpdateMs":10.200000001117587}
+NV_TEST_PROGRESS settling-progress {"frames":307,"loaded":29,"queue":5,"pending":[0,0,3],"generated":105,"generationMs":1004.099999981001,"meshingMs":3989.4999999981374,"maxUpdateMs":10.700000001117587}
+NV_TEST_PROGRESS settling-progress {"frames":346,"loaded":29,"queue":4,"pending":[1,1,3],"generated":108,"generationMs":1059.1999999824911,"meshingMs":4095.2999999970198,"maxUpdateMs":10.700000001117587}
+NV_TEST_PROGRESS settling-progress {"frames":382,"loaded":29,"queue":2,"pending":[3,0,2],"generated":110,"generationMs":1089.399999981746,"meshingMs":4171.499999994412,"maxUpdateMs":10.700000001117587}
+NV_TEST_PROGRESS checkpoint post-edit-settled
+NV_TEST_PROGRESS before procedural save creative
+Saved text file: procedural.html (utf8)
+NV_TEST_PROGRESS checkpoint procedural-reopened
+PASS: W1-H panel, docking, dormant injury continuity, incremental tiles, source preservation and permissions; W1 map panel, authoritative geographic edits, source preservation, compact history and Viewer permissions

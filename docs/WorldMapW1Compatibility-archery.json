@@ -1,0 +1,768 @@
+{
+  "modes": [
+    {
+      "mode": "voxel",
+      "lastForce": 90,
+      "lastSpeed": 47.43416490252569,
+      "physicsMs": 0.10000000149011612,
+      "steps": 0,
+      "discardedSeconds": 0,
+      "flying": 0,
+      "embedded": 5,
+      "predictionMs": 0,
+      "dots": 0,
+      "recomputations": 36,
+      "collisionQueries": 1279,
+      "bufferBytes": 8292
+    },
+    {
+      "mode": "polygonal",
+      "lastForce": 68.34999999962747,
+      "lastSpeed": 41.33702940452648,
+      "physicsMs": 0.09999999403953552,
+      "steps": 0,
+      "discardedSeconds": 0,
+      "flying": 0,
+      "embedded": 9,
+      "predictionMs": 0,
+      "dots": 0,
+      "recomputations": 65,
+      "collisionQueries": 2215,
+      "bufferBytes": 8292
+    }
+  ],
+  "events": [
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-1",
+      "shooterId": "session-player",
+      "launchForce": 80.52833333319674,
+      "launchSpeed": 44.86879019240343,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -44.86878996805948,
+        -0.00448687899680346
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-1",
+      "shooterId": "session-player",
+      "launchForce": 80.52833333319674,
+      "launchSpeed": 44.86879019240343,
+      "flightDuration": 0.15002521230050178,
+      "traveledDistance": 7.21000003160306,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.999148581147615
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -51.24360764442198,
+        -0.00447698261534552
+      ],
+      "simulationTime": 0.15002521230050178
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "bow-fully-drawn"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-2",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -47.434164665354864,
+        -0.004743416466532855
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-2",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.99914407166713
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -53.494299226174704,
+        -0.0047329542644388165
+      ],
+      "simulationTime": 0.14286352520031953
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-3",
+      "shooterId": "session-player",
+      "launchForce": 78.20000000111759,
+      "launchSpeed": 44.21538193918424,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -44.21538171810733,
+        -0.00442153817180828
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-3",
+      "shooterId": "session-player",
+      "launchForce": 78.20000000111759,
+      "launchSpeed": 44.21538193918424,
+      "flightDuration": 0.15195194666922454,
+      "traveledDistance": 7.210000031486049,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.999149863366824
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -50.674773138649066,
+        -0.004411785914364221
+      ],
+      "simulationTime": 0.15195194666922454
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-4",
+      "shooterId": "session-player",
+      "launchForce": 74.27500000037253,
+      "launchSpeed": 43.09147247436914,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -43.09147225891178,
+        -0.004309147225888788
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-4",
+      "shooterId": "session-player",
+      "launchForce": 74.27500000037253,
+      "launchSpeed": 43.09147247436914,
+      "flightDuration": 0.15538431859760865,
+      "traveledDistance": 7.210000031278134,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.99915214763483
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -49.701444898588335,
+        -0.004299642862200463
+      ],
+      "simulationTime": 0.15538431859760865
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-5",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -47.434164665354864,
+        -0.004743416466532855
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-5",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.99914407166713
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -53.494299226174704,
+        -0.0047329542644388165
+      ],
+      "simulationTime": 0.14286352520031953
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "bow-fully-drawn"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-6",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -47.434164665354864,
+        -0.004743416466532855
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-6",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.99914407166713
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -53.494299226174704,
+        -0.0047329542644388165
+      ],
+      "simulationTime": 0.14286352520031953
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-7",
+      "shooterId": "session-player",
+      "launchForce": 70.625,
+      "launchSpeed": 42.01934078492903,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -42.01934057483233,
+        -0.004201934057480902
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-7",
+      "shooterId": "session-player",
+      "launchForce": 70.625,
+      "launchSpeed": 42.01934078492903,
+      "flightDuration": 0.1588026797048874,
+      "traveledDistance": 7.210000031070279,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.99915443951372
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -48.7791804628118,
+        -0.004192666159897842
+      ],
+      "simulationTime": 0.1588026797048874
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-8",
+      "shooterId": "session-player",
+      "launchForce": 74.79999999888241,
+      "launchSpeed": 43.24349662055626,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -43.24349640433878,
+        -0.004324349640431479
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-8",
+      "shooterId": "session-player",
+      "launchForce": 74.79999999888241,
+      "launchSpeed": 43.24349662055626,
+      "flightDuration": 0.1549110120087631,
+      "traveledDistance": 7.210000031306763,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.999151832641147
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -49.832710728860874,
+        -0.0043148117464292665
+      ],
+      "simulationTime": 0.1549110120087631
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-9",
+      "shooterId": "session-player",
+      "launchForce": 68.34999999962747,
+      "launchSpeed": 41.33702940452648,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -41.33702919784134,
+        -0.0041337029197818405
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-9",
+      "shooterId": "session-player",
+      "launchForce": 68.34999999962747,
+      "launchSpeed": 41.33702940452648,
+      "flightDuration": 0.16104322040311556,
+      "traveledDistance": 7.210000030928412,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.999156011176893
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -48.19504658193069,
+        -0.004124585519765041
+      ],
+      "simulationTime": 0.16104322040311556
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "bow-fully-drawn"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-10",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -47.434164665354864,
+        -0.004743416466532855
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-10",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.99914407166713
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -53.494299226174704,
+        -0.0047329542644388165
+      ],
+      "simulationTime": 0.14286352520031953
+    },
+    {
+      "type": "bow-draw-started"
+    },
+    {
+      "type": "bow-fully-drawn"
+    },
+    {
+      "type": "arrow-fired",
+      "arrowId": "arrow-1-11",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0,
+      "traveledDistance": 0,
+      "position": [
+        20,
+        8.2100000002,
+        19.99982100000002
+      ],
+      "velocity": [
+        0,
+        -47.434164665354864,
+        -0.004743416466532855
+      ]
+    },
+    {
+      "type": "arrow-hit-terrain",
+      "arrowId": "arrow-1-11",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "objectId": "46bdc37a-48b5-481c-84d8-d0353c2cdd7d",
+      "point": [
+        20,
+        1,
+        19.99914407166713
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "incomingVelocity": [
+        0,
+        -53.494299226174704,
+        -0.0047329542644388165
+      ],
+      "simulationTime": 0.14286352520031953
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-1",
+      "shooterId": "session-player",
+      "launchForce": 80.52833333319674,
+      "launchSpeed": 44.86879019240343,
+      "flightDuration": 0.15002521230050178,
+      "traveledDistance": 7.21000003160306,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-2",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-3",
+      "shooterId": "session-player",
+      "launchForce": 78.20000000111759,
+      "launchSpeed": 44.21538193918424,
+      "flightDuration": 0.15195194666922454,
+      "traveledDistance": 7.210000031486049,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-4",
+      "shooterId": "session-player",
+      "launchForce": 74.27500000037253,
+      "launchSpeed": 43.09147247436914,
+      "flightDuration": 0.15538431859760865,
+      "traveledDistance": 7.210000031278134,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-5",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-6",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-7",
+      "shooterId": "session-player",
+      "launchForce": 70.625,
+      "launchSpeed": 42.01934078492903,
+      "flightDuration": 0.1588026797048874,
+      "traveledDistance": 7.210000031070279,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-8",
+      "shooterId": "session-player",
+      "launchForce": 74.79999999888241,
+      "launchSpeed": 43.24349662055626,
+      "flightDuration": 0.1549110120087631,
+      "traveledDistance": 7.210000031306763,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-9",
+      "shooterId": "session-player",
+      "launchForce": 68.34999999962747,
+      "launchSpeed": 41.33702940452648,
+      "flightDuration": 0.16104322040311556,
+      "traveledDistance": 7.210000030928412,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-10",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "reason": "world-closed"
+    },
+    {
+      "type": "arrow-removed",
+      "arrowId": "arrow-1-11",
+      "shooterId": "session-player",
+      "launchForce": 90,
+      "launchSpeed": 47.43416490252569,
+      "flightDuration": 0.14286352520031953,
+      "traveledDistance": 7.210000032017178,
+      "reason": "world-closed"
+    }
+  ],
+  "benchmarks": [
+    {
+      "trace": false,
+      "frames": 120,
+      "meanFrameMs": 52.33083333329608,
+      "snapshot": {
+        "lastForce": 68.34999999962747,
+        "lastSpeed": 41.33702940452648,
+        "physicsMs": 0,
+        "steps": 0,
+        "discardedSeconds": 0,
+        "flying": 0,
+        "embedded": 9,
+        "predictionMs": 0,
+        "dots": 0,
+        "recomputations": 65,
+        "collisionQueries": 2215,
+        "bufferBytes": 8292
+      }
+    },
+    {
+      "trace": true,
+      "frames": 120,
+      "meanFrameMs": 52.00583333335817,
+      "snapshot": {
+        "lastForce": 90,
+        "lastSpeed": 47.43416490252569,
+        "physicsMs": 0,
+        "steps": 0,
+        "discardedSeconds": 0,
+        "flying": 0,
+        "embedded": 10,
+        "predictionMs": 0,
+        "dots": 1,
+        "recomputations": 71,
+        "collisionQueries": 2382,
+        "bufferBytes": 8292
+      }
+    }
+  ],
+  "runtimeSourceHashes": {
+    "ApplicationSystem/public/MetaWorld/WorldMap/Definition.mjs": "01a327a5304c820be6132cbe6caf3700f0b1f50df1543e2c455c1f5466981848",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Composition.mjs": "0639d5d2f919d7243a9db62e3f97bfabd05f5bdd72a0e53721582cce82add82e",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Bridge.mjs": "073680f159afc6d14601e2ed6f4c49ffc9bd0ea9311516c9675bf2f63ee2f6db",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Coordinates.mjs": "bd80995639ddd4c993181a755d8b47ec50dd5cd8d1cde4bf9a164bf2d595a468",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Panel.mjs": "a0bea020a64eca6c56efdb3378e542e38883acd5d6668b9ffb2dc81089124f19",
+    "ApplicationSystem/public/MetaWorld/WorldMap/EcologyEditor.mjs": "90f795e84e4ce80a82b3ba8d6ce70087bb0583900937c5ff89de21d06f180163",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Population.mjs": "7395f2dd38607b858f72c08e7717691d342732bcfba751fd89d71c80eca70c27",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorldRuntime.mjs": "5d0561ae978387e5c9f25c6a8ce447f2f3a32da32f0f44178dd7321a0b9df3e6",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTerrainGenerator.mjs": "ab29e14cd50432116df384129a3afb3ee6d620d6137ddfe89aee7275873e2060",
+    "ApplicationSystem/public/MetaWorld/Creatures/Capabilities/Resolver.mjs": "f8ecfcb794b1ca0658097a859df9774e50f26db2d17e701c10175e981ec5a51b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/Skills.mjs": "0dd3c53fd29c0439cddaccbd6e8389bac83769fb9ed59d722e5489b02107404b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/RemoteTarget.mjs": "91cf4d0ffb369e9f670b7795e64ed948fce6acc50df1ec6fda6d2a2d864baf4a",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Schema.mjs": "529caab08e594e780097cc7f89848d6bdfef992b6189f746c3c8b77d575be89f",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Interpreter.mjs": "2eae39db4f9ef34e56c7cfee245cd9a43bd27136cc928774bf4d29913543d320",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Adapter.mjs": "9fb77870d71b768f2fe815772304b4a7a13947d78baa51051ab6bf6b321bcbb9",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Library.mjs": "ce65dd4222a06bffa236882632cc57dba144c7e762cb70dd76465ad794dbd3e9",
+    "ApplicationSystem/public/MetaWorld/Mobs/Runtime.mjs": "44185b2751a3d4e97c9cbae5fed8b92e067e81f4f9ffe5affb3f07ea9e6b8b1d",
+    "ApplicationSystem/public/MetaWorld/Mobs/Ground.mjs": "ff83c270226d9a13e560b7e4bd93a0d55b5227d977e88223e0806d7087d7f347",
+    "ApplicationSystem/public/MetaWorld/Mobs/Perception.mjs": "43e72b83a1bf4b62b94639e351b4c3524fbbbf8f9165df451565a17443237df4"
+  },
+  "preserved": {
+    "Notebook/test.html": "75533dd604cbacc1de34bd42e1e3c5a5faeef5f4779b51c520a2e0c0edd81292",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.obj": "a1b98fae32e84b69ad03fc95031b49581771dc104bfdc94e91bafba8a395acec",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.mtl": "40b9d69ff8e1e870f79ce57712958a6f906ee26ae60a62311c6f98ba48a8d175",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Rabbit by Poly by Google - 9OBTRVYUSmt.glb": "b58fac979a8606d60948625783794e3afbbcb6edfe2f8c98284bbcedaa6cee3a",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Tex_Rabbit.png": "43ab3622a46b45f15cdf442ce3ae1f2e1b48e4f50420285bfe071bbf9f5630a1",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/licenseNotice.md": "dc816165d5f96006bd96a8b0cae929083f78f49dcdd76728595c395cb0271140",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html": "1e5fa08042b462588d672a7a8426285dc4c85e093113dfeff8b9ab561bb48adc"
+  }
+}

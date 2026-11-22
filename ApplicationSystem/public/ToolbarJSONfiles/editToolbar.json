@@ -1,4 +1,5 @@
 [
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Edit World Map","callbackKey":"editWorldMap","modes":["VirtualWorldEditing","VRWorldEditing"]},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Footnotes","modes":["HTMLediting"],"preventDropdown":true},
   {"ToolbarCategory":"Edit","parentHeading":"Footnotes","heading":"Edit Footnote","callbackKey":"editFootnote","modes":["HTMLediting"]},
   {"ToolbarCategory":"Edit","parentHeading":"Footnotes","heading":"Return to Reference","callbackKey":"returnFromFootnote","modes":["HTMLediting"]},

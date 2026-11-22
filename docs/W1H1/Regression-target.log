@@ -1,0 +1,8 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 44055
+NV_TEST_PROGRESS CDP navigation ready
+NV_TEST_PROGRESS Target insertion undefined
+NV_TEST_PROGRESS representation {"pending":true,"completed":0,"total":1}
+NV_TEST_PROGRESS Live bow and target scoring verified
+Saved text file: world.html (utf8)
+PASS: production Archery Target insertion, inspector Unicode, transforms, duplication/history, trusted live bow scoring in both modes, embedding/following/deletion, source preservation, save/reopen and Viewer

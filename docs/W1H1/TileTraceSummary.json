@@ -1,0 +1,2396 @@
+{
+  "traceSha256": "4e616056bea57c2e0f31ae8be61e348e1749fe5374fff320cc991048b03da16f",
+  "bytes": 10194720,
+  "events": 36603,
+  "tilePairs": 1096,
+  "gcEvents": 3465,
+  "slowestTiles": [
+    {
+      "tile": "w1h1.tile.standard.478",
+      "ms": 51.146,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": [
+        {
+          "name": "V8.GCIncrementalMarking",
+          "overlapMs": 0.097,
+          "durationMs": 0.097
+        },
+        {
+          "name": "V8.GC_MC_INCREMENTAL",
+          "overlapMs": 0.087,
+          "durationMs": 0.087
+        },
+        {
+          "name": "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING",
+          "overlapMs": 0.065,
+          "durationMs": 0.065
+        },
+        {
+          "name": "V8.GCHandleGCRequest",
+          "overlapMs": 40.396,
+          "durationMs": 40.396
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_PROLOGUE",
+          "overlapMs": 0.115,
+          "durationMs": 0.115
+        },
+        {
+          "name": "MajorGC",
+          "overlapMs": 40.226,
+          "durationMs": 40.226
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GCFinalizeMC",
+          "overlapMs": 39.808,
+          "durationMs": 39.808
+        },
+        {
+          "name": "V8.GC_TIME_TO_SAFEPOINT",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MARK_COMPACTOR",
+          "overlapMs": 39.76,
+          "durationMs": 39.76
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE_SAFEPOINT",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_PROLOGUE",
+          "overlapMs": 0.032,
+          "durationMs": 0.032
+        },
+        {
+          "name": "V8.GC_MC_MARK",
+          "overlapMs": 0.969,
+          "durationMs": 0.969
+        },
+        {
+          "name": "V8.GC_MC_MARK_FINISH_INCREMENTAL",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_ROOTS",
+          "overlapMs": 0.174,
+          "durationMs": 0.174
+        },
+        {
+          "name": "V8.GC_MC_MARK_CLIENT_HEAPS",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_RETAIN_MAPS",
+          "overlapMs": 0.024,
+          "durationMs": 0.024
+        },
+        {
+          "name": "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL",
+          "overlapMs": 0.294,
+          "durationMs": 0.294
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.116,
+          "durationMs": 0.116
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.1,
+          "durationMs": 0.1
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.096,
+          "durationMs": 0.096
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.016,
+          "durationMs": 0.016
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.013,
+          "durationMs": 0.013
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.012,
+          "durationMs": 0.012
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_MARK_ROOTS",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_CONSERVATIVE_STACK_SCANNING",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL",
+          "overlapMs": 0.183,
+          "durationMs": 0.183
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.041,
+          "durationMs": 0.041
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.03,
+          "durationMs": 0.03
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.027,
+          "durationMs": 0.027
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR",
+          "overlapMs": 0.012,
+          "durationMs": 0.012
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_CLEAR",
+          "overlapMs": 1.608,
+          "durationMs": 1.608
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_JOIN_JOB",
+          "overlapMs": 1.542,
+          "durationMs": 1.542
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_WEAK_COLLECTIONS",
+          "overlapMs": 0.022,
+          "durationMs": 0.022
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_MAPS",
+          "overlapMs": 0.1,
+          "durationMs": 0.1
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_WEAK_LISTS",
+          "overlapMs": 0.048,
+          "durationMs": 0.048
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_JS_WEAK_REFERENCES",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_FLUSHED_JS_FUNCTIONS",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_SWEEP_JS_DISPATCH_TABLE",
+          "overlapMs": 0.107,
+          "durationMs": 0.107
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_STRING_TABLE",
+          "overlapMs": 0.398,
+          "durationMs": 0.398
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_STRING_TABLE",
+          "overlapMs": 0.361,
+          "durationMs": 0.361
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.067,
+          "durationMs": 0.067
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE",
+          "overlapMs": 6.027,
+          "durationMs": 6.027
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_PROLOGUE",
+          "overlapMs": 0.049,
+          "durationMs": 0.049
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_COPY",
+          "overlapMs": 1.131,
+          "durationMs": 1.131
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_COPY_PARALLEL",
+          "overlapMs": 0.875,
+          "durationMs": 0.875
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.069,
+          "durationMs": 0.069
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS",
+          "overlapMs": 4.796,
+          "durationMs": 4.796
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS",
+          "overlapMs": 3.447,
+          "durationMs": 3.447
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN",
+          "overlapMs": 0.691,
+          "durationMs": 0.691
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL",
+          "overlapMs": 0.312,
+          "durationMs": 0.312
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK",
+          "overlapMs": 0.051,
+          "durationMs": 0.051
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES",
+          "overlapMs": 0.544,
+          "durationMs": 0.544
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_CLEAN_UP",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_EPILOGUE",
+          "overlapMs": 0.029,
+          "durationMs": 0.029
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.013,
+          "durationMs": 0.013
+        },
+        {
+          "name": "V8.GC_MC_SWEEP_NEW_LO",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_REBALANCE",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_FINISH",
+          "overlapMs": 0.601,
+          "durationMs": 0.601
+        },
+        {
+          "name": "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS",
+          "overlapMs": 0.042,
+          "durationMs": 0.042
+        },
+        {
+          "name": "V8.GC_MC_SWEEP_START_JOBS",
+          "overlapMs": 0.023,
+          "durationMs": 0.023
+        },
+        {
+          "name": "V8.GC_MC_EPILOGUE",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES",
+          "overlapMs": 0.018,
+          "durationMs": 0.018
+        },
+        {
+          "name": "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE",
+          "overlapMs": 29.534,
+          "durationMs": 29.534
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE_SAFEPOINT",
+          "overlapMs": 0.023,
+          "durationMs": 0.023
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE",
+          "overlapMs": 0.013,
+          "durationMs": 0.013
+        },
+        {
+          "name": "V8.GC_HEAP_DUMP_STATISTICS",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_EPILOGUE",
+          "overlapMs": 0.012,
+          "durationMs": 0.012
+        },
+        {
+          "name": "V8.GCPhantomHandleProcessingCallback",
+          "overlapMs": 0.013,
+          "durationMs": 0.013
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_SECOND_PASS_CALLBACKS",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        }
+      ]
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.223",
+      "ms": 16.572,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": [
+        {
+          "name": "V8.GCIncrementalMarking",
+          "overlapMs": 0.127,
+          "durationMs": 0.127
+        },
+        {
+          "name": "V8.GC_MC_INCREMENTAL",
+          "overlapMs": 0.115,
+          "durationMs": 0.115
+        },
+        {
+          "name": "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING",
+          "overlapMs": 0.031,
+          "durationMs": 0.031
+        },
+        {
+          "name": "V8.GCHandleGCRequest",
+          "overlapMs": 11.823,
+          "durationMs": 11.823
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_PROLOGUE",
+          "overlapMs": 0.043,
+          "durationMs": 0.043
+        },
+        {
+          "name": "MajorGC",
+          "overlapMs": 11.747,
+          "durationMs": 11.747
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE",
+          "overlapMs": 0.019,
+          "durationMs": 0.019
+        },
+        {
+          "name": "V8.GCFinalizeMC",
+          "overlapMs": 11.436,
+          "durationMs": 11.436
+        },
+        {
+          "name": "V8.GC_TIME_TO_SAFEPOINT",
+          "overlapMs": 0.001,
+          "durationMs": 0.001
+        },
+        {
+          "name": "V8.GC_MARK_COMPACTOR",
+          "overlapMs": 11.4,
+          "durationMs": 11.4
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE_SAFEPOINT",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_PROLOGUE",
+          "overlapMs": 0.028,
+          "durationMs": 0.028
+        },
+        {
+          "name": "V8.GC_MC_MARK",
+          "overlapMs": 0.843,
+          "durationMs": 0.843
+        },
+        {
+          "name": "V8.GC_MC_MARK_FINISH_INCREMENTAL",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_MC_MARK_ROOTS",
+          "overlapMs": 0.122,
+          "durationMs": 0.122
+        },
+        {
+          "name": "V8.GC_MC_MARK_CLIENT_HEAPS",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_RETAIN_MAPS",
+          "overlapMs": 0.021,
+          "durationMs": 0.021
+        },
+        {
+          "name": "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL",
+          "overlapMs": 0.222,
+          "durationMs": 0.222
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.069,
+          "durationMs": 0.069
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.056,
+          "durationMs": 0.056
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.053,
+          "durationMs": 0.053
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.021,
+          "durationMs": 0.021
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.001,
+          "durationMs": 0.001
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.001,
+          "durationMs": 0.001
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_MARK_ROOTS",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_CONSERVATIVE_STACK_SCANNING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL",
+          "overlapMs": 0.114,
+          "durationMs": 0.114
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.001,
+          "durationMs": 0.001
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.001,
+          "durationMs": 0.001
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_CLEAR",
+          "overlapMs": 1.307,
+          "durationMs": 1.307
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_JOIN_JOB",
+          "overlapMs": 1.23,
+          "durationMs": 1.23
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_WEAK_COLLECTIONS",
+          "overlapMs": 0.023,
+          "durationMs": 0.023
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_MAPS",
+          "overlapMs": 0.097,
+          "durationMs": 0.097
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_SWEEP_JS_DISPATCH_TABLE",
+          "overlapMs": 0.133,
+          "durationMs": 0.133
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_FLUSHABLE_BYTECODE",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_SWEEP_TRUSTED_POINTER_TABLE",
+          "overlapMs": 0.076,
+          "durationMs": 0.076
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL",
+          "overlapMs": 0.043,
+          "durationMs": 0.043
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_STRING_TABLE",
+          "overlapMs": 0.192,
+          "durationMs": 0.192
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.057,
+          "durationMs": 0.057
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE",
+          "overlapMs": 4.572,
+          "durationMs": 4.572
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_PROLOGUE",
+          "overlapMs": 0.079,
+          "durationMs": 0.079
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_COPY",
+          "overlapMs": 1.105,
+          "durationMs": 1.105
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_COPY_PARALLEL",
+          "overlapMs": 0.967,
+          "durationMs": 0.967
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.023,
+          "durationMs": 0.023
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS",
+          "overlapMs": 3.345,
+          "durationMs": 3.345
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS",
+          "overlapMs": 2.164,
+          "durationMs": 2.164
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN",
+          "overlapMs": 0.551,
+          "durationMs": 0.551
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL",
+          "overlapMs": 0.391,
+          "durationMs": 0.391
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK",
+          "overlapMs": 0.047,
+          "durationMs": 0.047
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES",
+          "overlapMs": 0.532,
+          "durationMs": 0.532
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_CLEAN_UP",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_EPILOGUE",
+          "overlapMs": 0.02,
+          "durationMs": 0.02
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_MC_SWEEP_NEW_LO",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE",
+          "overlapMs": 0.017,
+          "durationMs": 0.017
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_REBALANCE",
+          "overlapMs": 0.013,
+          "durationMs": 0.013
+        },
+        {
+          "name": "V8.GC_MC_FINISH",
+          "overlapMs": 0.842,
+          "durationMs": 0.842
+        },
+        {
+          "name": "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS",
+          "overlapMs": 0.024,
+          "durationMs": 0.024
+        },
+        {
+          "name": "V8.GC_MC_SWEEP_START_JOBS",
+          "overlapMs": 0.015,
+          "durationMs": 0.015
+        },
+        {
+          "name": "V8.GC_MC_EPILOGUE",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES",
+          "overlapMs": 0.013,
+          "durationMs": 0.013
+        },
+        {
+          "name": "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE",
+          "overlapMs": 2.908,
+          "durationMs": 2.908
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE_SAFEPOINT",
+          "overlapMs": 0.013,
+          "durationMs": 0.013
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_HEAP_DUMP_STATISTICS",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_EPILOGUE",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        }
+      ]
+    },
+    {
+      "tile": "w1h1.tile.standard.193",
+      "ms": 12.596,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": [
+        {
+          "name": "V8.GCIncrementalMarking",
+          "overlapMs": 0.27,
+          "durationMs": 0.27
+        },
+        {
+          "name": "V8.GC_MC_INCREMENTAL",
+          "overlapMs": 0.256,
+          "durationMs": 0.256
+        },
+        {
+          "name": "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING",
+          "overlapMs": 0.187,
+          "durationMs": 0.187
+        },
+        {
+          "name": "V8.GCIncrementalMarking",
+          "overlapMs": 0.047,
+          "durationMs": 0.047
+        },
+        {
+          "name": "V8.GC_MC_INCREMENTAL",
+          "overlapMs": 0.038,
+          "durationMs": 0.038
+        },
+        {
+          "name": "V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GCHandleGCRequest",
+          "overlapMs": 9.3,
+          "durationMs": 9.3
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_PROLOGUE",
+          "overlapMs": 0.043,
+          "durationMs": 0.043
+        },
+        {
+          "name": "MajorGC",
+          "overlapMs": 9.077,
+          "durationMs": 9.077
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GCFinalizeMC",
+          "overlapMs": 8.105,
+          "durationMs": 8.105
+        },
+        {
+          "name": "V8.GC_TIME_TO_SAFEPOINT",
+          "overlapMs": 0.001,
+          "durationMs": 0.001
+        },
+        {
+          "name": "V8.GC_MARK_COMPACTOR",
+          "overlapMs": 7.939,
+          "durationMs": 7.939
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE_SAFEPOINT",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_PROLOGUE",
+          "overlapMs": 0.02,
+          "durationMs": 0.02
+        },
+        {
+          "name": "V8.GC_MC_MARK",
+          "overlapMs": 0.554,
+          "durationMs": 0.554
+        },
+        {
+          "name": "V8.GC_MC_MARK_FINISH_INCREMENTAL",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GC_MC_MARK_ROOTS",
+          "overlapMs": 0.109,
+          "durationMs": 0.109
+        },
+        {
+          "name": "V8.GC_MC_MARK_CLIENT_HEAPS",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_MC_MARK_RETAIN_MAPS",
+          "overlapMs": 0.016,
+          "durationMs": 0.016
+        },
+        {
+          "name": "V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL",
+          "overlapMs": 0.21,
+          "durationMs": 0.21
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.075,
+          "durationMs": 0.075
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.069,
+          "durationMs": 0.069
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.067,
+          "durationMs": 0.067
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.05,
+          "durationMs": 0.05
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_MARK_ROOTS",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_CONSERVATIVE_STACK_SCANNING",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_MC_MARK_FULL_CLOSURE_SERIAL",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GCMarkTransitiveClosureFixpoint",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GCReachTransitiveClosureWithEmbedder",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_MC_MARK_EMBEDDER_TRACING",
+          "overlapMs": 0.001,
+          "durationMs": 0.001
+        },
+        {
+          "name": "V8.GC_MC_CLEAR",
+          "overlapMs": 1.919,
+          "durationMs": 1.919
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_JOIN_JOB",
+          "overlapMs": 1.79,
+          "durationMs": 1.79
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_WEAK_COLLECTIONS",
+          "overlapMs": 0.022,
+          "durationMs": 0.022
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_MAPS",
+          "overlapMs": 0.152,
+          "durationMs": 0.152
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_SWEEP_JS_DISPATCH_TABLE",
+          "overlapMs": 0.118,
+          "durationMs": 0.118
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_STRING_TABLE",
+          "overlapMs": 0.315,
+          "durationMs": 0.315
+        },
+        {
+          "name": "V8.GC_MC_CLEAR_STRING_TABLE",
+          "overlapMs": 0.64,
+          "durationMs": 0.64
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.046,
+          "durationMs": 0.046
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE",
+          "overlapMs": 3.573,
+          "durationMs": 3.573
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_PROLOGUE",
+          "overlapMs": 0.021,
+          "durationMs": 0.021
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_COPY",
+          "overlapMs": 1.002,
+          "durationMs": 1.002
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_COPY_PARALLEL",
+          "overlapMs": 0.628,
+          "durationMs": 0.628
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.053,
+          "durationMs": 0.053
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS",
+          "overlapMs": 2.51,
+          "durationMs": 2.51
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS",
+          "overlapMs": 1.774,
+          "durationMs": 1.774
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN",
+          "overlapMs": 0.361,
+          "durationMs": 0.361
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL",
+          "overlapMs": 0.222,
+          "durationMs": 0.222
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_WEAK",
+          "overlapMs": 0.024,
+          "durationMs": 0.024
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES",
+          "overlapMs": 0.319,
+          "durationMs": 0.319
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_CLEAN_UP",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_EPILOGUE",
+          "overlapMs": 0.028,
+          "durationMs": 0.028
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_MC_SWEEP_NEW_LO",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_MC_EVACUATE_REBALANCE",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_MC_FINISH",
+          "overlapMs": 0.043,
+          "durationMs": 0.043
+        },
+        {
+          "name": "V8.GC_MC_FINISH_SWEEP_ARRAY_BUFFERS",
+          "overlapMs": 0.014,
+          "durationMs": 0.014
+        },
+        {
+          "name": "V8.GC_MC_SWEEP_START_JOBS",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_MC_EPILOGUE",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES",
+          "overlapMs": 0.049,
+          "durationMs": 0.049
+        },
+        {
+          "name": "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE",
+          "overlapMs": 0.739,
+          "durationMs": 0.739
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE_SAFEPOINT",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_HEAP_DUMP_STATISTICS",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_EPILOGUE",
+          "overlapMs": 0.132,
+          "durationMs": 0.132
+        }
+      ]
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.1",
+      "ms": 7.976,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.standard.421",
+      "ms": 7.074,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.65",
+      "ms": 5.632,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": [
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_PROLOGUE",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "MinorGC",
+          "overlapMs": 2.655,
+          "durationMs": 2.655
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCScavenger",
+          "overlapMs": 2.304,
+          "durationMs": 2.304
+        },
+        {
+          "name": "V8.GC_TIME_TO_SAFEPOINT",
+          "overlapMs": 0.11,
+          "durationMs": 0.11
+        },
+        {
+          "name": "V8.GC_SCAVENGER",
+          "overlapMs": 2.145,
+          "durationMs": 2.145
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE_SAFEPOINT",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE",
+          "overlapMs": 2.068,
+          "durationMs": 2.068
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY",
+          "overlapMs": 0.063,
+          "durationMs": 0.063
+        },
+        {
+          "name": "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL",
+          "overlapMs": 0.027,
+          "durationMs": 0.027
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES",
+          "overlapMs": 0.027,
+          "durationMs": 0.027
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE",
+          "overlapMs": 1.403,
+          "durationMs": 1.403
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_ROOTS",
+          "overlapMs": 0.114,
+          "durationMs": 0.114
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_PARALLEL",
+          "overlapMs": 0.907,
+          "durationMs": 0.907
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS",
+          "overlapMs": 0.113,
+          "durationMs": 0.113
+        },
+        {
+          "name": "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL",
+          "overlapMs": 0.053,
+          "durationMs": 0.053
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_FINALIZE",
+          "overlapMs": 0.181,
+          "durationMs": 0.181
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED",
+          "overlapMs": 0.022,
+          "durationMs": 0.022
+        },
+        {
+          "name": "V8.GC_SCAVENGER_FREE_REMEMBERED_SET",
+          "overlapMs": 0.059,
+          "durationMs": 0.059
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS",
+          "overlapMs": 0.03,
+          "durationMs": 0.03
+        },
+        {
+          "name": "V8.GC_SCAVENGER_RESIZE_NEW_SPACE",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE_SAFEPOINT",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE",
+          "overlapMs": 0.01,
+          "durationMs": 0.01
+        },
+        {
+          "name": "V8.GC_HEAP_DUMP_STATISTICS",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_EPILOGUE",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GCDeoptMarkedAllocationSites",
+          "overlapMs": 0.1,
+          "durationMs": 0.1
+        }
+      ]
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.70",
+      "ms": 5.285,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.standard.203",
+      "ms": 4.772,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": [
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_PROLOGUE",
+          "overlapMs": 0.017,
+          "durationMs": 0.017
+        },
+        {
+          "name": "MinorGC",
+          "overlapMs": 2.6,
+          "durationMs": 2.6
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GCScavenger",
+          "overlapMs": 2.307,
+          "durationMs": 2.307
+        },
+        {
+          "name": "V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED",
+          "overlapMs": 1.297,
+          "durationMs": 1.297
+        },
+        {
+          "name": "V8.GC_MC_COMPLETE_SWEEPING",
+          "overlapMs": 0.017,
+          "durationMs": 0.017
+        },
+        {
+          "name": "V8.GC_MC_SWEEP",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_TIME_TO_SAFEPOINT",
+          "overlapMs": 0.004,
+          "durationMs": 0.004
+        },
+        {
+          "name": "V8.GC_SCAVENGER",
+          "overlapMs": 0.918,
+          "durationMs": 0.918
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE_SAFEPOINT",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE",
+          "overlapMs": 0.857,
+          "durationMs": 0.857
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY",
+          "overlapMs": 0.049,
+          "durationMs": 0.049
+        },
+        {
+          "name": "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES",
+          "overlapMs": 0.021,
+          "durationMs": 0.021
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE",
+          "overlapMs": 0.578,
+          "durationMs": 0.578
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_ROOTS",
+          "overlapMs": 0.079,
+          "durationMs": 0.079
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_PARALLEL",
+          "overlapMs": 0.403,
+          "durationMs": 0.403
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS",
+          "overlapMs": 0.031,
+          "durationMs": 0.031
+        },
+        {
+          "name": "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL",
+          "overlapMs": 0.012,
+          "durationMs": 0.012
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_FINALIZE",
+          "overlapMs": 0.081,
+          "durationMs": 0.081
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GC_SCAVENGER_FREE_REMEMBERED_SET",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GC_SCAVENGER_RESIZE_NEW_SPACE",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE_SAFEPOINT",
+          "overlapMs": 0.007,
+          "durationMs": 0.007
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE",
+          "overlapMs": 0.008,
+          "durationMs": 0.008
+        },
+        {
+          "name": "V8.GC_HEAP_DUMP_STATISTICS",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_EPILOGUE",
+          "overlapMs": 0.003,
+          "durationMs": 0.003
+        }
+      ]
+    },
+    {
+      "tile": "w1h1.tile.standard.506",
+      "ms": 4.499,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.standard.446",
+      "ms": 4.414,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.435",
+      "ms": 4.286,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.316",
+      "ms": 4.272,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.448",
+      "ms": 4.122,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.standard.369",
+      "ms": 4.121,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.standard.67",
+      "ms": 4.104,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.312",
+      "ms": 3.945,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.202",
+      "ms": 3.94,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.204",
+      "ms": 3.895,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    },
+    {
+      "tile": "w1h1.tile.standard.84",
+      "ms": 3.891,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": [
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_PROLOGUE",
+          "overlapMs": 0.009,
+          "durationMs": 0.009
+        },
+        {
+          "name": "MinorGC",
+          "overlapMs": 2.463,
+          "durationMs": 2.463
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE",
+          "overlapMs": 0.006,
+          "durationMs": 0.006
+        },
+        {
+          "name": "V8.GCScavenger",
+          "overlapMs": 2.081,
+          "durationMs": 2.081
+        },
+        {
+          "name": "V8.GC_SCAVENGER_COMPLETE_SWEEP_ARRAY_BUFFERS",
+          "overlapMs": 0.02,
+          "durationMs": 0.02
+        },
+        {
+          "name": "V8.GC_TIME_TO_SAFEPOINT",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_SCAVENGER",
+          "overlapMs": 2.023,
+          "durationMs": 2.023
+        },
+        {
+          "name": "V8.GC_HEAP_PROLOGUE_SAFEPOINT",
+          "overlapMs": 0.001,
+          "durationMs": 0.001
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE",
+          "overlapMs": 1.938,
+          "durationMs": 1.938
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY",
+          "overlapMs": 0.048,
+          "durationMs": 0.048
+        },
+        {
+          "name": "V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL",
+          "overlapMs": 0.014,
+          "durationMs": 0.014
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES",
+          "overlapMs": 0.025,
+          "durationMs": 0.025
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE",
+          "overlapMs": 1.377,
+          "durationMs": 1.377
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_ROOTS",
+          "overlapMs": 0.104,
+          "durationMs": 0.104
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_PARALLEL",
+          "overlapMs": 0.805,
+          "durationMs": 0.805
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS",
+          "overlapMs": 0.068,
+          "durationMs": 0.068
+        },
+        {
+          "name": "V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL",
+          "overlapMs": 0.019,
+          "durationMs": 0.019
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_FINALIZE",
+          "overlapMs": 0.236,
+          "durationMs": 0.236
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED",
+          "overlapMs": 0.011,
+          "durationMs": 0.011
+        },
+        {
+          "name": "V8.GC_SCAVENGER_FREE_REMEMBERED_SET",
+          "overlapMs": 0.047,
+          "durationMs": 0.047
+        },
+        {
+          "name": "V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS",
+          "overlapMs": 0.026,
+          "durationMs": 0.026
+        },
+        {
+          "name": "V8.GC_SCAVENGER_RESIZE_NEW_SPACE",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE_SAFEPOINT",
+          "overlapMs": 0.012,
+          "durationMs": 0.012
+        },
+        {
+          "name": "V8.GC_HEAP_EPILOGUE",
+          "overlapMs": 0.014,
+          "durationMs": 0.014
+        },
+        {
+          "name": "V8.GC_HEAP_DUMP_STATISTICS",
+          "overlapMs": 0.002,
+          "durationMs": 0.002
+        },
+        {
+          "name": "V8.GC_HEAP_EXTERNAL_EPILOGUE",
+          "overlapMs": 0.005,
+          "durationMs": 0.005
+        }
+      ]
+    },
+    {
+      "tile": "w1h1.tile.smooth-natural.317",
+      "ms": 3.833,
+      "pid": 63056,
+      "tid": 63056,
+      "gcEvents": []
+    }
+  ],
+  "note": "Nested GC events overlap; do not sum nested durations. Tracing/profile overhead included."
+}

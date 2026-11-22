@@ -1,0 +1,13 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 34667
+NV_TEST_PROGRESS CDP navigation ready
+NV_TEST_PROGRESS teleporter fixture started
+NV_TEST_PROGRESS toolbar ready
+NV_TEST_PROGRESS world ready
+NV_TEST_PROGRESS primary input and geographic landing verified
+NV_TEST_PROGRESS coarse geographic landing verified
+NV_TEST_PROGRESS voxel and polygonal detailed landing verified
+NV_TEST_PROGRESS pending cancellation, readiness and controller input verified
+NV_TEST_PROGRESS imported assets and constructions verified
+Saved text file: world.html (utf8)
+PASS: production inventory, trusted primary and controller input, geographic coarse and detailed voxel/polygonal travel, physics, cancellation, permissions, imported GOX/STL/glTF/GLB, constructions, cleanup and save/reopen

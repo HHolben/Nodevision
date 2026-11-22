@@ -1,0 +1,19 @@
+{
+  "MetaWorld": {
+    "passed": 74,
+    "failed": 0,
+    "unit": "test files",
+    "command": "npm run test:metaworld",
+    "summary": "\u2139 tests 74\n\u2139 suites 0\n\u2139 pass 74\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 29220.960737",
+    "log": "UnitMetaWorld.log"
+  },
+  "GameView": {
+    "passed": 11,
+    "failed": 0,
+    "unit": "test files",
+    "command": "node --import ./scripts/register-browser-test-imports.mjs --test $(find ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies -name '*.test.mjs')",
+    "summary": "\u2139 tests 11\n\u2139 suites 0\n\u2139 pass 11\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 5237.751805",
+    "log": "UnitGameView.log"
+  },
+  "nodeVersion": "v24.21.0"
+}

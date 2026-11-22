@@ -1,0 +1,787 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "name": "voxel-polygon",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 594.8000000000466,
+          "chunks": 11,
+          "settled": {
+            "ms": 11.5,
+            "samples": [
+              {
+                "ms": 11.399999999906868,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 4,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 0,
+        "misses": 11,
+        "builds": 11,
+        "evictions": 0,
+        "invalidations": 0,
+        "reasons": {},
+        "entries": 11,
+        "bytes": 1427496,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 0,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "polygon-smooth",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 421.80000000004657,
+          "chunks": 11,
+          "settled": {
+            "ms": 13.800000000046566,
+            "samples": [
+              {
+                "ms": 13.800000000046566,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 947.8999999999069,
+          "chunks": 11,
+          "settled": {
+            "ms": 7.199999999953434,
+            "samples": [
+              {
+                "ms": 7.199999999953434,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 4,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 0,
+        "misses": 22,
+        "builds": 22,
+        "evictions": 0,
+        "invalidations": 0,
+        "reasons": {},
+        "entries": 22,
+        "bytes": 2854992,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 0,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "voxel-smooth",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "smooth-natural",
+          "ms": 299.20000000018626,
+          "chunks": 11,
+          "settled": {
+            "ms": 6.7000000001862645,
+            "samples": [
+              {
+                "ms": 6.7000000001862645,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 4,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 0,
+        "misses": 0,
+        "builds": 0,
+        "evictions": 0,
+        "invalidations": 0,
+        "reasons": {},
+        "entries": 0,
+        "bytes": 0,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 0,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "voxel-polygon-smooth",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 391.29999999981374,
+          "chunks": 11,
+          "settled": {
+            "ms": 17,
+            "samples": [
+              {
+                "ms": 17,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 646.8000000000466,
+          "chunks": 11,
+          "settled": {
+            "ms": 6.899999999906868,
+            "samples": [
+              {
+                "ms": 6.899999999906868,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 4,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 0,
+        "misses": 22,
+        "builds": 22,
+        "evictions": 0,
+        "invalidations": 0,
+        "reasons": {},
+        "entries": 22,
+        "bytes": 2854992,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 0,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "geographic",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 460.80000000004657,
+          "chunks": 4,
+          "settled": {
+            "ms": 6.399999999906868,
+            "samples": [
+              {
+                "ms": 6.399999999906868,
+                "queue": 0,
+                "pending": false,
+                "loaded": 4,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 495,
+          "chunks": 4,
+          "settled": {
+            "ms": 6.100000000093132,
+            "samples": [
+              {
+                "ms": 6.100000000093132,
+                "queue": 0,
+                "pending": false,
+                "loaded": 4,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 5,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 0,
+        "misses": 8,
+        "builds": 8,
+        "evictions": 0,
+        "invalidations": 0,
+        "reasons": {},
+        "entries": 8,
+        "bytes": 1263040,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 0,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "edited",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 494,
+          "chunks": 11,
+          "settled": {
+            "ms": 15.800000000046566,
+            "samples": [
+              {
+                "ms": 15.699999999953434,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 943.1000000000931,
+          "chunks": 11,
+          "settled": {
+            "ms": 7.300000000046566,
+            "samples": [
+              {
+                "ms": 7.300000000046566,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 4,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 0,
+        "misses": 22,
+        "builds": 22,
+        "evictions": 0,
+        "invalidations": 1,
+        "reasons": {
+          "bounds": 1
+        },
+        "entries": 22,
+        "bytes": 2883216,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 1,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "map-open",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 501.10000000009313,
+          "chunks": 11,
+          "settled": {
+            "ms": 11.300000000046566,
+            "samples": [
+              {
+                "ms": 11.300000000046566,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 790,
+          "chunks": 11,
+          "settled": {
+            "ms": 7.400000000139698,
+            "samples": [
+              {
+                "ms": 7.400000000139698,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 4,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 0,
+        "misses": 22,
+        "builds": 22,
+        "evictions": 0,
+        "invalidations": 1,
+        "reasons": {
+          "bounds": 1
+        },
+        "entries": 22,
+        "bytes": 2883216,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 1,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "map-closed",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 477.9000000001397,
+          "chunks": 11,
+          "settled": {
+            "ms": 20,
+            "samples": [
+              {
+                "ms": 20,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 1028.7999999998137,
+          "chunks": 11,
+          "settled": {
+            "ms": 8.899999999906868,
+            "samples": [
+              {
+                "ms": 8.899999999906868,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 4,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 0,
+        "misses": 22,
+        "builds": 22,
+        "evictions": 0,
+        "invalidations": 1,
+        "reasons": {
+          "bounds": 1
+        },
+        "entries": 22,
+        "bytes": 2883216,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 1,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "vegetation",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 728.1000000000931,
+          "chunks": 15,
+          "settled": {
+            "ms": 18.800000000046566,
+            "samples": [
+              {
+                "ms": 18.800000000046566,
+                "queue": 0,
+                "pending": false,
+                "loaded": 15,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 999.6999999999534,
+          "chunks": 15,
+          "settled": {
+            "ms": 9.300000000046566,
+            "samples": [
+              {
+                "ms": 9.300000000046566,
+                "queue": 0,
+                "pending": false,
+                "loaded": 15,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "voxel",
+          "ms": 464.39999999990687,
+          "chunks": 15,
+          "settled": {
+            "ms": 1.3000000000465661,
+            "samples": [
+              {
+                "ms": 1.3000000000465661,
+                "queue": 0,
+                "pending": false,
+                "loaded": 15,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "polygonal",
+          "ms": 27.300000000046566,
+          "chunks": 15,
+          "settled": {
+            "ms": 22.399999999906868,
+            "samples": [
+              {
+                "ms": 22.399999999906868,
+                "queue": 0,
+                "pending": false,
+                "loaded": 15,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "standard",
+          "ms": 20.699999999953434,
+          "chunks": 15,
+          "settled": {
+            "ms": 16.399999999906868,
+            "samples": [
+              {
+                "ms": 16.399999999906868,
+                "queue": 0,
+                "pending": false,
+                "loaded": 15,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 5,
+        "textures": 1
+      },
+      "cache": {
+        "hits": 30,
+        "misses": 30,
+        "builds": 30,
+        "evictions": 0,
+        "invalidations": 0,
+        "reasons": {},
+        "entries": 30,
+        "bytes": 3240304,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 0,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "infinite",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 13989.699999999953,
+          "chunks": 18,
+          "settled": {
+            "ms": 17.5,
+            "samples": [
+              {
+                "ms": 17.5,
+                "queue": 0,
+                "pending": false,
+                "loaded": 18,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 12944.800000000047,
+          "chunks": 18,
+          "settled": {
+            "ms": 9,
+            "samples": [
+              {
+                "ms": 9,
+                "queue": 0,
+                "pending": false,
+                "loaded": 18,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "voxel",
+          "ms": 5470.300000000047,
+          "chunks": 18,
+          "settled": {
+            "ms": 7.300000000046566,
+            "samples": [
+              {
+                "ms": 7.300000000046566,
+                "queue": 0,
+                "pending": false,
+                "loaded": 18,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 53,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 0,
+        "misses": 36,
+        "builds": 36,
+        "evictions": 0,
+        "invalidations": 0,
+        "reasons": {},
+        "entries": 36,
+        "bytes": 3432288,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 0,
+        "gpuBytes": 0
+      }
+    },
+    {
+      "name": "repeated",
+      "passed": true,
+      "transitions": [
+        {
+          "step": "polygonal",
+          "ms": 426.5999999998603,
+          "chunks": 11,
+          "settled": {
+            "ms": 20,
+            "samples": [
+              {
+                "ms": 20,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 804.3000000000466,
+          "chunks": 11,
+          "settled": {
+            "ms": 10,
+            "samples": [
+              {
+                "ms": 10,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "voxel",
+          "ms": 573.3000000000466,
+          "chunks": 11,
+          "settled": {
+            "ms": 0.9000000001396984,
+            "samples": [
+              {
+                "ms": 0.9000000001396984,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "polygonal",
+          "ms": 24.699999999953434,
+          "chunks": 11,
+          "settled": {
+            "ms": 23.800000000046566,
+            "samples": [
+              {
+                "ms": 23.800000000046566,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "standard",
+          "ms": 17.800000000046566,
+          "chunks": 11,
+          "settled": {
+            "ms": 16.699999999953434,
+            "samples": [
+              {
+                "ms": 16.699999999953434,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        },
+        {
+          "step": "smooth-natural",
+          "ms": 14.399999999906868,
+          "chunks": 11,
+          "settled": {
+            "ms": 13.5,
+            "samples": [
+              {
+                "ms": 13.5,
+                "queue": 0,
+                "pending": false,
+                "loaded": 11,
+                "dirty": 0
+              }
+            ]
+          }
+        }
+      ],
+      "resource": {
+        "geometries": 4,
+        "textures": 0
+      },
+      "cache": {
+        "hits": 33,
+        "misses": 22,
+        "builds": 22,
+        "evictions": 0,
+        "invalidations": 0,
+        "reasons": {},
+        "entries": 22,
+        "bytes": 2854992,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 0,
+        "gpuBytes": 0
+      }
+    }
+  ],
+  "variant": "W1-H",
+  "runtimeSourceHashes": {
+    "ApplicationSystem/public/MetaWorld/WorldMap/Definition.mjs": "d1909a32794b064a244fe7d029e61f96ef00d9b94b0028e577e802cb1616b130",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Composition.mjs": "5cda6b62c67677b3436018a1c4af6c283994f102c08028d0c985014644da1a75",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Bridge.mjs": "46327c5ada1d951a43fa8fe2687912d9b6f298ce4c41ca7fe48ef569985f27c0",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Coordinates.mjs": "bd80995639ddd4c993181a755d8b47ec50dd5cd8d1cde4bf9a164bf2d595a468",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Panel.mjs": "1bf1b2c8fc7c913deffc8ee366e3806f1fa57855bc74213cb9ea1c13b2220c89",
+    "ApplicationSystem/public/MetaWorld/WorldMap/EcologyEditor.mjs": "15afab1978328265c1e4e33b2f6c5cf6dbd6f11113c5507954839b6b5bb6a537",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Population.mjs": "6d9de3963cbb93f169ae5b5b28edfe17e161841349fe6bcd62ada2fbcd6a4c16",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Water.mjs": "41fc2f34c01ffffdd70e4cf7366e111c7c9874b7d382f57083136aea2144604b",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Suitability.mjs": "b11d74f3643d27c41b67afeba59d2277c4ca13d544ff125ce1a623ab99ac9332",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Tiles.mjs": "86e669bf181c671d50dc63f655759f9fe2c3ca81651aec0e53a12b473541789c",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Contours.mjs": "1c8252261b93d542d291dd4275047238d543550e1cf99208a091762aa679ef0c",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/SourceValidity.mjs": "33e8a7e26ca989577af09faf8583df32273d2d3c0e32a8dc362ef4f5ee91ba9e",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorldRuntime.mjs": "09ee8fc58c271c60080e5bf44a8610cbcdd6c895b54098c1cab7d52b298bd7b1",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTerrainGenerator.mjs": "1b35b503319e1866dfc0f34ca803662dc602ce15dbe69a487c645fe0f2a912cd",
+    "ApplicationSystem/public/MetaWorld/Creatures/Capabilities/Resolver.mjs": "f8ecfcb794b1ca0658097a859df9774e50f26db2d17e701c10175e981ec5a51b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/Skills.mjs": "0dd3c53fd29c0439cddaccbd6e8389bac83769fb9ed59d722e5489b02107404b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/RemoteTarget.mjs": "91cf4d0ffb369e9f670b7795e64ed948fce6acc50df1ec6fda6d2a2d864baf4a",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Schema.mjs": "529caab08e594e780097cc7f89848d6bdfef992b6189f746c3c8b77d575be89f",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Interpreter.mjs": "2eae39db4f9ef34e56c7cfee245cd9a43bd27136cc928774bf4d29913543d320",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Adapter.mjs": "9fb77870d71b768f2fe815772304b4a7a13947d78baa51051ab6bf6b321bcbb9",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Library.mjs": "ce65dd4222a06bffa236882632cc57dba144c7e762cb70dd76465ad794dbd3e9",
+    "ApplicationSystem/public/MetaWorld/Mobs/Runtime.mjs": "a777441dfa54dadf624cee437f0208b214910b116327962385160877e998cba6",
+    "ApplicationSystem/public/MetaWorld/Mobs/Ground.mjs": "ff83c270226d9a13e560b7e4bd93a0d55b5227d977e88223e0806d7087d7f347",
+    "ApplicationSystem/public/MetaWorld/Mobs/Perception.mjs": "43e72b83a1bf4b62b94639e351b4c3524fbbbf8f9165df451565a17443237df4"
+  },
+  "preserved": {
+    "Notebook/test.html": "75533dd604cbacc1de34bd42e1e3c5a5faeef5f4779b51c520a2e0c0edd81292",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.obj": "a1b98fae32e84b69ad03fc95031b49581771dc104bfdc94e91bafba8a395acec",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.mtl": "40b9d69ff8e1e870f79ce57712958a6f906ee26ae60a62311c6f98ba48a8d175",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Rabbit by Poly by Google - 9OBTRVYUSmt.glb": "b58fac979a8606d60948625783794e3afbbcb6edfe2f8c98284bbcedaa6cee3a",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Tex_Rabbit.png": "43ab3622a46b45f15cdf442ce3ae1f2e1b48e4f50420285bfe071bbf9f5630a1",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/licenseNotice.md": "dc816165d5f96006bd96a8b0cae929083f78f49dcdd76728595c395cb0271140",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html": "1e5fa08042b462588d672a7a8426285dc4c85e093113dfeff8b9ab561bb48adc"
+  }
+}

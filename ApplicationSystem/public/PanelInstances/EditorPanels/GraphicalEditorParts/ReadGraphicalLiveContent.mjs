@@ -114,7 +114,7 @@ export function cleanupEditorHost(editorDiv) {
     liveCleanup();
     if (GraphicalEditorModuleState.currentGraphicalLiveCleanup === liveCleanup) GraphicalEditorModuleState.currentGraphicalLiveCleanup = null;
   }
-  const cleanup = editorDiv.__nvActiveEditorCleanup;
+  const cleanup = editorDiv.__nvActiveEditorCleanup || editorDiv.__nvMidiEditorContext?.destroy;
   if (typeof cleanup === "function") {
     try {
       cleanup();
@@ -124,7 +124,7 @@ export function cleanupEditorHost(editorDiv) {
   }
   editorDiv.__nvActiveEditorCleanup = null;
   if (GraphicalEditorModuleState.currentGraphicalEditorCleanup === cleanup) GraphicalEditorModuleState.currentGraphicalEditorCleanup = null;
-  clearEditorContext(window.currentActiveFilePath || window.filePath || null);
+  clearEditorContext(editorDiv.dataset.nvGraphicalEditorPath || window.currentActiveFilePath || window.filePath || null);
 }
 
 export function claimGraphicalEditorHost(host) {

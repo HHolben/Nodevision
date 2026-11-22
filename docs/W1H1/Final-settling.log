@@ -1,0 +1,125 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 43711
+NV_TEST_PROGRESS CDP navigation ready
+Saved text file: settling-large-closed.html (utf8)
+NV_TEST_PROGRESS settling large-closed
+NV_TEST_PROGRESS settled large-closed initial 23448
+NV_TEST_PROGRESS stage large-closed one-stroke
+NV_TEST_PROGRESS settled large-closed one-stroke 31713
+NV_TEST_PROGRESS stage large-closed ten-strokes
+NV_TEST_PROGRESS settled large-closed ten-strokes 32101
+NV_TEST_PROGRESS stage large-closed moving-strokes
+NV_TEST_PROGRESS settled large-closed moving-strokes 33290
+NV_TEST_PROGRESS representation {"pending":true,"completed":0,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":8,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":12,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":18,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":23,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":28,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":33,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":38,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":43,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":47,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":52,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":57,"total":62}
+NV_TEST_PROGRESS settled large-closed post-switch 6366
+Saved text file: settling-large-map.html (utf8)
+NV_TEST_PROGRESS settling large-map
+NV_TEST_PROGRESS settled large-map initial 31981
+NV_TEST_PROGRESS stage large-map one-stroke
+NV_TEST_PROGRESS settled large-map one-stroke 45770
+NV_TEST_PROGRESS stage large-map ten-strokes
+NV_TEST_PROGRESS settled large-map ten-strokes 45931
+NV_TEST_PROGRESS stage large-map moving-strokes
+NV_TEST_PROGRESS settled large-map moving-strokes 51341
+NV_TEST_PROGRESS representation {"pending":true,"completed":3,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":10,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":13,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":17,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":20,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":24,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":27,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":30,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":34,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":38,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":41,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":44,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":48,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":52,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":54,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":58,"total":62}
+NV_TEST_PROGRESS settled large-map post-switch 7498
+Saved text file: settling-infinite-closed.html (utf8)
+NV_TEST_PROGRESS settling infinite-closed
+NV_TEST_PROGRESS settled infinite-closed initial 28235
+NV_TEST_PROGRESS stage infinite-closed one-stroke
+NV_TEST_PROGRESS settled infinite-closed one-stroke 46119
+NV_TEST_PROGRESS stage infinite-closed ten-strokes
+NV_TEST_PROGRESS settled infinite-closed ten-strokes 45493
+NV_TEST_PROGRESS stage infinite-closed moving-strokes
+NV_TEST_PROGRESS settled infinite-closed moving-strokes 45855
+NV_TEST_PROGRESS representation {"pending":true,"completed":4,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":10,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":14,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":18,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":22,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":26,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":30,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":34,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":37,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":40,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":44,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":48,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":52,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":56,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":60,"total":62}
+NV_TEST_PROGRESS settled infinite-closed post-switch 7259
+Saved text file: settling-infinite-map.html (utf8)
+NV_TEST_PROGRESS settling infinite-map
+NV_TEST_PROGRESS settled infinite-map initial 31781
+NV_TEST_PROGRESS stage infinite-map one-stroke
+NV_TEST_PROGRESS settled infinite-map one-stroke 47273
+NV_TEST_PROGRESS stage infinite-map ten-strokes
+NV_TEST_PROGRESS settled infinite-map ten-strokes 48666
+NV_TEST_PROGRESS stage infinite-map moving-strokes
+NV_TEST_PROGRESS settled infinite-map moving-strokes 48765
+NV_TEST_PROGRESS representation {"pending":true,"completed":5,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":10,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":14,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":17,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":21,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":24,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":28,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":32,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":36,"total":62}
+Error: Fixture deadline exceeded
+[168841:168841:1121/214429.184999:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x1c2c001b8e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[168841:168841:1121/214429.259188:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x1c2c001b8e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[168841:168841:1121/214429.290422:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x1c2c001b8e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[168841:168841:1121/214429.351618:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0x1c2c001b8e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+Warning: ../src/intel/vulkan/anv_physical_device.c:2650: Unable to open device : No such file or directory (VK_ERROR_INCOMPATIBLE_DRIVER)
+Warning: maxDynamicUniformBuffersPerPipelineLayout artificially reduced from 500000 to 16 to fit dynamic offset allocation limit.
+Warning: maxDynamicStorageBuffersPerPipelineLayout artificially reduced from 500000 to 16 to fit dynamic offset allocation limit.
+[170975:170975:1121/214726.897091:ERROR:services/on_device_model/ml/gpu_blocklist.cc:120] Unable to get gpu adapter
+[168798:168798:1121/214726.897463:ERROR:services/on_device_model/public/cpp/service_client.cc:37] Unexpected on_device_model service disconnect; reason: 1, description: Error loading backend.
+
+    at file:///home/henry/Nodevision/scripts/run-w1h-browser.mjs:16:46
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Production W1 integration passes
+
+1 !== 0
+
+    at file:///home/henry/Nodevision/scripts/test-w1h.mjs:53:9
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.21.0

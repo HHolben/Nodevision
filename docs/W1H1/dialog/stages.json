@@ -1,0 +1,82 @@
+[
+  {
+    "at": 1795297254049,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "procedural acceptance load"
+    ]
+  },
+  {
+    "at": 1795297254241,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "procedural ready"
+    ]
+  },
+  {
+    "at": 1795297254251,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "procedural map commit"
+    ]
+  },
+  {
+    "at": 1795297254254,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "procedural map committed"
+    ]
+  },
+  {
+    "at": 1795297254255,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "polygonal representation switch"
+    ]
+  },
+  {
+    "at": 1795297254255,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "publish-start",
+      0
+    ]
+  },
+  {
+    "at": 1795297254256,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "publish-end"
+    ]
+  },
+  {
+    "at": 1795297254256,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "smooth ground switch"
+    ]
+  },
+  {
+    "at": 1795297254256,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "publish-start",
+      0
+    ]
+  },
+  {
+    "at": 1795297254257,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "publish-end"
+    ]
+  },
+  {
+    "at": 1795297254258,
+    "args": [
+      "NV_TEST_PROGRESS",
+      "before-save",
+      "{\"mode\":\"survival\",\"global\":{\"currentMode\":\"Virtual World Viewing\",\"virtualWorldMode\":\"survival\",\"activeVirtualWorldObject\":null,\"activeVirtualWorldLinkedResource\":null,\"virtualWorldResourceSelected\":false},\"progress\":{\"pending\":false,\"completed\":0,\"total\":0},\"style\":\"smooth-natural\"}"
+    ]
+  }
+]

@@ -1,0 +1,26 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 35957
+NV_TEST_PROGRESS CDP navigation ready
+Saved text file: settling-infinite-map.html (utf8)
+NV_TEST_PROGRESS settling infinite-map
+NV_TEST_PROGRESS settled infinite-map initial 25968
+NV_TEST_PROGRESS stage infinite-map one-stroke
+NV_TEST_PROGRESS settled infinite-map one-stroke 41502
+NV_TEST_PROGRESS stage infinite-map ten-strokes
+NV_TEST_PROGRESS settled infinite-map ten-strokes 41720
+NV_TEST_PROGRESS stage infinite-map moving-strokes
+NV_TEST_PROGRESS settled infinite-map moving-strokes 39172
+NV_TEST_PROGRESS representation {"pending":true,"completed":4,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":10,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":15,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":20,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":25,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":28,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":32,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":35,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":41,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":46,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":52,"total":62}
+NV_TEST_PROGRESS representation {"pending":true,"completed":56,"total":62}
+NV_TEST_PROGRESS settled infinite-map post-switch 7229
+PASS: W1-H.1 matched settling, stable frame workload, dirty switching and cancellation

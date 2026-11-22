@@ -1,0 +1,564 @@
+{
+  "method": "Seed42; fixed origin/camera; no vegetation or wildlife; actual GameView; 60 warmup + 240 real frames per stage; large/infinite, map open; 10 consecutive idle frames across detail, coarse LOD, vegetation and map queues; initial and ten-stroke states.",
+  "baselineMeaning": "Archived W1-H before W1-H.1. The reused raw fixture labels any supplied static overlay W1 baseline; actual module hashes and BeforeSources.tar.gz establish this baseline identity.",
+  "cases": [
+    {
+      "name": "large-map",
+      "before": {
+        "initialSettleMs": 21250.400000000373,
+        "frameInitial": {
+          "mean": 52.215833333332554,
+          "p95": 56.40000000037253,
+          "worst": 74.40000000037253
+        },
+        "updateCPUInitial": {
+          "mean": 6.454583333347303,
+          "p95": 8.599999999627471,
+          "worst": 10
+        },
+        "submissionCPUInitial": {
+          "mean": 0.8220833333015132,
+          "p95": 1.2000000001862645,
+          "worst": 1.3999999994412065
+        },
+        "gpuLastInitial": {
+          "supported": true,
+          "elapsedMs": 37.243681,
+          "samples": 766,
+          "pending": 1,
+          "discarded": 0
+        },
+        "drawCalls": 55,
+        "triangles": 102484,
+        "resources": {
+          "geometries": 57,
+          "textures": 0
+        },
+        "tenStrokeCommitMs": {
+          "mean": 1.9000000000931323,
+          "p95": 6.400000000372529,
+          "worst": 6.400000000372529
+        },
+        "tenStrokeSettleMs": 33498.200000000186,
+        "tenStrokeGenerationCPUms": 547.5000000102445,
+        "tenStrokeMeshingCPUms": 1252.0999999791384,
+        "frameAfterTen": {
+          "mean": 53.094999999999224,
+          "p95": 58.30000000074506,
+          "worst": 69.6000000005588
+        },
+        "detailQueue": 0,
+        "coarseQueue": 0,
+        "vegetationQueue": 0,
+        "pans": [
+          {
+            "dispatchMs": 1.6000000005587935,
+            "completeMs": 174
+          },
+          {
+            "dispatchMs": 0.40000000037252903,
+            "completeMs": 181.29999999981374
+          },
+          {
+            "dispatchMs": 0.6000000005587935,
+            "completeMs": 170.70000000018626
+          }
+        ],
+        "tileWork": {
+          "tiles": 116,
+          "samples": 9396,
+          "cpuMs": 83.80000000167638,
+          "maxSliceMs": 4.2000000001862645,
+          "cancelled": 0
+        },
+        "closedWithPending": true,
+        "released": true
+      },
+      "after": {
+        "initialSettleMs": 22615,
+        "frameInitial": {
+          "mean": 50.902916666667444,
+          "p95": 56,
+          "worst": 58.40000000037253
+        },
+        "updateCPUInitial": {
+          "mean": 6.34416666663019,
+          "p95": 8.799999999813735,
+          "worst": 10
+        },
+        "submissionCPUInitial": {
+          "mean": 0.8158333333247962,
+          "p95": 1.2000000001862645,
+          "worst": 1.5
+        },
+        "gpuLastInitial": {
+          "supported": true,
+          "elapsedMs": 36.85397,
+          "samples": 786,
+          "pending": 1,
+          "discarded": 0
+        },
+        "drawCalls": 55,
+        "triangles": 102484,
+        "resources": {
+          "geometries": 57,
+          "textures": 0
+        },
+        "tenStrokeCommitMs": {
+          "mean": 1.1,
+          "p95": 3.400000000372529,
+          "worst": 3.400000000372529
+        },
+        "tenStrokeSettleMs": 31810.800000000745,
+        "tenStrokeGenerationCPUms": 493.3999999864027,
+        "tenStrokeMeshingCPUms": 1231.0000000046566,
+        "frameAfterTen": {
+          "mean": 52.534583333332556,
+          "p95": 58,
+          "worst": 95.1000000005588
+        },
+        "detailQueue": 0,
+        "coarseQueue": 0,
+        "vegetationQueue": 0,
+        "pans": [
+          {
+            "dispatchMs": 2,
+            "completeMs": 261.20000000018626
+          },
+          {
+            "dispatchMs": 0.2999999998137355,
+            "completeMs": 174.29999999981374
+          },
+          {
+            "dispatchMs": 0.39999999944120646,
+            "completeMs": 247
+          }
+        ],
+        "tileWork": {
+          "tiles": 116,
+          "samples": 9396,
+          "cpuMs": 88.49999999906868,
+          "maxSliceMs": 4.7999999998137355,
+          "cancelled": 0,
+          "lookupMs": 0,
+          "compositeMs": 0,
+          "maxJobMs": 2.5
+        },
+        "closedWithPending": true,
+        "released": true
+      }
+    },
+    {
+      "name": "infinite-map",
+      "before": {
+        "initialSettleMs": 27044,
+        "frameInitial": {
+          "mean": 55.46458333333333,
+          "p95": 60.799999999813735,
+          "worst": 101.8999999994412
+        },
+        "updateCPUInitial": {
+          "mean": 6.78666666666201,
+          "p95": 9.099999999627471,
+          "worst": 20.59999999962747
+        },
+        "submissionCPUInitial": {
+          "mean": 0.9454166666604579,
+          "p95": 1.400000000372529,
+          "worst": 5.1000000005587935
+        },
+        "gpuLastInitial": {
+          "supported": true,
+          "elapsedMs": 41.913614,
+          "samples": 864,
+          "pending": 1,
+          "discarded": 0
+        },
+        "drawCalls": 57,
+        "triangles": 110676,
+        "resources": {
+          "geometries": 59,
+          "textures": 0
+        },
+        "tenStrokeCommitMs": {
+          "mean": 1.0999999999068677,
+          "p95": 2.099999999627471,
+          "worst": 2.099999999627471
+        },
+        "tenStrokeSettleMs": 34943.10000000056,
+        "tenStrokeGenerationCPUms": 589.8000000044703,
+        "tenStrokeMeshingCPUms": 1223.5000000046566,
+        "frameAfterTen": {
+          "mean": 56.54541666666434,
+          "p95": 62.80000000074506,
+          "worst": 107.70000000018626
+        },
+        "detailQueue": 0,
+        "coarseQueue": 0,
+        "vegetationQueue": 0,
+        "pans": [
+          {
+            "dispatchMs": 0.6999999992549419,
+            "completeMs": 190.29999999981374
+          },
+          {
+            "dispatchMs": 0.20000000018626451,
+            "completeMs": 186.8999999994412
+          },
+          {
+            "dispatchMs": 0.40000000037252903,
+            "completeMs": 184.30000000074506
+          }
+        ],
+        "tileWork": {
+          "tiles": 116,
+          "samples": 9396,
+          "cpuMs": 86.6999999973923,
+          "maxSliceMs": 4.6000000005587935,
+          "cancelled": 0
+        },
+        "closedWithPending": true,
+        "released": true
+      },
+      "after": {
+        "initialSettleMs": 25942,
+        "frameInitial": {
+          "mean": 57.85250000000233,
+          "p95": 68.1000000005588,
+          "worst": 83.79999999981374
+        },
+        "updateCPUInitial": {
+          "mean": 7.034166666659682,
+          "p95": 10.199999999254942,
+          "worst": 15.600000000558794
+        },
+        "submissionCPUInitial": {
+          "mean": 1.0474999999976717,
+          "p95": 1.5,
+          "worst": 4.7000000001862645
+        },
+        "gpuLastInitial": {
+          "supported": true,
+          "elapsedMs": 50.604261,
+          "samples": 842,
+          "pending": 1,
+          "discarded": 0
+        },
+        "drawCalls": 57,
+        "triangles": 110676,
+        "resources": {
+          "geometries": 59,
+          "textures": 0
+        },
+        "tenStrokeCommitMs": {
+          "mean": 0.7800000000745058,
+          "p95": 1.400000000372529,
+          "worst": 1.400000000372529
+        },
+        "tenStrokeSettleMs": 39719.89999999944,
+        "tenStrokeGenerationCPUms": 603.4000000040978,
+        "tenStrokeMeshingCPUms": 1325.7999999728054,
+        "frameAfterTen": {
+          "mean": 61.68333333333333,
+          "p95": 81,
+          "worst": 115.1000000005588
+        },
+        "detailQueue": 0,
+        "coarseQueue": 0,
+        "vegetationQueue": 0,
+        "pans": [
+          {
+            "dispatchMs": 2.5,
+            "completeMs": 272
+          },
+          {
+            "dispatchMs": 0.2999999998137355,
+            "completeMs": 265.3999999994412
+          },
+          {
+            "dispatchMs": 0.40000000037252903,
+            "completeMs": 191.40000000037253
+          }
+        ],
+        "tileWork": {
+          "tiles": 116,
+          "samples": 9396,
+          "cpuMs": 87.6000000005588,
+          "maxSliceMs": 4.900000000372529,
+          "cancelled": 0,
+          "lookupMs": 0,
+          "compositeMs": 0,
+          "maxJobMs": 3
+        },
+        "closedWithPending": true,
+        "released": true
+      }
+    }
+  ],
+  "limitations": [
+    "Chromium/SwiftShader, not physical hardware GPU acceptance.",
+    "One matched pair; frame differences do not establish statistical significance.",
+    "An additional four-world current-code diagnostic run exceeded its fixture deadline and is retained as failed; the focused all-queue comparison completed.",
+    "GPU elapsedMs is the last completed valid software-renderer query, not an average."
+  ],
+  "freshLegacyControl": {
+    "method": "Serial archived W1-H/current, same legacy five-world inputs; 60 warmup and 180 sampled RAF; actual 800x600 buffers at DPR1. Streaming remains unfinished in some cases, so endpoint geometry can differ. Descriptive software control, not a settled GPU/CPU comparison.",
+    "cases": [
+      {
+        "name": "small",
+        "before": {
+          "frame": {
+            "mean": 56.44944444445686,
+            "p95": 77.60000000149012
+          },
+          "brush": {
+            "mean": 1.4,
+            "p95": 2.600000001490116
+          },
+          "drawCalls": 13,
+          "triangles": 22610,
+          "queue": 4,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        },
+        "after": {
+          "frame": {
+            "mean": 51.50277777777778,
+            "p95": 61.80000000074506
+          },
+          "brush": {
+            "mean": 1.5,
+            "p95": 3.7000000029802322
+          },
+          "drawCalls": 13,
+          "triangles": 22610,
+          "queue": 4,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        }
+      },
+      {
+        "name": "large",
+        "before": {
+          "frame": {
+            "mean": 87.26333333332505,
+            "p95": 99.30000000074506
+          },
+          "brush": {
+            "mean": 0.9200000002980232,
+            "p95": 1.1000000014901161
+          },
+          "drawCalls": 20,
+          "triangles": 18926,
+          "queue": 1,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        },
+        "after": {
+          "frame": {
+            "mean": 86.44833333332919,
+            "p95": 99.5
+          },
+          "brush": {
+            "mean": 0.9399999998509884,
+            "p95": 1.3999999985098839
+          },
+          "drawCalls": 21,
+          "triangles": 19566,
+          "queue": 1,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        }
+      },
+      {
+        "name": "infinite",
+        "before": {
+          "frame": {
+            "mean": 89.91111111111111,
+            "p95": 110.80000000074506
+          },
+          "brush": {
+            "mean": 0.6,
+            "p95": 0.8000000007450581
+          },
+          "drawCalls": 22,
+          "triangles": 30712,
+          "queue": 5,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        },
+        "after": {
+          "frame": {
+            "mean": 88.86611111110284,
+            "p95": 101.40000000223517
+          },
+          "brush": {
+            "mean": 0.9199999995529652,
+            "p95": 1.5999999977648258
+          },
+          "drawCalls": 21,
+          "triangles": 30072,
+          "queue": 6,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        }
+      },
+      {
+        "name": "geographic",
+        "before": {
+          "frame": {
+            "mean": 27.86499999999586,
+            "p95": 35.099999997764826
+          },
+          "brush": {
+            "mean": 3.4400000005960463,
+            "p95": 4.700000002980232
+          },
+          "drawCalls": 5,
+          "triangles": 7982,
+          "queue": 0,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        },
+        "after": {
+          "frame": {
+            "mean": 28.15055555554314,
+            "p95": 34.100000001490116
+          },
+          "brush": {
+            "mean": 4.939999999850988,
+            "p95": 6.300000000745058
+          },
+          "drawCalls": 5,
+          "triangles": 7982,
+          "queue": 0,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        }
+      },
+      {
+        "name": "smooth",
+        "before": {
+          "frame": {
+            "mean": 58.44888888889303,
+            "p95": 70.30000000074506
+          },
+          "brush": {
+            "mean": 1.2199999995529651,
+            "p95": 1.3999999985098839
+          },
+          "drawCalls": 13,
+          "triangles": 22674,
+          "queue": 5,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        },
+        "after": {
+          "frame": {
+            "mean": 57.86166666665425,
+            "p95": 69
+          },
+          "brush": {
+            "mean": 0.8,
+            "p95": 0.8999999985098839
+          },
+          "drawCalls": 13,
+          "triangles": 22674,
+          "queue": 5,
+          "viewport": {
+            "css": [
+              800,
+              600
+            ],
+            "buffer": [
+              800,
+              600
+            ],
+            "devicePixelRatio": 1
+          }
+        }
+      }
+    ]
+  }
+}

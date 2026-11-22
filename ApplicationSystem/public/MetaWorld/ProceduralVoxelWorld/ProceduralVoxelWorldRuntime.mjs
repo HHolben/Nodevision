@@ -79,7 +79,7 @@ export function createProceduralVoxelWorld(THREE, source, colliders, materialOpt
   const lod=createTerrainLOD(THREE,root,definition,generator,manager,()=>palette?.materials||[],map,bounds=>vegetation.invalidate(bounds));
   const representation=chunkRepresentation(definition,manager,progressiveChunk,releaseChunk);
   appearance=groundAppearance(definition,representation);
-  const polygonCollision=meshTerrainCollision(THREE,root,()=>[...manager.loaded.values()].map(e=>e.mesh).filter(Boolean),i=>palette?.entries[i+1]?.collider?.solid===true);
+  const polygonCollision=meshTerrainCollision(THREE,root,()=>[...manager.loaded.values()].filter(e=>!manager.invalidated.has(e.cell.join(','))).map(e=>e.mesh).filter(Boolean),i=>palette?.entries[i+1]?.collider?.solid===true);
   const seasons=createCalendarSeasonBinding(definition.environment,season=>{
     if(disposed||!generator.setSeason(season))return false;
     lod.invalidate();representation.cancel();manager.invalidateAll();return true;
@@ -98,6 +98,7 @@ export function createProceduralVoxelWorld(THREE, source, colliders, materialOpt
     get representation(){return representation.active;},get representationProgress(){return representation.progress;},get polygonalGroundStyle(){return appearance.style;},
     async setRepresentation(mode,beforeCommit){if(!await runtime.ready)throw Error(runtime.materialError?.message||runtime.mapError?.message||'Terrain assets are not ready.');if(disposed)return false;appearance.cancel(mode);const result=await representation.setRepresentation(mode,beforeCommit);if(result)manager.options=progressive||lod.settings.enabled||mode==='polygonal'?{budgetMs:B.frameMs,maxChunks:B.residentChunks,maxBytes:B.residentBytes}:null;return result;},
     async setPolygonalGroundStyle(style,beforeCommit){if(!await runtime.ready)throw Error('Terrain assets are not ready.');if(disposed)return false;return appearance.set(style,beforeCommit);},
+    setWorldMap(value,bounds,compositionChanged=true){definition.worldMap=structuredClone(value);if(!compositionChanged)return;generator.setWorldMap(value);const margin=(generator.pathFeatureReach||64)+GROUND_NORMAL_HALO;representation.cancel();lod.invalidate(bounds,'world-map');vegetation.invalidate(bounds);if(bounds)manager.invalidateBounds({minX:bounds.minX/.25-margin,maxX:bounds.maxX/.25+margin,minZ:bounds.minZ/.25-margin,maxZ:bounds.maxZ/.25+margin});else manager.invalidateAll();runtime.worldMapRevision=(runtime.worldMapRevision||0)+1;runtime.worldMapDirtyBounds=bounds;},
     setPathConstraints(paths,bounds) {
       meshCache.clear('paths');
       if(!bounds&&paths.length)bounds={minX:Math.min(...paths.map(p=>p.bounds.minX)),maxX:Math.max(...paths.map(p=>p.bounds.maxX)),minZ:Math.min(...paths.map(p=>p.bounds.minZ)),maxZ:Math.max(...paths.map(p=>p.bounds.maxZ))};

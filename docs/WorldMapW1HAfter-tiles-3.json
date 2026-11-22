@@ -1,0 +1,268 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "style": "standard",
+      "pans": [
+        {
+          "dispatchMs": 0.7999999998137355,
+          "completeMs": 1651.9000000003725
+        },
+        {
+          "dispatchMs": 0.7000000001862645,
+          "completeMs": 94.8999999994412
+        },
+        {
+          "dispatchMs": 1.1000000005587935,
+          "completeMs": 171.6000000005588
+        },
+        {
+          "dispatchMs": 0.5,
+          "completeMs": 1468.2999999998137
+        },
+        {
+          "dispatchMs": 0.599999999627471,
+          "completeMs": 120.09999999962747
+        },
+        {
+          "dispatchMs": 1.300000000745058,
+          "completeMs": 37.5
+        },
+        {
+          "dispatchMs": 0.30000000074505806,
+          "completeMs": 1076
+        },
+        {
+          "dispatchMs": 0.6000000005587935,
+          "completeMs": 216.80000000074506
+        },
+        {
+          "dispatchMs": 0.7999999998137355,
+          "completeMs": 119.8999999994412
+        },
+        {
+          "dispatchMs": 0.40000000037252903,
+          "completeMs": 1906.4000000003725
+        },
+        {
+          "dispatchMs": 0.599999999627471,
+          "completeMs": 151.09999999962747
+        },
+        {
+          "dispatchMs": 0.900000000372529,
+          "completeMs": 341.6000000005588
+        }
+      ],
+      "profile": {
+        "tiles": 548,
+        "sourceMs": 160.99999999068677,
+        "readinessMs": 21.500000005587935,
+        "compositionMs": 246.69999998621643,
+        "rasterMs": 160.5000000046566,
+        "contourMs": 14.300000002607703,
+        "totalMs": 775.5999999940395,
+        "maxTileMs": 51.10000000055879,
+        "worst": {
+          "ms": 51.10000000055879,
+          "traceKey": "w1h1.tile.standard.478",
+          "startMs": 10382.700000000186,
+          "sourceMs": 40.60000000055879,
+          "readinessMs": 0.09999999962747097,
+          "compositionMs": 2.599999999627471,
+          "rasterMs": 7,
+          "contourMs": 0.20000000018626451,
+          "bounds": {
+            "minX": 257.6816000000001,
+            "minZ": -23.42560000000001,
+            "maxX": 281.10720000000015,
+            "maxZ": 0
+          }
+        }
+      },
+      "work": {
+        "tiles": 548,
+        "samples": 44388,
+        "cpuMs": 822.8999999957159,
+        "maxSliceMs": 51.40000000037253,
+        "cancelled": 88,
+        "lookupMs": 36.2999999942258,
+        "compositeMs": 153.5000000083819,
+        "maxJobMs": 51.40000000037253
+      },
+      "maxFrameGapMs": 105.3999999994412,
+      "diagnostics": {
+        "disposed": false,
+        "markerTimers": 1,
+        "layerListeners": 1,
+        "tiles": {
+          "disposed": false,
+          "scheduled": false,
+          "pending": 0,
+          "cached": 99
+        }
+      },
+      "pendingBeforeClose": 36,
+      "released": {
+        "disposed": true,
+        "markerTimers": 0,
+        "layerListeners": 0,
+        "tiles": {
+          "disposed": true,
+          "scheduled": false,
+          "pending": 0,
+          "cached": 0
+        }
+      }
+    },
+    {
+      "style": "smooth-natural",
+      "pans": [
+        {
+          "dispatchMs": 2.7999999998137355,
+          "completeMs": 2216.7999999998137
+        },
+        {
+          "dispatchMs": 1,
+          "completeMs": 138.40000000037253
+        },
+        {
+          "dispatchMs": 1.199999999254942,
+          "completeMs": 191.3999999994412
+        },
+        {
+          "dispatchMs": 1,
+          "completeMs": 2038.6000000005588
+        },
+        {
+          "dispatchMs": 0.6999999992549419,
+          "completeMs": 239
+        },
+        {
+          "dispatchMs": 1.3999999994412065,
+          "completeMs": 61.299999999813735
+        },
+        {
+          "dispatchMs": 1,
+          "completeMs": 2062.899999999441
+        },
+        {
+          "dispatchMs": 0.5,
+          "completeMs": 415.70000000018626
+        },
+        {
+          "dispatchMs": 0.7000000001862645,
+          "completeMs": 132
+        },
+        {
+          "dispatchMs": 0.40000000037252903,
+          "completeMs": 1410.7999999998137
+        },
+        {
+          "dispatchMs": 0.40000000037252903,
+          "completeMs": 164.30000000074506
+        },
+        {
+          "dispatchMs": 0.8999999994412065,
+          "completeMs": 283.29999999981374
+        }
+      ],
+      "profile": {
+        "tiles": 548,
+        "sourceMs": 115.49999999441206,
+        "readinessMs": 24.999999994412065,
+        "compositionMs": 280.60000000242144,
+        "rasterMs": 160.79999999701977,
+        "contourMs": 5.299999997019768,
+        "totalMs": 761.4000000031665,
+        "maxTileMs": 16.5,
+        "worst": {
+          "ms": 16.5,
+          "traceKey": "w1h1.tile.smooth-natural.223",
+          "startMs": 17100.400000000373,
+          "sourceMs": 0.19999999925494194,
+          "readinessMs": 0.09999999962747097,
+          "compositionMs": 14.700000001117587,
+          "rasterMs": 0.7999999998137355,
+          "contourMs": 0,
+          "bounds": {
+            "minX": 212.96000000000004,
+            "minZ": 58.08000000000001,
+            "maxX": 232.32000000000005,
+            "maxZ": 77.44000000000001
+          }
+        }
+      },
+      "work": {
+        "tiles": 548,
+        "samples": 44388,
+        "cpuMs": 808.2999999988824,
+        "maxSliceMs": 16.700000000186265,
+        "cancelled": 88,
+        "lookupMs": 43.399999991990626,
+        "compositeMs": 191.80000001657754,
+        "maxJobMs": 16.700000000186265
+      },
+      "maxFrameGapMs": 136.1000000005588,
+      "diagnostics": {
+        "disposed": false,
+        "markerTimers": 1,
+        "layerListeners": 1,
+        "tiles": {
+          "disposed": false,
+          "scheduled": false,
+          "pending": 0,
+          "cached": 99
+        }
+      },
+      "pendingBeforeClose": 36,
+      "released": {
+        "disposed": true,
+        "markerTimers": 0,
+        "layerListeners": 0,
+        "tiles": {
+          "disposed": true,
+          "scheduled": false,
+          "pending": 0,
+          "cached": 0
+        }
+      }
+    }
+  ],
+  "method": "Opt-in tile timings; source, readiness, final composition (including path/construction/session when present), raster, contours, cache lookup/compositing. Wall clocks include GC/OS pauses; no unsupported GC attribution.",
+  "variant": "W1-H",
+  "runtimeSourceHashes": {
+    "ApplicationSystem/public/MetaWorld/WorldMap/Definition.mjs": "d1909a32794b064a244fe7d029e61f96ef00d9b94b0028e577e802cb1616b130",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Composition.mjs": "5cda6b62c67677b3436018a1c4af6c283994f102c08028d0c985014644da1a75",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Bridge.mjs": "46327c5ada1d951a43fa8fe2687912d9b6f298ce4c41ca7fe48ef569985f27c0",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Coordinates.mjs": "bd80995639ddd4c993181a755d8b47ec50dd5cd8d1cde4bf9a164bf2d595a468",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Panel.mjs": "f231e60853e92fa1f9d71d41f9081f0089d4059e6cba60b899f9abb9d69fdae7",
+    "ApplicationSystem/public/MetaWorld/WorldMap/EcologyEditor.mjs": "15afab1978328265c1e4e33b2f6c5cf6dbd6f11113c5507954839b6b5bb6a537",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Population.mjs": "6d9de3963cbb93f169ae5b5b28edfe17e161841349fe6bcd62ada2fbcd6a4c16",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Water.mjs": "41fc2f34c01ffffdd70e4cf7366e111c7c9874b7d382f57083136aea2144604b",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Suitability.mjs": "b11d74f3643d27c41b67afeba59d2277c4ca13d544ff125ce1a623ab99ac9332",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Tiles.mjs": "86e669bf181c671d50dc63f655759f9fe2c3ca81651aec0e53a12b473541789c",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Contours.mjs": "1c8252261b93d542d291dd4275047238d543550e1cf99208a091762aa679ef0c",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/SourceValidity.mjs": "33e8a7e26ca989577af09faf8583df32273d2d3c0e32a8dc362ef4f5ee91ba9e",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorldRuntime.mjs": "09ee8fc58c271c60080e5bf44a8610cbcdd6c895b54098c1cab7d52b298bd7b1",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTerrainGenerator.mjs": "1b35b503319e1866dfc0f34ca803662dc602ce15dbe69a487c645fe0f2a912cd",
+    "ApplicationSystem/public/MetaWorld/Creatures/Capabilities/Resolver.mjs": "f8ecfcb794b1ca0658097a859df9774e50f26db2d17e701c10175e981ec5a51b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/Skills.mjs": "0dd3c53fd29c0439cddaccbd6e8389bac83769fb9ed59d722e5489b02107404b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/RemoteTarget.mjs": "91cf4d0ffb369e9f670b7795e64ed948fce6acc50df1ec6fda6d2a2d864baf4a",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Schema.mjs": "529caab08e594e780097cc7f89848d6bdfef992b6189f746c3c8b77d575be89f",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Interpreter.mjs": "2eae39db4f9ef34e56c7cfee245cd9a43bd27136cc928774bf4d29913543d320",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Adapter.mjs": "9fb77870d71b768f2fe815772304b4a7a13947d78baa51051ab6bf6b321bcbb9",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Library.mjs": "ce65dd4222a06bffa236882632cc57dba144c7e762cb70dd76465ad794dbd3e9",
+    "ApplicationSystem/public/MetaWorld/Mobs/Runtime.mjs": "a777441dfa54dadf624cee437f0208b214910b116327962385160877e998cba6",
+    "ApplicationSystem/public/MetaWorld/Mobs/Ground.mjs": "ff83c270226d9a13e560b7e4bd93a0d55b5227d977e88223e0806d7087d7f347",
+    "ApplicationSystem/public/MetaWorld/Mobs/Perception.mjs": "43e72b83a1bf4b62b94639e351b4c3524fbbbf8f9165df451565a17443237df4"
+  },
+  "preserved": {
+    "Notebook/test.html": "75533dd604cbacc1de34bd42e1e3c5a5faeef5f4779b51c520a2e0c0edd81292",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.obj": "a1b98fae32e84b69ad03fc95031b49581771dc104bfdc94e91bafba8a395acec",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.mtl": "40b9d69ff8e1e870f79ce57712958a6f906ee26ae60a62311c6f98ba48a8d175",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Rabbit by Poly by Google - 9OBTRVYUSmt.glb": "b58fac979a8606d60948625783794e3afbbcb6edfe2f8c98284bbcedaa6cee3a",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Tex_Rabbit.png": "43ab3622a46b45f15cdf442ce3ae1f2e1b48e4f50420285bfe071bbf9f5630a1",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/licenseNotice.md": "dc816165d5f96006bd96a8b0cae929083f78f49dcdd76728595c395cb0271140",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html": "1e5fa08042b462588d672a7a8426285dc4c85e093113dfeff8b9ab561bb48adc"
+  }
+}

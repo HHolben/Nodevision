@@ -1,0 +1,39 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 42871
+NV_TEST_PROGRESS CDP navigation ready
+Saved text file: missing-model.html (utf8)
+Saved text file: world.html (utf8)
+Saved text file: procedural.html (utf8)
+NV_TEST_PROGRESS procedural acceptance load
+NV_TEST_PROGRESS procedural ready
+NV_TEST_PROGRESS procedural map commit
+NV_TEST_PROGRESS procedural map committed
+NV_TEST_PROGRESS polygonal representation switch
+NV_TEST_PROGRESS smooth ground switch
+Error: CDP timeout Runtime.evaluate
+[11554:11554:1121/162859.230190:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0xba4001bca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[11554:11554:1121/162859.268580:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0xba4001bca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[11554:11554:1121/162859.284472:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0xba4001bca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[11554:11554:1121/162859.296703:ERROR:gpu/command_buffer/service/gl_utils.cc:431] [.WebGL-0xba4001bca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+
+    at Timeout._onTimeout (file:///home/henry/Nodevision/scripts/run-w1h-browser.mjs:6:204)
+    at listOnTimeout (node:internal/timers:685:17)
+    at process.processTimers (node:internal/timers:618:7)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Production W1 integration passes
+
+1 !== 0
+
+    at file:///home/henry/Nodevision/scripts/test-w1h.mjs:45:9 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.21.0

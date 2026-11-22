@@ -8,7 +8,7 @@ import { GraphicalEditorModuleState, resolveEditorModule, shouldShowWordCount } 
 import { setWordCountVisibility } from "/StatusBar.mjs";
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { cleanupEditorHost, registerGraphicalEditorLiveProvider } from "./ReadGraphicalLiveContent.mjs";
-import { setBusyOperation, setEditorContext } from "../../../EditorAttentionState.mjs";
+import { getSnapshot as getEditorAttentionSnapshot, setBusyOperation, setEditorContext } from "../../../EditorAttentionState.mjs";
 
 // Update Graphical Editor operations.
 export async function updateGraphicalEditor(filePath, {
@@ -44,7 +44,7 @@ export async function updateGraphicalEditor(filePath, {
     renderEditor("(no file selected)", editorDiv);
     return;
   }
-  if (!force && filePath === GraphicalEditorModuleState.lastEditedPath) {
+  if (!force && filePath === editorDiv.dataset.nvGraphicalEditorPath && editorDiv.childElementCount) {
     console.log("🔁 Editor already active for:", filePath);
     return;
   }
@@ -73,6 +73,8 @@ export async function updateGraphicalEditor(filePath, {
     activeActionHandler: null
   });
   console.log("🧭 Loading graphical editor for:", filePath);
+  const loadToken = {};
+  GraphicalEditorModuleState.activeLoadToken = loadToken;
   try {
     setBusyOperation({
       id: "editor-loading",
@@ -81,20 +83,22 @@ export async function updateGraphicalEditor(filePath, {
       cancellable: false
     });
     const resolution = await resolveEditorModule(filePath);
+    if (!editorDiv.isConnected || editorDiv.dataset.nvGraphicalEditorPath !== filePath) return;
     const {
       modulePath,
       family,
       ext
     } = resolution;
     const attentionFamily = (family || ext || "graphical").toLowerCase();
-    setEditorContext({
+    const isActive = () => !window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(editorDiv);
+    if (isActive()) setEditorContext({
       filePath,
       fileFamily: attentionFamily,
       fileFamilyLabel: family || ext?.toUpperCase?.() || "Graphical",
       editorMode: `${ext || attentionFamily}-graphical`,
       editorModeLabel: family ? `${family} Editing` : `${(ext || "Graphical").toUpperCase()} Editing`
     });
-    setWordCountVisibility(shouldShowWordCount({
+    if (isActive()) setWordCountVisibility(shouldShowWordCount({
       family,
       ext
     }));
@@ -112,25 +116,30 @@ export async function updateGraphicalEditor(filePath, {
     }
     const editorImportPath = `${modulePath}${modulePath.includes("?") ? "&" : "?"}v=${window.__nvModuleCacheBust}`;
     const editor = await import(editorImportPath);
+    if (!editorDiv.isConnected || editorDiv.dataset.nvGraphicalEditorPath !== filePath) return;
     if (typeof editor.renderEditor === "function") {
       const cleanup = await editor.renderEditor(filePath, editorDiv);
+      if (!editorDiv.isConnected || editorDiv.dataset.nvGraphicalEditorPath !== filePath) {
+        if (typeof cleanup === "function") cleanup();
+        else cleanup?.destroy?.();
+        return;
+      }
       if (typeof cleanup === "function") {
-        GraphicalEditorModuleState.currentGraphicalEditorCleanup = cleanup;
         editorDiv.__nvActiveEditorCleanup = cleanup;
+        if (!window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(editorDiv)) GraphicalEditorModuleState.currentGraphicalEditorCleanup = cleanup;
       } else if (cleanup && typeof cleanup.destroy === "function") {
-        GraphicalEditorModuleState.currentGraphicalEditorCleanup = () => cleanup.destroy();
-        editorDiv.__nvActiveEditorCleanup = GraphicalEditorModuleState.currentGraphicalEditorCleanup;
+        editorDiv.__nvActiveEditorCleanup = () => cleanup.destroy();
+        if (!window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(editorDiv)) GraphicalEditorModuleState.currentGraphicalEditorCleanup = editorDiv.__nvActiveEditorCleanup;
       }
       if (!['html','htm','svg','php'].includes(ext)) editorDiv.__nvResourceDropCleanup = installUnsupportedResourceDrops(editorDiv);
-      registerGraphicalEditorLiveProvider(filePath, editorDiv);
+      if (!window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(editorDiv)) registerGraphicalEditorLiveProvider(filePath, editorDiv);
       editorDiv.__nvGraphicalEditorMode = window.NodevisionState?.currentMode || "GraphicalEditing";
-      setBusyOperation(null);
       console.log("✅ Editor rendered:", modulePath);
     } else {
       throw new Error("renderEditor() not found");
     }
   } catch (err) {
-    setBusyOperation(null);
+    if (!editorDiv.isConnected || editorDiv.dataset.nvGraphicalEditorPath !== filePath) return;
     setWordCountVisibility(false);
     console.error("❌ Failed to load editor:", err);
     const attempt = window.__nodevisionGraphicalEditorLastAttempt || {};
@@ -147,5 +156,11 @@ export async function updateGraphicalEditor(filePath, {
     renderEditor(filePath, editorDiv, {
       error: window.__nodevisionGraphicalEditorLastError
     });
+  } finally {
+    if (GraphicalEditorModuleState.activeLoadToken === loadToken) {
+      GraphicalEditorModuleState.activeLoadToken = null;
+      const busy = getEditorAttentionSnapshot().busyOperation;
+      if (busy?.id === "editor-loading" && busy.detail === filePath) setBusyOperation(null);
+    }
   }
 }

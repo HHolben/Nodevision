@@ -1,0 +1,200 @@
+[runtime] Node host=127.0.0.1 port=39173
+[runtime] PHP server disabled
+Device identity: {
+  deviceId: 'nv_dev_501eeea3fe4acbd110cbb9b80e990af4',
+  deviceName: 'starbook-kali'
+}
+Default admin account created. Change password immediately.
+Attempting to load route: initializeRoute from ./routes/api/initialize.js at /api
+✅ Loaded route: initializeRoute from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/initialize.js at /api
+Attempting to load route: initializeRoutes from ./routes/api/initializeRoutes.js at /api
+✅ Loaded route: initializeRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/initializeRoutes.js at /api
+Attempting to load route: toolbarRoutes from ./routes/api/toolbarRoutes.js at /api/toolbar
+✅ Loaded route: toolbarRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/toolbarRoutes.js at /api/toolbar
+Attempting to load route: graphDataRoutes from ./routes/api/graphData.js at /api/graph
+✅ Loaded route: graphDataRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/graphData.js at /api/graph
+Attempting to load route: externalGraphRoutes from ./routes/api/externalGraph.js at /api/graph
+✅ Loaded route: externalGraphRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/externalGraph.js at /api/graph
+Attempting to load route: directoryAppearanceRoutes from ./routes/api/directoryAppearance.js at /api/graph
+✅ Loaded route: directoryAppearanceRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/directoryAppearance.js at /api/graph
+Attempting to load route: listDirectoryRouter from ./routes/api/listDirectory.js at /api
+✅ Loaded route: listDirectoryRouter from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/listDirectory.js at /api
+Attempting to load route: fileUploadRoutes from ./routes/api/fileUploadRoutes.js at /api/file
+✅ Loaded route: fileUploadRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/fileUploadRoutes.js at /api/file
+Attempting to load route: previewRuntimeRoutes from ./routes/api/previewRuntimeRoutes.js at /api
+✅ Loaded route: previewRuntimeRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/previewRuntimeRoutes.js at /api
+Attempting to load route: previewRuntimeControlRoutes from ./routes/api/previewRuntimeControlRoutes.js at /api
+✅ Loaded route: previewRuntimeControlRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/previewRuntimeControlRoutes.js at /api
+Attempting to load route: arduinoFlashRoutes from ./routes/api/arduinoFlashRoutes.js at /api
+✅ Arduino Flash routes mounted at /api/arduino-flash
+✅ Loaded route: arduinoFlashRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/arduinoFlashRoutes.js at /api
+Attempting to load route: kmlUtilityRoutes from ./routes/api/kmlUtilityRoutes.js at /api
+✅ Loaded route: kmlUtilityRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/kmlUtilityRoutes.js at /api
+Attempting to load route: serverDataRoutes from ./routes/api/serverDataRoutes.js at /
+✅ Loaded route: serverDataRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/serverDataRoutes.js at /
+Attempting to load route: fileRoutes from ./routes/api/files.js at /api
+✅ Loaded route: fileRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/files.js at /api
+Attempting to load route: folderRoutes from ./routes/api/folderRoutes.js at /api
+✅ Loaded route: folderRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/folderRoutes.js at /api
+Attempting to load route: fileSaveRoutes from ./routes/api/fileSaveRoutes.js at /api
+✅ Loaded route: fileSaveRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/fileSaveRoutes.js at /api
+Attempting to load route: lanCooperationRoutes from ./routes/api/lanCooperationRoutes.js at /api
+✅ Loaded route: lanCooperationRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/lanCooperationRoutes.js at /api
+Attempting to load route: metaWorldMultiplayerRoutes from ./routes/api/metaWorldMultiplayerRoutes.js at /api
+✅ Loaded route: metaWorldMultiplayerRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/metaWorldMultiplayerRoutes.js at /api
+Attempting to load route: templateRoutes from ./Templates/TemplateRoutes.mjs at /api
+✅ Loaded route: templateRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/Templates/TemplateRoutes.mjs at /api
+Attempting to load route: sessionRoutes from ./Sessions/SessionRoutes.mjs at /api
+✅ Loaded route: sessionRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/Sessions/SessionRoutes.mjs at /api
+Attempting to load route: regenerateNodesRoutes from ./routes/api/regenerateNodesRoutes.js at /api
+✅ Loaded route: regenerateNodesRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/regenerateNodesRoutes.js at /api
+Attempting to load route: generateEdgesRoutes from ./routes/api/generateEdgesRoutes.js at /api
+✅ Loaded route: generateEdgesRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/generateEdgesRoutes.js at /api
+Attempting to load route: extractEdges from ./routes/api/extractEdges.js at /api
+✅ Loaded route: extractEdges from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/extractEdges.js at /api
+Attempting to load route: saveDataRouter from ./routes/api/saveData.js at /api
+✅ Loaded route: saveDataRouter from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/saveData.js at /api
+Attempting to load route: getSubNodesRoutes from ./routes/api/getSubNodesRoutes.js at /api
+✅ Loaded route: getSubNodesRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/getSubNodesRoutes.js at /api
+Attempting to load route: fileCodeContentRoutes from ./routes/api/fileCodeContentRoutes.js at /api
+✅ Loaded route: fileCodeContentRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/fileCodeContentRoutes.js at /api
+Attempting to load route: fileSearchRoutes from ./routes/api/search.js at /api
+✅ Loaded route: fileSearchRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/search.js at /api
+Attempting to load route: recentFiles from ./routes/api/recentFiles.js at /api
+✅ Loaded route: recentFiles from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/recentFiles.js at /api
+Attempting to load route: graphStylesRoutes from ./routes/api/graphStyles.js at /api
+✅ Loaded route: graphStylesRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/graphStyles.js at /api
+Attempting to load route: uploadImageRoutes from ./routes/api/uploadImage.js at /api
+✅ Loaded route: uploadImageRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/uploadImage.js at /api
+Attempting to load route: sendRequest from ./routes/api/sendRequest.js at /api
+✅ Loaded route: sendRequest from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/sendRequest.js at /api
+Attempting to load route: health from ./routes/api/health.js at /api
+✅ Loaded route: health from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/health.js at /api
+Attempting to load route: getRoutes from ./routes/api/getRoutes.js at /api
+✅ Loaded route: getRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/getRoutes.js at /api
+Attempting to load route: csv from ./routes/api/csv.js at /api
+✅ Loaded route: csv from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/csv.js at /api
+Attempting to load route: serial from ./routes/api/serial.js at /api
+✅ Loaded route: serial from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/serial.js at /api
+Attempting to load route: scad from ./routes/api/scad.js at /api
+✅ Loaded route: scad from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/scad.js at /api
+Attempting to load route: Arduino Upload from ./routes/arduinoUpload.js at /api
+✅ Loaded route: Arduino Upload from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/arduinoUpload.js at /api
+Attempting to load route: downloadFile from ./routes/api/downloadFile.js at /api
+✅ Loaded route: downloadFile from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/downloadFile.js at /api
+Attempting to load route: linkMove from ./routes/api/linkMove.js at /api
+✅ Loaded route: linkMove from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/linkMove.js at /api
+Attempting to load route: updateGraph from ./routes/api/updateGraph.js at /api
+✅ Loaded route: updateGraph from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/updateGraph.js at /api
+Attempting to load route: scanNotebook from ./routes/api/scanNotebook.js at /api
+✅ Loaded route: scanNotebook from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/scanNotebook.js at /api
+Attempting to load route: userRoutes from ./routes/api/userRoutes.js at /api
+✅ Loaded route: userRoutes from /tmp/nv-w1h-desktop-Dy6I4r/ApplicationSystem/routes/api/userRoutes.js at /api
+Nodevision listening on http://127.0.0.1:39173
+Nodevision electron runtime ready at http://127.0.0.1:39173
+Notebook directory verified at /tmp/nv-w1h-desktop-Dy6I4r/Notebook
+NATIVE_WINDOW {"visible":true,"focused":true,"minimized":false,"backgroundThrottling":true}
+NATIVE_RENDERER info GameView.mjs loaded
+NATIVE_RENDERER info [VW] initScene start
+NATIVE_RENDERER info [GameView] render loop start id=1 active=1
+NATIVE_RENDERER info Loading world: world.html
+NATIVE_RENDERER info NV_TEST_PROGRESS checkpoint geographic-editor
+NATIVE_RENDERER error THREE.PointerLockControls: Unable to use Pointer Lock API
+Saved text file: missing-model.html (utf8)
+Saved text file: world.html (utf8)
+NATIVE_RENDERER info [GameView] render loop stop id=1 active=0
+NATIVE_RENDERER info Legacy render loop stopped
+NATIVE_RENDERER info Updating Toolbar state
+NATIVE_RENDERER warning Toolbar JSON cache not ready; skipping toolbar rebuild.
+NATIVE_RENDERER info GameView.mjs loaded
+NATIVE_RENDERER info [VW] initScene start
+NATIVE_RENDERER info [GameView] render loop start id=2 active=1
+NATIVE_RENDERER info Loading world: world.html
+NATIVE_RENDERER info NV_TEST_PROGRESS checkpoint geographic-viewer
+NATIVE_RENDERER info [GameView] render loop stop id=2 active=0
+NATIVE_RENDERER info Legacy render loop stopped
+NATIVE_RENDERER info Updating Toolbar state
+NATIVE_RENDERER warning Toolbar JSON cache not ready; skipping toolbar rebuild.
+NATIVE_RENDERER info Updating Toolbar state
+NATIVE_RENDERER warning Toolbar JSON cache not ready; skipping toolbar rebuild.
+Saved text file: procedural.html (utf8)
+NATIVE_RENDERER info NV_TEST_PROGRESS procedural acceptance load
+NATIVE_RENDERER info GameView.mjs loaded
+NATIVE_RENDERER info [VW] initScene start
+NATIVE_RENDERER info [GameView] render loop start id=3 active=1
+NATIVE_RENDERER info Loading world: procedural.html
+NATIVE_RENDERER info NV_TEST_PROGRESS procedural ready
+NATIVE_RENDERER info NV_TEST_PROGRESS procedural map commit
+NATIVE_RENDERER info NV_TEST_PROGRESS procedural map committed
+NATIVE_RENDERER error THREE.PointerLockControls: Unable to use Pointer Lock API
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":11258.300000000745,"frames":1,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":0,"queue":15,"pending":[0,null,0],"generated":0,"generationMs":0,"meshingMs":0,"maxUpdateMs":4.199999999254942,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":16274.10000000149,"frames":37,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":1,"queue":15,"pending":[0,0,0],"generated":1,"generationMs":28.799999993294477,"meshingMs":15.799999993294477,"maxUpdateMs":5.899999998509884,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":21305.10000000149,"frames":75,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":3,"queue":14,"pending":[1,0,0],"generated":3,"generationMs":88.50000000745058,"meshingMs":97.99999999627471,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":26329.89999999851,"frames":114,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":6,"queue":13,"generated":6,"generationMs":176.2000000104308,"meshingMs":200.1999999769032,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":31424.5,"frames":150,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":9,"queue":11,"pending":[2,0,0],"generated":9,"generationMs":229.60000001639128,"meshingMs":244.49999997392297,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":36479.800000000745,"frames":191,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":12,"queue":9,"pending":[2,null,1],"generated":12,"generationMs":291.5000000447035,"meshingMs":321.79999995976686,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":41536.5,"frames":231,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":15,"queue":8,"pending":[1,0,2],"generated":15,"generationMs":355.40000005811453,"meshingMs":365.1999999694526,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":46579.60000000149,"frames":271,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":17,"queue":7,"pending":[3,1,0],"generated":17,"generationMs":417.7000000439584,"meshingMs":447.89999996870756,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":51590.5,"frames":311,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":20,"queue":5,"pending":[0,0,3],"generated":20,"generationMs":468.90000005066395,"meshingMs":491.7999999783933,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":56651.39999999851,"frames":352,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":23,"queue":4,"pending":[1,1,3],"generated":23,"generationMs":542.4000000730157,"meshingMs":584.5999999679625,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":61708.60000000149,"frames":391,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":26,"queue":2,"generated":26,"generationMs":601.3000000715256,"meshingMs":665.3999999649823,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":66711.5,"frames":432,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"center":"0,0","loaded":27,"queue":0,"pending":[3,0,3],"generated":27,"generationMs":628.200000077486,"meshingMs":700.0999999716878,"maxUpdateMs":9.100000001490116,"drawCalls":0,"triangles":0,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS checkpoint polygonal-start
+NATIVE_RENDERER info NV_TEST_PROGRESS polygonal representation switch
+NATIVE_RENDERER info NV_TEST_PROGRESS checkpoint polygonal-complete
+NATIVE_RENDERER info NV_TEST_PROGRESS checkpoint smooth-start
+NATIVE_RENDERER info NV_TEST_PROGRESS smooth ground switch
+NATIVE_RENDERER info NV_TEST_PROGRESS smooth ground complete
+NATIVE_RENDERER info NV_TEST_PROGRESS checkpoint smooth-complete
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":76008.5,"frames":1,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":15,"pending":[0,null,0],"generated":84,"generationMs":653.9000000879169,"meshingMs":4389.80000006035,"maxUpdateMs":9.100000001490116,"drawCalls":94,"triangles":156872,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":81032.60000000149,"frames":22,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":15,"pending":[0,0,0],"generated":85,"generationMs":671.8000000864267,"meshingMs":4425.400000080466,"maxUpdateMs":9.800000000745058,"drawCalls":94,"triangles":156872,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":86265.5,"frames":43,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":15,"pending":[1,1,0],"generated":86,"generationMs":702.5000000819564,"meshingMs":4467.5000000707805,"maxUpdateMs":11.400000002235174,"drawCalls":94,"triangles":153276,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":91387.80000000075,"frames":64,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":14,"pending":[1,0,0],"generated":87,"generationMs":716.8000000789762,"meshingMs":4506.000000093132,"maxUpdateMs":11.400000002235174,"drawCalls":94,"triangles":153276,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":96393.80000000075,"frames":85,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":14,"pending":[0,1,1],"generated":88,"generationMs":742.8000000752509,"meshingMs":4577.000000067055,"maxUpdateMs":11.800000000745058,"drawCalls":94,"triangles":150568,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":101473.89999999851,"frames":107,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":13,"pending":[0,0,1],"generated":89,"generationMs":757.1000000797212,"meshingMs":4617.000000052154,"maxUpdateMs":11.800000000745058,"drawCalls":94,"triangles":150568,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":106567.30000000075,"frames":129,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":13,"pending":[1,1,1],"generated":90,"generationMs":782.9000000841916,"meshingMs":4670.200000032783,"maxUpdateMs":11.800000000745058,"drawCalls":94,"triangles":148264,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":111780.30000000075,"frames":151,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":12,"pending":[1,0,1],"generated":91,"generationMs":797.5000000856817,"meshingMs":4735.200000062585,"maxUpdateMs":11.800000000745058,"drawCalls":96,"triangles":148496,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":117045.39999999851,"frames":174,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":12,"pending":[2,1,0],"generated":92,"generationMs":828.5000000856817,"meshingMs":4804.300000082701,"maxUpdateMs":11.800000000745058,"drawCalls":96,"triangles":145768,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":122273,"frames":196,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":11,"pending":[2,0,0],"generated":93,"generationMs":845.1000000871718,"meshingMs":4841.000000081956,"maxUpdateMs":11.800000000745058,"drawCalls":96,"triangles":145768,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":127468.80000000075,"frames":218,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":10,"pending":[0,0,2],"generated":95,"generationMs":888.6000000983477,"meshingMs":4950.300000105053,"maxUpdateMs":11.800000000745058,"drawCalls":96,"triangles":142792,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":132633.80000000075,"frames":242,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":10,"pending":[2,1,1],"generated":96,"generationMs":919.3000001050532,"meshingMs":4994.400000099093,"maxUpdateMs":11.800000000745058,"drawCalls":96,"triangles":140488,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":137698,"frames":262,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":9,"pending":[2,0,1],"generated":97,"generationMs":937.100000102073,"meshingMs":5060.5000000707805,"maxUpdateMs":11.800000000745058,"drawCalls":98,"triangles":140720,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":142878.80000000075,"frames":278,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":9,"pending":[2,0,1],"generated":97,"generationMs":937.100000102073,"meshingMs":5060.5000000707805,"maxUpdateMs":12,"drawCalls":98,"triangles":140720,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":148065.30000000075,"frames":299,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":8,"pending":[1,0,2],"generated":99,"generationMs":982.500000089407,"meshingMs":5174.20000006631,"maxUpdateMs":12,"drawCalls":98,"triangles":138008,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":153079.80000000075,"frames":323,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":8,"pending":[3,1,0],"generated":100,"generationMs":1009.7000000961125,"meshingMs":5217.200000055134,"maxUpdateMs":12,"drawCalls":98,"triangles":135600,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":158242.69999999925,"frames":347,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":7,"pending":[3,0,0],"generated":101,"generationMs":1027.9000000916421,"meshingMs":5247.400000073016,"maxUpdateMs":12,"drawCalls":98,"triangles":135600,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":163390.69999999925,"frames":371,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":28,"queue":7,"pending":[2,1,2],"generated":102,"generationMs":1056.0000001005828,"meshingMs":5325.400000035763,"maxUpdateMs":12,"drawCalls":98,"triangles":132912,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":168538.69999999925,"frames":394,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":29,"queue":6,"pending":[0,1,3],"generated":104,"generationMs":1098.100000102073,"meshingMs":5424.200000047684,"maxUpdateMs":12,"drawCalls":100,"triangles":130736,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":173662.69999999925,"frames":420,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":29,"queue":5,"pending":[0,0,3],"generated":105,"generationMs":1110.3000001050532,"meshingMs":5469.500000052154,"maxUpdateMs":12,"drawCalls":100,"triangles":130736,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":178749.3999999985,"frames":443,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":29,"queue":5,"generated":107,"generationMs":1157.600000090897,"meshingMs":5551.000000026077,"maxUpdateMs":12,"drawCalls":100,"triangles":128432,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":183765.3999999985,"frames":467,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":29,"queue":4,"pending":[3,0,1],"generated":107,"generationMs":1157.600000090897,"meshingMs":5551.000000026077,"maxUpdateMs":12,"drawCalls":100,"triangles":128432,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":188949.8999999985,"frames":489,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":29,"queue":3,"pending":[1,0,3],"generated":109,"generationMs":1210.6000000797212,"meshingMs":5689.4000000059605,"maxUpdateMs":18.300000000745058,"drawCalls":98,"triangles":125824,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":193953.8999999985,"frames":514,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":29,"queue":2,"pending":[3,0,2],"generated":110,"generationMs":1235.3000000752509,"meshingMs":5742.399999991059,"maxUpdateMs":18.300000000745058,"drawCalls":98,"triangles":123520,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":199094.8999999985,"frames":532,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":29,"queue":1,"pending":[2,0,3],"generated":111,"generationMs":1262.3000000789762,"meshingMs":5795.7999999932945,"maxUpdateMs":18.300000000745058,"drawCalls":98,"triangles":121216,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS settling-progress {"at":204182.8999999985,"frames":558,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"center":"0,0","loaded":29,"queue":0,"pending":[3,0,3],"generated":112,"generationMs":1294.1000000834465,"meshingMs":5845.999999985099,"maxUpdateMs":18.300000000745058,"drawCalls":98,"triangles":118912,"canvas":[800,600],"render":null}
+NATIVE_RENDERER info NV_TEST_PROGRESS checkpoint post-edit-settled
+NATIVE_RENDERER info NV_TEST_PROGRESS before procedural save creative
+Saved text file: procedural.html (utf8)
+NATIVE_RENDERER info [GameView] render loop stop id=3 active=0
+NATIVE_RENDERER info Legacy render loop stopped
+NATIVE_RENDERER info Updating Toolbar state
+NATIVE_RENDERER warning Toolbar JSON cache not ready; skipping toolbar rebuild.
+NATIVE_RENDERER info GameView.mjs loaded
+NATIVE_RENDERER info [VW] initScene start
+NATIVE_RENDERER info [GameView] render loop start id=4 active=1
+NATIVE_RENDERER info Loading world: procedural.html
+NATIVE_RENDERER info NV_TEST_PROGRESS checkpoint procedural-reopened
+NATIVE_RENDERER info [GameView] render loop stop id=4 active=0
+NATIVE_RENDERER info Legacy render loop stopped
+NATIVE_RENDERER info Updating Toolbar state
+NATIVE_RENDERER warning Toolbar JSON cache not ready; skipping toolbar rebuild.
+NATIVE_RENDERER info GameView.mjs loaded
+NATIVE_RENDERER info [VW] initScene start
+NATIVE_RENDERER info [GameView] render loop start id=5 active=1
+NATIVE_RENDERER info Loading world: /BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html
+NATIVE_RENDERER info [GameView] render loop stop id=5 active=0
+NATIVE_RENDERER info Legacy render loop stopped
+NATIVE_RENDERER info Updating Toolbar state
+NATIVE_RENDERER warning Toolbar JSON cache not ready; skipping toolbar rebuild.
+PASS: W1-H panel, docking, dormant injury continuity, incremental tiles, source preservation and permissions; W1 map panel, authoritative geographic edits, source preservation, compact history and Viewer permissions
+NATIVE_RENDERER warning Unable to load Brown Hare: Failed to fetch

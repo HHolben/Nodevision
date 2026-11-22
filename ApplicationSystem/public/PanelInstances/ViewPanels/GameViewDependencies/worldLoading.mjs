@@ -1,3 +1,5 @@
+import {disposeWildlife} from '../../../MetaWorld/WorldMap/Population.mjs';
+import {installWorldMapAuthoring} from '../../../MetaWorld/WorldMap/Bridge.mjs';
 import {installAnatomyEditor} from '/MetaWorld/Creatures/AnatomyEditor.mjs';
 import {speciesById as creatureSpeciesById} from '/MetaWorld/Mobs/Registry.mjs';
 import {installCreaturePreview} from '/MetaWorld/Creatures/Preview.mjs';
@@ -1968,6 +1970,7 @@ export function registerMetaWorldLayerBridge({ state, filePath, worldData, layer
     },
   };
 
+  installWorldMapAuthoring(bridge,{layerEntries,changed(objectId){markMetaWorldLayersDirty(worldData);syncBridgeWorldState(state,worldData);notifyMetaWorldLayersChanged({reason:'worldMapUpdated',objectId});}});
   installVoxelWorldAuthoring(bridge, { THREE, scene, objects, colliders, waterVolumes, layerEntries, worldData, camera,
     select: selectMetaWorldObject,
     changed(objectId) { markMetaWorldLayersDirty(worldData); syncBridgeWorldState(state,worldData); notifyMetaWorldLayersChanged({reason:"voxelWorldUpdated",objectId}); }
@@ -2599,7 +2602,7 @@ export async function loadWorldFromFile(filePath, state, THREE, options = {}) {
     if (!filePath) return;
     if(!confirmWorldSessionReplacement(filePath))return false;
     captureCreatureSession(window.VRWorldContext);
-    window.VRWorldContext?.creaturePreview?.dispose();window.VRWorldContext?.anatomyEditor?.dispose();window.VRWorldContext?.behaviorEditor?.dispose();
+    window.VRWorldContext?.creaturePreview?.dispose();window.VRWorldContext?.anatomyEditor?.dispose();window.VRWorldContext?.behaviorEditor?.dispose();window.VRWorldContext?.worldMapEditor?.dispose();if(window.VRWorldContext)disposeWildlife(window.VRWorldContext);
     window.VRWorldContext?.cancelConstructionCapture?.();window.VRWorldContext?.captureCommandAbort?.abort();
     const ext = String(filePath).split(".").pop()?.toLowerCase() || "";
     state.currentWorldPath = filePath;

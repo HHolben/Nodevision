@@ -592,11 +592,21 @@ async function attachToolbarScript(item, hostElement) {
       toolbarScriptModuleCache.set(modulePath, mod);
     }
 
-    if (mod && typeof mod.initToolbarWidget === "function") {
+    if (!hostElement.__nvToolbarDiscarded && mod && typeof mod.initToolbarWidget === "function") {
       mod.initToolbarWidget(hostElement, item);
     }
   } catch (err) {
     console.warn("Failed to load toolbar script:", modulePath, err);
+  }
+}
+
+function cleanupMainToolbarWidgets(toolbar) {
+  for (const child of toolbar?.children || []) {
+    child.__nvToolbarDiscarded = true;
+    for (const cleanup of [child.__nvCleanupCursorFamilyWidget, child.__nvCleanupSvgDrawingAssistWidget]) {
+      if (typeof cleanup !== "function") continue;
+      try { cleanup(); } catch (error) { console.warn("Toolbar widget cleanup failed:", error); }
+    }
   }
 }
 
@@ -938,6 +948,7 @@ export async function createToolbar(toolbarSelector = "#global-toolbar", current
   subToolbarContainer = document.querySelector("#sub-toolbar");
 
   if (!toolbar) return console.error("Toolbar container not found!");
+  cleanupMainToolbarWidgets(toolbar);
   toolbar.innerHTML = "";
   if (subToolbarContainer) subToolbarContainer.innerHTML = "";
 
@@ -1331,6 +1342,7 @@ export function updateToolbarState(newState = {}, options = {}) {
   }
 
   recordToolbarLineProbe("toolbar:updateToolbarState:before-clear");
+  cleanupMainToolbarWidgets(toolbar);
   toolbar.innerHTML = "";
   recordToolbarLineProbe("toolbar:updateToolbarState:after-clear");
 

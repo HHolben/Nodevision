@@ -1,0 +1,95 @@
+import { MidiIntervalIndex } from './MidiIntervalIndex.mjs';
+import { editMidiNotes, insertMidiNote } from './MidiDocument.mjs';
+
+// Revisions are unique even when a new edit replaces the redo branch.
+export function createMidiHistory(doc, limit = 100) {
+  let undoStack = [], redoStack = [], revision = 0, savedRevision = 0, nextRevision = 1, lastReplay = null;
+  const snapshot = note => ({ note, pitch: note.on.data[1], offPitch: note.off.data[1], onTick: note.on.tick, offTick: note.off.tick, onOrder: note.on.order, offOrder: note.off.order, onStatus: note.on.data[0], offStatus: note.off.data[0], onDeleted: !!note.on.deleted, offDeleted: !!note.off.deleted });
+  const matches = state => {
+    const n = state.note;
+    return n.on.data[1] === state.pitch && n.off.data[1] === state.offPitch && n.on.tick === state.onTick && n.off.tick === state.offTick && n.on.order === state.onOrder && n.off.order === state.offOrder && n.on.data[0] === state.onStatus && n.off.data[0] === state.offStatus && !!n.on.deleted === state.onDeleted && !!n.off.deleted === state.offDeleted;
+  };
+  // Record pre-existing ambiguous overlaps as well: undo must be able to
+  // restore an imported file that already contained them, but must not add
+  // overlaps caused by an out-of-band change to another note.
+  const constraints = states => {
+    const projected = new Set(states.map(state => state.note));
+    const overlay = new MidiIntervalIndex();
+    for (const state of states) {
+      if (!state.onDeleted && !state.offDeleted) overlay.add(state.note, { start: state.onTick, end: state.offTick, pitch: state.pitch, channel: state.onStatus & 15, deleted: false });
+    }
+    return states.map(state => {
+      if (state.onDeleted || state.offDeleted) return '';
+      const n = state.note;
+      const end = n.track.endEvent;
+      const invalid = state.offTick < state.onTick || (end && state.offTick > end.tick);
+      const channel = state.onStatus & 15;
+      const overlaps = doc.noteIndex.query(n.track, channel, state.pitch, state.onTick, state.offTick).filter(other => !projected.has(other));
+      overlaps.push(...overlay.query(n.track, channel, state.pitch, state.onTick, state.offTick).filter(other => other !== n));
+      return `${invalid ? 1 : 0}:${overlaps.map(other => other.id).sort((a, b) => a - b).join(',')}`;
+    });
+  };
+  const restore = (expected, target, recordedConstraints) => {
+    // Both states came from a validated transaction. Refuse replay if external
+    // mutation invalidated that transaction's preconditions.
+    const profile = Array.isArray(globalThis.__midiScoreProfile) ? globalThis.__midiScoreProfile : null;
+    const validationStart = profile ? performance.now() : 0;
+    if (!expected.every(matches)) throw new Error('MIDI history no longer matches the document');
+    const currentConstraints = constraints(target);
+    if (currentConstraints.some((value, i) => value !== recordedConstraints[i])) throw new Error('MIDI history conflicts with other document events');
+    if (profile) profile.push({ stage: 'historyValidation', ms: performance.now() - validationStart });
+    for (const state of target) {
+      const n = state.note;
+      n.on.data[1] = state.pitch; n.off.data[1] = state.offPitch; n.off.tick = state.offTick;
+      n.on.deleted = state.onDeleted; n.off.deleted = state.offDeleted;
+      n.track.modified = true;
+    }
+  };
+  const record = (before, after, selectionBefore, selectionAfter, beforeConstraints, afterConstraints) => {
+    const entry = { before, after, beforeConstraints, afterConstraints, selectionBefore, selectionAfter, previous: revision, next: nextRevision++ };
+    undoStack.push(entry); if (undoStack.length > limit) undoStack.shift();
+    redoStack = []; revision = entry.next; doc.modified = true;
+    return entry;
+  };
+  return {
+    get revision() { return revision; },
+    get lastReplay() { return lastReplay; },
+    get dirty() { return revision !== savedRevision; },
+    get canUndo() { return undoStack.length > 0; },
+    get canRedo() { return redoStack.length > 0; },
+    markSaved(rev = revision) { savedRevision = rev; },
+    edit(changes, selectionBefore = null, selectionAfter = selectionBefore) {
+      changes = changes.filter(c => c.delete || (c.pitch !== undefined && c.pitch !== c.note.on.data[1]) || (c.duration !== undefined && c.note.on.tick + c.duration !== c.note.off.tick));
+      if (!changes.length) return false;
+      const before = changes.map(c => snapshot(c.note));
+      const beforeConstraints = constraints(before);
+      editMidiNotes(doc, changes);
+      const after = changes.map(c => snapshot(c.note));
+      if (before.every((s, i) => matchesState(s, after[i]))) return false;
+      record(before, after, selectionBefore, selectionAfter, beforeConstraints, constraints(after)); return true;
+    },
+    insert(reference, pitch, duration, selectionBefore = null) {
+      const note = insertMidiNote(doc, reference, pitch, duration);
+      const after = snapshot(note), before = { ...after, onDeleted: true, offDeleted: true };
+      record([before], [after], selectionBefore, { ids: [note.id], primary: note.id, anchor: note.id }, constraints([before]), constraints([after]));
+      return note;
+    },
+    undo() {
+      const entry = undoStack.at(-1); if (!entry) return null;
+      restore(entry.after, entry.before, entry.beforeConstraints);
+      lastReplay = { from: entry.after, to: entry.before };
+      undoStack.pop(); redoStack.push(entry); revision = entry.previous; doc.modified = revision !== 0;
+      return entry.selectionBefore;
+    },
+    redo() {
+      const entry = redoStack.at(-1); if (!entry) return null;
+      restore(entry.before, entry.after, entry.afterConstraints);
+      lastReplay = { from: entry.before, to: entry.after };
+      redoStack.pop(); undoStack.push(entry); revision = entry.next; doc.modified = true;
+      return entry.selectionAfter;
+    },
+  };
+}
+function matchesState(a, b) {
+  return a.pitch === b.pitch && a.offPitch === b.offPitch && a.offTick === b.offTick && a.onDeleted === b.onDeleted && a.offDeleted === b.offDeleted;
+}

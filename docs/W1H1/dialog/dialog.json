@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:41439/",
+  "frameId": "058E9D8EC07F889EF1D92107ADC374A1",
+  "message": "World saving is only available in Creative mode.",
+  "type": "alert",
+  "hasBrowserHandler": true,
+  "defaultPrompt": ""
+}

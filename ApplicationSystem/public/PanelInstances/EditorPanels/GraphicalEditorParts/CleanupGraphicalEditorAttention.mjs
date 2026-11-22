@@ -11,12 +11,8 @@ import { renderPanelTabs } from "/panels/panelTabs.mjs";
 
 // Cleanup Graphical Editor Attention operations.
 export function cleanupGraphicalEditorAttention(filePath) {
-  try {
-    GraphicalEditorModuleState.currentGraphicalEditorCleanup?.();
-  } catch (error) {
-    console.warn("Graphical editor cleanup failed", error);
-  }
-  GraphicalEditorModuleState.currentGraphicalEditorCleanup = null;
+  // Editor cleanup belongs to its host; the most recently mounted editor may
+  // be a different, still-live tab. Callers clean their own host separately.
   clearEditorContext(filePath || window.currentActiveFilePath || window.filePath || null);
 }
 

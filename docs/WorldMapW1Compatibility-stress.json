@@ -1,0 +1,322 @@
+{
+  "environment": "Chromium SwiftShader real GameView 800x600; 60 warmup and 180 measured RAF per stage. Fixed seed; no native GPU evidence. Sequential stages include regeneration and live simulation.",
+  "stages": [
+    {
+      "name": "source terrain with vegetation",
+      "frameMs": {
+        "mean": 44.01777777775294,
+        "p95": 56.70000000298023
+      },
+      "drawCalls": 17,
+      "triangles": 30346,
+      "memory": {
+        "geometries": 13,
+        "textures": 1
+      },
+      "heapBytes": 43574317,
+      "population": {
+        "elapsedSeconds": 10.81860000000149,
+        "gameHour": 0.0030051666666670806,
+        "active": 0,
+        "stats": {
+          "updates": 10,
+          "attempts": 0,
+          "spawned": 0,
+          "removed": 0,
+          "cpuMs": 0.30000000447034836,
+          "reason": "Waiting for simulation"
+        }
+      },
+      "composition": {},
+      "chunks": {
+        "installationMs": 139.69999995082617,
+        "evicted": 0,
+        "requestedChunks": 313,
+        "residentHits": 0,
+        "residentMisses": 313,
+        "residentBytes": 0,
+        "peakLoaded": 58,
+        "maxUpdateMs": 15.399999998509884,
+        "cancelled": 11,
+        "loaded": 0,
+        "queued": 0,
+        "generated": 130,
+        "voxels": 0,
+        "faces": 0,
+        "generationMs": 1066.0999999716878,
+        "meshingMs": 2545.2000000476837,
+        "maxBuildMs": 61.50000001490116,
+        "prefetchColumns": 55,
+        "predictedCenter": [
+          8,
+          8
+        ],
+        "levelQueryMs": 638.4000000059605,
+        "disposalMs": 2.7000000029802322
+      }
+    },
+    {
+      "name": "128m forest polygon and terrain regeneration",
+      "frameMs": {
+        "mean": 53.618333333358166,
+        "p95": 86.09999999403954
+      },
+      "drawCalls": 20,
+      "triangles": 25836,
+      "memory": {
+        "geometries": 16,
+        "textures": 1
+      },
+      "heapBytes": 76909740,
+      "population": {
+        "elapsedSeconds": 23.817899999998538,
+        "gameHour": 0.006616083333332927,
+        "active": 0,
+        "stats": {
+          "updates": 23,
+          "attempts": 0,
+          "spawned": 0,
+          "removed": 0,
+          "cpuMs": 0.30000000447034836,
+          "reason": "Waiting for simulation"
+        }
+      },
+      "composition": {},
+      "chunks": {
+        "installationMs": 139.69999995082617,
+        "evicted": 0,
+        "requestedChunks": 313,
+        "residentHits": 0,
+        "residentMisses": 313,
+        "residentBytes": 0,
+        "peakLoaded": 58,
+        "maxUpdateMs": 15.399999998509884,
+        "cancelled": 11,
+        "loaded": 0,
+        "queued": 0,
+        "generated": 130,
+        "voxels": 0,
+        "faces": 0,
+        "generationMs": 1066.0999999716878,
+        "meshingMs": 2545.2000000476837,
+        "maxBuildMs": 61.50000001490116,
+        "prefetchColumns": 55,
+        "predictedCenter": [
+          8,
+          8
+        ],
+        "levelQueryMs": 638.4000000059605,
+        "disposalMs": 2.7000000029802322
+      }
+    },
+    {
+      "name": "river crossing terrain tile boundaries",
+      "frameMs": {
+        "mean": 51.433888888897165,
+        "p95": 69.79999999701977
+      },
+      "drawCalls": 21,
+      "triangles": 24310,
+      "memory": {
+        "geometries": 15,
+        "textures": 1
+      },
+      "heapBytes": 66956467,
+      "population": {
+        "elapsedSeconds": 36.186200000003,
+        "gameHour": 0.010051722222223055,
+        "active": 0,
+        "stats": {
+          "updates": 36,
+          "attempts": 0,
+          "spawned": 0,
+          "removed": 0,
+          "cpuMs": 0.3999999985098839,
+          "reason": "Waiting for simulation"
+        }
+      },
+      "composition": {},
+      "chunks": {
+        "installationMs": 139.69999995082617,
+        "evicted": 0,
+        "requestedChunks": 313,
+        "residentHits": 0,
+        "residentMisses": 313,
+        "residentBytes": 0,
+        "peakLoaded": 58,
+        "maxUpdateMs": 15.399999998509884,
+        "cancelled": 11,
+        "loaded": 0,
+        "queued": 0,
+        "generated": 130,
+        "voxels": 0,
+        "faces": 0,
+        "generationMs": 1066.0999999716878,
+        "meshingMs": 2545.2000000476837,
+        "maxBuildMs": 61.50000001490116,
+        "prefetchColumns": 55,
+        "predictedCenter": [
+          8,
+          8
+        ],
+        "levelQueryMs": 638.4000000059605,
+        "disposalMs": 2.7000000029802322
+      }
+    },
+    {
+      "name": "50 active hares and four scheduled wildlife rules",
+      "frameMs": {
+        "mean": 52.583333333333336,
+        "p95": 65.59999999403954
+      },
+      "drawCalls": 37,
+      "triangles": 40824,
+      "memory": {
+        "geometries": 22,
+        "textures": 1
+      },
+      "heapBytes": 106921078,
+      "population": {
+        "elapsedSeconds": 49.584300000004454,
+        "gameHour": 0.013773416666667903,
+        "active": 8,
+        "stats": {
+          "updates": 49,
+          "attempts": 30,
+          "spawned": 8,
+          "removed": 0,
+          "cpuMs": 91.79999998956919,
+          "reason": "Spawned on validated ground"
+        }
+      },
+      "composition": {},
+      "chunks": {
+        "installationMs": 139.69999995082617,
+        "evicted": 0,
+        "requestedChunks": 313,
+        "residentHits": 0,
+        "residentMisses": 313,
+        "residentBytes": 0,
+        "peakLoaded": 58,
+        "maxUpdateMs": 15.399999998509884,
+        "cancelled": 11,
+        "loaded": 0,
+        "queued": 0,
+        "generated": 130,
+        "voxels": 0,
+        "faces": 0,
+        "generationMs": 1066.0999999716878,
+        "meshingMs": 2545.2000000476837,
+        "maxBuildMs": 61.50000001490116,
+        "prefetchColumns": 55,
+        "predictedCenter": [
+          8,
+          8
+        ],
+        "levelQueryMs": 638.4000000059605,
+        "disposalMs": 2.7000000029802322
+      }
+    },
+    {
+      "name": "50 hares after repeated live map strokes",
+      "frameMs": {
+        "mean": 61.97222222222222,
+        "p95": 78.5
+      },
+      "drawCalls": 39,
+      "triangles": 42062,
+      "memory": {
+        "geometries": 24,
+        "textures": 2
+      },
+      "heapBytes": 68947554,
+      "population": {
+        "elapsedSeconds": 65.44539999999854,
+        "gameHour": 0.018179277777777374,
+        "active": 8,
+        "stats": {
+          "updates": 65,
+          "attempts": 30,
+          "spawned": 8,
+          "removed": 0,
+          "cpuMs": 93.59999998658895,
+          "reason": "Spawned on validated ground"
+        }
+      },
+      "composition": {},
+      "chunks": {
+        "installationMs": 139.69999995082617,
+        "evicted": 0,
+        "requestedChunks": 313,
+        "residentHits": 0,
+        "residentMisses": 313,
+        "residentBytes": 0,
+        "peakLoaded": 58,
+        "maxUpdateMs": 15.399999998509884,
+        "cancelled": 11,
+        "loaded": 0,
+        "queued": 0,
+        "generated": 130,
+        "voxels": 0,
+        "faces": 0,
+        "generationMs": 1066.0999999716878,
+        "meshingMs": 2545.2000000476837,
+        "maxBuildMs": 61.50000001490116,
+        "prefetchColumns": 55,
+        "predictedCenter": [
+          8,
+          8
+        ],
+        "levelQueryMs": 638.4000000059605,
+        "disposalMs": 2.7000000029802322
+      }
+    }
+  ],
+  "biomeAndTerrainCommitMs": 29.200000002980232,
+  "riverCommitMs": 38.400000005960464,
+  "hareTickMs": {
+    "mean": 0.005833333325261871,
+    "p95": 0
+  },
+  "hareTicks": 12000,
+  "biomeQueryMs": {
+    "mean": 0.007700000010430813,
+    "p95": 0.10000000149011612
+  },
+  "liveBrushCommitMs": {
+    "mean": 23.279999999701978,
+    "p95": 28.899999998509884
+  },
+  "mapJSONBytes": 2787,
+  "passed": true,
+  "runtimeSourceHashes": {
+    "ApplicationSystem/public/MetaWorld/WorldMap/Definition.mjs": "01a327a5304c820be6132cbe6caf3700f0b1f50df1543e2c455c1f5466981848",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Composition.mjs": "0639d5d2f919d7243a9db62e3f97bfabd05f5bdd72a0e53721582cce82add82e",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Bridge.mjs": "073680f159afc6d14601e2ed6f4c49ffc9bd0ea9311516c9675bf2f63ee2f6db",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Coordinates.mjs": "bd80995639ddd4c993181a755d8b47ec50dd5cd8d1cde4bf9a164bf2d595a468",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Panel.mjs": "a0bea020a64eca6c56efdb3378e542e38883acd5d6668b9ffb2dc81089124f19",
+    "ApplicationSystem/public/MetaWorld/WorldMap/EcologyEditor.mjs": "90f795e84e4ce80a82b3ba8d6ce70087bb0583900937c5ff89de21d06f180163",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Population.mjs": "7395f2dd38607b858f72c08e7717691d342732bcfba751fd89d71c80eca70c27",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorldRuntime.mjs": "5d0561ae978387e5c9f25c6a8ce447f2f3a32da32f0f44178dd7321a0b9df3e6",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTerrainGenerator.mjs": "ab29e14cd50432116df384129a3afb3ee6d620d6137ddfe89aee7275873e2060",
+    "ApplicationSystem/public/MetaWorld/Creatures/Capabilities/Resolver.mjs": "f8ecfcb794b1ca0658097a859df9774e50f26db2d17e701c10175e981ec5a51b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/Skills.mjs": "0dd3c53fd29c0439cddaccbd6e8389bac83769fb9ed59d722e5489b02107404b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/RemoteTarget.mjs": "91cf4d0ffb369e9f670b7795e64ed948fce6acc50df1ec6fda6d2a2d864baf4a",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Schema.mjs": "529caab08e594e780097cc7f89848d6bdfef992b6189f746c3c8b77d575be89f",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Interpreter.mjs": "2eae39db4f9ef34e56c7cfee245cd9a43bd27136cc928774bf4d29913543d320",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Adapter.mjs": "9fb77870d71b768f2fe815772304b4a7a13947d78baa51051ab6bf6b321bcbb9",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Library.mjs": "ce65dd4222a06bffa236882632cc57dba144c7e762cb70dd76465ad794dbd3e9",
+    "ApplicationSystem/public/MetaWorld/Mobs/Runtime.mjs": "44185b2751a3d4e97c9cbae5fed8b92e067e81f4f9ffe5affb3f07ea9e6b8b1d",
+    "ApplicationSystem/public/MetaWorld/Mobs/Ground.mjs": "ff83c270226d9a13e560b7e4bd93a0d55b5227d977e88223e0806d7087d7f347",
+    "ApplicationSystem/public/MetaWorld/Mobs/Perception.mjs": "43e72b83a1bf4b62b94639e351b4c3524fbbbf8f9165df451565a17443237df4"
+  },
+  "preserved": {
+    "Notebook/test.html": "75533dd604cbacc1de34bd42e1e3c5a5faeef5f4779b51c520a2e0c0edd81292",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.obj": "a1b98fae32e84b69ad03fc95031b49581771dc104bfdc94e91bafba8a395acec",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.mtl": "40b9d69ff8e1e870f79ce57712958a6f906ee26ae60a62311c6f98ba48a8d175",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Rabbit by Poly by Google - 9OBTRVYUSmt.glb": "b58fac979a8606d60948625783794e3afbbcb6edfe2f8c98284bbcedaa6cee3a",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Tex_Rabbit.png": "43ab3622a46b45f15cdf442ce3ae1f2e1b48e4f50420285bfe071bbf9f5630a1",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/licenseNotice.md": "dc816165d5f96006bd96a8b0cae929083f78f49dcdd76728595c395cb0271140",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html": "1e5fa08042b462588d672a7a8426285dc4c85e093113dfeff8b9ab561bb48adc"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "runs": [
+    {
+      "count": 100,
+      "open": 2261.199999999255,
+      "select": 854,
+      "duration": 442.3999999985099,
+      "toolbarSelection": {
+        "rebuilds": 4,
+        "toolbarMs": 749.9000000022352
+      },
+      "toolbarDuration": {
+        "rebuilds": 2,
+        "toolbarMs": 413.5999999977648
+      },
+      "modeAfterSelection": "GraphicalEditing",
+      "mounted": 100
+    },
+    {
+      "count": 1000,
+      "open": 1291.9000000022352,
+      "select": 1458.3999999985099,
+      "duration": 465.5999999977648,
+      "toolbarSelection": {
+        "rebuilds": 4,
+        "toolbarMs": 1442.6000000052154
+      },
+      "toolbarDuration": {
+        "rebuilds": 2,
+        "toolbarMs": 435.6000000014901
+      },
+      "modeAfterSelection": "GraphicalEditing",
+      "mounted": 132
+    },
+    {
+      "count": 10000,
+      "open": 1229.0999999977648,
+      "select": 792.6999999992549,
+      "duration": 408.5,
+      "toolbarSelection": {
+        "rebuilds": 4,
+        "toolbarMs": 780.6999999992549
+      },
+      "toolbarDuration": {
+        "rebuilds": 2,
+        "toolbarMs": 393.79999999701977
+      },
+      "modeAfterSelection": "GraphicalEditing",
+      "mounted": 132
+    },
+    {
+      "count": 50000,
+      "open": 1795.800000000745,
+      "select": 1025.699999999255,
+      "duration": 561.1000000014901,
+      "toolbarSelection": {
+        "rebuilds": 4,
+        "toolbarMs": 1015.5
+      },
+      "toolbarDuration": {
+        "rebuilds": 2,
+        "toolbarMs": 543.0999999977648
+      },
+      "modeAfterSelection": "GraphicalEditing",
+      "mounted": 132
+    }
+  ],
+  "checks": [
+    "note rendered 100",
+    "edit marks dirty 100",
+    "successful save clears dirty 100",
+    "real save returns MIDI 100",
+    "note rendered 1000",
+    "edit marks dirty 1000",
+    "successful save clears dirty 1000",
+    "real save returns MIDI 1000",
+    "note rendered 10000",
+    "edit marks dirty 10000",
+    "successful save clears dirty 10000",
+    "real save returns MIDI 10000",
+    "note rendered 50000",
+    "edit marks dirty 50000",
+    "successful save clears dirty 50000",
+    "real save returns MIDI 50000"
+  ]
+}

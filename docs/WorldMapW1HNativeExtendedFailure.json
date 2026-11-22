@@ -1,0 +1,6 @@
+{
+  "passed": false,
+  "stage": "smooth-natural switch after geographic Editor \u2192 Viewer \u2192 procedural Editor",
+  "observation": "Native software-WebGL extended workflow stalled; process stopped after bounded diagnostic run. Core native workflow passed separately. Cause not conclusively isolated.",
+  "log": "WorldMapW1HNative.log"
+}

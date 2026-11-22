@@ -1,0 +1,10 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 36869
+NV_TEST_PROGRESS CDP navigation ready
+Saved text file: stress.html (utf8)
+NV_TEST_PROGRESS W1 stress source terrain with vegetation
+NV_TEST_PROGRESS W1 stress 128m forest polygon and terrain regeneration
+NV_TEST_PROGRESS W1 stress river crossing terrain tile boundaries
+NV_TEST_PROGRESS W1 stress 50 active hares and four scheduled wildlife rules
+NV_TEST_PROGRESS W1 stress 50 hares after repeated live map strokes
+PASS: W1 biome, river and 50-hare live editing stress benchmark

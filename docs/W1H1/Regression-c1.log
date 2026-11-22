@@ -1,0 +1,34 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 38523
+NV_TEST_PROGRESS CDP navigation ready
+NV_TEST_PROGRESS Opening /BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html viewer false
+NV_TEST_PROGRESS Opened /BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html
+NV_TEST_PROGRESS Opening /BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html viewer true
+NV_TEST_PROGRESS Opened /BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html
+Saved text file: Custom.html (utf8)
+Saved text file: Custom.html (utf8)
+NV_TEST_PROGRESS Opening Custom.html viewer false
+NV_TEST_PROGRESS Opened Custom.html
+NV_TEST_PROGRESS Editing custom metadata
+NV_TEST_PROGRESS Opening Custom.html viewer false
+NV_TEST_PROGRESS Opened Custom.html
+NV_TEST_PROGRESS Importing model
+NV_TEST_PROGRESS Saving Custom.html
+Saved text file: Custom.html (utf8)
+NV_TEST_PROGRESS Opening Custom.html viewer true
+NV_TEST_PROGRESS Opened Custom.html
+NV_TEST_PROGRESS Opening Custom.html viewer false
+NV_TEST_PROGRESS Opened Custom.html
+Saved text file: Relocated.html (utf8)
+NV_TEST_PROGRESS Opening world.html viewer false
+NV_TEST_PROGRESS Opened world.html
+NV_TEST_PROGRESS Saving world.html
+Saved text file: world.html (utf8)
+NV_TEST_PROGRESS Opening world.html viewer false
+NV_TEST_PROGRESS Opened world.html
+NV_TEST_PROGRESS Opening world.html viewer false
+NV_TEST_PROGRESS Opened world.html
+NV_TEST_PROGRESS Saving world.html
+Saved text file: world.html (utf8)
+Saved text file: Relocated.html (utf8)
+PASS: C1 canonical Editor/Viewer, one empty root, custom creation/import/properties/history/save/reopen/Save As/discovery, metadata-driven insertion, independent anatomy, persistence and cleanup

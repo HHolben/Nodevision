@@ -1,0 +1,140 @@
+[runtime] Node host=127.0.0.1 port=39173
+[runtime] PHP server disabled
+Device identity: {
+  deviceId: 'nv_dev_2aa8a16227dbce309955a5cebe16ac3f',
+  deviceName: 'starbook-kali'
+}
+Default admin account created. Change password immediately.
+Attempting to load route: initializeRoute from ./routes/api/initialize.js at /api
+✅ Loaded route: initializeRoute from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/initialize.js at /api
+Attempting to load route: initializeRoutes from ./routes/api/initializeRoutes.js at /api
+✅ Loaded route: initializeRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/initializeRoutes.js at /api
+Attempting to load route: toolbarRoutes from ./routes/api/toolbarRoutes.js at /api/toolbar
+✅ Loaded route: toolbarRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/toolbarRoutes.js at /api/toolbar
+Attempting to load route: graphDataRoutes from ./routes/api/graphData.js at /api/graph
+✅ Loaded route: graphDataRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/graphData.js at /api/graph
+Attempting to load route: externalGraphRoutes from ./routes/api/externalGraph.js at /api/graph
+✅ Loaded route: externalGraphRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/externalGraph.js at /api/graph
+Attempting to load route: directoryAppearanceRoutes from ./routes/api/directoryAppearance.js at /api/graph
+✅ Loaded route: directoryAppearanceRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/directoryAppearance.js at /api/graph
+Attempting to load route: listDirectoryRouter from ./routes/api/listDirectory.js at /api
+✅ Loaded route: listDirectoryRouter from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/listDirectory.js at /api
+Attempting to load route: fileUploadRoutes from ./routes/api/fileUploadRoutes.js at /api/file
+✅ Loaded route: fileUploadRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/fileUploadRoutes.js at /api/file
+Attempting to load route: previewRuntimeRoutes from ./routes/api/previewRuntimeRoutes.js at /api
+✅ Loaded route: previewRuntimeRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/previewRuntimeRoutes.js at /api
+Attempting to load route: previewRuntimeControlRoutes from ./routes/api/previewRuntimeControlRoutes.js at /api
+✅ Loaded route: previewRuntimeControlRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/previewRuntimeControlRoutes.js at /api
+Attempting to load route: arduinoFlashRoutes from ./routes/api/arduinoFlashRoutes.js at /api
+✅ Arduino Flash routes mounted at /api/arduino-flash
+✅ Loaded route: arduinoFlashRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/arduinoFlashRoutes.js at /api
+Attempting to load route: kmlUtilityRoutes from ./routes/api/kmlUtilityRoutes.js at /api
+✅ Loaded route: kmlUtilityRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/kmlUtilityRoutes.js at /api
+Attempting to load route: serverDataRoutes from ./routes/api/serverDataRoutes.js at /
+✅ Loaded route: serverDataRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/serverDataRoutes.js at /
+Attempting to load route: fileRoutes from ./routes/api/files.js at /api
+✅ Loaded route: fileRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/files.js at /api
+Attempting to load route: folderRoutes from ./routes/api/folderRoutes.js at /api
+✅ Loaded route: folderRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/folderRoutes.js at /api
+Attempting to load route: fileSaveRoutes from ./routes/api/fileSaveRoutes.js at /api
+✅ Loaded route: fileSaveRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/fileSaveRoutes.js at /api
+Attempting to load route: lanCooperationRoutes from ./routes/api/lanCooperationRoutes.js at /api
+✅ Loaded route: lanCooperationRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/lanCooperationRoutes.js at /api
+Attempting to load route: metaWorldMultiplayerRoutes from ./routes/api/metaWorldMultiplayerRoutes.js at /api
+✅ Loaded route: metaWorldMultiplayerRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/metaWorldMultiplayerRoutes.js at /api
+Attempting to load route: templateRoutes from ./Templates/TemplateRoutes.mjs at /api
+✅ Loaded route: templateRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/Templates/TemplateRoutes.mjs at /api
+Attempting to load route: sessionRoutes from ./Sessions/SessionRoutes.mjs at /api
+✅ Loaded route: sessionRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/Sessions/SessionRoutes.mjs at /api
+Attempting to load route: regenerateNodesRoutes from ./routes/api/regenerateNodesRoutes.js at /api
+✅ Loaded route: regenerateNodesRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/regenerateNodesRoutes.js at /api
+Attempting to load route: generateEdgesRoutes from ./routes/api/generateEdgesRoutes.js at /api
+✅ Loaded route: generateEdgesRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/generateEdgesRoutes.js at /api
+Attempting to load route: extractEdges from ./routes/api/extractEdges.js at /api
+✅ Loaded route: extractEdges from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/extractEdges.js at /api
+Attempting to load route: saveDataRouter from ./routes/api/saveData.js at /api
+✅ Loaded route: saveDataRouter from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/saveData.js at /api
+Attempting to load route: getSubNodesRoutes from ./routes/api/getSubNodesRoutes.js at /api
+✅ Loaded route: getSubNodesRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/getSubNodesRoutes.js at /api
+Attempting to load route: fileCodeContentRoutes from ./routes/api/fileCodeContentRoutes.js at /api
+✅ Loaded route: fileCodeContentRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/fileCodeContentRoutes.js at /api
+Attempting to load route: fileSearchRoutes from ./routes/api/search.js at /api
+✅ Loaded route: fileSearchRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/search.js at /api
+Attempting to load route: recentFiles from ./routes/api/recentFiles.js at /api
+✅ Loaded route: recentFiles from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/recentFiles.js at /api
+Attempting to load route: graphStylesRoutes from ./routes/api/graphStyles.js at /api
+✅ Loaded route: graphStylesRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/graphStyles.js at /api
+Attempting to load route: uploadImageRoutes from ./routes/api/uploadImage.js at /api
+✅ Loaded route: uploadImageRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/uploadImage.js at /api
+Attempting to load route: sendRequest from ./routes/api/sendRequest.js at /api
+✅ Loaded route: sendRequest from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/sendRequest.js at /api
+Attempting to load route: health from ./routes/api/health.js at /api
+✅ Loaded route: health from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/health.js at /api
+Attempting to load route: getRoutes from ./routes/api/getRoutes.js at /api
+✅ Loaded route: getRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/getRoutes.js at /api
+Attempting to load route: csv from ./routes/api/csv.js at /api
+✅ Loaded route: csv from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/csv.js at /api
+Attempting to load route: serial from ./routes/api/serial.js at /api
+✅ Loaded route: serial from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/serial.js at /api
+Attempting to load route: scad from ./routes/api/scad.js at /api
+✅ Loaded route: scad from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/scad.js at /api
+Attempting to load route: Arduino Upload from ./routes/arduinoUpload.js at /api
+✅ Loaded route: Arduino Upload from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/arduinoUpload.js at /api
+Attempting to load route: downloadFile from ./routes/api/downloadFile.js at /api
+✅ Loaded route: downloadFile from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/downloadFile.js at /api
+Attempting to load route: linkMove from ./routes/api/linkMove.js at /api
+✅ Loaded route: linkMove from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/linkMove.js at /api
+Attempting to load route: updateGraph from ./routes/api/updateGraph.js at /api
+✅ Loaded route: updateGraph from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/updateGraph.js at /api
+Attempting to load route: scanNotebook from ./routes/api/scanNotebook.js at /api
+✅ Loaded route: scanNotebook from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/scanNotebook.js at /api
+Attempting to load route: userRoutes from ./routes/api/userRoutes.js at /api
+✅ Loaded route: userRoutes from /tmp/nv-w1h-desktop-oAf49P/ApplicationSystem/routes/api/userRoutes.js at /api
+Nodevision listening on http://127.0.0.1:39173
+Nodevision electron runtime ready at http://127.0.0.1:39173
+Notebook directory verified at /tmp/nv-w1h-desktop-oAf49P/Notebook
+(electron) 'console-message' arguments are deprecated and will be removed. Please use Event<WebContentsConsoleMessageEventParams> object instead.
+NATIVE_RENDERER 1 GameView.mjs loaded
+NATIVE_RENDERER 1 [VW] initScene start
+NATIVE_RENDERER 1 [GameView] render loop start id=1 active=1
+NATIVE_RENDERER 1 Loading world: world.html
+NATIVE_RENDERER 1 NV_TEST_PROGRESS checkpoint geographic-editor
+NATIVE_RENDERER 3 THREE.PointerLockControls: Unable to use Pointer Lock API
+Saved text file: missing-model.html (utf8)
+Saved text file: world.html (utf8)
+NATIVE_RENDERER 1 [GameView] render loop stop id=1 active=0
+NATIVE_RENDERER 1 Legacy render loop stopped
+NATIVE_RENDERER 1 Updating Toolbar state
+NATIVE_RENDERER 2 Toolbar JSON cache not ready; skipping toolbar rebuild.
+NATIVE_RENDERER 1 GameView.mjs loaded
+NATIVE_RENDERER 1 [VW] initScene start
+NATIVE_RENDERER 1 [GameView] render loop start id=2 active=1
+NATIVE_RENDERER 1 Loading world: world.html
+NATIVE_RENDERER 1 NV_TEST_PROGRESS checkpoint geographic-viewer
+NATIVE_RENDERER 1 [GameView] render loop stop id=2 active=0
+NATIVE_RENDERER 1 Legacy render loop stopped
+NATIVE_RENDERER 1 Updating Toolbar state
+NATIVE_RENDERER 2 Toolbar JSON cache not ready; skipping toolbar rebuild.
+NATIVE_RENDERER 1 Updating Toolbar state
+NATIVE_RENDERER 2 Toolbar JSON cache not ready; skipping toolbar rebuild.
+Saved text file: procedural.html (utf8)
+NATIVE_RENDERER 1 NV_TEST_PROGRESS procedural acceptance load
+NATIVE_RENDERER 1 GameView.mjs loaded
+NATIVE_RENDERER 1 [VW] initScene start
+NATIVE_RENDERER 1 [GameView] render loop start id=3 active=1
+NATIVE_RENDERER 1 Loading world: procedural.html
+NATIVE_RENDERER 1 NV_TEST_PROGRESS procedural ready
+NATIVE_RENDERER 1 NV_TEST_PROGRESS procedural map commit
+NATIVE_RENDERER 1 NV_TEST_PROGRESS procedural map committed
+NATIVE_RENDERER 3 THREE.PointerLockControls: Unable to use Pointer Lock API
+NATIVE_RENDERER 1 NV_TEST_PROGRESS settling-progress {"frames":1,"loaded":0,"queue":15,"pending":[0,null,0],"generated":0,"generationMs":0,"meshingMs":0,"maxUpdateMs":4}
+NATIVE_RENDERER 1 NV_TEST_PROGRESS settling-progress {"frames":33,"loaded":1,"queue":15,"pending":[0,0,0],"generated":1,"generationMs":22.999999994412065,"meshingMs":29.200000001117587,"maxUpdateMs":8.099999999627471}
+NATIVE_RENDERER 1 NV_TEST_PROGRESS settling-progress {"frames":75,"loaded":3,"queue":14,"pending":[1,0,0],"generated":3,"generationMs":86.79999999701977,"meshingMs":100.40000000223517,"maxUpdateMs":11.099999999627471}
+NATIVE_RENDERER 1 NV_TEST_PROGRESS settling-progress {"frames":127,"loaded":7,"queue":12,"pending":[1,0,1],"generated":7,"generationMs":183.2000000011176,"meshingMs":215,"maxUpdateMs":11.099999999627471}
+NATIVE_RENDERER 1 NV_TEST_PROGRESS settling-progress {"frames":174,"loaded":10,"queue":11,"pending":[0,1,2],"generated":10,"generationMs":251.60000000149012,"meshingMs":307.60000000335276,"maxUpdateMs":11.099999999627471}
+NATIVE_RENDERER 1 NV_TEST_PROGRESS settling-progress {"frames":212,"loaded":13,"queue":9,"pending":[2,0,1],"generated":13,"generationMs":307.50000000558794,"meshingMs":353.2000000067055,"maxUpdateMs":11.099999999627471}
+NATIVE_RENDERER 1 NV_TEST_PROGRESS settle-timeout {"loaded":13,"queue":9,"pending":[2,0,1],"dirty":0,"center":"0,0","visible":true,"camera":[0.875,21.5,0.875],"player":[0.875,21.5,0.875],"loops":{"active":1,"nextId":4}}
+FAIL: Error: Edited world has resident geometry and its required queue drains
+    at check (<anonymous>:7:147)
+    at runWorldMapWorkflow (<anonymous>:10:15381)
+    at async <anonymous>:13:28

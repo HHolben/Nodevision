@@ -1,0 +1,295 @@
+{
+  "phase": "W1-H.1",
+  "generatedAt": "2026-11-22T03:13:36.999Z",
+  "status": "Original modal incident resolved; browser and actual software Electron complete workflows passed. See individual performance and failed-run results; no rendering-speed improvement is claimed.",
+  "archives": {
+    "beforeH1": {
+      "path": "BeforeSources.tar.gz",
+      "sha256": "6623bb9002cf879716ea3c555195cfb82c3bfb1227eb59ad86a19efd261c9103"
+    }
+  },
+  "productionChanges": [
+    {
+      "path": "ApplicationSystem/public/MetaWorld/WorldMap/Panel.mjs",
+      "before": "c49a26c39661d8928389ed54f6608c80ad70bd00e53a362e0112e06031959ffe",
+      "after": "f231e60853e92fa1f9d71d41f9081f0089d4059e6cba60b899f9abb9d69fdae7"
+    },
+    {
+      "path": "ApplicationSystem/public/MetaWorld/WorldMap/Tiles.mjs",
+      "before": "4ebf4ba8aaf6ddf24ee6e453b79a1dbd36cba469ac7a04f5dad46c56247b7dad",
+      "after": "86e669bf181c671d50dc63f655759f9fe2c3ca81651aec0e53a12b473541789c"
+    }
+  ],
+  "sourceHashes": {
+    "ApplicationSystem/public/MetaWorld/WorldMap/Panel.mjs": "f231e60853e92fa1f9d71d41f9081f0089d4059e6cba60b899f9abb9d69fdae7",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Tiles.mjs": "86e669bf181c671d50dc63f655759f9fe2c3ca81651aec0e53a12b473541789c",
+    "ApplicationSystem/public/MetaWorld/TerrainRepresentation/TransitionLifecycle.test.mjs": "9ec19c121ab860ea1eb4543b07cccbfcfaa8441a0f4902c90bf3a89580aef173",
+    "scripts/run-w1h-browser.mjs": "d6cf65fbc5ad13fa673f8642c02217c441a704739ca12b0a4d5f0779d60f44fb",
+    "scripts/run-w1h1-browser.mjs": "ad69b3a13041dc8ed3a9fbaef638a5b1193894a73d5e1319f125c80403b90f2a",
+    "scripts/test-w1h-native.mjs": "03c1b0a849777e9c6828e933108b8da29c6a645796e57ecc06d72f324c369be7",
+    "scripts/test-w1h.mjs": "0645acfe5d8c91f87be0efa6ffac036a8a25b3212ed0d16d9188fab9697a47e8",
+    "scripts/test-w1h1.mjs": "12f6126770204892451150d971ca6589ea5e00f7e996bf11da7454949150c66c",
+    "scripts/w1h-browser.mjs": "690ec103a6e9d55ac0ac4cf7eea18ef468953edb57735bfec64293d3adf3ac8e",
+    "scripts/w1h-native-entry.cjs": "0e094a6edf24d1f359c3ae0364e2842efedaf879b61f090dafd050f2241a703b",
+    "scripts/w1h-performance.mjs": "bc4951f22ad939b44ab2a76fc5a9464cd80e200cad283fdc2721e89ec1e865f1",
+    "scripts/w1h-stress.mjs": "b87abe357e95a41b170bc16c2420f9cdb7237835af9ce6c60cde2bc9ec13f41d",
+    "scripts/w1h1-allqueues.mjs": "b2757fe4ad4c23997e3ad6599b25e47cb6c63f8ad80a2a76468717391e16d284",
+    "scripts/w1h1-browser.mjs": "f32adbe4e7b862efda6ab5f2e5d73f6e5e188a532f9efc0b6899e387ea97e103",
+    "scripts/w1h1-matrix.mjs": "3a4e413af4ac0864a2a41a6a3b7d6392a819749d8f34d4775203710d9c26677e",
+    "scripts/w1h1-repro.mjs": "610e7b0a75f8bbdb6227aaa3a801f219632c22e28d8ad20a049b618884df2089",
+    "scripts/w1h1-settling.mjs": "13bdf2e6770ef5c0bf3688c8fe2ac3d7f48a491e089bf8501529acede3d62554",
+    "scripts/w1h1-tiles.mjs": "f41766e30c3d708b2f4d41fe5829ee6fd0c48abe60fb862d4e4468dbfee1d6c1"
+  },
+  "units": {
+    "MetaWorld": {
+      "passed": 74,
+      "failed": 0,
+      "unit": "test files",
+      "command": "npm run test:metaworld",
+      "summary": "ℹ tests 74\nℹ suites 0\nℹ pass 74\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 29220.960737",
+      "log": "UnitMetaWorld.log"
+    },
+    "GameView": {
+      "passed": 11,
+      "failed": 0,
+      "unit": "test files",
+      "command": "node --import ./scripts/register-browser-test-imports.mjs --test $(find ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies -name '*.test.mjs')",
+      "summary": "ℹ tests 11\nℹ suites 0\nℹ pass 11\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 5237.751805",
+      "log": "UnitGameView.log"
+    },
+    "nodeVersion": "v24.21.0"
+  },
+  "functional": {
+    "browser": {
+      "available": true,
+      "passed": true,
+      "trials": [
+        {
+          "passed": true,
+          "checks": 78
+        },
+        {
+          "passed": true,
+          "checks": 78
+        }
+      ],
+      "file": "After-workflow-0.json"
+    },
+    "archivedProduction": {
+      "available": true,
+      "passed": true,
+      "checks": 78,
+      "file": "Before-browser-1.json"
+    },
+    "matrix": {
+      "available": true,
+      "passed": true,
+      "cases": 11,
+      "file": "After-matrix-0.json"
+    },
+    "nativeEarly": {
+      "available": true,
+      "passed": true,
+      "checks": 74,
+      "file": "After-native-0.json"
+    },
+    "nativeDeadlineFailure": {
+      "available": true,
+      "passed": false,
+      "checks": 58,
+      "error": "FAIL: Error: Edited world has resident geometry and its required queue drains\n    at check (<anonymous>:7:147)\n    at runWorldMapWorkflow (<anonymous>:10:15381)\n    at async <anonymous>:13:28",
+      "file": "After-native-final.json"
+    },
+    "nativeObserved": {
+      "available": true,
+      "passed": true,
+      "checks": 78,
+      "file": "After-native-observed.json"
+    },
+    "nativeIsolated": {
+      "available": true,
+      "passed": true,
+      "checks": 78,
+      "file": "After-native-isolated.json"
+    }
+  },
+  "regressions": {
+    "c31": {
+      "passed": true,
+      "log": "Regression-c31.log",
+      "report": "Regression-c31.json"
+    },
+    "c3": {
+      "passed": true,
+      "log": "Regression-c3.log",
+      "report": "Regression-c3.json"
+    },
+    "c2": {
+      "passed": true,
+      "log": "Regression-c2.log",
+      "report": "Regression-c2.json"
+    },
+    "c1": {
+      "passed": true,
+      "log": "Regression-c1.log",
+      "report": "Regression-c1.json"
+    },
+    "m14": {
+      "passed": true,
+      "log": "Regression-m14.log",
+      "report": "Regression-m14.json"
+    },
+    "archery": {
+      "passed": true,
+      "log": "Regression-archery.log",
+      "report": "Regression-archery.json"
+    },
+    "target": {
+      "passed": true,
+      "log": "Regression-target.log",
+      "report": "Regression-target.json"
+    },
+    "teleporter": {
+      "passed": true,
+      "log": "Regression-teleporter.log",
+      "report": null
+    }
+  },
+  "benchmarks": {
+    "Before-allqueues-1.json": {
+      "available": true,
+      "passed": true,
+      "cases": 2,
+      "file": "Before-allqueues-1.json"
+    },
+    "After-allqueues-1.json": {
+      "available": true,
+      "passed": true,
+      "cases": 2,
+      "file": "After-allqueues-1.json"
+    },
+    "Before-settling-1.json": {
+      "available": true,
+      "passed": true,
+      "cases": 4,
+      "file": "Before-settling-1.json"
+    },
+    "After-settling-1.json": {
+      "available": true,
+      "passed": false,
+      "error": "Fixture process failed; an earlier report at the normal output path is not a pass for this run.",
+      "file": "After-settling-1.json"
+    },
+    "After-settling-final.json": {
+      "available": true,
+      "passed": false,
+      "error": "Fixture process failed; an earlier report at the normal output path is not a pass for this run.",
+      "file": "After-settling-final.json"
+    },
+    "After-stress-final.json": {
+      "available": true,
+      "passed": true,
+      "file": "After-stress-final.json"
+    },
+    "After-performance-final.json": {
+      "available": true,
+      "passed": true,
+      "cases": 5,
+      "file": "After-performance-final.json"
+    },
+    "Before-performance-control.json": {
+      "available": true,
+      "passed": true,
+      "cases": 5,
+      "file": "Before-performance-control.json"
+    },
+    "After-performance-control.json": {
+      "available": true,
+      "passed": true,
+      "cases": 5,
+      "file": "After-performance-control.json"
+    },
+    "After-settling-infinite-map.json": {
+      "available": true,
+      "passed": true,
+      "cases": 1,
+      "file": "After-settling-infinite-map.json"
+    },
+    "After-tiles-1.json": {
+      "available": true,
+      "passed": true,
+      "cases": 2,
+      "file": "After-tiles-1.json"
+    },
+    "After-tiles-2.json": {
+      "available": true,
+      "passed": true,
+      "cases": 2,
+      "file": "After-tiles-2.json"
+    },
+    "After-tiles-3.json": {
+      "available": true,
+      "passed": true,
+      "cases": 2,
+      "file": "After-tiles-3.json"
+    }
+  },
+  "preservation": {
+    "Notebook/test.html": {
+      "sha256": "75533dd604cbacc1de34bd42e1e3c5a5faeef5f4779b51c520a2e0c0edd81292",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.obj": {
+      "sha256": "a1b98fae32e84b69ad03fc95031b49581771dc104bfdc94e91bafba8a395acec",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.mtl": {
+      "sha256": "40b9d69ff8e1e870f79ce57712958a6f906ee26ae60a62311c6f98ba48a8d175",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Rabbit by Poly by Google - 9OBTRVYUSmt.glb": {
+      "sha256": "b58fac979a8606d60948625783794e3afbbcb6edfe2f8c98284bbcedaa6cee3a",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Tex_Rabbit.png": {
+      "sha256": "43ab3622a46b45f15cdf442ce3ae1f2e1b48e4f50420285bfe071bbf9f5630a1",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/licenseNotice.md": {
+      "sha256": "dc816165d5f96006bd96a8b0cae929083f78f49dcdd76728595c395cb0271140",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html": {
+      "sha256": "1e5fa08042b462588d672a7a8426285dc4c85e093113dfeff8b9ab561bb48adc",
+      "matchesBaseline": true
+    },
+    "Notebook/test-fixtures/GreekAlphabet/Terrain/2026-10-31-00_00_2026-10-31-23_59_DEM_COPERNICUS_90_DEM_(Raw).tiff": {
+      "sha256": "8b9aac980146e645fb2acd685d3c2486eda35872498989cf0d75b657f86f79fb",
+      "matchesBaseline": true
+    },
+    "Notebook/test-fixtures/GreekAlphabet/Terrain/2026-10-28-00_00_2026-10-28-23_59_DEM_COPERNICUS_90_Topographic.tiff": {
+      "sha256": "0f505aeb0040c11575e1505e98da0e2df9932a19939d7ef88607e1f29fecf7a3",
+      "matchesBaseline": true
+    }
+  },
+  "residualCases": {
+    "reason": "Full matrix exceeded its fixed fixture deadline; independently checked unfinished case(s). This does not convert that full run into a pass.",
+    "outcomes": [
+      {
+        "name": "infinite-map",
+        "exit": 0,
+        "fullRunStillFailed": true
+      }
+    ]
+  },
+  "comparison": "Comparison.json",
+  "gcEvidence": "TileTraceSummary.json",
+  "limitations": [
+    "Virtual QXL/SwiftShader environment; no physical-GPU or physical-stylus validation.",
+    "The historical untraced 69.8 ms tile cause is unknown; a new slow tile overlaps a confirmed 40.226 ms major GC.",
+    "One matched all-queue pair does not establish significant FPS improvement; infinite-world frame timing was worse.",
+    "The earlier native initial-geometry timeout has no confirmed cause; two later complete 78-assertion passes do not rule out every intermittent native issue.",
+    "Both full broad settling runs exceeded fixed fixture deadlines; independent case completion does not convert either full run into a pass.",
+    "The legacy 50-hare stress sampler ends with outstanding terrain work and does not certify that workload has drained."
+  ]
+}

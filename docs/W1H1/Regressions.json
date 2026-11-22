@@ -1,0 +1,42 @@
+{
+  "c31": {
+    "passed": true,
+    "log": "Regression-c31.log",
+    "report": "Regression-c31.json"
+  },
+  "c3": {
+    "passed": true,
+    "log": "Regression-c3.log",
+    "report": "Regression-c3.json"
+  },
+  "c2": {
+    "passed": true,
+    "log": "Regression-c2.log",
+    "report": "Regression-c2.json"
+  },
+  "c1": {
+    "passed": true,
+    "log": "Regression-c1.log",
+    "report": "Regression-c1.json"
+  },
+  "m14": {
+    "passed": true,
+    "log": "Regression-m14.log",
+    "report": "Regression-m14.json"
+  },
+  "archery": {
+    "passed": true,
+    "log": "Regression-archery.log",
+    "report": "Regression-archery.json"
+  },
+  "target": {
+    "passed": true,
+    "log": "Regression-target.log",
+    "report": "Regression-target.json"
+  },
+  "teleporter": {
+    "passed": true,
+    "log": "Regression-teleporter.log",
+    "report": null
+  }
+}

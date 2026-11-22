@@ -1,0 +1,13 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 33575
+NV_TEST_PROGRESS CDP navigation ready
+NV_TEST_PROGRESS archery voxel
+NV_TEST_PROGRESS archery polygonal
+NV_TEST_PROGRESS representation {"pending":true,"completed":1,"total":8}
+NV_TEST_PROGRESS representation {"pending":true,"completed":2,"total":8}
+NV_TEST_PROGRESS representation {"pending":true,"completed":4,"total":8}
+NV_TEST_PROGRESS representation {"pending":true,"completed":5,"total":8}
+NV_TEST_PROGRESS representation {"pending":true,"completed":7,"total":8}
+NV_TEST_PROGRESS archery imported solids and constructions
+Saved text file: world.html (utf8)
+PASS: production Archery Bow inventory, trusted Use/G, draw animation, dotted prediction, both terrain modes, unlimited arrows, collision embedding, cancellation, persistence, Viewer and cleanup

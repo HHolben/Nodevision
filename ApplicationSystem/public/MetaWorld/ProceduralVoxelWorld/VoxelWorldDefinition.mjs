@@ -14,7 +14,7 @@ import { validateAuthoringTerrain } from "./VoxelAuthoringDefinition.mjs";
 export const PROCEDURAL_VOXEL_TYPE = "procedural-voxel-world";
 export function validateVoxelWorld(def) {
   validateWorldExtent(def);
-  validateWorldMap(def.worldMap);
+  validateWorldMap(def.worldMap,def);
   const fail = message => { throw new Error(`Procedural voxel world: ${message}`); };
   const vector = (v, label) => {
     if (!Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite)) fail(`${label} must contain three finite numbers`);

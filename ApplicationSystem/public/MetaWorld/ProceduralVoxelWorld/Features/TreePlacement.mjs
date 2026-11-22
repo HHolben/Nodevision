@@ -18,9 +18,9 @@ export function createTreePlacement(base,seed){
     const treeSeed=(hash(rx,rz,seed^982451653)*2147483647)|0;
     const x=rx*P.cellSize+24+Math.floor((hash(1,0,treeSeed)*2-1)*P.jitter);
     const z=rz*P.cellSize+24+Math.floor((hash(2,0,treeSeed)*2-1)*P.jitter);
-    const y=base.getTerrainHeight(x,z),species=treeSpeciesAt(x,z,base,seed);if(!species)return null;
+    const y=base.getTerrainHeight(x,z),authored=base.getAuthoredBiome?.(x,z);let species=treeSpeciesAt(x,z,base,seed);const v=authored?.vegetation;if(v){const elevation=base.getSurfaceElevation(x,z);if(elevation<v.minElevation||elevation>v.maxElevation||base.getSlope(x,z)>v.maxSlope)return null;species=v.species[Math.floor(hash(4,0,treeSeed)*v.species.length)];}if(!species)return null;
     const cold=base.getBiome(x,z)==='snowy-pine-forest',biome=cold?BIOMES.snowy:BIOMES.temperate;
-    const authored=base.getAuthoredBiome?.(x,z);if(authored&&hash(3,0,treeSeed)>authored.density)return null;
+    if(authored&&hash(3,0,treeSeed)>authored.density)return null;
     const forest=noise(x/192,z/192,seed^982451653);
     if(!authored&&(forest<biome.forestThreshold||hash(3,0,treeSeed)>biome.pineBase+biome.pineField*forest))return null;
     const slope=base.getSlope(x,z);if(slope>P[species.toLowerCase()+'Slope'])return null;

@@ -1,0 +1,76 @@
+NV_TEST_PROGRESS W1 fixture ready to listen
+NV_TEST_PROGRESS W1 launching browser 43147
+NV_TEST_PROGRESS CDP navigation ready
+NV_TEST_PROGRESS W1-H.1 complete workflow trial 1
+NV_TEST_PROGRESS checkpoint geographic-editor
+Saved text file: missing-model.html (utf8)
+Saved text file: world.html (utf8)
+NV_TEST_PROGRESS checkpoint geographic-viewer
+Saved text file: procedural.html (utf8)
+NV_TEST_PROGRESS procedural acceptance load
+NV_TEST_PROGRESS procedural ready
+NV_TEST_PROGRESS procedural map commit
+NV_TEST_PROGRESS procedural map committed
+NV_TEST_PROGRESS settling-progress {"frames":1,"loaded":0,"queue":15,"pending":[0,null,0],"generated":0,"generationMs":0,"meshingMs":0,"maxUpdateMs":4}
+NV_TEST_PROGRESS settling-progress {"frames":221,"loaded":11,"queue":10,"pending":[0,0,2],"generated":11,"generationMs":394.0999999884516,"meshingMs":285.79999999608845,"maxUpdateMs":9.399999999441206}
+NV_TEST_PROGRESS settling-progress {"frames":462,"loaded":24,"queue":3,"pending":[1,0,3],"generated":24,"generationMs":752.5999999791384,"meshingMs":659.0000000037253,"maxUpdateMs":9.399999999441206}
+NV_TEST_PROGRESS checkpoint polygonal-start
+NV_TEST_PROGRESS polygonal representation switch
+NV_TEST_PROGRESS representation {"pending":true,"completed":2,"total":28}
+NV_TEST_PROGRESS representation {"pending":true,"completed":13,"total":28}
+NV_TEST_PROGRESS representation {"pending":true,"completed":25,"total":28}
+NV_TEST_PROGRESS checkpoint polygonal-complete
+NV_TEST_PROGRESS checkpoint smooth-start
+NV_TEST_PROGRESS smooth ground switch
+NV_TEST_PROGRESS representation {"pending":true,"completed":13,"total":28}
+NV_TEST_PROGRESS smooth ground complete
+NV_TEST_PROGRESS checkpoint smooth-complete
+NV_TEST_PROGRESS settling-progress {"frames":1,"loaded":28,"queue":15,"pending":[0,null,0],"generated":84,"generationMs":885.7999999839813,"meshingMs":4575.700000033714,"maxUpdateMs":9.399999999441206}
+NV_TEST_PROGRESS settling-progress {"frames":19,"loaded":28,"queue":15,"pending":[0,0,0],"generated":85,"generationMs":897.8999999826774,"meshingMs":4609.00000003539,"maxUpdateMs":9.399999999441206}
+NV_TEST_PROGRESS settling-progress {"frames":38,"loaded":28,"queue":15,"pending":[1,1,0],"generated":86,"generationMs":923.6999999824911,"meshingMs":4646.500000037253,"maxUpdateMs":9.399999999441206}
+NV_TEST_PROGRESS settling-progress {"frames":56,"loaded":28,"queue":14,"pending":[1,0,0],"generated":87,"generationMs":933.9999999832362,"meshingMs":4681.600000039674,"maxUpdateMs":9.399999999441206}
+NV_TEST_PROGRESS settling-progress {"frames":74,"loaded":28,"queue":14,"pending":[0,1,1],"generated":88,"generationMs":959.39999998454,"meshingMs":4730.400000040419,"maxUpdateMs":11.100000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":94,"loaded":28,"queue":13,"pending":[0,0,1],"generated":89,"generationMs":975.9999999860302,"meshingMs":4759.400000039488,"maxUpdateMs":11.100000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":112,"loaded":28,"queue":13,"pending":[1,1,1],"generated":90,"generationMs":998.8999999882653,"meshingMs":4798.100000042468,"maxUpdateMs":11.100000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":134,"loaded":28,"queue":12,"pending":[1,0,1],"generated":91,"generationMs":1010.5999999875203,"meshingMs":4861.500000038184,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":155,"loaded":28,"queue":11,"pending":[2,0,0],"generated":93,"generationMs":1041.8999999864027,"meshingMs":4951.9000000348315,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":174,"loaded":28,"queue":11,"generated":94,"generationMs":1071.4999999860302,"meshingMs":5006.400000039488,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":192,"loaded":28,"queue":10,"pending":[0,0,2],"generated":95,"generationMs":1083.299999985844,"meshingMs":5045.900000043213,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":207,"loaded":28,"queue":10,"pending":[0,0,2],"generated":95,"generationMs":1083.299999985844,"meshingMs":5045.900000043213,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":224,"loaded":28,"queue":10,"pending":[2,1,1],"generated":96,"generationMs":1115.4999999860302,"meshingMs":5093.300000050105,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":243,"loaded":28,"queue":9,"pending":[2,0,1],"generated":97,"generationMs":1129.8999999864027,"meshingMs":5147.800000051968,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":268,"loaded":28,"queue":8,"pending":[1,0,2],"generated":99,"generationMs":1169.2999999867752,"meshingMs":5237.400000050664,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":289,"loaded":28,"queue":8,"pending":[3,1,0],"generated":100,"generationMs":1192.7999999849126,"meshingMs":5279.1000000517815,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":314,"loaded":28,"queue":7,"generated":102,"generationMs":1234.2999999849126,"meshingMs":5355.10000005085,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":339,"loaded":29,"queue":6,"pending":[2,0,2],"generated":103,"generationMs":1244.4999999841675,"meshingMs":5406.3000000454485,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":361,"loaded":29,"queue":6,"pending":[0,1,3],"generated":104,"generationMs":1267.6999999843538,"meshingMs":5449.100000038743,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":382,"loaded":29,"queue":5,"pending":[0,0,3],"generated":105,"generationMs":1284.099999986589,"meshingMs":5485.600000037812,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":403,"loaded":29,"queue":4,"pending":[3,0,1],"generated":107,"generationMs":1326.799999985844,"meshingMs":5559.400000039488,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":425,"loaded":29,"queue":4,"pending":[1,1,3],"generated":108,"generationMs":1351.699999985285,"meshingMs":5614.100000037812,"maxUpdateMs":12.600000000558794}
+NV_TEST_PROGRESS settling-progress {"frames":448,"loaded":29,"queue":3,"pending":[1,0,3],"generated":109,"generationMs":1362.799999985844,"meshingMs":5653.900000037625,"maxUpdateMs":12.700000000186265}
+NV_TEST_PROGRESS settling-progress {"frames":471,"loaded":29,"queue":2,"pending":[3,0,2],"generated":110,"generationMs":1390.599999983795,"meshingMs":5693.100000034086,"maxUpdateMs":12.700000000186265}
+NV_TEST_PROGRESS settle-timeout {"loaded":29,"queue":1,"pending":[2,0,3],"dirty":2,"center":"0,0","visible":true,"camera":[1.875,21.5,0.875],"player":[1.875,21.5,0.875],"loops":{"active":1,"nextId":4}}
+FAIL: Error: Error: Streaming settles after post-switch edit and camera move
+    at check (http://127.0.0.1:43147/scripts/w1h-browser.mjs:7:136)
+    at runWorldMapWorkflow (http://127.0.0.1:43147/scripts/w1h-browser.mjs:10:17207)
+    at async http://127.0.0.1:43147/scripts/w1h1-browser.mjs:5:256
+    at http://127.0.0.1:43147/scripts/w1h1-browser.mjs:5:328
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Production W1 integration passes
+
+1 !== 0
+
+    at file:///home/henry/Nodevision/scripts/test-w1h.mjs:53:9
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.21.0

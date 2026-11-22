@@ -1,0 +1,568 @@
+{
+  "environment": "Chromium SwiftShader, real GameView and fixed 640x480 map backing canvas; 60 warmup and 180 measured real RAF per scenario. Native GPU not measured. W1 synchronous redraw time and W1-H dispatch time are distinct; tile CPU and progressive latency reported separately.",
+  "cases": [
+    {
+      "name": "small",
+      "mode": "voxel",
+      "viewport": {
+        "css": [
+          800,
+          600
+        ],
+        "buffer": [
+          800,
+          600
+        ],
+        "devicePixelRatio": 1
+      },
+      "drawCalls": 13,
+      "triangles": 22610,
+      "memory": {
+        "geometries": 9,
+        "textures": 0
+      },
+      "mapDispatchMs": {
+        "mean": 0.5600000001490116,
+        "p95": 0.8000000007450581
+      },
+      "mapProgressiveWallMs": {
+        "mean": 0.5600000001490116,
+        "p95": 0.8000000007450581
+      },
+      "panTileCPUms": {
+        "mean": 0,
+        "p95": 0
+      },
+      "panTileCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mapTileWork": {
+        "tiles": 101,
+        "samples": 8181,
+        "cpuMs": 52.3999999910593,
+        "maxSliceMs": 6.399999998509884,
+        "cancelled": 0,
+        "lookupMs": 0,
+        "compositeMs": 0,
+        "maxJobMs": 3.5
+      },
+      "mapCachedMs": {
+        "mean": 0.3899999998509884,
+        "p95": 0.5999999977648258
+      },
+      "brushCommitMs": {
+        "mean": 1.5,
+        "p95": 3.7000000029802322
+      },
+      "frameMs": {
+        "mean": 51.50277777777778,
+        "p95": 61.80000000074506
+      },
+      "saveSerializationMs": 3.199999999254942,
+      "jsonBytes": 3057,
+      "meshCache": {
+        "hits": 0,
+        "misses": 0,
+        "builds": 0,
+        "evictions": 0,
+        "invalidations": 5,
+        "reasons": {
+          "bounds": 5
+        },
+        "entries": 0,
+        "bytes": 0,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 5,
+        "gpuBytes": 0
+      },
+      "chunks": {
+        "installationMs": 15,
+        "evicted": 0,
+        "requestedChunks": 20,
+        "residentHits": 0,
+        "residentMisses": 20,
+        "residentBytes": 3375288,
+        "peakLoaded": 17,
+        "maxUpdateMs": 7.899999998509884,
+        "cancelled": 1,
+        "loaded": 17,
+        "queued": 4,
+        "generated": 17,
+        "voxels": 432473,
+        "faces": 18541,
+        "generationMs": 269.19999995827675,
+        "meshingMs": 492.19999998807907,
+        "maxBuildMs": 88.19999999180436,
+        "prefetchColumns": 2,
+        "predictedCenter": [
+          3,
+          3
+        ],
+        "levelQueryMs": 150.09999997913837
+      }
+    },
+    {
+      "name": "large",
+      "mode": "polygonal",
+      "viewport": {
+        "css": [
+          800,
+          600
+        ],
+        "buffer": [
+          800,
+          600
+        ],
+        "devicePixelRatio": 1
+      },
+      "drawCalls": 21,
+      "triangles": 19566,
+      "memory": {
+        "geometries": 23,
+        "textures": 0
+      },
+      "mapDispatchMs": {
+        "mean": 0.4,
+        "p95": 0.8999999985098839
+      },
+      "mapProgressiveWallMs": {
+        "mean": 25.420000000298025,
+        "p95": 125.30000000074506
+      },
+      "panTileCPUms": {
+        "mean": 1.1200000002980233,
+        "p95": 5.600000001490116
+      },
+      "panTileCounts": [
+        0,
+        0,
+        0,
+        9,
+        0
+      ],
+      "mapTileWork": {
+        "tiles": 110,
+        "samples": 8910,
+        "cpuMs": 69.59999999776483,
+        "maxSliceMs": 4.399999998509884,
+        "cancelled": 0,
+        "lookupMs": 0,
+        "compositeMs": 0,
+        "maxJobMs": 2.100000001490116
+      },
+      "mapCachedMs": {
+        "mean": 0.27999999970197675,
+        "p95": 0.5
+      },
+      "brushCommitMs": {
+        "mean": 0.9399999998509884,
+        "p95": 1.3999999985098839
+      },
+      "frameMs": {
+        "mean": 86.44833333332919,
+        "p95": 99.5
+      },
+      "saveSerializationMs": 0.3999999985098839,
+      "jsonBytes": 3068,
+      "meshCache": {
+        "hits": 0,
+        "misses": 19,
+        "builds": 17,
+        "evictions": 0,
+        "invalidations": 5,
+        "reasons": {
+          "bounds": 5
+        },
+        "entries": 17,
+        "bytes": 1631776,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 5,
+        "gpuBytes": 0
+      },
+      "chunks": {
+        "installationMs": 5.800000000745058,
+        "evicted": 0,
+        "requestedChunks": 19,
+        "residentHits": 1,
+        "residentMisses": 19,
+        "residentBytes": 1631320,
+        "peakLoaded": 17,
+        "maxUpdateMs": 13.5,
+        "cancelled": 1,
+        "loaded": 17,
+        "queued": 1,
+        "generated": 17,
+        "voxels": 474570,
+        "faces": 18525,
+        "generationMs": 285.30000001192093,
+        "meshingMs": 565.4999999888241,
+        "maxBuildMs": 72.70000000298023,
+        "prefetchColumns": 0,
+        "predictedCenter": [
+          62,
+          125
+        ],
+        "levelQueryMs": 146.59999999776483
+      }
+    },
+    {
+      "name": "infinite",
+      "mode": "polygonal",
+      "viewport": {
+        "css": [
+          800,
+          600
+        ],
+        "buffer": [
+          800,
+          600
+        ],
+        "devicePixelRatio": 1
+      },
+      "drawCalls": 21,
+      "triangles": 30072,
+      "memory": {
+        "geometries": 21,
+        "textures": 0
+      },
+      "mapDispatchMs": {
+        "mean": 0.27999999970197675,
+        "p95": 0.3999999985098839
+      },
+      "mapProgressiveWallMs": {
+        "mean": 0.27999999970197675,
+        "p95": 0.3999999985098839
+      },
+      "panTileCPUms": {
+        "mean": 0,
+        "p95": 0
+      },
+      "panTileCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mapTileWork": {
+        "tiles": 90,
+        "samples": 7290,
+        "cpuMs": 55.900000005960464,
+        "maxSliceMs": 3.7999999970197678,
+        "cancelled": 0,
+        "lookupMs": 0,
+        "compositeMs": 0,
+        "maxJobMs": 1.5
+      },
+      "mapCachedMs": {
+        "mean": 0.2,
+        "p95": 0.30000000074505806
+      },
+      "brushCommitMs": {
+        "mean": 0.9199999995529652,
+        "p95": 1.5999999977648258
+      },
+      "frameMs": {
+        "mean": 88.86611111110284,
+        "p95": 101.40000000223517
+      },
+      "saveSerializationMs": 0.5,
+      "jsonBytes": 3102,
+      "meshCache": {
+        "hits": 0,
+        "misses": 22,
+        "builds": 20,
+        "evictions": 0,
+        "invalidations": 5,
+        "reasons": {
+          "bounds": 5
+        },
+        "entries": 20,
+        "bytes": 1723848,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 5,
+        "gpuBytes": 0
+      },
+      "chunks": {
+        "installationMs": 6.399999991059303,
+        "evicted": 0,
+        "requestedChunks": 24,
+        "residentHits": 1,
+        "residentMisses": 24,
+        "residentBytes": 1723320,
+        "peakLoaded": 20,
+        "maxUpdateMs": 10.399999998509884,
+        "cancelled": 1,
+        "loaded": 20,
+        "queued": 6,
+        "generated": 20,
+        "voxels": 419741,
+        "faces": 18037,
+        "generationMs": 235.70000004768372,
+        "meshingMs": 570.1999999321997,
+        "maxBuildMs": 47.30000000447035,
+        "prefetchColumns": 4,
+        "predictedCenter": [
+          16,
+          16
+        ],
+        "levelQueryMs": 115.00000002607703
+      }
+    },
+    {
+      "name": "geographic",
+      "mode": "voxel",
+      "viewport": {
+        "css": [
+          800,
+          600
+        ],
+        "buffer": [
+          800,
+          600
+        ],
+        "devicePixelRatio": 1
+      },
+      "drawCalls": 5,
+      "triangles": 7982,
+      "memory": {
+        "geometries": 5,
+        "textures": 0
+      },
+      "mapDispatchMs": {
+        "mean": 0.5599999994039535,
+        "p95": 0.6000000014901161
+      },
+      "mapProgressiveWallMs": {
+        "mean": 0.5599999994039535,
+        "p95": 0.6000000014901161
+      },
+      "panTileCPUms": {
+        "mean": 0,
+        "p95": 0
+      },
+      "panTileCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mapTileWork": {
+        "tiles": 90,
+        "samples": 7290,
+        "cpuMs": 50.00000000372529,
+        "maxSliceMs": 3.800000000745058,
+        "cancelled": 0,
+        "lookupMs": 0,
+        "compositeMs": 0,
+        "maxJobMs": 1.8999999985098839
+      },
+      "mapCachedMs": {
+        "mean": 0.7900000002235175,
+        "p95": 1.3999999985098839
+      },
+      "brushCommitMs": {
+        "mean": 4.939999999850988,
+        "p95": 6.300000000745058
+      },
+      "frameMs": {
+        "mean": 28.15055555554314,
+        "p95": 34.100000001490116
+      },
+      "saveSerializationMs": 8.200000002980232,
+      "jsonBytes": 696638,
+      "meshCache": {
+        "hits": 0,
+        "misses": 0,
+        "builds": 0,
+        "evictions": 0,
+        "invalidations": 5,
+        "reasons": {
+          "bounds": 5
+        },
+        "entries": 0,
+        "bytes": 0,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 5,
+        "gpuBytes": 0
+      },
+      "chunks": {
+        "installationMs": 10.799999997019768,
+        "evicted": 0,
+        "requestedChunks": 10,
+        "residentHits": 0,
+        "residentMisses": 10,
+        "residentBytes": 2846752,
+        "peakLoaded": 8,
+        "maxUpdateMs": 5.699999999254942,
+        "cancelled": 1,
+        "loaded": 8,
+        "queued": 0,
+        "generated": 9,
+        "voxels": 33044,
+        "faces": 17004,
+        "generationMs": 176.59999998658895,
+        "meshingMs": 85.00000001117587,
+        "maxBuildMs": 40.69999999925494,
+        "prefetchColumns": 4,
+        "predictedCenter": [
+          0,
+          0
+        ],
+        "levelQueryMs": 73.30000000074506,
+        "disposalMs": 0.09999999776482582
+      }
+    },
+    {
+      "name": "smooth",
+      "mode": "polygonal",
+      "viewport": {
+        "css": [
+          800,
+          600
+        ],
+        "buffer": [
+          800,
+          600
+        ],
+        "devicePixelRatio": 1
+      },
+      "drawCalls": 13,
+      "triangles": 22674,
+      "memory": {
+        "geometries": 9,
+        "textures": 0
+      },
+      "mapDispatchMs": {
+        "mean": 0.999999999254942,
+        "p95": 1.5999999977648258
+      },
+      "mapProgressiveWallMs": {
+        "mean": 1.0199999995529652,
+        "p95": 1.5999999977648258
+      },
+      "panTileCPUms": {
+        "mean": 0,
+        "p95": 0
+      },
+      "panTileCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mapTileWork": {
+        "tiles": 101,
+        "samples": 8181,
+        "cpuMs": 25.50000000372529,
+        "maxSliceMs": 3.2000000029802322,
+        "cancelled": 0,
+        "lookupMs": 0,
+        "compositeMs": 0,
+        "maxJobMs": 1.5999999977648258
+      },
+      "mapCachedMs": {
+        "mean": 0.4900000002235174,
+        "p95": 0.6999999992549419
+      },
+      "brushCommitMs": {
+        "mean": 0.8,
+        "p95": 0.8999999985098839
+      },
+      "frameMs": {
+        "mean": 57.86166666665425,
+        "p95": 69
+      },
+      "saveSerializationMs": 0.5,
+      "jsonBytes": 3102,
+      "meshCache": {
+        "hits": 0,
+        "misses": 17,
+        "builds": 15,
+        "evictions": 0,
+        "invalidations": 5,
+        "reasons": {
+          "bounds": 5
+        },
+        "entries": 15,
+        "bytes": 1441408,
+        "maxBytes": 33554432,
+        "maxEntries": 128,
+        "revision": 5,
+        "gpuBytes": 0
+      },
+      "chunks": {
+        "installationMs": 3.699999999254942,
+        "evicted": 0,
+        "requestedChunks": 18,
+        "residentHits": 0,
+        "residentMisses": 18,
+        "residentBytes": 1440856,
+        "peakLoaded": 15,
+        "maxUpdateMs": 16.600000001490116,
+        "cancelled": 1,
+        "loaded": 15,
+        "queued": 5,
+        "generated": 15,
+        "voxels": 372710,
+        "faces": 16201,
+        "generationMs": 224.99999997392297,
+        "meshingMs": 584.2000000178814,
+        "maxBuildMs": 72.59999999031425,
+        "prefetchColumns": 2,
+        "predictedCenter": [
+          3,
+          3
+        ],
+        "levelQueryMs": 124.59999999403954
+      }
+    }
+  ],
+  "passed": true,
+  "variant": "W1-H",
+  "runtimeSourceHashes": {
+    "ApplicationSystem/public/MetaWorld/WorldMap/Definition.mjs": "d1909a32794b064a244fe7d029e61f96ef00d9b94b0028e577e802cb1616b130",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Composition.mjs": "5cda6b62c67677b3436018a1c4af6c283994f102c08028d0c985014644da1a75",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Bridge.mjs": "46327c5ada1d951a43fa8fe2687912d9b6f298ce4c41ca7fe48ef569985f27c0",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Coordinates.mjs": "bd80995639ddd4c993181a755d8b47ec50dd5cd8d1cde4bf9a164bf2d595a468",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Panel.mjs": "f231e60853e92fa1f9d71d41f9081f0089d4059e6cba60b899f9abb9d69fdae7",
+    "ApplicationSystem/public/MetaWorld/WorldMap/EcologyEditor.mjs": "15afab1978328265c1e4e33b2f6c5cf6dbd6f11113c5507954839b6b5bb6a537",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Population.mjs": "6d9de3963cbb93f169ae5b5b28edfe17e161841349fe6bcd62ada2fbcd6a4c16",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Water.mjs": "41fc2f34c01ffffdd70e4cf7366e111c7c9874b7d382f57083136aea2144604b",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Suitability.mjs": "b11d74f3643d27c41b67afeba59d2277c4ca13d544ff125ce1a623ab99ac9332",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Tiles.mjs": "86e669bf181c671d50dc63f655759f9fe2c3ca81651aec0e53a12b473541789c",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Contours.mjs": "1c8252261b93d542d291dd4275047238d543550e1cf99208a091762aa679ef0c",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/SourceValidity.mjs": "33e8a7e26ca989577af09faf8583df32273d2d3c0e32a8dc362ef4f5ee91ba9e",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorldRuntime.mjs": "09ee8fc58c271c60080e5bf44a8610cbcdd6c895b54098c1cab7d52b298bd7b1",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTerrainGenerator.mjs": "1b35b503319e1866dfc0f34ca803662dc602ce15dbe69a487c645fe0f2a912cd",
+    "ApplicationSystem/public/MetaWorld/Creatures/Capabilities/Resolver.mjs": "f8ecfcb794b1ca0658097a859df9774e50f26db2d17e701c10175e981ec5a51b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/Skills.mjs": "0dd3c53fd29c0439cddaccbd6e8389bac83769fb9ed59d722e5489b02107404b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/RemoteTarget.mjs": "91cf4d0ffb369e9f670b7795e64ed948fce6acc50df1ec6fda6d2a2d864baf4a",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Schema.mjs": "529caab08e594e780097cc7f89848d6bdfef992b6189f746c3c8b77d575be89f",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Interpreter.mjs": "2eae39db4f9ef34e56c7cfee245cd9a43bd27136cc928774bf4d29913543d320",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Adapter.mjs": "9fb77870d71b768f2fe815772304b4a7a13947d78baa51051ab6bf6b321bcbb9",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Library.mjs": "ce65dd4222a06bffa236882632cc57dba144c7e762cb70dd76465ad794dbd3e9",
+    "ApplicationSystem/public/MetaWorld/Mobs/Runtime.mjs": "a777441dfa54dadf624cee437f0208b214910b116327962385160877e998cba6",
+    "ApplicationSystem/public/MetaWorld/Mobs/Ground.mjs": "ff83c270226d9a13e560b7e4bd93a0d55b5227d977e88223e0806d7087d7f347",
+    "ApplicationSystem/public/MetaWorld/Mobs/Perception.mjs": "43e72b83a1bf4b62b94639e351b4c3524fbbbf8f9165df451565a17443237df4"
+  },
+  "preserved": {
+    "Notebook/test.html": "75533dd604cbacc1de34bd42e1e3c5a5faeef5f4779b51c520a2e0c0edd81292",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.obj": "a1b98fae32e84b69ad03fc95031b49581771dc104bfdc94e91bafba8a395acec",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.mtl": "40b9d69ff8e1e870f79ce57712958a6f906ee26ae60a62311c6f98ba48a8d175",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Rabbit by Poly by Google - 9OBTRVYUSmt.glb": "b58fac979a8606d60948625783794e3afbbcb6edfe2f8c98284bbcedaa6cee3a",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Tex_Rabbit.png": "43ab3622a46b45f15cdf442ce3ae1f2e1b48e4f50420285bfe071bbf9f5630a1",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/licenseNotice.md": "dc816165d5f96006bd96a8b0cae929083f78f49dcdd76728595c395cb0271140",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html": "1e5fa08042b462588d672a7a8426285dc4c85e093113dfeff8b9ab561bb48adc"
+  }
+}

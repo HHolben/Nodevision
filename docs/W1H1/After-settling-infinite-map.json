@@ -1,0 +1,2783 @@
+{
+  "passed": true,
+  "caseFilter": "infinite-map",
+  "method": "Seed42; fixed origin/camera; no vegetation or wildlife; actual GameView; 60 warmup + 240 real frames per settled stage; large/infinite, panel open/closed; 10 consecutive idle frames before measurement.",
+  "cases": [
+    {
+      "name": "infinite-map",
+      "infinite": true,
+      "mapOpen": true,
+      "vegetation": false,
+      "camera": [
+        16,
+        20,
+        16
+      ],
+      "initial": {
+        "label": "initial",
+        "ms": 25968.300000000745,
+        "samples": [
+          {
+            "ms": 19.300000000745058,
+            "queue": 28,
+            "pending": true,
+            "loaded": 0,
+            "dirty": 0,
+            "generated": 0
+          },
+          {
+            "ms": 530.1000000014901,
+            "queue": 29,
+            "pending": true,
+            "loaded": 0,
+            "dirty": 0,
+            "generated": 0
+          },
+          {
+            "ms": 1024,
+            "queue": 28,
+            "pending": true,
+            "loaded": 1,
+            "dirty": 0,
+            "generated": 1
+          },
+          {
+            "ms": 1544.1000000014901,
+            "queue": 28,
+            "pending": false,
+            "loaded": 2,
+            "dirty": 0,
+            "generated": 2
+          },
+          {
+            "ms": 2018.5,
+            "queue": 28,
+            "pending": true,
+            "loaded": 2,
+            "dirty": 0,
+            "generated": 2
+          },
+          {
+            "ms": 2505.800000000745,
+            "queue": 27,
+            "pending": true,
+            "loaded": 3,
+            "dirty": 0,
+            "generated": 3
+          },
+          {
+            "ms": 3015.10000000149,
+            "queue": 27,
+            "pending": true,
+            "loaded": 4,
+            "dirty": 0,
+            "generated": 4
+          },
+          {
+            "ms": 3537.699999999255,
+            "queue": 26,
+            "pending": true,
+            "loaded": 6,
+            "dirty": 0,
+            "generated": 6
+          },
+          {
+            "ms": 4040.10000000149,
+            "queue": 25,
+            "pending": true,
+            "loaded": 7,
+            "dirty": 0,
+            "generated": 7
+          },
+          {
+            "ms": 4530.300000000745,
+            "queue": 25,
+            "pending": true,
+            "loaded": 8,
+            "dirty": 0,
+            "generated": 8
+          },
+          {
+            "ms": 5029.5,
+            "queue": 24,
+            "pending": false,
+            "loaded": 10,
+            "dirty": 0,
+            "generated": 10
+          },
+          {
+            "ms": 5544.699999999255,
+            "queue": 23,
+            "pending": true,
+            "loaded": 11,
+            "dirty": 0,
+            "generated": 11
+          },
+          {
+            "ms": 6000.39999999851,
+            "queue": 23,
+            "pending": true,
+            "loaded": 12,
+            "dirty": 0,
+            "generated": 12
+          },
+          {
+            "ms": 6500,
+            "queue": 22,
+            "pending": false,
+            "loaded": 14,
+            "dirty": 0,
+            "generated": 14
+          },
+          {
+            "ms": 7041.300000000745,
+            "queue": 21,
+            "pending": true,
+            "loaded": 15,
+            "dirty": 0,
+            "generated": 15
+          },
+          {
+            "ms": 7510.800000000745,
+            "queue": 21,
+            "pending": true,
+            "loaded": 16,
+            "dirty": 0,
+            "generated": 16
+          },
+          {
+            "ms": 8012.199999999255,
+            "queue": 20,
+            "pending": true,
+            "loaded": 17,
+            "dirty": 0,
+            "generated": 17
+          },
+          {
+            "ms": 8524.300000000745,
+            "queue": 19,
+            "pending": true,
+            "loaded": 19,
+            "dirty": 0,
+            "generated": 19
+          },
+          {
+            "ms": 9004.10000000149,
+            "queue": 19,
+            "pending": true,
+            "loaded": 20,
+            "dirty": 0,
+            "generated": 20
+          },
+          {
+            "ms": 9534.300000000745,
+            "queue": 18,
+            "pending": false,
+            "loaded": 22,
+            "dirty": 0,
+            "generated": 22
+          },
+          {
+            "ms": 10029,
+            "queue": 17,
+            "pending": true,
+            "loaded": 23,
+            "dirty": 0,
+            "generated": 23
+          },
+          {
+            "ms": 10507.300000000745,
+            "queue": 17,
+            "pending": true,
+            "loaded": 24,
+            "dirty": 0,
+            "generated": 24
+          },
+          {
+            "ms": 11047.89999999851,
+            "queue": 16,
+            "pending": true,
+            "loaded": 25,
+            "dirty": 0,
+            "generated": 25
+          },
+          {
+            "ms": 11503.60000000149,
+            "queue": 16,
+            "pending": true,
+            "loaded": 26,
+            "dirty": 0,
+            "generated": 26
+          },
+          {
+            "ms": 12040.800000000745,
+            "queue": 15,
+            "pending": true,
+            "loaded": 28,
+            "dirty": 0,
+            "generated": 28
+          },
+          {
+            "ms": 12539,
+            "queue": 14,
+            "pending": true,
+            "loaded": 29,
+            "dirty": 0,
+            "generated": 29
+          },
+          {
+            "ms": 13033.10000000149,
+            "queue": 14,
+            "pending": true,
+            "loaded": 30,
+            "dirty": 0,
+            "generated": 30
+          },
+          {
+            "ms": 13538.10000000149,
+            "queue": 13,
+            "pending": true,
+            "loaded": 31,
+            "dirty": 0,
+            "generated": 31
+          },
+          {
+            "ms": 14045.39999999851,
+            "queue": 13,
+            "pending": true,
+            "loaded": 32,
+            "dirty": 0,
+            "generated": 32
+          },
+          {
+            "ms": 14548.5,
+            "queue": 12,
+            "pending": true,
+            "loaded": 33,
+            "dirty": 0,
+            "generated": 33
+          },
+          {
+            "ms": 15036.800000000745,
+            "queue": 12,
+            "pending": true,
+            "loaded": 34,
+            "dirty": 0,
+            "generated": 34
+          },
+          {
+            "ms": 15528.699999999255,
+            "queue": 11,
+            "pending": true,
+            "loaded": 35,
+            "dirty": 0,
+            "generated": 35
+          },
+          {
+            "ms": 16004.10000000149,
+            "queue": 11,
+            "pending": false,
+            "loaded": 37,
+            "dirty": 0,
+            "generated": 37
+          },
+          {
+            "ms": 16542.60000000149,
+            "queue": 10,
+            "pending": true,
+            "loaded": 38,
+            "dirty": 0,
+            "generated": 38
+          },
+          {
+            "ms": 17017.199999999255,
+            "queue": 9,
+            "pending": true,
+            "loaded": 39,
+            "dirty": 0,
+            "generated": 39
+          },
+          {
+            "ms": 17515.89999999851,
+            "queue": 9,
+            "pending": true,
+            "loaded": 40,
+            "dirty": 0,
+            "generated": 40
+          },
+          {
+            "ms": 18042.39999999851,
+            "queue": 8,
+            "pending": false,
+            "loaded": 42,
+            "dirty": 0,
+            "generated": 42
+          },
+          {
+            "ms": 18505.89999999851,
+            "queue": 8,
+            "pending": true,
+            "loaded": 42,
+            "dirty": 0,
+            "generated": 42
+          },
+          {
+            "ms": 19001,
+            "queue": 7,
+            "pending": false,
+            "loaded": 44,
+            "dirty": 0,
+            "generated": 44
+          },
+          {
+            "ms": 19543.89999999851,
+            "queue": 6,
+            "pending": true,
+            "loaded": 45,
+            "dirty": 0,
+            "generated": 45
+          },
+          {
+            "ms": 20030.300000000745,
+            "queue": 6,
+            "pending": true,
+            "loaded": 46,
+            "dirty": 0,
+            "generated": 46
+          },
+          {
+            "ms": 20528.300000000745,
+            "queue": 5,
+            "pending": true,
+            "loaded": 47,
+            "dirty": 0,
+            "generated": 47
+          },
+          {
+            "ms": 21035.699999999255,
+            "queue": 5,
+            "pending": true,
+            "loaded": 48,
+            "dirty": 0,
+            "generated": 48
+          },
+          {
+            "ms": 21550.199999999255,
+            "queue": 4,
+            "pending": true,
+            "loaded": 49,
+            "dirty": 0,
+            "generated": 49
+          },
+          {
+            "ms": 22002.39999999851,
+            "queue": 4,
+            "pending": true,
+            "loaded": 50,
+            "dirty": 0,
+            "generated": 50
+          },
+          {
+            "ms": 22559.300000000745,
+            "queue": 3,
+            "pending": true,
+            "loaded": 51,
+            "dirty": 0,
+            "generated": 51
+          },
+          {
+            "ms": 23029.89999999851,
+            "queue": 3,
+            "pending": true,
+            "loaded": 52,
+            "dirty": 0,
+            "generated": 52
+          },
+          {
+            "ms": 23507.5,
+            "queue": 2,
+            "pending": true,
+            "loaded": 53,
+            "dirty": 0,
+            "generated": 53
+          },
+          {
+            "ms": 24046.89999999851,
+            "queue": 2,
+            "pending": true,
+            "loaded": 54,
+            "dirty": 0,
+            "generated": 54
+          },
+          {
+            "ms": 24521,
+            "queue": 1,
+            "pending": true,
+            "loaded": 55,
+            "dirty": 0,
+            "generated": 55
+          },
+          {
+            "ms": 25056.10000000149,
+            "queue": 1,
+            "pending": false,
+            "loaded": 57,
+            "dirty": 0,
+            "generated": 57
+          },
+          {
+            "ms": 25547,
+            "queue": 0,
+            "pending": false,
+            "loaded": 58,
+            "dirty": 0,
+            "generated": 58
+          }
+        ]
+      },
+      "steady": {
+        "frameMs": {
+          "mean": 59.32874999999379,
+          "p95": 64.69999999925494,
+          "worst": 190.90000000223517
+        },
+        "updateCpuMs": {
+          "mean": 6.965416666523864,
+          "p95": 9.5,
+          "worst": 24.5
+        },
+        "submissionCpuMs": {
+          "mean": 1.0145833334885537,
+          "p95": 1.5,
+          "worst": 2.2000000029802322
+        },
+        "generationCpuMs": 0,
+        "meshingCpuMs": 0,
+        "queue": 0,
+        "pending": false,
+        "drawCalls": 57,
+        "triangles": 110676,
+        "memory": {
+          "geometries": 59,
+          "textures": 0
+        },
+        "heapBytes": 42790063
+      },
+      "stages": [
+        {
+          "label": "one-stroke",
+          "commitMs": {
+            "mean": 5,
+            "p95": 5,
+            "worst": 5
+          },
+          "editToSettleMs": 41507,
+          "settled": {
+            "label": "one-stroke",
+            "ms": 41502,
+            "samples": [
+              {
+                "ms": 80.40000000223517,
+                "queue": 28,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 48,
+                "generated": 58
+              },
+              {
+                "ms": 517.5,
+                "queue": 29,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 48,
+                "generated": 58
+              },
+              {
+                "ms": 1009.4000000022352,
+                "queue": 28,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 47,
+                "generated": 59
+              },
+              {
+                "ms": 1500.1000000014901,
+                "queue": 28,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 47,
+                "generated": 59
+              },
+              {
+                "ms": 2049.699999999255,
+                "queue": 28,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 46,
+                "generated": 60
+              },
+              {
+                "ms": 2562.800000000745,
+                "queue": 28,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 46,
+                "generated": 60
+              },
+              {
+                "ms": 3060.300000000745,
+                "queue": 27,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 45,
+                "generated": 61
+              },
+              {
+                "ms": 3500.199999999255,
+                "queue": 27,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 45,
+                "generated": 61
+              },
+              {
+                "ms": 4014,
+                "queue": 27,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 44,
+                "generated": 62
+              },
+              {
+                "ms": 4513,
+                "queue": 26,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 43,
+                "generated": 63
+              },
+              {
+                "ms": 5047.199999999255,
+                "queue": 26,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 42,
+                "generated": 64
+              },
+              {
+                "ms": 5526.60000000149,
+                "queue": 26,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 42,
+                "generated": 64
+              },
+              {
+                "ms": 6026.400000002235,
+                "queue": 25,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 41,
+                "generated": 65
+              },
+              {
+                "ms": 6533.300000000745,
+                "queue": 24,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 40,
+                "generated": 66
+              },
+              {
+                "ms": 7054.10000000149,
+                "queue": 25,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 40,
+                "generated": 66
+              },
+              {
+                "ms": 7516.5,
+                "queue": 25,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 39,
+                "generated": 67
+              },
+              {
+                "ms": 8033.10000000149,
+                "queue": 24,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 39,
+                "generated": 67
+              },
+              {
+                "ms": 8559.199999999255,
+                "queue": 24,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 38,
+                "generated": 68
+              },
+              {
+                "ms": 9050.300000000745,
+                "queue": 24,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 38,
+                "generated": 68
+              },
+              {
+                "ms": 9510.400000002235,
+                "queue": 23,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 37,
+                "generated": 69
+              },
+              {
+                "ms": 10018.199999999255,
+                "queue": 23,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 36,
+                "generated": 70
+              },
+              {
+                "ms": 10525.800000000745,
+                "queue": 23,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 36,
+                "generated": 70
+              },
+              {
+                "ms": 11033.900000002235,
+                "queue": 22,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 35,
+                "generated": 71
+              },
+              {
+                "ms": 11509.10000000149,
+                "queue": 22,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 35,
+                "generated": 71
+              },
+              {
+                "ms": 12041.900000002235,
+                "queue": 22,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 34,
+                "generated": 72
+              },
+              {
+                "ms": 12508.800000000745,
+                "queue": 22,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 34,
+                "generated": 72
+              },
+              {
+                "ms": 13050.5,
+                "queue": 21,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 33,
+                "generated": 73
+              },
+              {
+                "ms": 13538,
+                "queue": 21,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 32,
+                "generated": 74
+              },
+              {
+                "ms": 14034.800000000745,
+                "queue": 21,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 32,
+                "generated": 74
+              },
+              {
+                "ms": 14518.900000002235,
+                "queue": 20,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 31,
+                "generated": 75
+              },
+              {
+                "ms": 15022.400000002235,
+                "queue": 20,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 31,
+                "generated": 75
+              },
+              {
+                "ms": 15546.300000000745,
+                "queue": 20,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 30,
+                "generated": 76
+              },
+              {
+                "ms": 16061.699999999255,
+                "queue": 20,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 30,
+                "generated": 76
+              },
+              {
+                "ms": 16528.5,
+                "queue": 19,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 29,
+                "generated": 77
+              },
+              {
+                "ms": 17015.199999999255,
+                "queue": 19,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 28,
+                "generated": 78
+              },
+              {
+                "ms": 17512.199999999255,
+                "queue": 19,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 28,
+                "generated": 78
+              },
+              {
+                "ms": 18053.60000000149,
+                "queue": 18,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 27,
+                "generated": 79
+              },
+              {
+                "ms": 18539.699999999255,
+                "queue": 18,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 26,
+                "generated": 80
+              },
+              {
+                "ms": 19061.199999999255,
+                "queue": 18,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 26,
+                "generated": 80
+              },
+              {
+                "ms": 19543.199999999255,
+                "queue": 17,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 25,
+                "generated": 81
+              },
+              {
+                "ms": 20040.900000002235,
+                "queue": 17,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 24,
+                "generated": 82
+              },
+              {
+                "ms": 20511.400000002235,
+                "queue": 17,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 24,
+                "generated": 82
+              },
+              {
+                "ms": 21066.199999999255,
+                "queue": 16,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 23,
+                "generated": 83
+              },
+              {
+                "ms": 21563.10000000149,
+                "queue": 16,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 22,
+                "generated": 84
+              },
+              {
+                "ms": 22061.800000000745,
+                "queue": 16,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 22,
+                "generated": 84
+              },
+              {
+                "ms": 22503.5,
+                "queue": 15,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 21,
+                "generated": 85
+              },
+              {
+                "ms": 23004.400000002235,
+                "queue": 15,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 20,
+                "generated": 86
+              },
+              {
+                "ms": 23503.60000000149,
+                "queue": 15,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 20,
+                "generated": 86
+              },
+              {
+                "ms": 24043.699999999255,
+                "queue": 14,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 19,
+                "generated": 87
+              },
+              {
+                "ms": 24549.199999999255,
+                "queue": 13,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 18,
+                "generated": 88
+              },
+              {
+                "ms": 25002.10000000149,
+                "queue": 14,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 18,
+                "generated": 88
+              },
+              {
+                "ms": 25527.300000000745,
+                "queue": 13,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 17,
+                "generated": 89
+              },
+              {
+                "ms": 26062,
+                "queue": 12,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 16,
+                "generated": 90
+              },
+              {
+                "ms": 26508.300000000745,
+                "queue": 13,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 16,
+                "generated": 90
+              },
+              {
+                "ms": 27017.699999999255,
+                "queue": 12,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 15,
+                "generated": 91
+              },
+              {
+                "ms": 27544.10000000149,
+                "queue": 12,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 15,
+                "generated": 91
+              },
+              {
+                "ms": 28054.60000000149,
+                "queue": 11,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 14,
+                "generated": 92
+              },
+              {
+                "ms": 28550.800000000745,
+                "queue": 12,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 14,
+                "generated": 92
+              },
+              {
+                "ms": 29054.199999999255,
+                "queue": 11,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 13,
+                "generated": 93
+              },
+              {
+                "ms": 29528.5,
+                "queue": 10,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 12,
+                "generated": 94
+              },
+              {
+                "ms": 30025.199999999255,
+                "queue": 11,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 12,
+                "generated": 94
+              },
+              {
+                "ms": 30515.900000002235,
+                "queue": 10,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 11,
+                "generated": 95
+              },
+              {
+                "ms": 31046.900000002235,
+                "queue": 10,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 11,
+                "generated": 95
+              },
+              {
+                "ms": 31532.800000000745,
+                "queue": 10,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 10,
+                "generated": 96
+              },
+              {
+                "ms": 32032.699999999255,
+                "queue": 9,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 9,
+                "generated": 97
+              },
+              {
+                "ms": 32530.199999999255,
+                "queue": 8,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 8,
+                "generated": 98
+              },
+              {
+                "ms": 33027.800000000745,
+                "queue": 9,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 8,
+                "generated": 98
+              },
+              {
+                "ms": 33519.400000002235,
+                "queue": 8,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 7,
+                "generated": 99
+              },
+              {
+                "ms": 34014.699999999255,
+                "queue": 7,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 6,
+                "generated": 100
+              },
+              {
+                "ms": 34533.10000000149,
+                "queue": 8,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 6,
+                "generated": 100
+              },
+              {
+                "ms": 35044.5,
+                "queue": 7,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 5,
+                "generated": 101
+              },
+              {
+                "ms": 35544.199999999255,
+                "queue": 7,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 5,
+                "generated": 101
+              },
+              {
+                "ms": 36059.60000000149,
+                "queue": 7,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 4,
+                "generated": 102
+              },
+              {
+                "ms": 36527.10000000149,
+                "queue": 7,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 3,
+                "generated": 103
+              },
+              {
+                "ms": 37033.800000000745,
+                "queue": 6,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 3,
+                "generated": 103
+              },
+              {
+                "ms": 37579.300000000745,
+                "queue": 5,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 2,
+                "generated": 104
+              },
+              {
+                "ms": 38005.5,
+                "queue": 6,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 2,
+                "generated": 104
+              },
+              {
+                "ms": 38517.900000002235,
+                "queue": 6,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 1,
+                "generated": 105
+              },
+              {
+                "ms": 39034.400000002235,
+                "queue": 5,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 1,
+                "generated": 105
+              },
+              {
+                "ms": 39579,
+                "queue": 4,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 0,
+                "generated": 106
+              },
+              {
+                "ms": 40059.699999999255,
+                "queue": 3,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 0,
+                "generated": 106
+              },
+              {
+                "ms": 40503.5,
+                "queue": 2,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 0,
+                "generated": 106
+              },
+              {
+                "ms": 41040.900000002235,
+                "queue": 0,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 0,
+                "generated": 106
+              },
+              {
+                "ms": 41501.5,
+                "queue": 0,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 0,
+                "generated": 106
+              }
+            ]
+          },
+          "generationCpuMs": 548.6999999806285,
+          "meshingCpuMs": 1443.79999987036,
+          "frame": {
+            "frameMs": {
+              "mean": 61.69416666667288,
+              "p95": 81.69999999925494,
+              "worst": 113.80000000074506
+            },
+            "updateCpuMs": {
+              "mean": 7.992916666638727,
+              "p95": 11.700000002980232,
+              "worst": 18.5
+            },
+            "submissionCpuMs": {
+              "mean": 1.0562499998292576,
+              "p95": 1.6000000014901161,
+              "worst": 1.8999999985098839
+            },
+            "generationCpuMs": 0,
+            "meshingCpuMs": 0,
+            "queue": 0,
+            "pending": false,
+            "drawCalls": 59,
+            "triangles": 110804,
+            "memory": {
+              "geometries": 59,
+              "textures": 0
+            },
+            "heapBytes": 53092387
+          }
+        },
+        {
+          "label": "ten-strokes",
+          "commitMs": {
+            "mean": 1.0600000001490115,
+            "p95": 3.399999998509884,
+            "worst": 3.399999998509884
+          },
+          "editToSettleMs": 41730.900000002235,
+          "settled": {
+            "label": "ten-strokes",
+            "ms": 41720,
+            "samples": [
+              {
+                "ms": 68.5,
+                "queue": 28,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 48,
+                "generated": 106
+              },
+              {
+                "ms": 506.6000000014901,
+                "queue": 29,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 48,
+                "generated": 106
+              },
+              {
+                "ms": 1014.1000000014901,
+                "queue": 28,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 47,
+                "generated": 107
+              },
+              {
+                "ms": 1506.199999999255,
+                "queue": 28,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 46,
+                "generated": 108
+              },
+              {
+                "ms": 2000.800000000745,
+                "queue": 28,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 46,
+                "generated": 108
+              },
+              {
+                "ms": 2547.39999999851,
+                "queue": 27,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 45,
+                "generated": 109
+              },
+              {
+                "ms": 3038.60000000149,
+                "queue": 27,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 44,
+                "generated": 110
+              },
+              {
+                "ms": 3520.89999999851,
+                "queue": 26,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 43,
+                "generated": 111
+              },
+              {
+                "ms": 4012.5,
+                "queue": 26,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 42,
+                "generated": 112
+              },
+              {
+                "ms": 4524.300000000745,
+                "queue": 25,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 41,
+                "generated": 113
+              },
+              {
+                "ms": 5020.89999999851,
+                "queue": 25,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 41,
+                "generated": 113
+              },
+              {
+                "ms": 5571.89999999851,
+                "queue": 25,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 40,
+                "generated": 114
+              },
+              {
+                "ms": 6065.800000000745,
+                "queue": 25,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 40,
+                "generated": 114
+              },
+              {
+                "ms": 6584.39999999851,
+                "queue": 25,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 40,
+                "generated": 114
+              },
+              {
+                "ms": 7000,
+                "queue": 24,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 39,
+                "generated": 115
+              },
+              {
+                "ms": 7559.699999999255,
+                "queue": 24,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 39,
+                "generated": 115
+              },
+              {
+                "ms": 8052.89999999851,
+                "queue": 24,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 38,
+                "generated": 116
+              },
+              {
+                "ms": 8548.800000000745,
+                "queue": 24,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 38,
+                "generated": 116
+              },
+              {
+                "ms": 9094.89999999851,
+                "queue": 24,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 38,
+                "generated": 116
+              },
+              {
+                "ms": 9524,
+                "queue": 23,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 37,
+                "generated": 117
+              },
+              {
+                "ms": 10053.60000000149,
+                "queue": 23,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 37,
+                "generated": 117
+              },
+              {
+                "ms": 10548,
+                "queue": 22,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 36,
+                "generated": 118
+              },
+              {
+                "ms": 11029.699999999255,
+                "queue": 23,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 36,
+                "generated": 118
+              },
+              {
+                "ms": 11565.199999999255,
+                "queue": 22,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 35,
+                "generated": 119
+              },
+              {
+                "ms": 12014.199999999255,
+                "queue": 22,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 35,
+                "generated": 119
+              },
+              {
+                "ms": 12542.5,
+                "queue": 21,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 34,
+                "generated": 120
+              },
+              {
+                "ms": 13025.800000000745,
+                "queue": 22,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 34,
+                "generated": 120
+              },
+              {
+                "ms": 13563.39999999851,
+                "queue": 22,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 34,
+                "generated": 120
+              },
+              {
+                "ms": 14021.39999999851,
+                "queue": 21,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 33,
+                "generated": 121
+              },
+              {
+                "ms": 14547.39999999851,
+                "queue": 20,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 32,
+                "generated": 122
+              },
+              {
+                "ms": 15070,
+                "queue": 21,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 32,
+                "generated": 122
+              },
+              {
+                "ms": 15501.800000000745,
+                "queue": 21,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 31,
+                "generated": 123
+              },
+              {
+                "ms": 16001.39999999851,
+                "queue": 20,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 31,
+                "generated": 123
+              },
+              {
+                "ms": 16512.39999999851,
+                "queue": 20,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 30,
+                "generated": 124
+              },
+              {
+                "ms": 17017.199999999255,
+                "queue": 20,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 30,
+                "generated": 124
+              },
+              {
+                "ms": 17521.300000000745,
+                "queue": 19,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 29,
+                "generated": 125
+              },
+              {
+                "ms": 18020.39999999851,
+                "queue": 18,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 28,
+                "generated": 126
+              },
+              {
+                "ms": 18583.800000000745,
+                "queue": 19,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 28,
+                "generated": 126
+              },
+              {
+                "ms": 19004.60000000149,
+                "queue": 19,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 27,
+                "generated": 127
+              },
+              {
+                "ms": 19538.300000000745,
+                "queue": 18,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 27,
+                "generated": 127
+              },
+              {
+                "ms": 20036.10000000149,
+                "queue": 18,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 26,
+                "generated": 128
+              },
+              {
+                "ms": 20554,
+                "queue": 17,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 25,
+                "generated": 129
+              },
+              {
+                "ms": 21054,
+                "queue": 17,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 25,
+                "generated": 129
+              },
+              {
+                "ms": 21553,
+                "queue": 17,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 24,
+                "generated": 130
+              },
+              {
+                "ms": 22058.39999999851,
+                "queue": 16,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 23,
+                "generated": 131
+              },
+              {
+                "ms": 22500.10000000149,
+                "queue": 16,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 22,
+                "generated": 132
+              },
+              {
+                "ms": 23023.699999999255,
+                "queue": 16,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 22,
+                "generated": 132
+              },
+              {
+                "ms": 23612.10000000149,
+                "queue": 16,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 22,
+                "generated": 132
+              },
+              {
+                "ms": 24057.199999999255,
+                "queue": 15,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 21,
+                "generated": 133
+              },
+              {
+                "ms": 24549.39999999851,
+                "queue": 14,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 20,
+                "generated": 134
+              },
+              {
+                "ms": 25058.199999999255,
+                "queue": 15,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 20,
+                "generated": 134
+              },
+              {
+                "ms": 25501.5,
+                "queue": 14,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 19,
+                "generated": 135
+              },
+              {
+                "ms": 26021,
+                "queue": 14,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 19,
+                "generated": 135
+              },
+              {
+                "ms": 26526.10000000149,
+                "queue": 14,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 18,
+                "generated": 136
+              },
+              {
+                "ms": 27009.60000000149,
+                "queue": 14,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 17,
+                "generated": 137
+              },
+              {
+                "ms": 27523.699999999255,
+                "queue": 13,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 17,
+                "generated": 137
+              },
+              {
+                "ms": 28012,
+                "queue": 13,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 16,
+                "generated": 138
+              },
+              {
+                "ms": 28508.199999999255,
+                "queue": 13,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 16,
+                "generated": 138
+              },
+              {
+                "ms": 29017.10000000149,
+                "queue": 12,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 15,
+                "generated": 139
+              },
+              {
+                "ms": 29502.89999999851,
+                "queue": 11,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 14,
+                "generated": 140
+              },
+              {
+                "ms": 30000.10000000149,
+                "queue": 12,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 14,
+                "generated": 140
+              },
+              {
+                "ms": 30541.39999999851,
+                "queue": 11,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 13,
+                "generated": 141
+              },
+              {
+                "ms": 31068.699999999255,
+                "queue": 11,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 13,
+                "generated": 141
+              },
+              {
+                "ms": 31516.39999999851,
+                "queue": 11,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 12,
+                "generated": 142
+              },
+              {
+                "ms": 32012.60000000149,
+                "queue": 10,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 11,
+                "generated": 143
+              },
+              {
+                "ms": 32509.60000000149,
+                "queue": 10,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 11,
+                "generated": 143
+              },
+              {
+                "ms": 33013.199999999255,
+                "queue": 10,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 10,
+                "generated": 144
+              },
+              {
+                "ms": 33540.5,
+                "queue": 9,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 9,
+                "generated": 145
+              },
+              {
+                "ms": 34049.60000000149,
+                "queue": 9,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 8,
+                "generated": 146
+              },
+              {
+                "ms": 34556.800000000745,
+                "queue": 9,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 8,
+                "generated": 146
+              },
+              {
+                "ms": 35031,
+                "queue": 8,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 7,
+                "generated": 147
+              },
+              {
+                "ms": 35528.60000000149,
+                "queue": 8,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 7,
+                "generated": 147
+              },
+              {
+                "ms": 36026.199999999255,
+                "queue": 8,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 6,
+                "generated": 148
+              },
+              {
+                "ms": 36534.5,
+                "queue": 8,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 6,
+                "generated": 148
+              },
+              {
+                "ms": 37030.89999999851,
+                "queue": 7,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 5,
+                "generated": 149
+              },
+              {
+                "ms": 37508.199999999255,
+                "queue": 7,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 4,
+                "generated": 150
+              },
+              {
+                "ms": 38048.10000000149,
+                "queue": 6,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 3,
+                "generated": 151
+              },
+              {
+                "ms": 38538.199999999255,
+                "queue": 5,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 2,
+                "generated": 152
+              },
+              {
+                "ms": 39027.800000000745,
+                "queue": 6,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 2,
+                "generated": 152
+              },
+              {
+                "ms": 39528.800000000745,
+                "queue": 5,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 1,
+                "generated": 153
+              },
+              {
+                "ms": 40022.89999999851,
+                "queue": 4,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 0,
+                "generated": 154
+              },
+              {
+                "ms": 40511.5,
+                "queue": 3,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 0,
+                "generated": 154
+              },
+              {
+                "ms": 41024.699999999255,
+                "queue": 0,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 0,
+                "generated": 154
+              },
+              {
+                "ms": 41552.199999999255,
+                "queue": 0,
+                "pending": false,
+                "loaded": 58,
+                "dirty": 0,
+                "generated": 154
+              }
+            ]
+          },
+          "generationCpuMs": 537.6999999396503,
+          "meshingCpuMs": 1376.999999973923,
+          "frame": {
+            "frameMs": {
+              "mean": 59.8700000000031,
+              "p95": 65.89999999850988,
+              "worst": 171.59999999776483
+            },
+            "updateCpuMs": {
+              "mean": 7.667083333463719,
+              "p95": 10.699999999254942,
+              "worst": 32.30000000074506
+            },
+            "submissionCpuMs": {
+              "mean": 1.140416666554908,
+              "p95": 1.7999999970197678,
+              "worst": 3.100000001490116
+            },
+            "generationCpuMs": 0,
+            "meshingCpuMs": 0,
+            "queue": 0,
+            "pending": false,
+            "drawCalls": 61,
+            "triangles": 112052,
+            "memory": {
+              "geometries": 59,
+              "textures": 0
+            },
+            "heapBytes": 57727499
+          }
+        },
+        {
+          "label": "moving-strokes",
+          "commitMs": {
+            "mean": 1.930000000819564,
+            "p95": 4.199999999254942,
+            "worst": 4.199999999254942
+          },
+          "editToSettleMs": 39899.300000000745,
+          "settled": {
+            "label": "moving-strokes",
+            "ms": 39172.60000000149,
+            "samples": [
+              {
+                "ms": 61.600000001490116,
+                "queue": 28,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 48,
+                "generated": 154
+              },
+              {
+                "ms": 529,
+                "queue": 30,
+                "pending": true,
+                "loaded": 58,
+                "dirty": 48,
+                "generated": 154
+              },
+              {
+                "ms": 1005.5,
+                "queue": 30,
+                "pending": true,
+                "loaded": 59,
+                "dirty": 48,
+                "generated": 155
+              },
+              {
+                "ms": 1535.7000000029802,
+                "queue": 30,
+                "pending": true,
+                "loaded": 59,
+                "dirty": 48,
+                "generated": 155
+              },
+              {
+                "ms": 2006.9000000022352,
+                "queue": 29,
+                "pending": true,
+                "loaded": 59,
+                "dirty": 47,
+                "generated": 156
+              },
+              {
+                "ms": 2540.2000000029802,
+                "queue": 28,
+                "pending": true,
+                "loaded": 59,
+                "dirty": 46,
+                "generated": 157
+              },
+              {
+                "ms": 3014.2000000029802,
+                "queue": 27,
+                "pending": true,
+                "loaded": 59,
+                "dirty": 45,
+                "generated": 158
+              },
+              {
+                "ms": 3517.2000000029802,
+                "queue": 29,
+                "pending": true,
+                "loaded": 59,
+                "dirty": 45,
+                "generated": 158
+              },
+              {
+                "ms": 4050.2000000029802,
+                "queue": 28,
+                "pending": true,
+                "loaded": 60,
+                "dirty": 45,
+                "generated": 159
+              },
+              {
+                "ms": 4522.60000000149,
+                "queue": 28,
+                "pending": false,
+                "loaded": 60,
+                "dirty": 44,
+                "generated": 160
+              },
+              {
+                "ms": 5060.70000000298,
+                "queue": 27,
+                "pending": true,
+                "loaded": 60,
+                "dirty": 44,
+                "generated": 160
+              },
+              {
+                "ms": 5540.800000000745,
+                "queue": 26,
+                "pending": true,
+                "loaded": 60,
+                "dirty": 43,
+                "generated": 161
+              },
+              {
+                "ms": 6057.60000000149,
+                "queue": 26,
+                "pending": true,
+                "loaded": 60,
+                "dirty": 42,
+                "generated": 162
+              },
+              {
+                "ms": 6557.800000000745,
+                "queue": 26,
+                "pending": true,
+                "loaded": 60,
+                "dirty": 42,
+                "generated": 162
+              },
+              {
+                "ms": 7062.400000002235,
+                "queue": 25,
+                "pending": true,
+                "loaded": 60,
+                "dirty": 41,
+                "generated": 163
+              },
+              {
+                "ms": 7548.20000000298,
+                "queue": 26,
+                "pending": true,
+                "loaded": 60,
+                "dirty": 40,
+                "generated": 164
+              },
+              {
+                "ms": 8040.5,
+                "queue": 25,
+                "pending": true,
+                "loaded": 61,
+                "dirty": 40,
+                "generated": 165
+              },
+              {
+                "ms": 8532.300000000745,
+                "queue": 25,
+                "pending": false,
+                "loaded": 61,
+                "dirty": 39,
+                "generated": 166
+              },
+              {
+                "ms": 9056.70000000298,
+                "queue": 24,
+                "pending": true,
+                "loaded": 61,
+                "dirty": 39,
+                "generated": 166
+              },
+              {
+                "ms": 9545.60000000149,
+                "queue": 25,
+                "pending": true,
+                "loaded": 61,
+                "dirty": 38,
+                "generated": 167
+              },
+              {
+                "ms": 10021.400000002235,
+                "queue": 25,
+                "pending": false,
+                "loaded": 62,
+                "dirty": 38,
+                "generated": 168
+              },
+              {
+                "ms": 10502.5,
+                "queue": 24,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 38,
+                "generated": 168
+              },
+              {
+                "ms": 11044.800000000745,
+                "queue": 23,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 37,
+                "generated": 169
+              },
+              {
+                "ms": 11532.5,
+                "queue": 22,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 36,
+                "generated": 170
+              },
+              {
+                "ms": 12035.20000000298,
+                "queue": 23,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 36,
+                "generated": 170
+              },
+              {
+                "ms": 12520.900000002235,
+                "queue": 22,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 35,
+                "generated": 171
+              },
+              {
+                "ms": 13022.900000002235,
+                "queue": 22,
+                "pending": false,
+                "loaded": 62,
+                "dirty": 34,
+                "generated": 172
+              },
+              {
+                "ms": 13513.400000002235,
+                "queue": 22,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 34,
+                "generated": 172
+              },
+              {
+                "ms": 14046.10000000149,
+                "queue": 21,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 33,
+                "generated": 173
+              },
+              {
+                "ms": 14520.900000002235,
+                "queue": 21,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 33,
+                "generated": 173
+              },
+              {
+                "ms": 15044.70000000298,
+                "queue": 21,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 32,
+                "generated": 174
+              },
+              {
+                "ms": 15509.60000000149,
+                "queue": 20,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 31,
+                "generated": 175
+              },
+              {
+                "ms": 16092.10000000149,
+                "queue": 20,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 31,
+                "generated": 175
+              },
+              {
+                "ms": 16533.10000000149,
+                "queue": 20,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 30,
+                "generated": 176
+              },
+              {
+                "ms": 17054.900000002235,
+                "queue": 20,
+                "pending": false,
+                "loaded": 62,
+                "dirty": 29,
+                "generated": 177
+              },
+              {
+                "ms": 17529.10000000149,
+                "queue": 19,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 29,
+                "generated": 177
+              },
+              {
+                "ms": 18001.300000000745,
+                "queue": 19,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 28,
+                "generated": 178
+              },
+              {
+                "ms": 18531.20000000298,
+                "queue": 18,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 27,
+                "generated": 179
+              },
+              {
+                "ms": 19001.800000000745,
+                "queue": 17,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 26,
+                "generated": 180
+              },
+              {
+                "ms": 19531.20000000298,
+                "queue": 18,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 26,
+                "generated": 180
+              },
+              {
+                "ms": 20059,
+                "queue": 17,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 25,
+                "generated": 181
+              },
+              {
+                "ms": 20545.20000000298,
+                "queue": 16,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 24,
+                "generated": 182
+              },
+              {
+                "ms": 21031.10000000149,
+                "queue": 17,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 24,
+                "generated": 182
+              },
+              {
+                "ms": 21519.60000000149,
+                "queue": 16,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 23,
+                "generated": 183
+              },
+              {
+                "ms": 22052.60000000149,
+                "queue": 15,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 22,
+                "generated": 184
+              },
+              {
+                "ms": 22527.5,
+                "queue": 16,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 22,
+                "generated": 184
+              },
+              {
+                "ms": 23059.60000000149,
+                "queue": 15,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 21,
+                "generated": 185
+              },
+              {
+                "ms": 23541.800000000745,
+                "queue": 14,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 20,
+                "generated": 186
+              },
+              {
+                "ms": 24024.60000000149,
+                "queue": 15,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 20,
+                "generated": 186
+              },
+              {
+                "ms": 24504.10000000149,
+                "queue": 14,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 19,
+                "generated": 187
+              },
+              {
+                "ms": 25033.300000000745,
+                "queue": 14,
+                "pending": false,
+                "loaded": 62,
+                "dirty": 18,
+                "generated": 188
+              },
+              {
+                "ms": 25558.5,
+                "queue": 14,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 18,
+                "generated": 188
+              },
+              {
+                "ms": 26041.20000000298,
+                "queue": 14,
+                "pending": false,
+                "loaded": 62,
+                "dirty": 17,
+                "generated": 189
+              },
+              {
+                "ms": 26517.400000002235,
+                "queue": 13,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 17,
+                "generated": 189
+              },
+              {
+                "ms": 27028.800000000745,
+                "queue": 13,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 16,
+                "generated": 190
+              },
+              {
+                "ms": 27531.70000000298,
+                "queue": 12,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 15,
+                "generated": 191
+              },
+              {
+                "ms": 28054.10000000149,
+                "queue": 11,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 14,
+                "generated": 192
+              },
+              {
+                "ms": 28523.800000000745,
+                "queue": 12,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 14,
+                "generated": 192
+              },
+              {
+                "ms": 29038.20000000298,
+                "queue": 11,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 13,
+                "generated": 193
+              },
+              {
+                "ms": 29510.20000000298,
+                "queue": 11,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 12,
+                "generated": 194
+              },
+              {
+                "ms": 30044.300000000745,
+                "queue": 10,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 11,
+                "generated": 195
+              },
+              {
+                "ms": 30513.800000000745,
+                "queue": 10,
+                "pending": false,
+                "loaded": 62,
+                "dirty": 10,
+                "generated": 196
+              },
+              {
+                "ms": 31046.20000000298,
+                "queue": 10,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 10,
+                "generated": 196
+              },
+              {
+                "ms": 31516.800000000745,
+                "queue": 9,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 9,
+                "generated": 197
+              },
+              {
+                "ms": 32045.800000000745,
+                "queue": 9,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 8,
+                "generated": 198
+              },
+              {
+                "ms": 32521.20000000298,
+                "queue": 9,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 8,
+                "generated": 198
+              },
+              {
+                "ms": 33026.20000000298,
+                "queue": 8,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 7,
+                "generated": 199
+              },
+              {
+                "ms": 33501.70000000298,
+                "queue": 8,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 6,
+                "generated": 200
+              },
+              {
+                "ms": 34069.400000002235,
+                "queue": 8,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 6,
+                "generated": 200
+              },
+              {
+                "ms": 34541.60000000149,
+                "queue": 7,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 5,
+                "generated": 201
+              },
+              {
+                "ms": 35033,
+                "queue": 6,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 4,
+                "generated": 202
+              },
+              {
+                "ms": 35513.5,
+                "queue": 7,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 4,
+                "generated": 202
+              },
+              {
+                "ms": 36026.800000000745,
+                "queue": 6,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 3,
+                "generated": 203
+              },
+              {
+                "ms": 36547.300000000745,
+                "queue": 5,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 2,
+                "generated": 204
+              },
+              {
+                "ms": 37006.400000002235,
+                "queue": 6,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 2,
+                "generated": 204
+              },
+              {
+                "ms": 37533.400000002235,
+                "queue": 5,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 1,
+                "generated": 205
+              },
+              {
+                "ms": 38050,
+                "queue": 3,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 0,
+                "generated": 206
+              },
+              {
+                "ms": 38551.300000000745,
+                "queue": 0,
+                "pending": true,
+                "loaded": 62,
+                "dirty": 0,
+                "generated": 206
+              },
+              {
+                "ms": 39010.400000002235,
+                "queue": 0,
+                "pending": false,
+                "loaded": 62,
+                "dirty": 0,
+                "generated": 206
+              }
+            ]
+          },
+          "generationCpuMs": 528.8999999947846,
+          "meshingCpuMs": 1459.6000000312924,
+          "frame": {
+            "frameMs": {
+              "mean": 55.215416666663565,
+              "p95": 60,
+              "worst": 64.10000000149012
+            },
+            "updateCpuMs": {
+              "mean": 5.445833333193635,
+              "p95": 7.400000002235174,
+              "worst": 10.600000001490116
+            },
+            "submissionCpuMs": {
+              "mean": 1.0770833333643774,
+              "p95": 1.7000000029802322,
+              "worst": 3.699999999254942
+            },
+            "generationCpuMs": 0,
+            "meshingCpuMs": 0,
+            "queue": 0,
+            "pending": false,
+            "drawCalls": 57,
+            "triangles": 105350,
+            "memory": {
+              "geometries": 58,
+              "textures": 0
+            },
+            "heapBytes": 61051327
+          }
+        }
+      ],
+      "pans": [
+        {
+          "dispatchMs": 0.8999999985098839,
+          "completeMs": 188.29999999701977
+        },
+        {
+          "dispatchMs": 0.4000000022351742,
+          "completeMs": 235.80000000074506
+        },
+        {
+          "dispatchMs": 0.6999999992549419,
+          "completeMs": 243.30000000074506
+        }
+      ],
+      "queueBeforeSwitch": 0,
+      "switchMs": 65799.39999999851,
+      "postSwitch": {
+        "label": "post-switch",
+        "ms": 7229.60000000149,
+        "samples": [
+          {
+            "ms": 21.400000002235174,
+            "queue": 28,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 501.80000000074506,
+            "queue": 27,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 1059.800000000745,
+            "queue": 24,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 1521.1000000014901,
+            "queue": 23,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 2030,
+            "queue": 20,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 2503,
+            "queue": 18,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 3007.5,
+            "queue": 16,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 3511.699999999255,
+            "queue": 14,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 4040.900000002235,
+            "queue": 11,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 4529.800000000745,
+            "queue": 9,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 5028.199999999255,
+            "queue": 7,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 5520.699999999255,
+            "queue": 5,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 6022.199999999255,
+            "queue": 2,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 6534.900000002235,
+            "queue": 0,
+            "pending": true,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          },
+          {
+            "ms": 7011.699999999255,
+            "queue": 0,
+            "pending": false,
+            "loaded": 62,
+            "dirty": 0,
+            "generated": 268
+          }
+        ]
+      },
+      "profile": {
+        "tiles": 0,
+        "sourceMs": 0,
+        "readinessMs": 0,
+        "compositionMs": 0,
+        "rasterMs": 0,
+        "contourMs": 0,
+        "totalMs": 0,
+        "maxTileMs": 0,
+        "worst": null
+      },
+      "tileWork": {
+        "tiles": 155,
+        "samples": 12555,
+        "cpuMs": 154.70000000670552,
+        "maxSliceMs": 4.400000002235174,
+        "cancelled": 0,
+        "lookupMs": 0,
+        "compositeMs": 0,
+        "maxJobMs": 4
+      },
+      "closeQueue": 28,
+      "closePending": true,
+      "released": true
+    }
+  ],
+  "variant": "W1-H",
+  "runtimeSourceHashes": {
+    "ApplicationSystem/public/MetaWorld/WorldMap/Definition.mjs": "d1909a32794b064a244fe7d029e61f96ef00d9b94b0028e577e802cb1616b130",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Composition.mjs": "5cda6b62c67677b3436018a1c4af6c283994f102c08028d0c985014644da1a75",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Bridge.mjs": "46327c5ada1d951a43fa8fe2687912d9b6f298ce4c41ca7fe48ef569985f27c0",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Coordinates.mjs": "bd80995639ddd4c993181a755d8b47ec50dd5cd8d1cde4bf9a164bf2d595a468",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Panel.mjs": "f231e60853e92fa1f9d71d41f9081f0089d4059e6cba60b899f9abb9d69fdae7",
+    "ApplicationSystem/public/MetaWorld/WorldMap/EcologyEditor.mjs": "15afab1978328265c1e4e33b2f6c5cf6dbd6f11113c5507954839b6b5bb6a537",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Population.mjs": "6d9de3963cbb93f169ae5b5b28edfe17e161841349fe6bcd62ada2fbcd6a4c16",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Water.mjs": "41fc2f34c01ffffdd70e4cf7366e111c7c9874b7d382f57083136aea2144604b",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Suitability.mjs": "b11d74f3643d27c41b67afeba59d2277c4ca13d544ff125ce1a623ab99ac9332",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Tiles.mjs": "86e669bf181c671d50dc63f655759f9fe2c3ca81651aec0e53a12b473541789c",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Contours.mjs": "1c8252261b93d542d291dd4275047238d543550e1cf99208a091762aa679ef0c",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/SourceValidity.mjs": "33e8a7e26ca989577af09faf8583df32273d2d3c0e32a8dc362ef4f5ee91ba9e",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorldRuntime.mjs": "09ee8fc58c271c60080e5bf44a8610cbcdd6c895b54098c1cab7d52b298bd7b1",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTerrainGenerator.mjs": "1b35b503319e1866dfc0f34ca803662dc602ce15dbe69a487c645fe0f2a912cd",
+    "ApplicationSystem/public/MetaWorld/Creatures/Capabilities/Resolver.mjs": "f8ecfcb794b1ca0658097a859df9774e50f26db2d17e701c10175e981ec5a51b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/Skills.mjs": "0dd3c53fd29c0439cddaccbd6e8389bac83769fb9ed59d722e5489b02107404b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/RemoteTarget.mjs": "91cf4d0ffb369e9f670b7795e64ed948fce6acc50df1ec6fda6d2a2d864baf4a",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Schema.mjs": "529caab08e594e780097cc7f89848d6bdfef992b6189f746c3c8b77d575be89f",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Interpreter.mjs": "2eae39db4f9ef34e56c7cfee245cd9a43bd27136cc928774bf4d29913543d320",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Adapter.mjs": "9fb77870d71b768f2fe815772304b4a7a13947d78baa51051ab6bf6b321bcbb9",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Library.mjs": "ce65dd4222a06bffa236882632cc57dba144c7e762cb70dd76465ad794dbd3e9",
+    "ApplicationSystem/public/MetaWorld/Mobs/Runtime.mjs": "a777441dfa54dadf624cee437f0208b214910b116327962385160877e998cba6",
+    "ApplicationSystem/public/MetaWorld/Mobs/Ground.mjs": "ff83c270226d9a13e560b7e4bd93a0d55b5227d977e88223e0806d7087d7f347",
+    "ApplicationSystem/public/MetaWorld/Mobs/Perception.mjs": "43e72b83a1bf4b62b94639e351b4c3524fbbbf8f9165df451565a17443237df4"
+  },
+  "preserved": {
+    "Notebook/test.html": "75533dd604cbacc1de34bd42e1e3c5a5faeef5f4779b51c520a2e0c0edd81292",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.obj": "a1b98fae32e84b69ad03fc95031b49581771dc104bfdc94e91bafba8a395acec",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.mtl": "40b9d69ff8e1e870f79ce57712958a6f906ee26ae60a62311c6f98ba48a8d175",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Rabbit by Poly by Google - 9OBTRVYUSmt.glb": "b58fac979a8606d60948625783794e3afbbcb6edfe2f8c98284bbcedaa6cee3a",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Tex_Rabbit.png": "43ab3622a46b45f15cdf442ce3ae1f2e1b48e4f50420285bfe071bbf9f5630a1",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/licenseNotice.md": "dc816165d5f96006bd96a8b0cae929083f78f49dcdd76728595c395cb0271140",
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html": "1e5fa08042b462588d672a7a8426285dc4c85e093113dfeff8b9ab561bb48adc"
+  }
+}

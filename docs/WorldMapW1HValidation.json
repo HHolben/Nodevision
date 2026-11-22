@@ -1,0 +1,286 @@
+{
+  "phase": "W1-H",
+  "productionAcceptanceComplete": false,
+  "suites": {
+    "MetaWorld": {
+      "passed": 73,
+      "failed": 0,
+      "unit": "test files",
+      "command": "npm run test:metaworld",
+      "summary": "\u2139 tests 73\n\u2139 suites 0\n\u2139 pass 73\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 23514.348069"
+    },
+    "GameView": {
+      "passed": 11,
+      "failed": 0,
+      "unit": "test files",
+      "command": "node --import ./scripts/register-browser-test-imports.mjs --test $(find ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies -name '*.test.mjs')",
+      "summary": "\u2139 tests 11\n\u2139 suites 0\n\u2139 pass 11\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 3015.425683"
+    },
+    "Focused": {
+      "passed": 3,
+      "failed": 0,
+      "unit": "test files",
+      "command": "node --import ./scripts/register-browser-test-imports.mjs --test ApplicationSystem/public/MetaWorld/WorldMap/{WorldMap,Stabilization}.test.mjs ApplicationSystem/public/MetaWorld/Mobs/Mobs.test.mjs",
+      "summary": "\u2139 tests 3\n\u2139 suites 0\n\u2139 pass 3\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 578.784484"
+    }
+  },
+  "browserCheckpoints": {
+    "core": {
+      "path": "docs/WorldMapW1HAfter-core-0.json",
+      "sha256": "e039f3b586fa675e79a4eb708b03d5c5ee6f78bf2570d5f060f9005c81fe0cf9",
+      "passedAtCheckpoint": true,
+      "checks": 52,
+      "recordedModuleHashesMatchFinal": true
+    },
+    "scenario": {
+      "path": "docs/WorldMapW1HAfter-scenario-0.json",
+      "sha256": "943123d927770f989c2aba9000ecf3eec55ef18a280822f784ce847a6795820c",
+      "passedAtCheckpoint": true,
+      "checks": 10,
+      "recordedModuleHashesMatchFinal": true
+    },
+    "c31": {
+      "path": "docs/WorldMapW1HAfter-c31-0.json",
+      "sha256": "07d62a3e0709e9046a4e9cdff600b3c439358293c16f3aaa064c4f2fa1c2e229",
+      "passedAtCheckpoint": true,
+      "checks": 55,
+      "recordedModuleHashesMatchFinal": true
+    },
+    "c3": {
+      "path": "docs/WorldMapW1HAfter-c3-0.json",
+      "sha256": "25cd0c5bb46ab71195bedde4002f2dae0df72857f43f6c9481e980ef1f90fb7f",
+      "passedAtCheckpoint": true,
+      "checks": 82,
+      "recordedModuleHashesMatchFinal": true
+    },
+    "c2": {
+      "path": "docs/WorldMapW1HAfter-c2-0.json",
+      "sha256": "9c641d384d8dbc99828da28cfa8723e06dd40167ce24ba81d4cd3c23b77b1bbe",
+      "passedAtCheckpoint": true,
+      "checks": 122,
+      "recordedModuleHashesMatchFinal": true
+    },
+    "c1": {
+      "path": "docs/WorldMapW1HAfter-c1-0.json",
+      "sha256": "8ec8ea8e04bf9b8a0a32fb2e6e6be5a72dd564a458bcf470607a42a274cb6ba3",
+      "passedAtCheckpoint": true,
+      "checks": 68,
+      "recordedModuleHashesMatchFinal": true
+    },
+    "m14": {
+      "path": "docs/WorldMapW1HAfter-m14-0.json",
+      "sha256": "f0615e29e0313f01ef6a17890f7bb08362d2fd552bf898dff12c7cbaa96e8012",
+      "passedAtCheckpoint": true,
+      "checks": 28,
+      "recordedModuleHashesMatchFinal": true
+    },
+    "archery": {
+      "path": "docs/WorldMapW1HAfter-archery-0.json",
+      "sha256": "02eccdd3a6166f9b056abe36f8825eedc0a59f6d26a70f0b1e2ca97c21b3972b",
+      "passedAtCheckpoint": true,
+      "checks": null,
+      "recordedModuleHashesMatchFinal": true
+    },
+    "target": {
+      "path": "docs/WorldMapW1HAfter-target-0.json",
+      "sha256": "36ca9b2ecc20aa22cc1a604ea6c73f0a446d8e469b6bc3c0f147cf350d860bf5",
+      "passedAtCheckpoint": true,
+      "checks": null,
+      "recordedModuleHashesMatchFinal": true
+    },
+    "teleporter": {
+      "passedAtCheckpoint": true,
+      "log": "docs/WorldMapW1HTeleporter.log",
+      "sha256": "c881de29756c77a5e26e4b423e68adbc2070bc7be518122bc7016ae4f104ebe6",
+      "coverage": "trusted primary/controller input; coarse/detailed geographic voxel/polygonal travel; physics; cancellation; permissions; imported GOX/STL/glTF/GLB; constructions; cleanup; save/reopen"
+    }
+  },
+  "fiveWorldBenchmarks": {
+    "Before": {
+      "path": "docs/WorldMapW1HBeforePerformance-1.json",
+      "sha256": "049b0d3ebb4f349639e954676d238db7c626a7075855d0550de7d5e6f5ab6b93",
+      "passed": true,
+      "worlds": [
+        "small",
+        "large",
+        "infinite",
+        "geographic",
+        "smooth"
+      ]
+    },
+    "After": {
+      "path": "docs/WorldMapW1HAfterPerformance-1.json",
+      "sha256": "81109e5c9211244c8b4ccd91482bba40b1d670a6a129066edef86775525c6292",
+      "passed": true,
+      "worlds": [
+        "small",
+        "large",
+        "infinite",
+        "geographic",
+        "smooth"
+      ]
+    }
+  },
+  "controlledStress": {
+    "comparison": "docs/WorldMapW1HComparison.json",
+    "order": [
+      "Before1",
+      "After1",
+      "After2",
+      "Before2"
+    ],
+    "passedTrials": 4,
+    "manualActuallySimulatedHares": 50,
+    "scheduledAnimals": 8,
+    "meanBrushBeforeMs": 23.18,
+    "meanBrushAfterMs": 2.04,
+    "meanBrushReductionPercent": 91.2,
+    "settledFPSImprovementEstablished": false
+  },
+  "native": {
+    "coreCheckpoint": "docs/WorldMapW1HNativeCore.json",
+    "extendedFailure": "docs/WorldMapW1HNativeExtendedFailure.json",
+    "hardwareAttempt": "docs/WorldMapW1HNativeHardwareAttempt.json",
+    "hardwareGPUAcceptance": false
+  },
+  "remainingIssues": [
+    "Combined geographic Editor \u2192 Viewer \u2192 edited procedural Editor stalls at smooth-natural representation switch in browser and software-WebGL native Electron; cause unresolved.",
+    "One supplementary smooth-world tile slice was 69.8ms; indivisible tile work has no hard 3ms guarantee.",
+    "Large/infinite mean frame times worsened in the supplementary single before/after pair; no steady-state rendering improvement claimed.",
+    "Hardware GPU, physical stylus and screen-reader certification unavailable/unverified."
+  ],
+  "protectedAndDEMs": {
+    "Notebook/test.html": {
+      "sha256": "75533dd604cbacc1de34bd42e1e3c5a5faeef5f4779b51c520a2e0c0edd81292",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.obj": {
+      "sha256": "a1b98fae32e84b69ad03fc95031b49581771dc104bfdc94e91bafba8a395acec",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Mesh_Rabbit.mtl": {
+      "sha256": "40b9d69ff8e1e870f79ce57712958a6f906ee26ae60a62311c6f98ba48a8d175",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Rabbit by Poly by Google - 9OBTRVYUSmt.glb": {
+      "sha256": "b58fac979a8606d60948625783794e3afbbcb6edfe2f8c98284bbcedaa6cee3a",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/Tex_Rabbit.png": {
+      "sha256": "43ab3622a46b45f15cdf442ce3ae1f2e1b48e4f50420285bfe071bbf9f5630a1",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/Models/licenseNotice.md": {
+      "sha256": "dc816165d5f96006bd96a8b0cae929083f78f49dcdd76728595c395cb0271140",
+      "matchesBaseline": true
+    },
+    "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html": {
+      "sha256": "1e5fa08042b462588d672a7a8426285dc4c85e093113dfeff8b9ab561bb48adc",
+      "matchesBaseline": true
+    },
+    "Notebook/test-fixtures/GreekAlphabet/Terrain/2026-10-31-00_00_2026-10-31-23_59_DEM_COPERNICUS_90_DEM_(Raw).tiff": {
+      "sha256": "8b9aac980146e645fb2acd685d3c2486eda35872498989cf0d75b657f86f79fb",
+      "matchesBaseline": true
+    },
+    "Notebook/test-fixtures/GreekAlphabet/Terrain/2026-10-28-00_00_2026-10-28-23_59_DEM_COPERNICUS_90_Topographic.tiff": {
+      "sha256": "0f505aeb0040c11575e1505e98da0e2df9932a19939d7ef88607e1f29fecf7a3",
+      "matchesBaseline": true
+    }
+  },
+  "sourceHashes": {
+    "ApplicationSystem/public/MetaWorld/WorldMap/EcologyEditor.mjs": "15afab1978328265c1e4e33b2f6c5cf6dbd6f11113c5507954839b6b5bb6a537",
+    "ApplicationSystem/public/MetaWorld/WorldMap/WorldMap.test.mjs": "577af7ad2677343e097e3625a43f9ab88b6eb426f1992fd73c5866de293fa386",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Coordinates.mjs": "bd80995639ddd4c993181a755d8b47ec50dd5cd8d1cde4bf9a164bf2d595a468",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Panel.mjs": "c49a26c39661d8928389ed54f6608c80ad70bd00e53a362e0112e06031959ffe",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Water.mjs": "41fc2f34c01ffffdd70e4cf7366e111c7c9874b7d382f57083136aea2144604b",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Composition.mjs": "5cda6b62c67677b3436018a1c4af6c283994f102c08028d0c985014644da1a75",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Suitability.mjs": "b11d74f3643d27c41b67afeba59d2277c4ca13d544ff125ce1a623ab99ac9332",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Stabilization.test.mjs": "64b8cf97104560ab35d74502ac3e7508d1886d3641c04a54bdd27d344a92c533",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Definition.mjs": "d1909a32794b064a244fe7d029e61f96ef00d9b94b0028e577e802cb1616b130",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Bridge.mjs": "46327c5ada1d951a43fa8fe2687912d9b6f298ce4c41ca7fe48ef569985f27c0",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Contours.mjs": "1c8252261b93d542d291dd4275047238d543550e1cf99208a091762aa679ef0c",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Tiles.mjs": "4ebf4ba8aaf6ddf24ee6e453b79a1dbd36cba469ac7a04f5dad46c56247b7dad",
+    "ApplicationSystem/public/MetaWorld/WorldMap/Population.mjs": "6d9de3963cbb93f169ae5b5b28edfe17e161841349fe6bcd62ada2fbcd6a4c16",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTerrainParameters.mjs": "acc928b1adf5810bc6422517a6e69dc264a91bd3b2326b4ab814079ebe5a51b9",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/TerrainCoverage.test.mjs": "b20debdfe0b82b420cb8ac0321ec22d37f880d1ae8e1bd42ad04353fb7643680",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProgressiveTerrain.mjs": "b9a0d8ec6b22005cea0f1b367af8ad07379860c84270ca311d4e6785427cd6ea",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelOrchardTrees.test.mjs": "25f312b9b9a1c95de554a4e84b5ed4c80fd8364fc854e77de9fab055abf849ab",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelSpawn.mjs": "486d72f91ea2f5eca2f2d9de3e38b6d699ca39f850bda5660e03b083654d0c96",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWaterways.test.mjs": "38845f671caf643fb777ee435d9964015ad75af1e8315eaa66424d186584b312",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ChunkRegionIndex.mjs": "88d6863efc7986c09afb4b007b3b4ab83ae7cac4af2c36ced331df67d0c930dd",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/TerrainSourceSummary.mjs": "baf3ecf1f0718e774f539d245a2ed545d5eb1ca6fcdf33a4873432da682470c7",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelAuthoringDefinition.mjs": "019678c678bcd8b3785b1feeb246f1c1b5056c2ea259ca61da8e803abfafb60a",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/SourceValidity.mjs": "33e8a7e26ca989577af09faf8583df32273d2d3c0e32a8dc362ef4f5ee91ba9e",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWaterways.mjs": "74e58bba706f801b532e6d163e20c68588a79d4d5fbe93eef22882adbe9a2353",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/WorldExtent.mjs": "7a082bfd484cf94447d65d68ae1d0fb72b6998ebb4238537358fab494eaeb857",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelLandforms.mjs": "9500f17efc7286354137928fb8c26e2ac74838061026a171fc9985336ce5b8bf",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelMaterialTestFixtures.mjs": "d5e2333796fd89a4554c64484f4cba6f8a2e0aaa76223c6e286f95f33bc81bc3",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/InfiniteTerrain.test.mjs": "24864609015e337ad9608d0adbab3119d7f1657ca6851df1f886ec8a6a56f0fc",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelChunkLevels.mjs": "043476311cde4df63ea6b52dd474f8ac35e8ec1f4396398d44f0f16a8958e5c6",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldAuthoringBridge.mjs": "eaa26e495d6f6ae564a0f3ba7487b53949999deb9188635745db32d9a35fb50b",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTreeVariants.test.mjs": "7f24f4ed53e55dcfa7eb2a0708ac1a9213879315ab674ed38c7765d40677bf49",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldAuthoring.test.mjs": "70bd282d4c1df9e449ace587f9e85b1db8db368842472ef8b16b81a1b9ee613c",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelBaseTerrain.mjs": "b2c06f54856774dd8c56a6d030b87fbef2069c87488109b540a1c89e71b04c1d",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldToolState.mjs": "e58f6548e561fa0b92939c6032a6f7e5780bf2b9ab9c5ecd9bf506ae70f68a6a",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldTool.mjs": "a66678eff067ab58a6833975d0b5dff177a629b77d6eadcecc724ca1b3e4e80b",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelMountains.test.mjs": "7f769ea6fe435332d2b8e1ab5583b16f49753af123e805a022c2bd759f959386",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/SeededVoxelNoise.mjs": "5ec24990c5220d40072bbb61211c777db29b628d36f3712dcd7f36b498ee9d14",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelCanonicalMaterials.test.mjs": "dd880bb7554bdf3c44fd27d86502ab31f339c0c23ce84e7d19919f96203070de",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelBiomes.test.mjs": "37d67f7a5d4a0c194a6b19a3aaa3f2d35af42b36ecd6e7b85576e7e8da5a86d6",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldDefinition.mjs": "b6508ffd0c121e57421ebd465f47bb239d67cb426f3381541f362f6bef64288f",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelBiomes.mjs": "2770ed2b66b1093cb433465e921ced9244cad00ec67d5788c3ac20a89e93ad71",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelMaterialIds.mjs": "5421f60a69468f5956f521fba3cdfcb712e7262b1ffffbc234c9f471ae30bb52",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelMountainSurface.mjs": "37c3997592d8518791524a80399b6f26cd8df8c2f078dab3ab0f29f52c9bf8fa",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelFeatureCollision.mjs": "5245e194de8ba26c8c1ec6659e732404f2c7e4e2f51e64f66c85ed896c0cc881",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelGreedyMesher.mjs": "e67ac1f63c55e0e1909f170927f9ef2b0cc6d8695c00a0d6a4a338bf2015bff7",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelPine.test.mjs": "18152e0cfdd5664732be97baf5ba71dc131d7268695ae269dc7c516d9e440ada",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelCaverns.mjs": "5511a3bc7b7a1133dc69ac4d998beb943c4c804e11ac5e735c02fe368c5bee2a",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelStartingBiome.test.mjs": "8a3422cb96730f278ee91ae7bdd2096b9c2d6740e8c5a467155f1ccd16b734ca",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelCoordinates.mjs": "ce962eb60f6f7f1c305d8f21ce1ebadd90920d686660fcb2e815fb4156d1ea1d",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelSurfaceComposition.mjs": "586cab70e881164c3e99557f670bfb4154b0fe165a3abcbfb798529472f3d018",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldDialog.mjs": "62f4bdc281d7b8382d9928f9fd28cffe3e0683591b1c742a0a85a377f876b418",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelLiquidVolume.mjs": "49421db32f9b43ce6e892354cc1d78daab4be38edfa072eb67b6d9f376da10d2",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelGreedyMesher.test.mjs": "e665b5aa6437038fdc8aa39a25f8afb59247330a70882ee06d29a684ae83973e",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelLandforms.test.mjs": "609c4aca1c888fa046b04d13073451047fe47bd9723a725607861d06a097b95f",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTerrainGenerator.mjs": "1b35b503319e1866dfc0f34ca803662dc602ce15dbe69a487c645fe0f2a912cd",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorld.test.mjs": "8ff0ad1f45d035e41d5d50db7498d1df3fce16b7f59de9dbd0b97ac0b280eba8",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/FinishTerrainChunk.mjs": "6c6a9e88c9c124c52993212d30692ab2cf8d6b47c492f64ee10c61a2e7f8936a",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelChunkMesher.mjs": "c2a07dd903a08c4058197fe8d3625c7b9279584911f369f225e266cde5967d9a",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldProperties.mjs": "8875a9f86b9242810032873214655eeef702396d893548bcc37b6562d0d7de7c",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldToolState.test.mjs": "541c0bda563c44ec81cd05ea42152ca99d91998726f3cc31536d3d9e2fe5d17d",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelMountains.mjs": "7d33140c362afb13e1d283d0bd897e61d406662efe8fa04308836537e44b4fd5",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/TerrainCoverage.mjs": "643ddd4024aeabe6d126a4c3a20e777cabd640b060f871b11e01103e5707eb47",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelRenderDistance.test.mjs": "e645ab13ca078d0b988abb718f05cad0888bbb041998d416f09150c51c5afa9f",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProgressiveChunks.mjs": "11dc205a7c469d9dd368b4dd63072ba572f5d0cb65ed2b24bd7ca2140431acb7",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWater.test.mjs": "c5c3b4d0011a635b35ae46838f15cffd1fe907f75a0cc7f3eec4d61711b855ba",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/WorldExtent.test.mjs": "4274d869e7a0a28b75e0ced0ed0e786f959960bcddaed7edd15ca0b70bc1f412",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorldRuntime.mjs": "09ee8fc58c271c60080e5bf44a8610cbcdd6c895b54098c1cab7d52b298bd7b1",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelMaterialPalette.mjs": "d953f0377e31480539bcaff7b2e9a4edc4126be15c65a83ce85143efb7d29469",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelChunkManager.mjs": "b52bfa6b86823ad682ef44378a709f3d3d31b4f01f24f35efef457692612bd83",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelStartingBiome.mjs": "5d71cb7b6659d1ebd7242573cf42c94b0adc2dbf3457df92ca868db81ab64bf2",
+    "ApplicationSystem/public/MetaWorld/Creatures/Capabilities/Resolver.mjs": "f8ecfcb794b1ca0658097a859df9774e50f26db2d17e701c10175e981ec5a51b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/Skills.mjs": "0dd3c53fd29c0439cddaccbd6e8389bac83769fb9ed59d722e5489b02107404b",
+    "ApplicationSystem/public/MetaWorld/Creatures/Skills/RemoteTarget.mjs": "91cf4d0ffb369e9f670b7795e64ed948fce6acc50df1ec6fda6d2a2d864baf4a",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Schema.mjs": "529caab08e594e780097cc7f89848d6bdfef992b6189f746c3c8b77d575be89f",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Interpreter.mjs": "2eae39db4f9ef34e56c7cfee245cd9a43bd27136cc928774bf4d29913543d320",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Adapter.mjs": "9fb77870d71b768f2fe815772304b4a7a13947d78baa51051ab6bf6b321bcbb9",
+    "ApplicationSystem/public/MetaWorld/Creatures/Behaviors/Library.mjs": "ce65dd4222a06bffa236882632cc57dba144c7e762cb70dd76465ad794dbd3e9",
+    "ApplicationSystem/public/MetaWorld/Mobs/Runtime.mjs": "a777441dfa54dadf624cee437f0208b214910b116327962385160877e998cba6",
+    "ApplicationSystem/public/MetaWorld/Mobs/Ground.mjs": "ff83c270226d9a13e560b7e4bd93a0d55b5227d977e88223e0806d7087d7f347",
+    "ApplicationSystem/public/MetaWorld/Mobs/Perception.mjs": "43e72b83a1bf4b62b94639e351b4c3524fbbbf8f9165df451565a17443237df4",
+    "ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/Features/TreePlacement.mjs": "0b606c3d47188bfb80a1eba2d523f8a1a73bf73ea0c0318fd9b08d09ff349e34"
+  },
+  "report": "docs/WorldMapEditorPhaseW1H.md",
+  "testOnlyBaselineArchive": {
+    "path": "docs/WorldMapW1HBaselineSources.tar.gz",
+    "sha256": "9e524a4f5a17c5ee7d427969a4c2a0f337c99d799899f18ff41db39d44b7e340"
+  },
+  "combinedBrowser": {
+    "passed": false,
+    "report": "docs/WorldMapW1HBrowser.json",
+    "sha256": "d45be71936c599535d410e53362b9fb14350a7c47cfc42449357f8f99fffce25",
+    "log": "docs/WorldMapW1HExtendedBrowserFailure.log",
+    "stage": "smooth-natural switch after geographic Editor \u2192 Viewer \u2192 procedural Editor",
+    "observation": "Renderer stopped responding to CDP evaluation; root cause unresolved. Missing-model diagnostic check now awaits bounded asynchronous readiness and passed before this stage."
+  }
+}

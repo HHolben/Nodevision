@@ -1,0 +1,1670 @@
+{
+  "sha256OfOriginalTrace": "6d79d306218054cd92bb4583d9bfaadf03541d73ee406007327eb56328b1ada5",
+  "originalBytes": 256606747,
+  "eventCount": 1352503,
+  "frequentEvents": [
+    [
+      "SequenceManager PostTask",
+      220022
+    ],
+    [
+      "ThreadPool_PostTask",
+      89779
+    ],
+    [
+      "ThreadPool_RunTask",
+      85097
+    ],
+    [
+      "Send mojo message",
+      70695
+    ],
+    [
+      "ThreadControllerImpl::RunTask",
+      68565
+    ],
+    [
+      "ScheduleWork",
+      50500
+    ],
+    [
+      "ThreadController active",
+      46326
+    ],
+    [
+      "Graphics.Pipeline",
+      45155
+    ],
+    [
+      "SequenceManager::DoIdleWork",
+      39952
+    ],
+    [
+      "WorkerThread::WakeUp",
+      32787
+    ],
+    [
+      "Receive mojo message",
+      25381
+    ],
+    [
+      "EpollEvent",
+      22575
+    ],
+    [
+      "KeyedServiceFactory::GetServiceForContext",
+      22489
+    ],
+    [
+      "auto cc::LayerTreeHost::SetNeedsCommit(bool)::(lambda)::operator()()::(lambda)::operator()(uint32_t) const",
+      22408
+    ],
+    [
+      "SimpleWatcher::OnHandleReady",
+      21932
+    ],
+    [
+      "ScopedBlockingCall",
+      20738
+    ],
+    [
+      "BlinkScheduler_OnTaskCompleted",
+      11792
+    ],
+    [
+      "BlinkScheduler_PerformMicrotaskCheckpoint",
+      11792
+    ],
+    [
+      "WorkerThread active",
+      11005
+    ],
+    [
+      "PipelineReporter",
+      6726
+    ]
+  ],
+  "relevantEventCount": 2984,
+  "lastRelevantEvents": [
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214086,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156313354
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214088,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156313354
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214088,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156313530
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214090,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156313530
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214090,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156313877
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214092,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156313877
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214092,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314131
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214094,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314131
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214094,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314419
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214096,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314419
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214096,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314610
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214098,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314610
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214098,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314777
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214100,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314777
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214100,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314856
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214102,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156314856
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214102,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156315182
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214104,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156315182
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214104,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156315291
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214106,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156315291
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214106,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156315521
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214108,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156315521
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214108,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156315726
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214110,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156315726
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214110,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156316066
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214112,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156316066
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214112,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156316264
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214114,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156316264
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214114,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156316556
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214116,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156316556
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214116,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156316812
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214118,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156316812
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214118,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156317165
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214120,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156317165
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214120,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156317464
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214122,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156317464
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214122,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156317856
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214124,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156317856
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214124,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156318120
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214126,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156318120
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214126,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156318413
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214128,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156318413
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214128,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156318624
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214130,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156318624
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214130,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156318951
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214132,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156318951
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214132,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156319193
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214134,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156319193
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214134,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156319497
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214136,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156319497
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214136,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156319731
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214138,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156319731
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214138,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156319990
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214140,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156319990
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214140,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156320288
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214142,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156320288
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214142,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156320523
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214144,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156320523
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214144,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156320713
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214146,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156320713
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214146,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156321022
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214148,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156321022
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214148,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156321250
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214150,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156321250
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214150,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156321533
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214152,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156321533
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214152,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156321739
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214154,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156321739
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214154,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156322058
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214156,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156322058
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214156,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156322278
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214158,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156322278
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214158,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156322509
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214160,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156322509
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214160,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156322692
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214162,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156322692
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214162,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156323019
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214164,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156323019
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214164,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156323216
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214166,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156323216
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214166,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156323599
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214168,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156323599
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214168,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156323788
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214170,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156323788
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214170,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156324189
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214172,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156324189
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214172,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156324502
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214174,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156324502
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214174,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156324933
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214176,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156324933
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214176,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156325185
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214178,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156325185
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214178,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156325487
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214180,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156325487
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214180,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156325706
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214182,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156325706
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214182,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326012
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214184,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326012
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214184,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326120
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214186,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326120
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214186,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326320
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214188,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326320
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214188,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326422
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214190,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326422
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214190,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326584
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214192,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326584
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214192,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326713
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214194,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326713
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214194,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326890
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214196,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326890
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214196,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326990
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214198,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156326990
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214198,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327181
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214200,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327181
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214200,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327240
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214202,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327240
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214202,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327408
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214204,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327408
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214204,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327480
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214206,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327480
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214206,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327581
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214208,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327581
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214208,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327641
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214210,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327641
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214210,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327770
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214212,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327770
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214212,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327849
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214214,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327849
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214214,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327992
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214216,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156327992
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214216,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156328043
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214217,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156328043
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214217,
+      "name": "V8.GC_MC_INCREMENTAL",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156328174
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214272,
+      "name": "V8.GC_MC_SWEEP",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156328573
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214272,
+      "name": "V8.GC_MC_SWEEP",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156328606
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214278,
+      "name": "V8.GC_MC_SWEEP",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156328606
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214278,
+      "name": "V8.GC_MC_SWEEP",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24448,
+      "ts": 1156328616
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214279,
+      "name": "V8.GC_MC_BACKGROUND_SWEEPING",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24448,
+      "ts": 1156328616
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214279,
+      "name": "V8.GC_MC_BACKGROUND_SWEEPING",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24452,
+      "ts": 1156328617
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214283,
+      "name": "V8.GC_MC_BACKGROUND_SWEEPING",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24452,
+      "ts": 1156328617
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214283,
+      "name": "V8.GC_MC_BACKGROUND_SWEEPING",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24502,
+      "ts": 1156328645
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214284,
+      "name": "V8.GC_MC_BACKGROUND_SWEEPING",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24502,
+      "ts": 1156328645
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214284,
+      "name": "V8.GC_MC_BACKGROUND_SWEEPING",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156328745
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214285,
+      "name": "V8.GC_MC_SWEEP",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1156328745
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214285,
+      "name": "V8.GC_MC_SWEEP",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24452,
+      "ts": 1156328759
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214807,
+      "name": "V8.GC_MC_BACKGROUND_SWEEPING",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24452,
+      "ts": 1156328759
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214807,
+      "name": "V8.GC_MC_BACKGROUND_SWEEPING",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1157083072
+    },
+    {
+      "args": {},
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214814,
+      "name": "V8.GC_MC_SWEEP_START_JOBS",
+      "ph": "s",
+      "pid": 24444,
+      "tid": 24444,
+      "ts": 1157083116
+    },
+    {
+      "args": {},
+      "bp": "e",
+      "cat": "devtools.timeline,disabled-by-default-v8.gc",
+      "id": 214814,
+      "name": "V8.GC_MC_SWEEP_START_JOBS",
+      "ph": "f",
+      "pid": 24444,
+      "tid": 24448,
+      "ts": 1157083154
+    },
+    {
+      "args": {
+        "page_load": {
+          "navigation_id": 5,
+          "url": "http://127.0.0.1:41439/"
+        }
+      },
+      "cat": "navigation",
+      "id": "0x274",
+      "name": "BeforeUnloadDialog",
+      "ph": "n",
+      "pid": 24342,
+      "tid": 24342,
+      "ts": 1124581588
+    }
+  ]
+}

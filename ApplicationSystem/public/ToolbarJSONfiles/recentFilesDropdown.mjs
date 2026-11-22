@@ -95,6 +95,11 @@ function bindGlobalCloseHandler() {
       closeDropdown(container?.querySelector("#toolbar-recents-btn"), dropdownEl);
     });
   });
+  window.addEventListener("nodevision-recents-changed", () => {
+    document.querySelectorAll("#toolbar-recents-dropdown").forEach((dropdownEl) => {
+      if (dropdownEl.style.display === "block") renderRows(dropdownEl);
+    });
+  });
   closeHandlerBound = true;
 }
 
@@ -125,9 +130,6 @@ export function initRecentFilesDropdown(root) {
   root.querySelector("#toolbar-file-search-input")?.addEventListener("focus", closeForSearch);
   root.querySelector("#toolbar-file-search-scope")?.addEventListener("focus", closeForSearch);
 
-  window.addEventListener("nodevision-recents-changed", () => {
-    if (dropdownEl.style.display === "block") renderRows(dropdownEl);
-  });
   loadRecentManifestEntries().then(() => renderRows(dropdownEl));
   bindGlobalCloseHandler();
 }

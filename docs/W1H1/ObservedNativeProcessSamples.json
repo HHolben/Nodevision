@@ -1,0 +1,1802 @@
+[
+  {
+    "at": 1795314682648,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 883,
+    "rss": "VmRSS:\t  224444 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314684641,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 907,
+    "rss": "VmRSS:\t  225244 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314686640,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 942,
+    "rss": "VmRSS:\t  227120 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314688641,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 973,
+    "rss": "VmRSS:\t  224388 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314690643,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 989,
+    "rss": "VmRSS:\t  230032 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314692649,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1022,
+    "rss": "VmRSS:\t  238012 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314694648,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1043,
+    "rss": "VmRSS:\t  243428 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314696648,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1064,
+    "rss": "VmRSS:\t  251416 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314698650,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1089,
+    "rss": "VmRSS:\t  258208 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314700655,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1118,
+    "rss": "VmRSS:\t  260160 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314702676,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1141,
+    "rss": "VmRSS:\t  261324 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314704971,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1168,
+    "rss": "VmRSS:\t  256656 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314706736,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1194,
+    "rss": "VmRSS:\t  256060 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314708749,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1219,
+    "rss": "VmRSS:\t  256540 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314710748,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1241,
+    "rss": "VmRSS:\t  255876 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314712748,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1264,
+    "rss": "VmRSS:\t  256836 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314714752,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1288,
+    "rss": "VmRSS:\t  255636 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314716877,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1322,
+    "rss": "VmRSS:\t  255740 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314718754,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1347,
+    "rss": "VmRSS:\t  255632 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314720762,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1367,
+    "rss": "VmRSS:\t  251152 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314722767,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1387,
+    "rss": "VmRSS:\t  251304 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314724768,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1408,
+    "rss": "VmRSS:\t  251728 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314726772,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1434,
+    "rss": "VmRSS:\t  247416 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314728789,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1457,
+    "rss": "VmRSS:\t  245388 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314730792,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1478,
+    "rss": "VmRSS:\t  245152 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314732796,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1498,
+    "rss": "VmRSS:\t  245968 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314734784,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1521,
+    "rss": "VmRSS:\t  245620 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314736783,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1540,
+    "rss": "VmRSS:\t  247444 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314738785,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1557,
+    "rss": "VmRSS:\t  247728 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314740794,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1575,
+    "rss": "VmRSS:\t  248184 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314742793,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1607,
+    "rss": "VmRSS:\t  248360 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314744792,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1633,
+    "rss": "VmRSS:\t  248208 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314746794,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1654,
+    "rss": "VmRSS:\t  249140 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314748796,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1674,
+    "rss": "VmRSS:\t  250356 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314750797,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1696,
+    "rss": "VmRSS:\t  250584 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314752801,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1715,
+    "rss": "VmRSS:\t  251912 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314754808,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1743,
+    "rss": "VmRSS:\t  254108 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314756806,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1770,
+    "rss": "VmRSS:\t  254108 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314758808,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1794,
+    "rss": "VmRSS:\t  254796 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314760814,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1829,
+    "rss": "VmRSS:\t  254760 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314762814,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1854,
+    "rss": "VmRSS:\t  255112 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314764844,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1874,
+    "rss": "VmRSS:\t  254836 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314766815,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1893,
+    "rss": "VmRSS:\t  256308 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314768818,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1912,
+    "rss": "VmRSS:\t  256924 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314770819,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1928,
+    "rss": "VmRSS:\t  257452 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314772821,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1947,
+    "rss": "VmRSS:\t  258516 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314774819,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1964,
+    "rss": "VmRSS:\t  258768 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314776822,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 1984,
+    "rss": "VmRSS:\t  259480 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314778826,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2010,
+    "rss": "VmRSS:\t  259712 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314780824,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2029,
+    "rss": "VmRSS:\t  260400 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314782827,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2046,
+    "rss": "VmRSS:\t  261140 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314784840,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2064,
+    "rss": "VmRSS:\t  262932 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314786826,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2084,
+    "rss": "VmRSS:\t  263628 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314788828,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2105,
+    "rss": "VmRSS:\t  264392 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314790835,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2232,
+    "rss": "VmRSS:\t  283652 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314792835,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2340,
+    "rss": "VmRSS:\t  292352 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314794834,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2494,
+    "rss": "VmRSS:\t  286288 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314796839,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2606,
+    "rss": "VmRSS:\t  288208 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314798840,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2713,
+    "rss": "VmRSS:\t  290624 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314800875,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2761,
+    "rss": "VmRSS:\t  297884 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314802850,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2774,
+    "rss": "VmRSS:\t  297704 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314804853,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2788,
+    "rss": "VmRSS:\t  297800 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314806859,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2802,
+    "rss": "VmRSS:\t  296976 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314808859,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2815,
+    "rss": "VmRSS:\t  291004 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314810861,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2827,
+    "rss": "VmRSS:\t  291084 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314812865,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2840,
+    "rss": "VmRSS:\t  290652 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314814865,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2847,
+    "rss": "VmRSS:\t  291368 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314816866,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2878,
+    "rss": "VmRSS:\t  294564 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314818875,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2893,
+    "rss": "VmRSS:\t  294188 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314820875,
+    "pid": 153531,
+    "visible": true,
+    "focused": true,
+    "minimized": false,
+    "cpuTicks": 2912,
+    "rss": "VmRSS:\t  294320 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314822877,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 2923,
+    "rss": "VmRSS:\t  294388 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314824883,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 2933,
+    "rss": "VmRSS:\t  294596 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314826883,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 2947,
+    "rss": "VmRSS:\t  292404 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314828889,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 2965,
+    "rss": "VmRSS:\t  292544 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314830886,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 2985,
+    "rss": "VmRSS:\t  293068 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314832898,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 2997,
+    "rss": "VmRSS:\t  291004 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314834910,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3019,
+    "rss": "VmRSS:\t  291244 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314836896,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3034,
+    "rss": "VmRSS:\t  291436 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314838898,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3061,
+    "rss": "VmRSS:\t  291864 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314840898,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3077,
+    "rss": "VmRSS:\t  292792 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314842973,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3079,
+    "rss": "VmRSS:\t  290444 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314844972,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3083,
+    "rss": "VmRSS:\t  289864 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314846992,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3097,
+    "rss": "VmRSS:\t  292600 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314848976,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3115,
+    "rss": "VmRSS:\t  292796 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314850978,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3128,
+    "rss": "VmRSS:\t  292868 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314852982,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3148,
+    "rss": "VmRSS:\t  290584 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314854983,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3169,
+    "rss": "VmRSS:\t  290720 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314856989,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3181,
+    "rss": "VmRSS:\t  290996 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314858991,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3200,
+    "rss": "VmRSS:\t  291524 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314860996,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3213,
+    "rss": "VmRSS:\t  291664 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314862990,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3223,
+    "rss": "VmRSS:\t  291908 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314864992,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3246,
+    "rss": "VmRSS:\t  292124 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314867008,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3264,
+    "rss": "VmRSS:\t  292212 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314868997,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3288,
+    "rss": "VmRSS:\t  290228 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314870995,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3313,
+    "rss": "VmRSS:\t  287796 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314872998,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3338,
+    "rss": "VmRSS:\t  290856 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314875000,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3358,
+    "rss": "VmRSS:\t  291084 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314877002,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3379,
+    "rss": "VmRSS:\t  291564 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314879005,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3415,
+    "rss": "VmRSS:\t  293156 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314881010,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3450,
+    "rss": "VmRSS:\t  276284 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314883008,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3486,
+    "rss": "VmRSS:\t  276872 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314885011,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3498,
+    "rss": "VmRSS:\t  276180 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314887011,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3512,
+    "rss": "VmRSS:\t  276424 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314889014,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3529,
+    "rss": "VmRSS:\t  273036 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314891014,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3542,
+    "rss": "VmRSS:\t  272960 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314893015,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3557,
+    "rss": "VmRSS:\t  272420 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314895020,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3569,
+    "rss": "VmRSS:\t  268484 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314897079,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3597,
+    "rss": "VmRSS:\t  264636 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314899028,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3610,
+    "rss": "VmRSS:\t  265148 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314901024,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3632,
+    "rss": "VmRSS:\t  267352 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314903035,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3659,
+    "rss": "VmRSS:\t  267656 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314905034,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3676,
+    "rss": "VmRSS:\t  268004 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314907035,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3703,
+    "rss": "VmRSS:\t  268436 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314909031,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3716,
+    "rss": "VmRSS:\t  268880 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314911035,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3734,
+    "rss": "VmRSS:\t  269352 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314913035,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3757,
+    "rss": "VmRSS:\t  269880 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314915036,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3775,
+    "rss": "VmRSS:\t  268296 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314917059,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3783,
+    "rss": "VmRSS:\t  268296 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314919046,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3799,
+    "rss": "VmRSS:\t  268856 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314921051,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3811,
+    "rss": "VmRSS:\t  269020 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314923095,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3825,
+    "rss": "VmRSS:\t  268960 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314925053,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3840,
+    "rss": "VmRSS:\t  269036 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314927055,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3856,
+    "rss": "VmRSS:\t  268832 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314929067,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3867,
+    "rss": "VmRSS:\t  268828 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314931067,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3878,
+    "rss": "VmRSS:\t  269132 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314933086,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3888,
+    "rss": "VmRSS:\t  269164 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314935086,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3910,
+    "rss": "VmRSS:\t  269132 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314937093,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3922,
+    "rss": "VmRSS:\t  269548 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314939092,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3941,
+    "rss": "VmRSS:\t  269644 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314941095,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3967,
+    "rss": "VmRSS:\t  272648 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314943095,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 3993,
+    "rss": "VmRSS:\t  270292 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314945101,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4021,
+    "rss": "VmRSS:\t  270664 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314947101,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4045,
+    "rss": "VmRSS:\t  270852 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314949104,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4073,
+    "rss": "VmRSS:\t  271068 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314951109,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4099,
+    "rss": "VmRSS:\t  271464 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314953115,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4148,
+    "rss": "VmRSS:\t  270476 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314955110,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4172,
+    "rss": "VmRSS:\t  272052 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314957117,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4201,
+    "rss": "VmRSS:\t  271028 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314959115,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4232,
+    "rss": "VmRSS:\t  272024 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314961118,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4260,
+    "rss": "VmRSS:\t  272152 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314963122,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4288,
+    "rss": "VmRSS:\t  272512 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314965120,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4316,
+    "rss": "VmRSS:\t  272720 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314967124,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4346,
+    "rss": "VmRSS:\t  274660 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314969126,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4371,
+    "rss": "VmRSS:\t  274752 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314971127,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4399,
+    "rss": "VmRSS:\t  275008 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314973127,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4427,
+    "rss": "VmRSS:\t  273868 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314975133,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4450,
+    "rss": "VmRSS:\t  273672 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314977131,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4479,
+    "rss": "VmRSS:\t  275680 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314979147,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4510,
+    "rss": "VmRSS:\t  275900 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795314981134,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4534,
+    "rss": "VmRSS:\t  276004 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314983140,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4563,
+    "rss": "VmRSS:\t  276360 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314985141,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4594,
+    "rss": "VmRSS:\t  276460 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314987139,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4643,
+    "rss": "VmRSS:\t  274496 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314989146,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4675,
+    "rss": "VmRSS:\t  274512 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314991142,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4704,
+    "rss": "VmRSS:\t  275088 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314993144,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4733,
+    "rss": "VmRSS:\t  275104 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314995143,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4758,
+    "rss": "VmRSS:\t  275348 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314997147,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4792,
+    "rss": "VmRSS:\t  276120 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795314999149,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4827,
+    "rss": "VmRSS:\t  275280 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315001148,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4856,
+    "rss": "VmRSS:\t  275376 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315003150,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4886,
+    "rss": "VmRSS:\t  275800 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315005152,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4916,
+    "rss": "VmRSS:\t  277352 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795315007154,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4947,
+    "rss": "VmRSS:\t  277924 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315009160,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 4984,
+    "rss": "VmRSS:\t  279612 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315011163,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5013,
+    "rss": "VmRSS:\t  278856 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315013161,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5038,
+    "rss": "VmRSS:\t  278364 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795315015163,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5068,
+    "rss": "VmRSS:\t  279344 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315017166,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5096,
+    "rss": "VmRSS:\t  280880 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795315019164,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5135,
+    "rss": "VmRSS:\t  295936 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795315021164,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5191,
+    "rss": "VmRSS:\t  305748 kB",
+    "wait": "0"
+  },
+  {
+    "at": 1795315023169,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5220,
+    "rss": "VmRSS:\t  305144 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315025171,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5250,
+    "rss": "VmRSS:\t  282964 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315027172,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5280,
+    "rss": "VmRSS:\t  283448 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315029185,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5312,
+    "rss": "VmRSS:\t  283672 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315031175,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5342,
+    "rss": "VmRSS:\t  283664 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315033183,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5373,
+    "rss": "VmRSS:\t  283832 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315035180,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5404,
+    "rss": "VmRSS:\t  284244 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315037181,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5431,
+    "rss": "VmRSS:\t  284320 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315039183,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5462,
+    "rss": "VmRSS:\t  285052 kB",
+    "wait": "futex_do_wait"
+  },
+  {
+    "at": 1795315041325,
+    "pid": 153531,
+    "visible": true,
+    "focused": false,
+    "minimized": false,
+    "cpuTicks": 5551,
+    "rss": "VmRSS:\t  274564 kB",
+    "wait": "futex_do_wait"
+  }
+]
