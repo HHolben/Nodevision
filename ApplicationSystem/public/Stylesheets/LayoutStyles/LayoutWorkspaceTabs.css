@@ -153,6 +153,12 @@
   gap: 6px;
 }
 
+/* The standalone World Map needs its own close and docking controls. */
+[data-world-map-editor] .panel-header .panel-controls {
+  display: flex !important;
+  gap: 6px;
+}
+
 /* Resize handle is positioned by JS but you can tweak */
 .resize-handle { background:#777; border-radius:2px; }
 

@@ -104,3 +104,42 @@ test('all cancelled consumers abort the request and a failure can be retried', a
     assert.equal(calls, 2);
   } finally { globalThis.fetch = original; }
 });
+
+test('successful empty files initialize valid MIDI without accepting failed or truncated responses', async () => {
+  const original = globalThis.fetch;
+  try {
+    const { parseMidiDocument, serializeMidiDocument } = await import('../PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.mjs');
+    for (const extension of ['mid', 'midi']) {
+      globalThis.fetch = async () => new Response(new Uint8Array());
+      const buffer = await fetchMidiFile(`/empty.${extension}`);
+      const doc = parseMidiDocument(buffer);
+      assert.equal(doc.format, 0); assert.equal(doc.division, 480); assert.equal(doc.tracks.length, 1); assert.equal(doc.notes.length, 0);
+      assert.deepEqual(new Uint8Array(serializeMidiDocument(doc)), new Uint8Array(buffer));
+    }
+    globalThis.fetch = async () => new Response('', {status: 404});
+    await assert.rejects(fetchMidiFile('/missing.mid'), /not found/);
+    globalThis.fetch = async () => new Response(new Uint8Array(), {headers: {'content-length':'20'}});
+    await assert.rejects(fetchMidiFile('/truncated.mid'), /empty/);
+    globalThis.fetch = async () => new Response(new Uint8Array(), {headers: {'content-type':'text/html'}});
+    await assert.rejects(fetchMidiFile('/login.mid'), /HTML or JSON/);
+    globalThis.fetch = async () => new Response(Uint8Array.of(77, 84));
+    await assert.rejects(fetchMidiFile('/bad.mid'), /truncated/);
+  } finally { globalThis.fetch = original; }
+});
+
+test('concurrent empty loads are isolated and a later saved revision is fetched afresh', async () => {
+  const original = globalThis.fetch;
+  let release, calls = 0;
+  try {
+    globalThis.fetch = () => { calls++; return new Promise(resolve => { release = () => resolve(new Response(new Uint8Array())); }); };
+    const first = fetchMidiFile('/empty-shared.midi'), second = fetchMidiFile('/empty-shared.midi');
+    release();
+    const [a, b] = await Promise.all([first, second]);
+    assert.equal(calls, 1); assert.notEqual(a, b);
+    new Uint8Array(a)[0] = 0;
+    assert.equal(new Uint8Array(b)[0], 77);
+    globalThis.fetch = async () => { calls++; return new Response(valid); };
+    assert.deepEqual(new Uint8Array(await fetchMidiFile('/empty-shared.midi')), valid);
+    assert.equal(calls, 2);
+  } finally { globalThis.fetch = original; }
+});

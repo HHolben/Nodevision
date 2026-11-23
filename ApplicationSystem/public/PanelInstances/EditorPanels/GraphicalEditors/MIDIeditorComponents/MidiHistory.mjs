@@ -12,7 +12,7 @@ export function createMidiHistory(doc, limit = 100) {
   // Record pre-existing ambiguous overlaps as well: undo must be able to
   // restore an imported file that already contained them, but must not add
   // overlaps caused by an out-of-band change to another note.
-  const constraints = states => {
+  const constraints = (states, endTransition = null) => {
     const projected = new Set(states.map(state => state.note));
     const overlay = new MidiIntervalIndex();
     for (const state of states) {
@@ -22,20 +22,26 @@ export function createMidiHistory(doc, limit = 100) {
       if (state.onDeleted || state.offDeleted) return '';
       const n = state.note;
       const end = n.track.endEvent;
-      const invalid = state.offTick < state.onTick || (end && state.offTick > end.tick);
+      const endTick = endTransition && end === endTransition.event ? endTransition.target : end?.tick;
+      const invalid = state.offTick < state.onTick || (end && state.offTick > endTick);
       const channel = state.onStatus & 15;
       const overlaps = doc.noteIndex.query(n.track, channel, state.pitch, state.onTick, state.offTick).filter(other => !projected.has(other));
       overlaps.push(...overlay.query(n.track, channel, state.pitch, state.onTick, state.offTick).filter(other => other !== n));
       return `${invalid ? 1 : 0}:${overlaps.map(other => other.id).sort((a, b) => a - b).join(',')}`;
     });
   };
-  const restore = (expected, target, recordedConstraints) => {
+  const restore = (expected, target, recordedConstraints, endTransition = null) => {
     // Both states came from a validated transaction. Refuse replay if external
     // mutation invalidated that transaction's preconditions.
     const profile = Array.isArray(globalThis.__midiScoreProfile) ? globalThis.__midiScoreProfile : null;
     const validationStart = profile ? performance.now() : 0;
     if (!expected.every(matches)) throw new Error('MIDI history no longer matches the document');
-    const currentConstraints = constraints(target);
+    if (endTransition && endTransition.event.tick !== endTransition.expected) throw new Error('MIDI history no longer matches the track end');
+    if (endTransition && endTransition.target < endTransition.expected) {
+      const changing = new Set(target.map(state => state.note));
+      if (doc.notes.some(note => note.track === endTransition.track && !changing.has(note) && !note.on.deleted && !note.off.deleted && note.off.tick > endTransition.target)) throw new Error('MIDI history conflicts with other document events');
+    }
+    const currentConstraints = constraints(target, endTransition);
     if (currentConstraints.some((value, i) => value !== recordedConstraints[i])) throw new Error('MIDI history conflicts with other document events');
     if (profile) profile.push({ stage: 'historyValidation', ms: performance.now() - validationStart });
     for (const state of target) {
@@ -44,6 +50,7 @@ export function createMidiHistory(doc, limit = 100) {
       n.on.deleted = state.onDeleted; n.off.deleted = state.offDeleted;
       n.track.modified = true;
     }
+    if (endTransition) { endTransition.event.tick = endTransition.target; endTransition.track.modified = true; }
   };
   const record = (before, after, selectionBefore, selectionAfter, beforeConstraints, afterConstraints) => {
     const entry = { before, after, beforeConstraints, afterConstraints, selectionBefore, selectionAfter, previous: revision, next: nextRevision++ };
@@ -69,21 +76,24 @@ export function createMidiHistory(doc, limit = 100) {
       record(before, after, selectionBefore, selectionAfter, beforeConstraints, constraints(after)); return true;
     },
     insert(reference, pitch, duration, selectionBefore = null) {
+      const track = reference?.track || doc.tracks[0];
+      const endEvent = track?.endEvent, previousEnd = endEvent?.tick;
       const note = insertMidiNote(doc, reference, pitch, duration);
       const after = snapshot(note), before = { ...after, onDeleted: true, offDeleted: true };
-      record([before], [after], selectionBefore, { ids: [note.id], primary: note.id, anchor: note.id }, constraints([before]), constraints([after]));
+      const entry = record([before], [after], selectionBefore, { ids: [note.id], primary: note.id, anchor: note.id }, constraints([before]), constraints([after]));
+      if (endEvent && previousEnd !== endEvent.tick) entry.end = { track, event: endEvent, before: previousEnd, after: endEvent.tick };
       return note;
     },
     undo() {
       const entry = undoStack.at(-1); if (!entry) return null;
-      restore(entry.after, entry.before, entry.beforeConstraints);
+      restore(entry.after, entry.before, entry.beforeConstraints, entry.end && { ...entry.end, expected: entry.end.after, target: entry.end.before });
       lastReplay = { from: entry.after, to: entry.before };
       undoStack.pop(); redoStack.push(entry); revision = entry.previous; doc.modified = revision !== 0;
       return entry.selectionBefore;
     },
     redo() {
       const entry = redoStack.at(-1); if (!entry) return null;
-      restore(entry.before, entry.after, entry.afterConstraints);
+      restore(entry.before, entry.after, entry.afterConstraints, entry.end && { ...entry.end, expected: entry.end.before, target: entry.end.after });
       lastReplay = { from: entry.before, to: entry.after };
       redoStack.pop(); undoStack.push(entry); revision = entry.next; doc.modified = true;
       return entry.selectionAfter;

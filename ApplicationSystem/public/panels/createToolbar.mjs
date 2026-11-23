@@ -334,6 +334,7 @@ function getToolbarItemState(item, state = window.NodevisionState || {}) {
     activeAnalysisToolsAvailable: Boolean(getActiveAnalysisTools()),
     activeFileIsSvg: resolveToolbarActiveFilePath(state).toLowerCase().endsWith(".svg"),
     activeFileIsReadablePage: isToolbarActiveFileHtml(state) || isToolbarActiveFilePdf(state),
+    worldMapNotCreature: !window.VRWorldContext?.currentWorldDefinition?.metadata?.creature,
     activeFileCanConvertToEpub: canToolbarActiveFileConvertToEpub(state),
     modelCanExport2DPattern: Boolean(
       typeof modelExportContext.export2DPattern === "function"

@@ -5,6 +5,7 @@ import { measureMidiActivation } from "./midiActivationProfile.mjs";
 import { setStatus, setWordCountVisibility } from "/StatusBar.mjs";
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { referenceToApiPath } from "../NodevisionReference.mjs";
+import { worldAuthoringAllowed } from "/MetaWorld/WorldAuthoringPermissions.mjs";
 
 function normalizePath(value = "") {
   return String(value || "")
@@ -119,6 +120,19 @@ function applyGenericContext(tab) {
   updateToolbarState({ selectedFile: path || window.NodevisionState.selectedFile || null });
 }
 
+function applyGameViewContext(tab) {
+  const ctx = window.VRWorldContext;
+  if (!ctx?.panel || !tab.contentElement?.contains?.(ctx.panel)) return applyGenericContext(tab);
+  const path = ctx.state?.currentWorldPath || tabResourcePath(tab) || "";
+  const editing = ctx.movementState?.playerMode === "creative" && worldAuthoringAllowed(ctx.movementState);
+  const mode = editing ? "Virtual World Editing" : "Virtual World Viewing";
+  window.currentActiveFilePath = path || null;
+  window.NodevisionState.selectedFile = path || null;
+  window.NodevisionState.selectedFileIsDirectory = false;
+  window.NodevisionState.virtualWorldMode = editing ? "creative" : "survival";
+  updateToolbarState({ currentMode: mode, selectedFile: path || null });
+}
+
 function applyPanelTabContextImpl(cell, tab, { announce = true } = {}) {
   if (!cell || !tab) return null;
   removeDuplicateActiveIds(cell, tab);
@@ -127,6 +141,7 @@ function applyPanelTabContextImpl(cell, tab, { announce = true } = {}) {
   if (type === "FileView") applyFileViewContext(tab);
   else if (type === "GraphicalEditor") applyGraphicalEditorContext(tab);
   else if (type === "CodeEditor" || type === "CodeEditorPanel") applyCodeEditorContext(tab);
+  else if (type === "GameView") applyGameViewContext(tab);
   else applyGenericContext(tab);
   window.highlightActiveCell?.(cell);
   if (announce) setStatus("Active tab", tab.displayName || type);

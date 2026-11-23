@@ -12,6 +12,7 @@ import { initScene } from "./GameViewDependencies/initScene.mjs";
 import { showWorldStartupError } from "./GameViewDependencies/worldStartupError.mjs";
 import { ensureSvgEditingSplit, loadPanelIntoCell } from "/panels/workspace.mjs";
 import { clearActiveMetaWorldLayerBridge } from "/MetaWorld/MetaWorldLayerState.mjs";
+import { updateToolbarState } from "/panels/createToolbar.mjs";
 
 const META_WORLD_LAYERS_PANEL_ID = "MetaWorldLayersPanel";
 
@@ -254,6 +255,9 @@ export async function setupPanel(panel, instanceVars = {}) {
       const worldDefinition = await instanceVars.resolveWorldDefinition?.(filePath);
       if (state.disposed || token !== state.loadToken) return false;
       await loadWorldFromFile(filePath, state, THREE, { worldDefinition, throwOnError: true });
+      if (token === state.loadToken && (!window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(panel)) && window.VRWorldContext?.panel === panel) {
+        updateToolbarState({}, { rebuildDropdowns: true });
+      }
       return token === state.loadToken;
     } catch (error) {
       if (token !== state.loadToken) return false;

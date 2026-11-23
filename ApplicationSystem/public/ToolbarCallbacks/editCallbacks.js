@@ -140,7 +140,7 @@ async function autoFormatActiveCodeEditor() {
 }
 
 window.editCallbacks = {
-editWorldMap:async()=>{const {openWorldMap}=await import('/MetaWorld/WorldMap/Panel.mjs');return openWorldMap();},
+editWorldMap: async () => (await import('/ToolbarCallbacks/edit/editWorldMap.mjs')).default(),
     editRASTER: () => {
         console.log("Edit RASTER callback fired.");
     },

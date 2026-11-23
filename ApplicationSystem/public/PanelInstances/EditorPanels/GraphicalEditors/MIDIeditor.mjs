@@ -128,7 +128,7 @@ function notationDuration(note) {
 }
 function rebuildScoreView() {
   const profileStart = scoreProfileStart();
-  const track = midiDocument.tracks.find(t => midiDocument.noteOrder.count(t) > 0);
+  const track = midiDocument.tracks.find(t => midiDocument.noteOrder.count(t) > 0) || midiDocument.tracks[0];
   scoreTrack = track || null;
   currentNotesData = midiDocument.noteOrder.range(track, 0, midiDocument.noteOrder.count(track)).map(note => ({
     midi: note.on.data[1], duration: notationDuration(note), rest: false, note,
@@ -1574,7 +1574,9 @@ async function renderEditor(filePath, container) {
       renderSheetMusic();
       operation?.record("score-mounted");
       syncMIDIToolbarState();
-      statusDiv.innerHTML = "<p style='color:green;'>MIDI loaded. Insert notes/rests, click to select, delete notes, drag notes vertically.</p>";
+      statusDiv.textContent = currentNotesData.length
+        ? "MIDI loaded. Insert notes, click to select, delete notes, or drag notes vertically."
+        : "Empty score. Use Insert Note or the MIDI keyboard to add the first note.";
     } catch (parseErr) {
       midiDocument = null;
       throw parseErr;

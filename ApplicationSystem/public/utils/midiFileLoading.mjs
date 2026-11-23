@@ -1,3 +1,4 @@
+import { createEmptyMidiBytes } from './midiEmptyDocument.mjs';
 // Shared binary retrieval and conservative format diagnostics for MIDI consumers.
 export function inspectMidiBytes(buffer) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
@@ -52,6 +53,11 @@ async function readMidiFile(url, { signal, operation } = {}) {
   const diagnostics = globalThis.window?.__nvMidiLoadingDiagnostics;
   if (operation) operation.record('response', info);
   else if (diagnostics?.enabled && Array.isArray(diagnostics.records)) diagnostics.records.push({ stage: 'response', time: performance.now(), ...info });
+  if (buffer.byteLength === 0 && response.status === 200 && (!metadata.contentLength || Number(metadata.contentLength) === 0)) {
+    if (/^\s*(?:text\/html|application\/(?:json|problem\+json))\b/i.test(metadata.contentType)) throw new Error('The server returned an HTML or JSON response instead of MIDI data.');
+    operation?.record('empty-file-initialized');
+    return createEmptyMidiBytes();
+  }
   validateMidiHeader(buffer);
   return buffer;
 }
