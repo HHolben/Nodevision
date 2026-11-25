@@ -3,7 +3,9 @@
     "ToolbarCategory": "Insert",
     "parentHeading": "Insert",
     "heading": "References",
-    "modes": ["HTMLediting"],
+    "modes": [
+      "HTMLediting"
+    ],
     "preventDropdown": true
   },
   {
@@ -11,7 +13,10 @@
     "parentHeading": "Text",
     "heading": "Calligraphy Letter",
     "callbackKey": "insertCalligraphyLetter",
-    "modes": ["HTMLediting", "PHPediting"]
+    "modes": [
+      "HTMLediting",
+      "PHPediting"
+    ]
   },
   {
     "ToolbarCategory": "Insert",
@@ -28,7 +33,10 @@
     "parentHeading": "Insert",
     "heading": "Block",
     "preventDropdown": true,
-    "modes": ["GOXediting", "GOXviewing"]
+    "modes": [
+      "GOXediting",
+      "GOXviewing"
+    ]
   },
   {
     "ToolbarCategory": "Insert",
@@ -703,7 +711,10 @@
     "parentHeading": "Insert",
     "heading": "Construction",
     "callbackKey": "insertConstruction",
-    "modes": ["Virtual World Editing", "VR World Editing"]
+    "modes": [
+      "Virtual World Editing",
+      "VR World Editing"
+    ]
   },
   {
     "ToolbarCategory": "Insert",
@@ -2513,29 +2524,55 @@
   },
   {
     "ToolbarCategory": "Insert",
-    "heading": "Record Melody",
-    "hotkeyText": "",
-    "callbackKey": "midiRecordMelody",
-    "routeToActivePanel": true,
+    "parentHeading": "Insert",
+    "heading": "Note",
     "modes": [
       "MIDIediting"
-    ],
-    "parentHeading": "Insert"
+    ]
   },
   {
     "ToolbarCategory": "Insert",
-    "heading": "Insert Note",
-    "hotkeyText": "",
-    "callbackKey": "midiInsertNote",
+    "parentHeading": "Note",
+    "heading": "Whole Note",
+    "callbackKey": "midiInsertWhole",
     "routeToActivePanel": true,
     "modes": [
       "MIDIediting"
-    ],
-    "parentHeading": "Insert"
+    ]
   },
   {
     "ToolbarCategory": "Insert",
-    "heading": "Insert Rest",
+    "parentHeading": "Note",
+    "heading": "Half Note",
+    "callbackKey": "midiInsertHalf",
+    "routeToActivePanel": true,
+    "modes": [
+      "MIDIediting"
+    ]
+  },
+  {
+    "ToolbarCategory": "Insert",
+    "parentHeading": "Note",
+    "heading": "Quarter Note",
+    "callbackKey": "midiInsertQuarter",
+    "routeToActivePanel": true,
+    "modes": [
+      "MIDIediting"
+    ]
+  },
+  {
+    "ToolbarCategory": "Insert",
+    "parentHeading": "Note",
+    "heading": "Eighth Note",
+    "callbackKey": "midiInsertEighth",
+    "routeToActivePanel": true,
+    "modes": [
+      "MIDIediting"
+    ]
+  },
+  {
+    "ToolbarCategory": "Insert",
+    "heading": "Rest",
     "hotkeyText": "",
     "callbackKey": "midiInsertRest",
     "routeToActivePanel": true,

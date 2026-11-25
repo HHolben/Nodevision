@@ -83,6 +83,16 @@
   },
   {
     "ToolbarCategory": "View",
+    "heading": "View Layers",
+    "hotkeyText": "",
+    "icon": "icons/CanvasIcon.png",
+    "callbackKey": "midiViewLayers",
+    "routeToActivePanel": true,
+    "preventAutoSubToolbar": true,
+    "modes": ["MIDIediting"]
+  },
+  {
+    "ToolbarCategory": "View",
     "heading": "CADtimeline",
     "hotkeyText": "",
     "panelTemplate": "ScadTimelinePanel",
@@ -369,6 +379,15 @@
   },
   {
     "ToolbarCategory": "View",
+    "heading": "MIDI Instrument Mixer",
+    "hotkeyText": "",
+    "callbackKey": "midiInstrumentMixer",
+    "routeToActivePanel": true,
+    "preventAutoSubToolbar": true,
+    "modes": ["MIDIediting"]
+  },
+  {
+    "ToolbarCategory": "View",
     "heading": "Play Score",
     "hotkeyText": "",
     "icon": "icons/MusicSheetIcon.png",
@@ -380,7 +399,7 @@
     "heading": "Controls",
     "hotkeyText": "",
     "modes": ["MIDIediting", "MIDIviewing"],
-    "content": "<button data-nv-midi-action=\"play\" style=\"height:26px;padding:0 10px;\">Play</button><button data-nv-midi-action=\"pause\" style=\"height:26px;padding:0 10px;\">Pause</button><button data-nv-midi-action='restart' style='height:26px;padding:0 10px;'>Restart</button><label style=\"display:flex;align-items:center;gap:6px;font:12px system-ui, -apple-system, Segoe UI, sans-serif;\">Tempo <input data-nv-midi-tempo type=\"number\" min=\"20\" max=\"400\" step=\"1\" style=\"width:78px;height:24px;\" /></label><label style=\"display:flex;align-items:center;gap:6px;font:12px system-ui, -apple-system, Segoe UI, sans-serif;padding-left:8px;\"><input data-nv-midi-click type=\"checkbox\" style=\"width:16px;height:16px;\" /> Click track</label>",
+    "content": "<button data-nv-midi-action=\"play\" style=\"height:26px;padding:0 10px;\">Play</button><button data-nv-midi-action=\"pause\" style=\"height:26px;padding:0 10px;\">Pause</button><button data-nv-midi-action='restart' style='height:26px;padding:0 10px;'>Restart</button><label style=\"display:flex;align-items:center;gap:6px;font:12px system-ui, -apple-system, Segoe UI, sans-serif;\">Tempo <input data-nv-midi-tempo type=\"number\" min=\"20\" max=\"400\" step=\"1\" style=\"width:78px;height:24px;\" /></label><label style=\"display:flex;align-items:center;gap:6px;font:12px system-ui, -apple-system, Segoe UI, sans-serif;\">Seek tick <input data-nv-midi-seek type=\"number\" min=\"0\" step=\"1\" value=\"0\" style=\"width:80px;height:24px;\" /></label><label style=\"display:flex;align-items:center;gap:6px;font:12px system-ui, -apple-system, Segoe UI, sans-serif;padding-left:8px;\"><input data-nv-midi-click type=\"checkbox\" style=\"width:16px;height:16px;\" /> Click track</label>",
     "script": "playScoreControlsWidget.mjs"
   },
   {

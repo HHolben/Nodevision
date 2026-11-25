@@ -1,0 +1,74 @@
+// Nodevision/ApplicationSystem/public/panels/toolbarItemState.mjs
+// This module derives toolbar item availability from the active file, panel, and editor attention state. It applies the resulting enabled and checked states to toolbar buttons without constructing toolbar menus.
+import { getActiveAnalysisTools } from '../RasterAnalysis/AnalysisToolsContext.mjs';
+import { getSnapshot as getEditorAttentionSnapshot } from '../EditorAttentionState.mjs';
+import { evaluateToolbarItemState } from './toolbarConditions.mjs';
+import { normalizeToolbarFilePath, resolveToolbarActiveFilePath, isToolbarActiveFileIno, isToolbarActiveFileHtml, isToolbarActiveFilePdf, isToolbarActiveFileCsv, canToolbarActiveFileConvertToEpub, isToolbarActiveFilePatternExportable } from './toolbarFileContext.mjs';
+
+// Translate application context into the declarative conditions used by toolbar items.
+export function getToolbarItemState(item, state = window.NodevisionState || {}) {
+  // Resolve once per item evaluation; later updates and dynamic resolvers get fresh context.
+  const activePatternPath = resolveToolbarActiveFilePath(state);
+  const activeHtml = isToolbarActiveFileHtml(state, activePatternPath), activePdf = isToolbarActiveFilePdf(state, activePatternPath);
+  const modelExportContext = window.NodevisionModelExportContext || {};
+  const contextPatternPath = normalizeToolbarFilePath(modelExportContext.filePath || modelExportContext.path || "");
+  const modelPatternContextMatchesActiveFile = Boolean(
+    activePatternPath && (!contextPatternPath || contextPatternPath === activePatternPath)
+  );
+  const enhancedState = {
+    ...state,
+    activeFileIsIno: isToolbarActiveFileIno(state, activePatternPath),
+    activeFileIsHtml: activeHtml,
+    activeFileIsPdf: activePdf,
+    activeFileIsCsv: isToolbarActiveFileCsv(state, activePatternPath),
+    activeAnalysisToolsAvailable: Boolean(getActiveAnalysisTools()),
+    activeFileIsSvg: activePatternPath.toLowerCase().endsWith(".svg"),
+    activeFileIsReadablePage: activeHtml || activePdf,
+    worldMapNotCreature: !window.VRWorldContext?.currentWorldDefinition?.metadata?.creature,
+    activeFileCanConvertToEpub: canToolbarActiveFileConvertToEpub(state, activePatternPath),
+    modelCanExport2DPattern: Boolean(
+      typeof modelExportContext.export2DPattern === "function"
+        && modelPatternContextMatchesActiveFile
+        && isToolbarActiveFilePatternExportable(activePatternPath)
+    ),
+    requiresFile: Boolean(state.selectedFile || state.activeEditorFilePath || activePatternPath),
+  };
+  const itemState = evaluateToolbarItemState(item, {
+    state: enhancedState,
+    attentionSnapshot: getEditorAttentionSnapshot(),
+    conditionResolvers: window.NodevisionToolbarConditions || {},
+  });
+  if (item.checkedStateKey) {
+    itemState.checked = Boolean(enhancedState[item.checkedStateKey]);
+  }
+  return itemState;
+}
+
+export function checkToolbarConditions(item, state = window.NodevisionState || {}) {
+  return getToolbarItemState(item, state).visible;
+}
+
+export function applyToolbarButtonState(button, itemState) {
+  if (!button || !itemState) return;
+  const disabled = itemState.enabled === false;
+  button.disabled = disabled;
+  button.setAttribute("aria-disabled", String(disabled));
+  button.classList.toggle("nv-toolbar-button-disabled", disabled);
+  if (Object.prototype.hasOwnProperty.call(itemState, "checked")) {
+    button.setAttribute("aria-pressed", itemState.checked ? "true" : "false");
+    button.classList.toggle("nv-toolbar-button-active", Boolean(itemState.checked));
+  } else {
+    button.removeAttribute("aria-pressed");
+    button.classList.remove("nv-toolbar-button-active");
+  }
+  if (disabled && itemState.disabledReason) {
+    const baseTitle = button.dataset.tooltipText || button.title || "";
+    const nextTitle = baseTitle.includes(itemState.disabledReason)
+      ? baseTitle
+      : `${baseTitle}${baseTitle ? "\n" : ""}${itemState.disabledReason}`;
+    button.title = nextTitle;
+    button.setAttribute("aria-description", itemState.disabledReason);
+  } else {
+    button.removeAttribute("aria-description");
+  }
+}

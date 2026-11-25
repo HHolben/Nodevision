@@ -1,0 +1,2638 @@
+[
+  {
+    "count": 100,
+    "open": 1015.5,
+    "fetches": [
+      "/Notebook/midi-100.mid"
+    ],
+    "long": [
+      {
+        "start": 1494.2000000029802,
+        "duration": 94
+      },
+      {
+        "start": 1614.5,
+        "duration": 136
+      }
+    ],
+    "svg": 1,
+    "notes": 199,
+    "toEditor": 477.30000000074506,
+    "toView": 50.79999999701977,
+    "backEditor": 27.800000000745058,
+    "fetchesTotal": [
+      "/Notebook/midi-100.mid",
+      "/Notebook/midi-100.mid"
+    ],
+    "initialActivation": [
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 2511.900000002235,
+        "duration": 11.899999998509884,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at applyGraphicalEditorContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:86:3)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:142:40)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)"
+      },
+      {
+        "id": 999,
+        "stage": "workspace:applyTabContext",
+        "time": 2511.5,
+        "duration": 12.700000002980232
+      },
+      {
+        "id": 999,
+        "stage": "workspace:activateTab",
+        "time": 2511.10000000149,
+        "duration": 13.5
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 2580.60000000149,
+        "duration": 16.399999998509884,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at updateGraphicalEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs:71:3)\n    at Module.setupPanel (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:145:9)\n    at mountPanelModuleIntoElement (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:88:32)\n    at async openPanelTabInCell (http://127.0.0.1:41725/panels/panelTabs.mjs:309:21)\n    at async loadPanelIntoCell (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:104:15)\n    at async <anonymous>:1:711"
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 2598.10000000149,
+        "duration": 14.100000001490116,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at onToolbarAttentionChange (http://127.0.0.1:41725/panels/createToolbar.mjs:167:7)\n    at publish (http://127.0.0.1:41725/EditorAttentionState.mjs:281:13)\n    at commit (http://127.0.0.1:41725/EditorAttentionState.mjs:297:5)\n    at Object.setBusyOperation (http://127.0.0.1:41725/EditorAttentionState.mjs:374:14)\n    at setBusyOperation (http://127.0.0.1:41725/EditorAttentionState.mjs:414:59)\n    at updateGraphicalEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs:79:5)\n    at Module.setupPanel (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:145:9)\n    at mountPanelModuleIntoElement (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:88:32)"
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 2617.10000000149,
+        "duration": 14.100000001490116,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at onToolbarAttentionChange (http://127.0.0.1:41725/panels/createToolbar.mjs:167:7)\n    at publish (http://127.0.0.1:41725/EditorAttentionState.mjs:281:13)\n    at commit (http://127.0.0.1:41725/EditorAttentionState.mjs:297:5)\n    at Object.setEditorContext (http://127.0.0.1:41725/EditorAttentionState.mjs:356:14)\n    at setEditorContext (http://127.0.0.1:41725/EditorAttentionState.mjs:411:57)\n    at updateGraphicalEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs:94:21)\n    at async Module.setupPanel (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:145:3)\n    at async mountPanelModuleIntoElement (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:88:19)"
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 2704.300000000745,
+        "duration": 10,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at Object.renderEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1173:3)\n    at Module.renderEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1400:52)\n    at updateGraphicalEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs:121:36)\n    at async Module.setupPanel (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:145:3)\n    at async mountPanelModuleIntoElement (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:88:19)\n    at async openPanelTabInCell (http://127.0.0.1:41725/panels/panelTabs.mjs:309:21)\n    at async loadPanelIntoCell (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:104:15)"
+      },
+      {
+        "id": 999,
+        "stage": "midi:parseAndIndexes",
+        "time": 2723.300000000745,
+        "duration": 3
+      },
+      {
+        "id": 999,
+        "stage": "midi:renderSheetMusic",
+        "time": 2729.400000002235,
+        "duration": 42.80000000074506
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 2960.2000000029802,
+        "duration": 21,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at onToolbarAttentionChange (http://127.0.0.1:41725/panels/createToolbar.mjs:167:7)\n    at publish (http://127.0.0.1:41725/EditorAttentionState.mjs:281:13)\n    at commit (http://127.0.0.1:41725/EditorAttentionState.mjs:297:5)\n    at Object.setBusyOperation (http://127.0.0.1:41725/EditorAttentionState.mjs:374:14)\n    at setBusyOperation (http://127.0.0.1:41725/EditorAttentionState.mjs:414:59)\n    at updateGraphicalEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs:163:70)\n    at async Module.setupPanel (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:145:3)\n    at async mountPanelModuleIntoElement (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:88:19)"
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 2984.60000000149,
+        "duration": 0.30000000074505806
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 2985.2000000029802,
+        "duration": 0
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 2985.5,
+        "duration": 0.10000000149011612
+      },
+      {
+        "id": 999,
+        "stage": "workspace:applyTabContext",
+        "time": 2985.400000002235,
+        "duration": 0.8000000007450581
+      },
+      {
+        "id": 999,
+        "stage": "workspace:activateTab",
+        "time": 2985.300000000745,
+        "duration": 2.100000001490116
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 3034,
+        "duration": 15.700000002980232,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Module.activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at <anonymous>:1:969"
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 3050.60000000149,
+        "duration": 31.5,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+      },
+      {
+        "id": 999,
+        "stage": "workspace:applyTabContext",
+        "time": 3050.2000000029802,
+        "duration": 32.899999998509884
+      },
+      {
+        "id": 999,
+        "stage": "workspace:activateTab",
+        "time": 3032.800000000745,
+        "duration": 50.69999999925494
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 3084.400000002235,
+        "duration": 24.599999997764826,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+      },
+      {
+        "id": 999,
+        "stage": "midi:activate",
+        "time": 3084,
+        "duration": 25.100000001490116
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 3083.800000000745,
+        "duration": 25.400000002235174
+      },
+      {
+        "id": 999,
+        "stage": "workspace:applyTabContext",
+        "time": 3083.60000000149,
+        "duration": 26.5
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 3110.400000002235,
+        "duration": 0.09999999776482582
+      },
+      {
+        "id": 999,
+        "stage": "workspace:activateTab",
+        "time": 3083.5,
+        "duration": 27.800000000745058
+      }
+    ],
+    "stages": [
+      {
+        "id": 1,
+        "kind": "viewer",
+        "stage": "start",
+        "time": 2288.300000000745,
+        "elapsed": 0.19999999925494194
+      },
+      {
+        "id": 1,
+        "kind": "viewer",
+        "stage": "headers",
+        "time": 2344.60000000149,
+        "elapsed": 56.399999998509884,
+        "status": 200,
+        "contentType": "audio/midi",
+        "contentLength": "852"
+      },
+      {
+        "id": 1,
+        "kind": "viewer",
+        "stage": "response",
+        "time": 2347.900000002235,
+        "elapsed": 59.69999999925494,
+        "status": 200,
+        "contentType": "audio/midi",
+        "contentLength": "852",
+        "byteLength": 852,
+        "ascii": "MThd",
+        "hex": "4d 54 68 64 00 00 00 06 00 01 00 02 01 e0 4d 54",
+        "decoding": "response.arrayBuffer"
+      },
+      {
+        "id": 1,
+        "kind": "viewer",
+        "stage": "parse-start",
+        "time": 2348.60000000149,
+        "elapsed": 60.399999998509884
+      },
+      {
+        "id": 1,
+        "kind": "viewer",
+        "stage": "parsed",
+        "time": 2351.2000000029802,
+        "elapsed": 63
+      },
+      {
+        "id": 1,
+        "kind": "viewer",
+        "stage": "piano-roll",
+        "time": 2368.900000002235,
+        "elapsed": 80.69999999925494
+      },
+      {
+        "id": 1,
+        "kind": "viewer",
+        "stage": "staff-mounted",
+        "time": 2505.2000000029802,
+        "elapsed": 217
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "start",
+        "time": 2714.800000000745,
+        "elapsed": 0
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "headers",
+        "time": 2720.900000002235,
+        "elapsed": 6.100000001490116,
+        "status": 200,
+        "contentType": "audio/midi",
+        "contentLength": "852"
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "response",
+        "time": 2722.10000000149,
+        "elapsed": 7.300000000745058,
+        "status": 200,
+        "contentType": "audio/midi",
+        "contentLength": "852",
+        "byteLength": 852,
+        "ascii": "MThd",
+        "hex": "4d 54 68 64 00 00 00 06 00 01 00 02 01 e0 4d 54",
+        "decoding": "response.arrayBuffer"
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "parse-start",
+        "time": 2722.300000000745,
+        "elapsed": 7.5
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "parse-and-indexes",
+        "time": 2729.300000000745,
+        "elapsed": 14.5
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "score-mounted",
+        "time": 2772.2000000029802,
+        "elapsed": 57.400000002235174
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "mode-layout-start",
+        "time": 2772.5,
+        "elapsed": 57.69999999925494
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "layout-import-start",
+        "time": 2772.7000000029802,
+        "elapsed": 57.900000002235174
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "layout-import-end",
+        "time": 2804.10000000149,
+        "elapsed": 89.30000000074506
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "layout-materialize-start",
+        "time": 2805.10000000149,
+        "elapsed": 90.30000000074506
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "layout-materialize-end",
+        "time": 2810.900000002235,
+        "elapsed": 96.10000000149012,
+        "panelCount": 2
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "layout-panel-start",
+        "time": 2812.5,
+        "elapsed": 97.69999999925494,
+        "panelType": "FileManager"
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "layout-panel-end",
+        "time": 2935.5,
+        "elapsed": 220.69999999925494,
+        "panelType": "FileManager"
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "layout-panel-start",
+        "time": 2935.60000000149,
+        "elapsed": 220.80000000074506,
+        "panelType": "VirtualMidiKeyboard"
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "layout-panel-end",
+        "time": 2957.300000000745,
+        "elapsed": 242.5,
+        "panelType": "VirtualMidiKeyboard"
+      },
+      {
+        "id": 2,
+        "kind": "editor",
+        "stage": "mode-layout-end",
+        "time": 2957.5,
+        "elapsed": 242.69999999925494
+      }
+    ],
+    "retained": true,
+    "switchSamples": [
+      {
+        "viewer": {
+          "elapsed": 84.82042499999989,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 1,
+              "stage": "pointerdown",
+              "time": 3148.2000000029802
+            },
+            {
+              "id": 1,
+              "stage": "workspace:click",
+              "time": 3154.900000002235
+            },
+            {
+              "id": 1,
+              "stage": "toolbar:update",
+              "time": 3155.300000000745,
+              "duration": 20.900000002235174,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 1,
+              "stage": "toolbar:update",
+              "time": 3177,
+              "duration": 31.700000002980232,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 1,
+              "stage": "workspace:applyTabContext",
+              "time": 3176.60000000149,
+              "duration": 33
+            },
+            {
+              "id": 1,
+              "stage": "workspace:activateTab",
+              "time": 3155,
+              "duration": 56.80000000074506
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 62.55401400000028,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 2,
+              "stage": "pointerdown",
+              "time": 3262.2000000029802
+            },
+            {
+              "id": 2,
+              "stage": "workspace:click",
+              "time": 3268.300000000745
+            },
+            {
+              "id": 2,
+              "stage": "toolbar:update",
+              "time": 3269.300000000745,
+              "duration": 28.900000002235174,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 2,
+              "stage": "midi:activate",
+              "time": 3269.10000000149,
+              "duration": 29.100000001490116
+            },
+            {
+              "id": 2,
+              "stage": "editor:activateHost",
+              "time": 3269,
+              "duration": 29.300000000745058
+            },
+            {
+              "id": 2,
+              "stage": "workspace:applyTabContext",
+              "time": 3268.800000000745,
+              "duration": 30.400000002235174
+            },
+            {
+              "id": 2,
+              "stage": "editor:activateHost",
+              "time": 3301.300000000745,
+              "duration": 0.10000000149011612
+            },
+            {
+              "id": 2,
+              "stage": "workspace:activateTab",
+              "time": 3268.300000000745,
+              "duration": 33.69999999925494
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 53.71813199999997,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 3,
+              "stage": "pointerdown",
+              "time": 3329.10000000149
+            },
+            {
+              "id": 3,
+              "stage": "workspace:click",
+              "time": 3332.800000000745
+            },
+            {
+              "id": 3,
+              "stage": "toolbar:update",
+              "time": 3333.2000000029802,
+              "duration": 13.799999997019768,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 3,
+              "stage": "toolbar:update",
+              "time": 3347.7000000029802,
+              "duration": 22.5,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 3,
+              "stage": "workspace:applyTabContext",
+              "time": 3347.2000000029802,
+              "duration": 23.699999999254942
+            },
+            {
+              "id": 3,
+              "stage": "workspace:activateTab",
+              "time": 3332.800000000745,
+              "duration": 39.80000000074506
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 78.26708099999996,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 4,
+              "stage": "pointerdown",
+              "time": 3399.7000000029802
+            },
+            {
+              "id": 4,
+              "stage": "workspace:click",
+              "time": 3403.5
+            },
+            {
+              "id": 4,
+              "stage": "toolbar:update",
+              "time": 3404.7000000029802,
+              "duration": 52.29999999701977,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 4,
+              "stage": "midi:activate",
+              "time": 3404.400000002235,
+              "duration": 52.599999997764826
+            },
+            {
+              "id": 4,
+              "stage": "editor:activateHost",
+              "time": 3404.300000000745,
+              "duration": 52.80000000074506
+            },
+            {
+              "id": 4,
+              "stage": "workspace:applyTabContext",
+              "time": 3403.900000002235,
+              "duration": 54.5
+            },
+            {
+              "id": 4,
+              "stage": "editor:activateHost",
+              "time": 3461.7000000029802,
+              "duration": 0.09999999776482582
+            },
+            {
+              "id": 4,
+              "stage": "workspace:activateTab",
+              "time": 3403.60000000149,
+              "duration": 58.899999998509884
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 55.16126600000007,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 5,
+              "stage": "pointerdown",
+              "time": 3499.300000000745
+            },
+            {
+              "id": 5,
+              "stage": "workspace:click",
+              "time": 3504.10000000149
+            },
+            {
+              "id": 5,
+              "stage": "toolbar:update",
+              "time": 3504.7000000029802,
+              "duration": 14.699999999254942,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 5,
+              "stage": "toolbar:update",
+              "time": 3520.10000000149,
+              "duration": 21.600000001490116,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 5,
+              "stage": "workspace:applyTabContext",
+              "time": 3519.7000000029802,
+              "duration": 22.699999999254942
+            },
+            {
+              "id": 5,
+              "stage": "workspace:activateTab",
+              "time": 3504.10000000149,
+              "duration": 39.899999998509884
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 39.51242899999943,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 6,
+              "stage": "pointerdown",
+              "time": 3566.900000002235
+            },
+            {
+              "id": 6,
+              "stage": "workspace:click",
+              "time": 3570.5
+            },
+            {
+              "id": 6,
+              "stage": "toolbar:update",
+              "time": 3571.60000000149,
+              "duration": 21.600000001490116,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 6,
+              "stage": "midi:activate",
+              "time": 3571.400000002235,
+              "duration": 21.899999998509884
+            },
+            {
+              "id": 6,
+              "stage": "editor:activateHost",
+              "time": 3571.300000000745,
+              "duration": 22
+            },
+            {
+              "id": 6,
+              "stage": "workspace:applyTabContext",
+              "time": 3571,
+              "duration": 23.100000001490116
+            },
+            {
+              "id": 6,
+              "stage": "editor:activateHost",
+              "time": 3595.60000000149,
+              "duration": 0
+            },
+            {
+              "id": 6,
+              "stage": "workspace:activateTab",
+              "time": 3570.60000000149,
+              "duration": 25.399999998509884
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 83.4459139999999,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 7,
+              "stage": "pointerdown",
+              "time": 3631.900000002235
+            },
+            {
+              "id": 7,
+              "stage": "workspace:click",
+              "time": 3639.5
+            },
+            {
+              "id": 7,
+              "stage": "toolbar:update",
+              "time": 3640.7000000029802,
+              "duration": 21.099999997764826,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 7,
+              "stage": "toolbar:update",
+              "time": 3662.5,
+              "duration": 26.800000000745058,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 7,
+              "stage": "workspace:applyTabContext",
+              "time": 3662.10000000149,
+              "duration": 27.899999998509884
+            },
+            {
+              "id": 7,
+              "stage": "workspace:activateTab",
+              "time": 3639.5,
+              "duration": 52.400000002235174
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 62.401418000000376,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 8,
+              "stage": "pointerdown",
+              "time": 3727.900000002235
+            },
+            {
+              "id": 8,
+              "stage": "workspace:click",
+              "time": 3733.400000002235
+            },
+            {
+              "id": 8,
+              "stage": "toolbar:update",
+              "time": 3734.7000000029802,
+              "duration": 34.79999999701977,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 8,
+              "stage": "midi:activate",
+              "time": 3734.400000002235,
+              "duration": 35.099999997764826
+            },
+            {
+              "id": 8,
+              "stage": "editor:activateHost",
+              "time": 3734.300000000745,
+              "duration": 35.30000000074506
+            },
+            {
+              "id": 8,
+              "stage": "workspace:applyTabContext",
+              "time": 3734,
+              "duration": 36.400000002235174
+            },
+            {
+              "id": 8,
+              "stage": "editor:activateHost",
+              "time": 3773.400000002235,
+              "duration": 0
+            },
+            {
+              "id": 8,
+              "stage": "workspace:activateTab",
+              "time": 3733.400000002235,
+              "duration": 40.399999998509884
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 79.40701899999931,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 9,
+              "stage": "pointerdown",
+              "time": 3810.5
+            },
+            {
+              "id": 9,
+              "stage": "workspace:click",
+              "time": 3814.800000000745
+            },
+            {
+              "id": 9,
+              "stage": "toolbar:update",
+              "time": 3815.300000000745,
+              "duration": 20.699999999254942,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 9,
+              "stage": "toolbar:update",
+              "time": 3836.800000000745,
+              "duration": 32.5,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 9,
+              "stage": "workspace:applyTabContext",
+              "time": 3836.300000000745,
+              "duration": 33.69999999925494
+            },
+            {
+              "id": 9,
+              "stage": "workspace:activateTab",
+              "time": 3814.800000000745,
+              "duration": 58
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 56.25029600000016,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 10,
+              "stage": "pointerdown",
+              "time": 3902.10000000149
+            },
+            {
+              "id": 10,
+              "stage": "workspace:click",
+              "time": 3906.800000000745
+            },
+            {
+              "id": 10,
+              "stage": "toolbar:update",
+              "time": 3908.300000000745,
+              "duration": 32.69999999925494,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 10,
+              "stage": "midi:activate",
+              "time": 3907.60000000149,
+              "duration": 33.399999998509884
+            },
+            {
+              "id": 10,
+              "stage": "editor:activateHost",
+              "time": 3907.400000002235,
+              "duration": 33.69999999925494
+            },
+            {
+              "id": 10,
+              "stage": "workspace:applyTabContext",
+              "time": 3907.2000000029802,
+              "duration": 34.599999997764826
+            },
+            {
+              "id": 10,
+              "stage": "editor:activateHost",
+              "time": 3943.300000000745,
+              "duration": 0.10000000149011612
+            },
+            {
+              "id": 10,
+              "stage": "workspace:activateTab",
+              "time": 3906.900000002235,
+              "duration": 36.899999998509884
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 68.5521260000005,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 11,
+              "stage": "pointerdown",
+              "time": 3982.2000000029802
+            },
+            {
+              "id": 11,
+              "stage": "workspace:click",
+              "time": 3986.7000000029802
+            },
+            {
+              "id": 11,
+              "stage": "toolbar:update",
+              "time": 3987.2000000029802,
+              "duration": 19.299999997019768,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 11,
+              "stage": "toolbar:update",
+              "time": 4007.2000000029802,
+              "duration": 27,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 11,
+              "stage": "workspace:applyTabContext",
+              "time": 4006.800000000745,
+              "duration": 28.300000000745058
+            },
+            {
+              "id": 11,
+              "stage": "workspace:activateTab",
+              "time": 3986.800000000745,
+              "duration": 50.69999999925494
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 44.41813600000023,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 12,
+              "stage": "pointerdown",
+              "time": 4064.2000000029802
+            },
+            {
+              "id": 12,
+              "stage": "workspace:click",
+              "time": 4068
+            },
+            {
+              "id": 12,
+              "stage": "toolbar:update",
+              "time": 4069.300000000745,
+              "duration": 26.400000002235174,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 12,
+              "stage": "midi:activate",
+              "time": 4069,
+              "duration": 26.700000002980232
+            },
+            {
+              "id": 12,
+              "stage": "editor:activateHost",
+              "time": 4068.900000002235,
+              "duration": 26.899999998509884
+            },
+            {
+              "id": 12,
+              "stage": "workspace:applyTabContext",
+              "time": 4068.5,
+              "duration": 28.100000001490116
+            },
+            {
+              "id": 12,
+              "stage": "editor:activateHost",
+              "time": 4098.5,
+              "duration": 0.10000000149011612
+            },
+            {
+              "id": 12,
+              "stage": "workspace:activateTab",
+              "time": 4068.10000000149,
+              "duration": 30.899999998509884
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 66.5196649999998,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 13,
+              "stage": "pointerdown",
+              "time": 4130.300000000745
+            },
+            {
+              "id": 13,
+              "stage": "workspace:click",
+              "time": 4134.400000002235
+            },
+            {
+              "id": 13,
+              "stage": "toolbar:update",
+              "time": 4134.800000000745,
+              "duration": 18.600000001490116,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 13,
+              "stage": "toolbar:update",
+              "time": 4154.20000000298,
+              "duration": 29.299999997019768,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 13,
+              "stage": "workspace:applyTabContext",
+              "time": 4153.70000000298,
+              "duration": 30.599999997764826
+            },
+            {
+              "id": 13,
+              "stage": "workspace:activateTab",
+              "time": 4134.400000002235,
+              "duration": 51.80000000074506
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 93.3994560000001,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 14,
+              "stage": "pointerdown",
+              "time": 4216.20000000298
+            },
+            {
+              "id": 14,
+              "stage": "workspace:click",
+              "time": 4221
+            },
+            {
+              "id": 14,
+              "stage": "toolbar:update",
+              "time": 4222.300000000745,
+              "duration": 67.60000000149012,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 14,
+              "stage": "midi:activate",
+              "time": 4222.10000000149,
+              "duration": 67.89999999850988
+            },
+            {
+              "id": 14,
+              "stage": "editor:activateHost",
+              "time": 4222.10000000149,
+              "duration": 68
+            },
+            {
+              "id": 14,
+              "stage": "workspace:applyTabContext",
+              "time": 4221.60000000149,
+              "duration": 69.89999999850988
+            },
+            {
+              "id": 14,
+              "stage": "editor:activateHost",
+              "time": 4293.900000002235,
+              "duration": 0.09999999776482582
+            },
+            {
+              "id": 14,
+              "stage": "workspace:activateTab",
+              "time": 4221,
+              "duration": 73.30000000074506
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 97.01689799999986,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 15,
+              "stage": "pointerdown",
+              "time": 4361.300000000745
+            },
+            {
+              "id": 15,
+              "stage": "workspace:click",
+              "time": 4366.5
+            },
+            {
+              "id": 15,
+              "stage": "toolbar:update",
+              "time": 4367.400000002235,
+              "duration": 22.199999999254942,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 15,
+              "stage": "toolbar:update",
+              "time": 4390.5,
+              "duration": 35.400000002235174,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 15,
+              "stage": "workspace:applyTabContext",
+              "time": 4390,
+              "duration": 37
+            },
+            {
+              "id": 15,
+              "stage": "workspace:activateTab",
+              "time": 4366.5,
+              "duration": 63.900000002235174
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 42.60808899999938,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 16,
+              "stage": "pointerdown",
+              "time": 4473.60000000149
+            },
+            {
+              "id": 16,
+              "stage": "workspace:click",
+              "time": 4478.400000002235
+            },
+            {
+              "id": 16,
+              "stage": "toolbar:update",
+              "time": 4479.70000000298,
+              "duration": 23.5,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 16,
+              "stage": "midi:activate",
+              "time": 4479.400000002235,
+              "duration": 23.899999998509884
+            },
+            {
+              "id": 16,
+              "stage": "editor:activateHost",
+              "time": 4479.300000000745,
+              "duration": 24
+            },
+            {
+              "id": 16,
+              "stage": "workspace:applyTabContext",
+              "time": 4479,
+              "duration": 25
+            },
+            {
+              "id": 16,
+              "stage": "editor:activateHost",
+              "time": 4505.300000000745,
+              "duration": 0
+            },
+            {
+              "id": 16,
+              "stage": "workspace:activateTab",
+              "time": 4478.5,
+              "duration": 27.200000002980232
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 50.9112010000008,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 17,
+              "stage": "pointerdown",
+              "time": 4530.20000000298
+            },
+            {
+              "id": 17,
+              "stage": "workspace:click",
+              "time": 4534.10000000149
+            },
+            {
+              "id": 17,
+              "stage": "toolbar:update",
+              "time": 4534.60000000149,
+              "duration": 12.600000001490116,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 17,
+              "stage": "toolbar:update",
+              "time": 4547.70000000298,
+              "duration": 20,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 17,
+              "stage": "workspace:applyTabContext",
+              "time": 4547.400000002235,
+              "duration": 20.899999998509884
+            },
+            {
+              "id": 17,
+              "stage": "workspace:activateTab",
+              "time": 4534.20000000298,
+              "duration": 35.599999997764826
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 61.335879000000205,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 18,
+              "stage": "pointerdown",
+              "time": 4593.70000000298
+            },
+            {
+              "id": 18,
+              "stage": "workspace:click",
+              "time": 4598.800000000745
+            },
+            {
+              "id": 18,
+              "stage": "toolbar:update",
+              "time": 4600.10000000149,
+              "duration": 38.100000001490116,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 18,
+              "stage": "midi:activate",
+              "time": 4599.800000000745,
+              "duration": 38.400000002235174
+            },
+            {
+              "id": 18,
+              "stage": "editor:activateHost",
+              "time": 4599.800000000745,
+              "duration": 38.5
+            },
+            {
+              "id": 18,
+              "stage": "workspace:applyTabContext",
+              "time": 4599.400000002235,
+              "duration": 40.19999999925494
+            },
+            {
+              "id": 18,
+              "stage": "editor:activateHost",
+              "time": 4641.70000000298,
+              "duration": 0.09999999776482582
+            },
+            {
+              "id": 18,
+              "stage": "workspace:activateTab",
+              "time": 4598.900000002235,
+              "duration": 43.30000000074506
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 111.67011900000034,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 19,
+              "stage": "pointerdown",
+              "time": 4675.900000002235
+            },
+            {
+              "id": 19,
+              "stage": "workspace:click",
+              "time": 4680.800000000745
+            },
+            {
+              "id": 19,
+              "stage": "toolbar:update",
+              "time": 4681.20000000298,
+              "duration": 26.399999998509884,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 19,
+              "stage": "toolbar:update",
+              "time": 4708.5,
+              "duration": 57.400000002235174,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 19,
+              "stage": "workspace:applyTabContext",
+              "time": 4707.900000002235,
+              "duration": 59.399999998509884
+            },
+            {
+              "id": 19,
+              "stage": "workspace:activateTab",
+              "time": 4680.800000000745,
+              "duration": 90.90000000223517
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 60.856260999999904,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 20,
+              "stage": "pointerdown",
+              "time": 4826.5
+            },
+            {
+              "id": 20,
+              "stage": "workspace:click",
+              "time": 4834.10000000149
+            },
+            {
+              "id": 20,
+              "stage": "toolbar:update",
+              "time": 4835.20000000298,
+              "duration": 33.399999998509884,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 20,
+              "stage": "midi:activate",
+              "time": 4835,
+              "duration": 33.70000000298023
+            },
+            {
+              "id": 20,
+              "stage": "editor:activateHost",
+              "time": 4834.900000002235,
+              "duration": 33.80000000074506
+            },
+            {
+              "id": 20,
+              "stage": "workspace:applyTabContext",
+              "time": 4834.60000000149,
+              "duration": 35
+            },
+            {
+              "id": 20,
+              "stage": "editor:activateHost",
+              "time": 4871.300000000745,
+              "duration": 0.10000000149011612
+            },
+            {
+              "id": 20,
+              "stage": "workspace:activateTab",
+              "time": 4834.20000000298,
+              "duration": 37.399999998509884
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "count": 1000,
+    "open": 441.80000000074506,
+    "fetches": [
+      "/Notebook/midi-1000.mid"
+    ],
+    "long": [
+      {
+        "start": 4888.10000000149,
+        "duration": 269
+      }
+    ],
+    "svg": 1,
+    "notes": 255,
+    "toEditor": 197.60000000149012,
+    "toView": 45.400000002235174,
+    "backEditor": 26.399999998509884,
+    "fetchesTotal": [
+      "/Notebook/midi-1000.mid",
+      "/Notebook/midi-1000.mid"
+    ],
+    "initialActivation": [
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 5331.20000000298,
+        "duration": 0.19999999925494194
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 5331.5,
+        "duration": 21.400000002235174,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at applyGraphicalEditorContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:86:3)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:142:40)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)"
+      },
+      {
+        "id": 999,
+        "stage": "workspace:applyTabContext",
+        "time": 5331.10000000149,
+        "duration": 23.100000001490116
+      },
+      {
+        "id": 999,
+        "stage": "workspace:activateTab",
+        "time": 5330.800000000745,
+        "duration": 23.699999999254942
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 5369.900000002235,
+        "duration": 16.099999997764826,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at updateGraphicalEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs:71:3)\n    at Module.setupPanel (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:145:9)\n    at mountPanelModuleIntoElement (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:88:32)\n    at async openPanelTabInCell (http://127.0.0.1:41725/panels/panelTabs.mjs:309:21)\n    at async loadPanelIntoCell (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:104:15)\n    at async <anonymous>:1:712"
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 5386.300000000745,
+        "duration": 15.5,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at onToolbarAttentionChange (http://127.0.0.1:41725/panels/createToolbar.mjs:167:7)\n    at publish (http://127.0.0.1:41725/EditorAttentionState.mjs:281:13)\n    at commit (http://127.0.0.1:41725/EditorAttentionState.mjs:297:5)\n    at Object.setBusyOperation (http://127.0.0.1:41725/EditorAttentionState.mjs:374:14)\n    at setBusyOperation (http://127.0.0.1:41725/EditorAttentionState.mjs:414:59)\n    at updateGraphicalEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs:79:5)\n    at Module.setupPanel (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:145:9)\n    at mountPanelModuleIntoElement (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:88:32)"
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 5405.800000000745,
+        "duration": 16.100000001490116,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at onToolbarAttentionChange (http://127.0.0.1:41725/panels/createToolbar.mjs:167:7)\n    at publish (http://127.0.0.1:41725/EditorAttentionState.mjs:281:13)\n    at commit (http://127.0.0.1:41725/EditorAttentionState.mjs:297:5)\n    at Object.setEditorContext (http://127.0.0.1:41725/EditorAttentionState.mjs:356:14)\n    at setEditorContext (http://127.0.0.1:41725/EditorAttentionState.mjs:411:57)\n    at updateGraphicalEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs:94:21)\n    at async Module.setupPanel (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:145:3)\n    at async mountPanelModuleIntoElement (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:88:19)"
+      },
+      {
+        "id": 999,
+        "stage": "midi:parseAndIndexes",
+        "time": 5443.800000000745,
+        "duration": 8.5
+      },
+      {
+        "id": 999,
+        "stage": "midi:renderSheetMusic",
+        "time": 5454.60000000149,
+        "duration": 40.69999999925494
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 5497.300000000745,
+        "duration": 22.400000002235174,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at onToolbarAttentionChange (http://127.0.0.1:41725/panels/createToolbar.mjs:167:7)\n    at publish (http://127.0.0.1:41725/EditorAttentionState.mjs:281:13)\n    at commit (http://127.0.0.1:41725/EditorAttentionState.mjs:297:5)\n    at Object.setBusyOperation (http://127.0.0.1:41725/EditorAttentionState.mjs:374:14)\n    at setBusyOperation (http://127.0.0.1:41725/EditorAttentionState.mjs:414:59)\n    at updateGraphicalEditor (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs:163:70)\n    at async Module.setupPanel (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:145:3)\n    at async mountPanelModuleIntoElement (http://127.0.0.1:41725/panels/workspaceParts/workspacePanelLoader.mjs:88:19)"
+      },
+      {
+        "id": 999,
+        "stage": "midi:activate",
+        "time": 5524.800000000745,
+        "duration": 0.10000000149011612
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 5524.800000000745,
+        "duration": 1.1000000014901161
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 5526.20000000298,
+        "duration": 0.09999999776482582
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 5526.400000002235,
+        "duration": 0
+      },
+      {
+        "id": 999,
+        "stage": "workspace:applyTabContext",
+        "time": 5526.400000002235,
+        "duration": 0.5999999977648258
+      },
+      {
+        "id": 999,
+        "stage": "workspace:activateTab",
+        "time": 5526.300000000745,
+        "duration": 1
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 5538.300000000745,
+        "duration": 16.199999999254942,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Module.activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at <anonymous>:1:971"
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 5555.10000000149,
+        "duration": 26.699999999254942,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+      },
+      {
+        "id": 999,
+        "stage": "workspace:applyTabContext",
+        "time": 5554.70000000298,
+        "duration": 28.199999999254942
+      },
+      {
+        "id": 999,
+        "stage": "workspace:activateTab",
+        "time": 5538.10000000149,
+        "duration": 45.30000000074506
+      },
+      {
+        "id": 999,
+        "stage": "toolbar:update",
+        "time": 5583.800000000745,
+        "duration": 22.800000000745058,
+        "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+      },
+      {
+        "id": 999,
+        "stage": "midi:activate",
+        "time": 5583.60000000149,
+        "duration": 23.199999999254942
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 5583.60000000149,
+        "duration": 23.199999999254942
+      },
+      {
+        "id": 999,
+        "stage": "workspace:applyTabContext",
+        "time": 5583.5,
+        "duration": 25
+      },
+      {
+        "id": 999,
+        "stage": "editor:activateHost",
+        "time": 5609.10000000149,
+        "duration": 0.10000000149011612
+      },
+      {
+        "id": 999,
+        "stage": "workspace:activateTab",
+        "time": 5583.400000002235,
+        "duration": 26.399999998509884
+      }
+    ],
+    "stages": [
+      {
+        "id": 3,
+        "kind": "viewer",
+        "stage": "start",
+        "time": 5183.900000002235,
+        "elapsed": 0
+      },
+      {
+        "id": 3,
+        "kind": "viewer",
+        "stage": "headers",
+        "time": 5188.60000000149,
+        "elapsed": 4.699999999254942,
+        "status": 200,
+        "contentType": "audio/midi",
+        "contentLength": "8052"
+      },
+      {
+        "id": 3,
+        "kind": "viewer",
+        "stage": "response",
+        "time": 5189.900000002235,
+        "elapsed": 6,
+        "status": 200,
+        "contentType": "audio/midi",
+        "contentLength": "8052",
+        "byteLength": 8052,
+        "ascii": "MThd",
+        "hex": "4d 54 68 64 00 00 00 06 00 01 00 02 01 e0 4d 54",
+        "decoding": "response.arrayBuffer"
+      },
+      {
+        "id": 3,
+        "kind": "viewer",
+        "stage": "parse-start",
+        "time": 5190.300000000745,
+        "elapsed": 6.399999998509884
+      },
+      {
+        "id": 3,
+        "kind": "viewer",
+        "stage": "parsed",
+        "time": 5192.20000000298,
+        "elapsed": 8.300000000745058
+      },
+      {
+        "id": 3,
+        "kind": "viewer",
+        "stage": "piano-roll",
+        "time": 5199.10000000149,
+        "elapsed": 15.199999999254942
+      },
+      {
+        "id": 3,
+        "kind": "viewer",
+        "stage": "staff-mounted",
+        "time": 5305.10000000149,
+        "elapsed": 121.19999999925494
+      },
+      {
+        "id": 4,
+        "kind": "editor",
+        "stage": "start",
+        "time": 5434.10000000149,
+        "elapsed": 0
+      },
+      {
+        "id": 4,
+        "kind": "editor",
+        "stage": "headers",
+        "time": 5442.60000000149,
+        "elapsed": 8.5,
+        "status": 200,
+        "contentType": "audio/midi",
+        "contentLength": "8052"
+      },
+      {
+        "id": 4,
+        "kind": "editor",
+        "stage": "response",
+        "time": 5443.5,
+        "elapsed": 9.399999998509884,
+        "status": 200,
+        "contentType": "audio/midi",
+        "contentLength": "8052",
+        "byteLength": 8052,
+        "ascii": "MThd",
+        "hex": "4d 54 68 64 00 00 00 06 00 01 00 02 01 e0 4d 54",
+        "decoding": "response.arrayBuffer"
+      },
+      {
+        "id": 4,
+        "kind": "editor",
+        "stage": "parse-start",
+        "time": 5443.800000000745,
+        "elapsed": 9.699999999254942
+      },
+      {
+        "id": 4,
+        "kind": "editor",
+        "stage": "parse-and-indexes",
+        "time": 5454.5,
+        "elapsed": 20.399999998509884
+      },
+      {
+        "id": 4,
+        "kind": "editor",
+        "stage": "score-mounted",
+        "time": 5495.300000000745,
+        "elapsed": 61.19999999925494
+      },
+      {
+        "id": 4,
+        "kind": "editor",
+        "stage": "mode-layout-start",
+        "time": 5495.5,
+        "elapsed": 61.399999998509884
+      },
+      {
+        "id": 4,
+        "kind": "editor",
+        "stage": "mode-layout-end",
+        "time": 5496.5,
+        "elapsed": 62.399999998509884
+      }
+    ],
+    "retained": true,
+    "switchSamples": [
+      {
+        "viewer": {
+          "elapsed": 62.7494800000004,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 21,
+              "stage": "pointerdown",
+              "time": 5649.10000000149
+            },
+            {
+              "id": 21,
+              "stage": "workspace:click",
+              "time": 5653.900000002235
+            },
+            {
+              "id": 21,
+              "stage": "toolbar:update",
+              "time": 5654.400000002235,
+              "duration": 15.800000000745058,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 21,
+              "stage": "toolbar:update",
+              "time": 5671,
+              "duration": 27.400000002235174,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 21,
+              "stage": "workspace:applyTabContext",
+              "time": 5670.400000002235,
+              "duration": 29.099999997764826
+            },
+            {
+              "id": 21,
+              "stage": "workspace:activateTab",
+              "time": 5653.900000002235,
+              "duration": 47.30000000074506
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 54.260230000000774,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 22,
+              "stage": "pointerdown",
+              "time": 5739.60000000149
+            },
+            {
+              "id": 22,
+              "stage": "workspace:click",
+              "time": 5743.300000000745
+            },
+            {
+              "id": 22,
+              "stage": "toolbar:update",
+              "time": 5744.400000002235,
+              "duration": 32.30000000074506,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 22,
+              "stage": "midi:activate",
+              "time": 5744.10000000149,
+              "duration": 32.69999999925494
+            },
+            {
+              "id": 22,
+              "stage": "editor:activateHost",
+              "time": 5744.10000000149,
+              "duration": 32.80000000074506
+            },
+            {
+              "id": 22,
+              "stage": "workspace:applyTabContext",
+              "time": 5743.70000000298,
+              "duration": 34.599999997764826
+            },
+            {
+              "id": 22,
+              "stage": "editor:activateHost",
+              "time": 5780.20000000298,
+              "duration": 0
+            },
+            {
+              "id": 22,
+              "stage": "workspace:activateTab",
+              "time": 5743.300000000745,
+              "duration": 37.30000000074506
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 104.1650010000003,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 23,
+              "stage": "pointerdown",
+              "time": 5815.300000000745
+            },
+            {
+              "id": 23,
+              "stage": "workspace:click",
+              "time": 5819.900000002235
+            },
+            {
+              "id": 23,
+              "stage": "toolbar:update",
+              "time": 5820.400000002235,
+              "duration": 33.69999999925494,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 23,
+              "stage": "toolbar:update",
+              "time": 5855.300000000745,
+              "duration": 46.900000002235174,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 23,
+              "stage": "workspace:applyTabContext",
+              "time": 5854.5,
+              "duration": 48.80000000074506
+            },
+            {
+              "id": 23,
+              "stage": "workspace:activateTab",
+              "time": 5820,
+              "duration": 85.80000000074506
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 52.66266499999983,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 24,
+              "stage": "pointerdown",
+              "time": 5933
+            },
+            {
+              "id": 24,
+              "stage": "workspace:click",
+              "time": 5936.900000002235
+            },
+            {
+              "id": 24,
+              "stage": "toolbar:update",
+              "time": 5937.5,
+              "duration": 33.80000000074506,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 24,
+              "stage": "midi:activate",
+              "time": 5937.5,
+              "duration": 33.80000000074506
+            },
+            {
+              "id": 24,
+              "stage": "editor:activateHost",
+              "time": 5937.400000002235,
+              "duration": 34
+            },
+            {
+              "id": 24,
+              "stage": "workspace:applyTabContext",
+              "time": 5937.20000000298,
+              "duration": 35.5
+            },
+            {
+              "id": 24,
+              "stage": "editor:activateHost",
+              "time": 5974.5,
+              "duration": 0
+            },
+            {
+              "id": 24,
+              "stage": "workspace:activateTab",
+              "time": 5936.900000002235,
+              "duration": 37.899999998509884
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 123.90534699999989,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 25,
+              "stage": "pointerdown",
+              "time": 6012.5
+            },
+            {
+              "id": 25,
+              "stage": "workspace:click",
+              "time": 6018.10000000149
+            },
+            {
+              "id": 25,
+              "stage": "toolbar:update",
+              "time": 6018.400000002235,
+              "duration": 40.5,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 25,
+              "stage": "toolbar:update",
+              "time": 6060.20000000298,
+              "duration": 43.19999999925494,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 25,
+              "stage": "workspace:applyTabContext",
+              "time": 6059.300000000745,
+              "duration": 46.19999999925494
+            },
+            {
+              "id": 25,
+              "stage": "workspace:activateTab",
+              "time": 6018.10000000149,
+              "duration": 91.30000000074506
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 58.054173000000446,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 26,
+              "stage": "pointerdown",
+              "time": 6143.300000000745
+            },
+            {
+              "id": 26,
+              "stage": "workspace:click",
+              "time": 6150.5
+            },
+            {
+              "id": 26,
+              "stage": "toolbar:update",
+              "time": 6152,
+              "duration": 30,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 26,
+              "stage": "midi:activate",
+              "time": 6151.70000000298,
+              "duration": 30.299999997019768
+            },
+            {
+              "id": 26,
+              "stage": "editor:activateHost",
+              "time": 6151.70000000298,
+              "duration": 30.399999998509884
+            },
+            {
+              "id": 26,
+              "stage": "workspace:applyTabContext",
+              "time": 6151.10000000149,
+              "duration": 32.399999998509884
+            },
+            {
+              "id": 26,
+              "stage": "editor:activateHost",
+              "time": 6185.400000002235,
+              "duration": 0
+            },
+            {
+              "id": 26,
+              "stage": "workspace:activateTab",
+              "time": 6150.60000000149,
+              "duration": 35.19999999925494
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 112.11184799999955,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 27,
+              "stage": "pointerdown",
+              "time": 6221.60000000149
+            },
+            {
+              "id": 27,
+              "stage": "workspace:click",
+              "time": 6227.300000000745
+            },
+            {
+              "id": 27,
+              "stage": "toolbar:update",
+              "time": 6227.70000000298,
+              "duration": 35,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 27,
+              "stage": "toolbar:update",
+              "time": 6263.900000002235,
+              "duration": 48.80000000074506,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 27,
+              "stage": "workspace:applyTabContext",
+              "time": 6263.10000000149,
+              "duration": 51.30000000074506
+            },
+            {
+              "id": 27,
+              "stage": "workspace:activateTab",
+              "time": 6227.300000000745,
+              "duration": 90.69999999925494
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 53.21890400000029,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 28,
+              "stage": "pointerdown",
+              "time": 6350.300000000745
+            },
+            {
+              "id": 28,
+              "stage": "workspace:click",
+              "time": 6355.20000000298
+            },
+            {
+              "id": 28,
+              "stage": "toolbar:update",
+              "time": 6356,
+              "duration": 27.600000001490116,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 28,
+              "stage": "midi:activate",
+              "time": 6355.900000002235,
+              "duration": 27.699999999254942
+            },
+            {
+              "id": 28,
+              "stage": "editor:activateHost",
+              "time": 6355.900000002235,
+              "duration": 27.899999998509884
+            },
+            {
+              "id": 28,
+              "stage": "workspace:applyTabContext",
+              "time": 6355.60000000149,
+              "duration": 30.100000001490116
+            },
+            {
+              "id": 28,
+              "stage": "editor:activateHost",
+              "time": 6388.5,
+              "duration": 0
+            },
+            {
+              "id": 28,
+              "stage": "workspace:activateTab",
+              "time": 6355.300000000745,
+              "duration": 33.80000000074506
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 109.08192700000018,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 29,
+              "stage": "pointerdown",
+              "time": 6439.900000002235
+            },
+            {
+              "id": 29,
+              "stage": "workspace:click",
+              "time": 6447.70000000298
+            },
+            {
+              "id": 29,
+              "stage": "toolbar:update",
+              "time": 6448.300000000745,
+              "duration": 37.69999999925494,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 29,
+              "stage": "toolbar:update",
+              "time": 6487.20000000298,
+              "duration": 38.69999999925494,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 29,
+              "stage": "workspace:applyTabContext",
+              "time": 6486.400000002235,
+              "duration": 40.80000000074506
+            },
+            {
+              "id": 29,
+              "stage": "workspace:activateTab",
+              "time": 6447.800000000745,
+              "duration": 81.80000000074506
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 79.62430899999981,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 30,
+              "stage": "pointerdown",
+              "time": 6570.5
+            },
+            {
+              "id": 30,
+              "stage": "workspace:click",
+              "time": 6576.900000002235
+            },
+            {
+              "id": 30,
+              "stage": "toolbar:update",
+              "time": 6578,
+              "duration": 48,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 30,
+              "stage": "midi:activate",
+              "time": 6577.70000000298,
+              "duration": 48.399999998509884
+            },
+            {
+              "id": 30,
+              "stage": "editor:activateHost",
+              "time": 6577.60000000149,
+              "duration": 48.600000001490116
+            },
+            {
+              "id": 30,
+              "stage": "workspace:applyTabContext",
+              "time": 6577.300000000745,
+              "duration": 50.600000001490116
+            },
+            {
+              "id": 30,
+              "stage": "editor:activateHost",
+              "time": 6631.5,
+              "duration": 0.10000000149011612
+            },
+            {
+              "id": 30,
+              "stage": "workspace:activateTab",
+              "time": 6576.900000002235,
+              "duration": 55.19999999925494
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 94.99646799999937,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 31,
+              "stage": "pointerdown",
+              "time": 6674
+            },
+            {
+              "id": 31,
+              "stage": "workspace:click",
+              "time": 6680.20000000298
+            },
+            {
+              "id": 31,
+              "stage": "toolbar:update",
+              "time": 6680.70000000298,
+              "duration": 27.599999997764826,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 31,
+              "stage": "toolbar:update",
+              "time": 6709,
+              "duration": 38.900000002235174,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 31,
+              "stage": "workspace:applyTabContext",
+              "time": 6708.60000000149,
+              "duration": 40.899999998509884
+            },
+            {
+              "id": 31,
+              "stage": "workspace:activateTab",
+              "time": 6680.300000000745,
+              "duration": 72.80000000074506
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 84.9364629999991,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 32,
+              "stage": "pointerdown",
+              "time": 6791.60000000149
+            },
+            {
+              "id": 32,
+              "stage": "workspace:click",
+              "time": 6797.400000002235
+            },
+            {
+              "id": 32,
+              "stage": "toolbar:update",
+              "time": 6799.900000002235,
+              "duration": 46,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 32,
+              "stage": "midi:activate",
+              "time": 6799.60000000149,
+              "duration": 46.399999998509884
+            },
+            {
+              "id": 32,
+              "stage": "editor:activateHost",
+              "time": 6799.400000002235,
+              "duration": 46.69999999925494
+            },
+            {
+              "id": 32,
+              "stage": "workspace:applyTabContext",
+              "time": 6798.800000000745,
+              "duration": 50.5
+            },
+            {
+              "id": 32,
+              "stage": "editor:activateHost",
+              "time": 6854.5,
+              "duration": 0
+            },
+            {
+              "id": 32,
+              "stage": "workspace:activateTab",
+              "time": 6797.400000002235,
+              "duration": 57.899999998509884
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 107.78152799999953,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 33,
+              "stage": "pointerdown",
+              "time": 6916.10000000149
+            },
+            {
+              "id": 33,
+              "stage": "workspace:click",
+              "time": 6923.20000000298
+            },
+            {
+              "id": 33,
+              "stage": "toolbar:update",
+              "time": 6924.300000000745,
+              "duration": 36.900000002235174,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 33,
+              "stage": "toolbar:update",
+              "time": 6962.20000000298,
+              "duration": 38.099999997764826,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 33,
+              "stage": "workspace:applyTabContext",
+              "time": 6961.5,
+              "duration": 40.100000001490116
+            },
+            {
+              "id": 33,
+              "stage": "workspace:activateTab",
+              "time": 6923.400000002235,
+              "duration": 82.19999999925494
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 68.6361309999993,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 34,
+              "stage": "pointerdown",
+              "time": 7047.5
+            },
+            {
+              "id": 34,
+              "stage": "workspace:click",
+              "time": 7053.20000000298
+            },
+            {
+              "id": 34,
+              "stage": "toolbar:update",
+              "time": 7054.70000000298,
+              "duration": 44.29999999701977,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 34,
+              "stage": "midi:activate",
+              "time": 7054.400000002235,
+              "duration": 44.599999997764826
+            },
+            {
+              "id": 34,
+              "stage": "editor:activateHost",
+              "time": 7054.400000002235,
+              "duration": 44.69999999925494
+            },
+            {
+              "id": 34,
+              "stage": "workspace:applyTabContext",
+              "time": 7053.800000000745,
+              "duration": 46.80000000074506
+            },
+            {
+              "id": 34,
+              "stage": "editor:activateHost",
+              "time": 7102.300000000745,
+              "duration": 0
+            },
+            {
+              "id": 34,
+              "stage": "workspace:activateTab",
+              "time": 7053.300000000745,
+              "duration": 49.400000002235174
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 84.84937499999978,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 35,
+              "stage": "pointerdown",
+              "time": 7143.800000000745
+            },
+            {
+              "id": 35,
+              "stage": "workspace:click",
+              "time": 7150
+            },
+            {
+              "id": 35,
+              "stage": "toolbar:update",
+              "time": 7150.400000002235,
+              "duration": 23.699999999254942,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 35,
+              "stage": "toolbar:update",
+              "time": 7176.20000000298,
+              "duration": 34.29999999701977,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 35,
+              "stage": "workspace:applyTabContext",
+              "time": 7174.5,
+              "duration": 37.70000000298023
+            },
+            {
+              "id": 35,
+              "stage": "workspace:activateTab",
+              "time": 7150,
+              "duration": 64.5
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 57.71548799999982,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 36,
+              "stage": "pointerdown",
+              "time": 7254.20000000298
+            },
+            {
+              "id": 36,
+              "stage": "workspace:click",
+              "time": 7263.400000002235
+            },
+            {
+              "id": 36,
+              "stage": "toolbar:update",
+              "time": 7264.5,
+              "duration": 31.700000002980232,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 36,
+              "stage": "midi:activate",
+              "time": 7264.400000002235,
+              "duration": 31.899999998509884
+            },
+            {
+              "id": 36,
+              "stage": "editor:activateHost",
+              "time": 7264.300000000745,
+              "duration": 32.100000001490116
+            },
+            {
+              "id": 36,
+              "stage": "workspace:applyTabContext",
+              "time": 7263.900000002235,
+              "duration": 34
+            },
+            {
+              "id": 36,
+              "stage": "editor:activateHost",
+              "time": 7300,
+              "duration": 0.10000000149011612
+            },
+            {
+              "id": 36,
+              "stage": "workspace:activateTab",
+              "time": 7263.5,
+              "duration": 36.80000000074506
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 67.97237599999971,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 37,
+              "stage": "pointerdown",
+              "time": 7325.70000000298
+            },
+            {
+              "id": 37,
+              "stage": "workspace:click",
+              "time": 7329.60000000149
+            },
+            {
+              "id": 37,
+              "stage": "toolbar:update",
+              "time": 7330,
+              "duration": 20.200000002980232,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 37,
+              "stage": "toolbar:update",
+              "time": 7350.900000002235,
+              "duration": 28.800000000745058,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 37,
+              "stage": "workspace:applyTabContext",
+              "time": 7350.400000002235,
+              "duration": 30.300000000745058
+            },
+            {
+              "id": 37,
+              "stage": "workspace:activateTab",
+              "time": 7329.60000000149,
+              "duration": 53
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 57.180741999998645,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 38,
+              "stage": "pointerdown",
+              "time": 7410.5
+            },
+            {
+              "id": 38,
+              "stage": "workspace:click",
+              "time": 7413.5
+            },
+            {
+              "id": 38,
+              "stage": "toolbar:update",
+              "time": 7414.5,
+              "duration": 36.600000001490116,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 38,
+              "stage": "midi:activate",
+              "time": 7414.300000000745,
+              "duration": 36.900000002235174
+            },
+            {
+              "id": 38,
+              "stage": "editor:activateHost",
+              "time": 7414.300000000745,
+              "duration": 37
+            },
+            {
+              "id": 38,
+              "stage": "workspace:applyTabContext",
+              "time": 7414,
+              "duration": 38.400000002235174
+            },
+            {
+              "id": 38,
+              "stage": "editor:activateHost",
+              "time": 7454,
+              "duration": 0
+            },
+            {
+              "id": 38,
+              "stage": "workspace:activateTab",
+              "time": 7413.60000000149,
+              "duration": 40.600000001490116
+            }
+          ]
+        }
+      },
+      {
+        "viewer": {
+          "elapsed": 68.88365999999951,
+          "toolbar": 2,
+          "profile": [
+            {
+              "id": 39,
+              "stage": "pointerdown",
+              "time": 7481.300000000745
+            },
+            {
+              "id": 39,
+              "stage": "workspace:click",
+              "time": 7484.60000000149
+            },
+            {
+              "id": 39,
+              "stage": "toolbar:update",
+              "time": 7485,
+              "duration": 17.700000002980232,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1211:67)\n    at Object.deactivate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:162:52)\n    at deactivatePanelContentLifecycle (http://127.0.0.1:41725/panels/panelContentLifecycle.mjs:115:18)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:272:5)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activatePanelTab (http://127.0.0.1:41725/panels/panelTabs.mjs:287:65)\n    at HTMLDivElement.<anonymous> (http://127.0.0.1:41725/panels/panelTabs.mjs:243:7)"
+            },
+            {
+              "id": 39,
+              "stage": "toolbar:update",
+              "time": 7503.400000002235,
+              "duration": 31,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at activateFileViewHost (http://127.0.0.1:41725/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs:59:7)\n    at applyFileViewContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:64:40)\n    at applyPanelTabContextImpl (http://127.0.0.1:41725/panels/panelTabContext.mjs:141:28)\n    at http://127.0.0.1:41725/panels/panelTabContext.mjs:155:124\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at applyPanelTabContext (http://127.0.0.1:41725/panels/panelTabContext.mjs:155:67)\n    at activatePanelTabImpl (http://127.0.0.1:41725/panels/panelTabs.mjs:277:3)\n    at http://127.0.0.1:41725/panels/panelTabs.mjs:287:118"
+            },
+            {
+              "id": 39,
+              "stage": "workspace:applyTabContext",
+              "time": 7503,
+              "duration": 32.400000002235174
+            },
+            {
+              "id": 39,
+              "stage": "workspace:activateTab",
+              "time": 7484.60000000149,
+              "duration": 52.69999999925494
+            }
+          ]
+        },
+        "editor": {
+          "elapsed": 64.07957700000043,
+          "toolbar": 1,
+          "profile": [
+            {
+              "id": 40,
+              "stage": "pointerdown",
+              "time": 7566.900000002235
+            },
+            {
+              "id": 40,
+              "stage": "workspace:click",
+              "time": 7570.20000000298
+            },
+            {
+              "id": 40,
+              "stage": "toolbar:update",
+              "time": 7571.20000000298,
+              "duration": 39,
+              "stack": "Error\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:21:71)\n    at updateToolbarState (http://127.0.0.1:41725/panels/createToolbar.mjs:253:10)\n    at syncMIDIToolbarState (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:950:88)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1228:7\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at Object.activate (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs?v=1795498867782:1214:36)\n    at activateGraphicalEditorHostImpl (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:52:48)\n    at http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:120\n    at measureMidiActivation (http://127.0.0.1:41725/panels/midiActivationProfile.mjs:22:16)\n    at activateGraphicalEditorHost (http://127.0.0.1:41725/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs:97:69)"
+            },
+            {
+              "id": 40,
+              "stage": "midi:activate",
+              "time": 7571.10000000149,
+              "duration": 39.100000001490116
+            },
+            {
+              "id": 40,
+              "stage": "editor:activateHost",
+              "time": 7571,
+              "duration": 39.20000000298023
+            },
+            {
+              "id": 40,
+              "stage": "workspace:applyTabContext",
+              "time": 7570.60000000149,
+              "duration": 41.5
+            },
+            {
+              "id": 40,
+              "stage": "editor:activateHost",
+              "time": 7615.10000000149,
+              "duration": 0.10000000149011612
+            },
+            {
+              "id": 40,
+              "stage": "workspace:activateTab",
+              "time": 7570.20000000298,
+              "duration": 45.29999999701977
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

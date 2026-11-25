@@ -1,0 +1,1051 @@
+{
+  "examined": 2735,
+  "compliant": 2475,
+  "violating": 260,
+  "scope": "Native application source extensions; JSON/YAML/CSV, assets, documentation and third-party public/lib or dependencies excluded.",
+  "fallback": [
+    "ApplicationSystem/public/PanelInstances/InfoPanels/LinkViewer.mjs"
+  ],
+  "violations": [
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/worldLoading.mjs",
+      "count": 3665
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/GraphManagerCore.mjs",
+      "count": 3366
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/SketchMode.mjs",
+      "count": 3320
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/HandwritingOcrPanel.mjs",
+      "count": 3309
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/ICSCalendarEditor.mjs",
+      "count": 2771
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/ModelFamilyEditor.mjs",
+      "count": 2664
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/GLBeditor.mjs",
+      "count": 2455
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/STLeditor.mjs",
+      "count": 2414
+    },
+    {
+      "file": "ApplicationSystem/server/routes/syncPanelRoutes.mjs",
+      "count": 2113
+    },
+    {
+      "file": "ApplicationSystem/Sync/WiredSyncDiagnostics.mjs",
+      "count": 2078
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalScadEditor.mjs",
+      "count": 1998
+    },
+    {
+      "file": "ApplicationSystem/tests/htmlAppStackTypingBenchmark.electron.cjs",
+      "count": 1872
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/PNGeditor.mjs",
+      "count": 1801
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/SyncPanel.mjs",
+      "count": 1678
+    },
+    {
+      "file": "ApplicationSystem/public/SwitchToSVGediting/initSVGEditor.js",
+      "count": 1604
+    },
+    {
+      "file": "ApplicationSystem/public/InfoPanels/ICSViewer/ICSViewer.js",
+      "count": 1514
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs",
+      "count": 1482
+    },
+    {
+      "file": "ApplicationSystem/public/CommentsPanel.mjs",
+      "count": 1258
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/KML/KMLEditor.mjs",
+      "count": 1243
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/objectInspector.mjs",
+      "count": 1234
+    },
+    {
+      "file": "ApplicationSystem/tests/htmlNativeTypingBenchmark.electron.cjs",
+      "count": 1105
+    },
+    {
+      "file": "ApplicationSystem/Sync/sync-scope-two-way.mjs",
+      "count": 1091
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/SketchStrokeMath.mjs",
+      "count": 1076
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/FileManagerCore.mjs",
+      "count": 1064
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/insertCallbacks.js",
+      "count": 1027
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/consolePanels.mjs",
+      "count": 1026
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/worldSave.mjs",
+      "count": 1013
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/playerInventory.mjs",
+      "count": 1008
+    },
+    {
+      "file": "ApplicationSystem/public/panels/createToolbar.mjs",
+      "count": 971
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/ArduinoBlocksEditor.mjs",
+      "count": 906
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/GraphManagerDependencies/LinkRecords.mjs",
+      "count": 888
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/ElementLayers/panel.mjs",
+      "count": 864
+    },
+    {
+      "file": "ApplicationSystem/public/Sessions/ImageStitchingSession.mjs",
+      "count": 829
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/JSONFamilyEditor.mjs",
+      "count": 827
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/terrainGeneratorTool.mjs",
+      "count": 820
+    },
+    {
+      "file": "ApplicationSystem/server/routes/peerRoutes.mjs",
+      "count": 813
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/worldPropertiesPanel.mjs",
+      "count": 811
+    },
+    {
+      "file": "ApplicationSystem/public/ModelExport/STLExport.mjs",
+      "count": 794
+    },
+    {
+      "file": "ApplicationSystem/public/ScadEditor/ScadSceneRenderer.mjs",
+      "count": 786
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/PencilSketchAngleFit.mjs",
+      "count": 775
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/SVGPropertiesPanel.mjs",
+      "count": 771
+    },
+    {
+      "file": "ApplicationSystem/Sync/LocalSyncPackageTransport.mjs",
+      "count": 713
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewJSON.mjs",
+      "count": 709
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/insertMediaModel.mjs",
+      "count": 709
+    },
+    {
+      "file": "ApplicationSystem/public/BuiltIn/Mobs/Mammals/BrownHare/BrownHare.html",
+      "count": 707
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/PencilSketchQuadrilateralFit.mjs",
+      "count": 689
+    },
+    {
+      "file": "ApplicationSystem/tests/svgSelectionGeometryBenchmark.electron.cjs",
+      "count": 686
+    },
+    {
+      "file": "ApplicationSystem/tests/svgEditorLatencyBenchmark.electron.cjs",
+      "count": 683
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/PencilSketchTriangleFit.mjs",
+      "count": 681
+    },
+    {
+      "file": "ApplicationSystem/public/Sessions/LandmarkImageStitchingSession.mjs",
+      "count": 672
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/insert/insertLineNumberedPoetry.mjs",
+      "count": 655
+    },
+    {
+      "file": "ApplicationSystem/Sync/PeerDiscovery.mjs",
+      "count": 646
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/ShapeRecognition.mjs",
+      "count": 634
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/PencilSketchLineFit.mjs",
+      "count": 632
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/equationColliderTool.mjs",
+      "count": 628
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewSCAD.mjs",
+      "count": 625
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/initScene.mjs",
+      "count": 614
+    },
+    {
+      "file": "ApplicationSystem/PhoneImport/PhoneImportService.mjs",
+      "count": 611
+    },
+    {
+      "file": "ApplicationSystem/public/Gerber/GerberParser.mjs",
+      "count": 602
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/KML/KMLGlobeRenderer.mjs",
+      "count": 600
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/editCallbacks.js",
+      "count": 591
+    },
+    {
+      "file": "ApplicationSystem/public/Widgets/ViewportOrientationWidget.mjs",
+      "count": 590
+    },
+    {
+      "file": "ApplicationSystem/public/WYSIWYG/editor.js",
+      "count": 587
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MTLeditor.mjs",
+      "count": 582
+    },
+    {
+      "file": "ApplicationSystem/public/leaflet/leaflet.css",
+      "count": 578
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/UserPreferencesPanel.mjs",
+      "count": 577
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/objectFileLoader.mjs",
+      "count": 573
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/NBTEditor.mjs",
+      "count": 570
+    },
+    {
+      "file": "ApplicationSystem/routes/api/lanCooperationRoutes.js",
+      "count": 564
+    },
+    {
+      "file": "ApplicationSystem/tests/htmlTypingLatency.electron.cjs",
+      "count": 551
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/PlayerInventory.mjs",
+      "count": 542
+    },
+    {
+      "file": "ApplicationSystem/public/ImageStitching/ImageStitchingCore.mjs",
+      "count": 524
+    },
+    {
+      "file": "ApplicationSystem/public/boot.mjs",
+      "count": 514
+    },
+    {
+      "file": "ApplicationSystem/routes/api/linkMove.js",
+      "count": 511
+    },
+    {
+      "file": "ApplicationSystem/Sync/test-scope-file-stream.mjs",
+      "count": 510
+    },
+    {
+      "file": "ApplicationSystem/public/panels/panelTabs.mjs",
+      "count": 506
+    },
+    {
+      "file": "ApplicationSystem/public/MetaWorld/MetaWorldLayerState.mjs",
+      "count": 499
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/scad/editorUI.mjs",
+      "count": 498
+    },
+    {
+      "file": "ApplicationSystem/public/Stylesheets/PanelInstances/EditorPanels/GraphicalEditors/ICSCalendarEditor.css",
+      "count": 498
+    },
+    {
+      "file": "ApplicationSystem/PhoneImport/PhoneImportUtils.mjs",
+      "count": 492
+    },
+    {
+      "file": "ApplicationSystem/Resources/ElectronicsComponentResourceResolver.mjs",
+      "count": 489
+    },
+    {
+      "file": "ApplicationSystem/Sync/pull-scope-file-stream.mjs",
+      "count": 480
+    },
+    {
+      "file": "ApplicationSystem/public/Gerber/GerberCanvasRenderer.mjs",
+      "count": 479
+    },
+    {
+      "file": "ApplicationSystem/Templates/TemplateRegistry.mjs",
+      "count": 477
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/file/ConvertToEPUB.mjs",
+      "count": 475
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/LANCooperationPanel.mjs",
+      "count": 470
+    },
+    {
+      "file": "ApplicationSystem/public/WYSIWYG/WYSIWYGeditor.html",
+      "count": 466
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/scad/scadGenerator.mjs",
+      "count": 464
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/HandwritingScoringBenchmark.test.mjs",
+      "count": 462
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/insertUSDScenePanel.mjs",
+      "count": 461
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/fileCallbacks.js",
+      "count": 459
+    },
+    {
+      "file": "ApplicationSystem/moc_predefs.h",
+      "count": 458
+    },
+    {
+      "file": "ApplicationSystem/public/TemplateSystem/CharacterWikiTemplate.mjs",
+      "count": 458
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/embeddedResourceEditor.mjs",
+      "count": 455
+    },
+    {
+      "file": "ApplicationSystem/tests/svgLineStationaryFeedbackBenchmark.electron.cjs",
+      "count": 450
+    },
+    {
+      "file": "ApplicationSystem/Resources/ResourceRegistry.mjs",
+      "count": 445
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs",
+      "count": 438
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/CircuitEditorComponents/SchematicInteractions.mjs",
+      "count": 437
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/svgStyleWidget.mjs",
+      "count": 437
+    },
+    {
+      "file": "ApplicationSystem/MessageBroker/MQTT/MqttTcpServer.mjs",
+      "count": 436
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/insertMediaImage.mjs",
+      "count": 436
+    },
+    {
+      "file": "ApplicationSystem/Sync/SyncJobManager.mjs",
+      "count": 436
+    },
+    {
+      "file": "ApplicationSystem/public/MetaWorld/Expressions/ExpressionParser.mjs",
+      "count": 435
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/KML/KMLFlatMapRenderer.mjs",
+      "count": 435
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/insertMediaBinaryAv.mjs",
+      "count": 435
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/PhoneImportPanel.mjs",
+      "count": 434
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/insert/insertLink.mjs",
+      "count": 433
+    },
+    {
+      "file": "ApplicationSystem/Sync/test-sync-panel-run-route.mjs",
+      "count": 433
+    },
+    {
+      "file": "ApplicationSystem/PhoneImport/IOSMessagesReader.mjs",
+      "count": 429
+    },
+    {
+      "file": "ApplicationSystem/public/MetaWorld/MetaWorldMultiplayerClient.mjs",
+      "count": 426
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/insertMediaPanel.mjs",
+      "count": 422
+    },
+    {
+      "file": "ApplicationSystem/server/routes/brokerRoutes.mjs",
+      "count": 420
+    },
+    {
+      "file": "ApplicationSystem/routes/api/arduinoFlashRoutes.js",
+      "count": 416
+    },
+    {
+      "file": "ApplicationSystem/public/SvgClickFeedbackTrace.mjs",
+      "count": 415
+    },
+    {
+      "file": "ApplicationSystem/Sync/OfflineSyncInbox.mjs",
+      "count": 410
+    },
+    {
+      "file": "ApplicationSystem/public/LANCooperationChatPanel.mjs",
+      "count": 407
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/PencilSketchIrregularShapeFit.mjs",
+      "count": 407
+    },
+    {
+      "file": "ApplicationSystem/public/EditorAttentionState.mjs",
+      "count": 395
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/NodevisionConsole.mjs",
+      "count": 395
+    },
+    {
+      "file": "ApplicationSystem/server/routes/handwritingOcrTrainingRoutes.mjs",
+      "count": 393
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/USDSceneRuntime.mjs",
+      "count": 388
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/insert/utils/lineNumberedPoetry.mjs",
+      "count": 387
+    },
+    {
+      "file": "ApplicationSystem/server/routes/metaWorldAssetRoutes.mjs",
+      "count": 383
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/scad/viewer.mjs",
+      "count": 371
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/TDEditor.mjs",
+      "count": 364
+    },
+    {
+      "file": "ApplicationSystem/public/Settings/BluetoothControllerOverlay.mjs",
+      "count": 364
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/MQTTExplorer.mjs",
+      "count": 363
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/insert/handwritingToText.mjs",
+      "count": 363
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/GIFeditor.mjs",
+      "count": 362
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/internalPng.mjs",
+      "count": 361
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/citationToolbar.mjs",
+      "count": 359
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/KML/CelestialBackdrop.mjs",
+      "count": 353
+    },
+    {
+      "file": "ApplicationSystem/public/Stylesheets/InfoPanels/ICSViewer/ICSViewer.css",
+      "count": 353
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/HandwritingTrajectory.mjs",
+      "count": 352
+    },
+    {
+      "file": "ApplicationSystem/public/Settings/SoundSettingsOverlay.mjs",
+      "count": 350
+    },
+    {
+      "file": "ApplicationSystem/public/ThingDescription/ThingDescriptionModel.mjs",
+      "count": 350
+    },
+    {
+      "file": "ApplicationSystem/public/SwitchToWYSIWYGediting/rasterToolbar.js",
+      "count": 347
+    },
+    {
+      "file": "ApplicationSystem/MessageBroker/MQTT/MqttPacketCodec.mjs",
+      "count": 342
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.mjs",
+      "count": 342
+    },
+    {
+      "file": "ApplicationSystem/Sync/ScopePeerSync.mjs",
+      "count": 341
+    },
+    {
+      "file": "ApplicationSystem/public/Resources/WebResourceBrowserVisibilityDiagnostics.mjs",
+      "count": 333
+    },
+    {
+      "file": "ApplicationSystem/public/VirtualWorldGame.js",
+      "count": 333
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/LinkEditor.mjs",
+      "count": 330
+    },
+    {
+      "file": "ApplicationSystem/public/STLeditor.html",
+      "count": 324
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/scad/sceneTree.mjs",
+      "count": 321
+    },
+    {
+      "file": "ApplicationSystem/public/Equation/EquationExpressionEditor.mjs",
+      "count": 319
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/worldShapeWidget.mjs",
+      "count": 317
+    },
+    {
+      "file": "ApplicationSystem/tests/svgPropertiesPanelLifecycleBenchmark.electron.cjs",
+      "count": 316
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ControlPanels/KeyframeAnimationPanel.mjs",
+      "count": 315
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/CircuitEditorComponents/CircuitFileFormat.mjs",
+      "count": 315
+    },
+    {
+      "file": "ApplicationSystem/public/utils/markdownRenderer.mjs",
+      "count": 315
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewSTL/STLViewer.mjs",
+      "count": 313
+    },
+    {
+      "file": "ApplicationSystem/Sync/SyncScopes.mjs",
+      "count": 313
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/GerberFamilyEditor.mjs",
+      "count": 312
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/NBTPropertiesPanel.mjs",
+      "count": 312
+    },
+    {
+      "file": "ApplicationSystem/routes/api/metaWorldMultiplayerRoutes.js",
+      "count": 310
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/IoTDashboard.mjs",
+      "count": 309
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/WebResourceBrowserPanel.mjs",
+      "count": 301
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewCIR.mjs",
+      "count": 298
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/TerrainTool/terrainSurfaceMesh.mjs",
+      "count": 298
+    },
+    {
+      "file": "ApplicationSystem/public/ScadEditor/ScadLayerPanelContext.mjs",
+      "count": 297
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/insertMediaFont.mjs",
+      "count": 296
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/EPUBeditor.mjs",
+      "count": 294
+    },
+    {
+      "file": "ApplicationSystem/public/HandwritingRecognition/StrokeRecognition/StrokeTemplateMatcher.mjs",
+      "count": 293
+    },
+    {
+      "file": "ApplicationSystem/public/ui/modals/InputDialog.mjs",
+      "count": 293
+    },
+    {
+      "file": "ApplicationSystem/Sync/TrustedPeers.mjs",
+      "count": 292
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/SvgDocumentBackground.mjs",
+      "count": 291
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/TerrainTool/terrainTilePainter.mjs",
+      "count": 291
+    },
+    {
+      "file": "ApplicationSystem/public/ScadEditor/ScadParser.mjs",
+      "count": 291
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/file/ExportSelectedFileAsPDF.mjs",
+      "count": 290
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/terrainToolWidget.mjs",
+      "count": 288
+    },
+    {
+      "file": "ApplicationSystem/Sync/sync-sync-test-two-way.mjs",
+      "count": 288
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/GameView.mjs",
+      "count": 286
+    },
+    {
+      "file": "ApplicationSystem/public/TemplateSystem/TemplatePicker.mjs",
+      "count": 286
+    },
+    {
+      "file": "ApplicationSystem/public/ArduinoFlash/FlashPanel.mjs",
+      "count": 284
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/scad/mountEditor.mjs",
+      "count": 281
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewMTL.mjs",
+      "count": 280
+    },
+    {
+      "file": "ApplicationSystem/Sync/test-sync-scope-two-way-stream.mjs",
+      "count": 280
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/htmlTextStyleToolbar.mjs",
+      "count": 279
+    },
+    {
+      "file": "ApplicationSystem/public/Tesseract/tesseract-core-lstm.wasm.js",
+      "count": 278
+    },
+    {
+      "file": "ApplicationSystem/public/Tesseract/tesseract-core-simd-lstm.wasm.js",
+      "count": 278
+    },
+    {
+      "file": "ApplicationSystem/public/Tesseract/tesseract-core-simd.wasm.js",
+      "count": 277
+    },
+    {
+      "file": "ApplicationSystem/public/Tesseract/tesseract-core.wasm.js",
+      "count": 277
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/svgTextBoxWidget.mjs",
+      "count": 277
+    },
+    {
+      "file": "ApplicationSystem/public/cytoscape-bundle.js",
+      "count": 276
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/ElementLayers.mjs",
+      "count": 274
+    },
+    {
+      "file": "ApplicationSystem/public/Tesseract/tesseract-core-lstm.js",
+      "count": 274
+    },
+    {
+      "file": "ApplicationSystem/public/Tesseract/tesseract-core-simd-lstm.js",
+      "count": 274
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/FontEditor.mjs",
+      "count": 273
+    },
+    {
+      "file": "ApplicationSystem/public/Tesseract/tesseract-core-simd.js",
+      "count": 273
+    },
+    {
+      "file": "ApplicationSystem/public/Tesseract/tesseract-core.js",
+      "count": 273
+    },
+    {
+      "file": "ApplicationSystem/public/WYSIWYG/SVGeditor.html",
+      "count": 273
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/KML/ClosedRegionSelection.mjs",
+      "count": 268
+    },
+    {
+      "file": "ApplicationSystem/public/utils/midiPreview.mjs",
+      "count": 268
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Appearance/AppearancePanel.mjs",
+      "count": 266
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/searchWidget.mjs",
+      "count": 263
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewMOL.mjs",
+      "count": 262
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewNBT/parseNBT.mjs",
+      "count": 261
+    },
+    {
+      "file": "ApplicationSystem/public/panels/workspaceAdjacentCell.test.mjs",
+      "count": 260
+    },
+    {
+      "file": "ApplicationSystem/public/ScadEditor/ScadModel.mjs",
+      "count": 260
+    },
+    {
+      "file": "ApplicationSystem/Sync/SyncRecovery.mjs",
+      "count": 260
+    },
+    {
+      "file": "ApplicationSystem/public/MetaWorld/MetaWorldLoader.mjs",
+      "count": 259
+    },
+    {
+      "file": "ApplicationSystem/PhoneImport/test-phone-import-core.mjs",
+      "count": 258
+    },
+    {
+      "file": "ApplicationSystem/routes/api/fileSaveRoutes.js",
+      "count": 257
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/ResourcePathsPanel.mjs",
+      "count": 256
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/AppStylesPanel.mjs",
+      "count": 254
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/view/UndockPanel.mjs",
+      "count": 254
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/GIFFrameDecoder.mjs",
+      "count": 253
+    },
+    {
+      "file": "ApplicationSystem/Sync/push-scope-file-stream.mjs",
+      "count": 252
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/SVGDrawingAssistPanel.mjs",
+      "count": 249
+    },
+    {
+      "file": "ApplicationSystem/public/MetaWorld/MetaWorldScene.mjs",
+      "count": 248
+    },
+    {
+      "file": "ApplicationSystem/Resources/DictionaryResourceResolver.mjs",
+      "count": 248
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GifTimelinePanel.mjs",
+      "count": 244
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/DrawingAssistSettings.mjs",
+      "count": 244
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/KML/KMLBaseLayerManager.mjs",
+      "count": 244
+    },
+    {
+      "file": "ApplicationSystem/Sync/sync-sync-test.mjs",
+      "count": 243
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/UsersPanel.mjs",
+      "count": 242
+    },
+    {
+      "file": "ApplicationSystem/routes/api/scad.js",
+      "count": 242
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/StrokeStabilizer.mjs",
+      "count": 241
+    },
+    {
+      "file": "ApplicationSystem/MessageBroker/MQTTModel.mjs",
+      "count": 240
+    },
+    {
+      "file": "ApplicationSystem/public/ScadEditor/ScadSerializer.mjs",
+      "count": 240
+    },
+    {
+      "file": "ApplicationSystem/server/graph/DirectoryAppearanceNotebookStore.mjs",
+      "count": 240
+    },
+    {
+      "file": "ApplicationSystem/Sync/test-peer-discovery.mjs",
+      "count": 240
+    },
+    {
+      "file": "ApplicationSystem/MessageBroker/MQTTCsvLogger.mjs",
+      "count": 239
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/GraphManagerDependencies/MetaWorldPortalLinks.mjs",
+      "count": 239
+    },
+    {
+      "file": "ApplicationSystem/public/TemplateSystem/TemplateFormDialog.mjs",
+      "count": 239
+    },
+    {
+      "file": "ApplicationSystem/public/HandwritingRecognition/StrokeRecognition/StrokeRecognizer.test.mjs",
+      "count": 236
+    },
+    {
+      "file": "ApplicationSystem/public/MetaWorld/Expressions/ExpressionLayerObjects.mjs",
+      "count": 236
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/VectorBrushPresets.mjs",
+      "count": 236
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/HandwritingTrajectoryMatcher.mjs",
+      "count": 234
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/equationColliderWidget.mjs",
+      "count": 233
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/htmlDocumentStyleToolbar.mjs",
+      "count": 233
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarCallbacks/insert/insertSymbol.mjs",
+      "count": 232
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/SvgMaskClipCommands.mjs",
+      "count": 230
+    },
+    {
+      "file": "ApplicationSystem/Resources/ResourceSettingsStore.mjs",
+      "count": 230
+    },
+    {
+      "file": "ApplicationSystem/Sync/SyncResult.mjs",
+      "count": 227
+    },
+    {
+      "file": "ApplicationSystem/public/panels/panelTabsLifecycle.test.mjs",
+      "count": 224
+    },
+    {
+      "file": "ApplicationSystem/Sync/LocalPeerUrls.mjs",
+      "count": 224
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/BezierToolController.mjs",
+      "count": 223
+    },
+    {
+      "file": "ApplicationSystem/tests/fileViewSelection.electron.cjs",
+      "count": 221
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.test.mjs",
+      "count": 220
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/ShapeCorrectionPreview.mjs",
+      "count": 220
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewGLTF.mjs",
+      "count": 220
+    },
+    {
+      "file": "ApplicationSystem/tests/phase3ResourceStress.preload.cjs",
+      "count": 219
+    },
+    {
+      "file": "ApplicationSystem/public/Stylesheets/style.css",
+      "count": 218
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/sketchPredictionModeWidget.mjs",
+      "count": 218
+    },
+    {
+      "file": "ApplicationSystem/Sync/PeerFileTransfer.mjs",
+      "count": 218
+    },
+    {
+      "file": "ApplicationSystem/core/runtime.js",
+      "count": 216
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/jsonTreeRenderer.mjs",
+      "count": 216
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/CircuitEditorComponents/CircuitEditorRuntime.mjs",
+      "count": 215
+    },
+    {
+      "file": "ApplicationSystem/Resources/ResourceTypeDefinitions.mjs",
+      "count": 212
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/ArduinoBlockDefinitions.mjs",
+      "count": 211
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/HandwritingRecognitionCoordinator.mjs",
+      "count": 210
+    },
+    {
+      "file": "ApplicationSystem/ResourcePaths/ResourcePathStore.mjs",
+      "count": 210
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/USDeditor.mjs",
+      "count": 209
+    },
+    {
+      "file": "ApplicationSystem/public/utils/referenceFallbacks.mjs",
+      "count": 207
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/InfoPanels/SvgPropertiesPanelLifecycle.test.mjs",
+      "count": 206
+    },
+    {
+      "file": "ApplicationSystem/public/ToolbarJSONfiles/insertMediaPanelOriginContext.test.mjs",
+      "count": 206
+    },
+    {
+      "file": "ApplicationSystem/public/Resources/ResourceAcquisitionService.mjs",
+      "count": 205
+    },
+    {
+      "file": "ApplicationSystem/public/GraphManagement/DirectoryAppearancePanelControls.mjs",
+      "count": 203
+    }
+  ]
+}

@@ -42,6 +42,7 @@ export function removeDuplicateActiveIds(cell, tab) {
   }
 }
 
+// Publish the selected cell and tab before restoring format-specific context.
 function setCellContext(cell, tab) {
   if (!cell || !tab) return;
   cell.dataset.id = tab.panelType;
@@ -74,6 +75,7 @@ function applyFileViewContext(tab) {
 
 function applyGraphicalEditorContext(tab) {
   const host = tab.contentElement?.querySelector?.("[data-nv-graphical-editor-root], #graphical-editor");
+  if (/\.wav$/i.test(tabResourcePath(tab)) && window.__nvActivateGraphicalEditorHost?.(host, { fromTabContext: true })) return;
   if (host?.__nvMidiEditorContext && window.__nvActivateGraphicalEditorHost?.(host, { fromTabContext: true })) return;
   window.__nvActivateGraphicalEditorHost?.(host);
   const path = tabResourcePath(tab);
@@ -133,6 +135,7 @@ function applyGameViewContext(tab) {
   updateToolbarState({ currentMode: mode, selectedFile: path || null });
 }
 
+// Restore the selected panel and notify shared listeners after its context is ready.
 function applyPanelTabContextImpl(cell, tab, { announce = true } = {}) {
   if (!cell || !tab) return null;
   removeDuplicateActiveIds(cell, tab);

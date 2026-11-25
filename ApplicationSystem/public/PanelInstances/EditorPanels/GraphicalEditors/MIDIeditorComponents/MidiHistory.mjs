@@ -1,5 +1,9 @@
+// Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiHistory.mjs
+// This module records reversible MIDI document transactions and tracks saved revisions. It validates note and program event preconditions before replay so unrelated edits are not silently overwritten.
 import { MidiIntervalIndex } from './MidiIntervalIndex.mjs';
 import { editMidiNotes, insertMidiNote } from './MidiDocument.mjs';
+import { prepareInitialProgramChange } from './MidiPrograms.mjs';
+import { prepareAddTrack, prepareDeleteTrack, prepareRenameTrack } from './MidiTrackTransactions.mjs';
 
 // Revisions are unique even when a new edit replaces the redo branch.
 export function createMidiHistory(doc, limit = 100) {
@@ -65,6 +69,23 @@ export function createMidiHistory(doc, limit = 100) {
     get canUndo() { return undoStack.length > 0; },
     get canRedo() { return redoStack.length > 0; },
     markSaved(rev = revision) { savedRevision = rev; },
+    trackChange(change, selection = null) {
+      if (!change) return null;
+      change.apply(true);
+      const entry = record([], [], selection, selection, [], []); entry.trackChange = change;
+      return change.track;
+    },
+    addTrack(channel, selection = null) { return this.trackChange(prepareAddTrack(doc, channel), selection); },
+    deleteTrack(track, selection = null) { return this.trackChange(prepareDeleteTrack(doc, track), selection); },
+    renameTrack(track, name, selection = null) { return this.trackChange(prepareRenameTrack(doc, track, name), selection); },
+    setInitialProgram(track, channel, program, selection = null) {
+      const change = prepareInitialProgramChange(doc, track, channel, program);
+      if (!change) return false;
+      change.apply(change.before, change.after);
+      const entry = record([], [], selection, selection, [], []);
+      entry.program = change;
+      return true;
+    },
     edit(changes, selectionBefore = null, selectionAfter = selectionBefore) {
       changes = changes.filter(c => c.delete || (c.pitch !== undefined && c.pitch !== c.note.on.data[1]) || (c.duration !== undefined && c.note.on.tick + c.duration !== c.note.off.tick));
       if (!changes.length) return false;
@@ -75,26 +96,30 @@ export function createMidiHistory(doc, limit = 100) {
       if (before.every((s, i) => matchesState(s, after[i]))) return false;
       record(before, after, selectionBefore, selectionAfter, beforeConstraints, constraints(after)); return true;
     },
-    insert(reference, pitch, duration, selectionBefore = null) {
-      const track = reference?.track || doc.tracks[0];
+    insert(reference, pitch, duration, selectionBefore = null, location = null, selectionAfter = null) {
+      const track = location?.track || reference?.track || doc.tracks[0];
       const endEvent = track?.endEvent, previousEnd = endEvent?.tick;
-      const note = insertMidiNote(doc, reference, pitch, duration);
+      const note = insertMidiNote(doc, reference, pitch, duration, location);
       const after = snapshot(note), before = { ...after, onDeleted: true, offDeleted: true };
-      const entry = record([before], [after], selectionBefore, { ids: [note.id], primary: note.id, anchor: note.id }, constraints([before]), constraints([after]));
+      const entry = record([before], [after], selectionBefore, selectionAfter?.(note) ?? { ids: [note.id], primary: note.id, anchor: note.id }, constraints([before]), constraints([after]));
       if (endEvent && previousEnd !== endEvent.tick) entry.end = { track, event: endEvent, before: previousEnd, after: endEvent.tick };
       return note;
     },
     undo() {
       const entry = undoStack.at(-1); if (!entry) return null;
-      restore(entry.after, entry.before, entry.beforeConstraints, entry.end && { ...entry.end, expected: entry.end.after, target: entry.end.before });
-      lastReplay = { from: entry.after, to: entry.before };
+      if (entry.trackChange) entry.trackChange.apply(false);
+      else if (entry.program) entry.program.apply(entry.program.after, entry.program.before);
+      else restore(entry.after, entry.before, entry.beforeConstraints, entry.end && { ...entry.end, expected: entry.end.after, target: entry.end.before });
+      lastReplay = { from: entry.after, to: entry.before, kind: entry.trackChange?.kind || (entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
       undoStack.pop(); redoStack.push(entry); revision = entry.previous; doc.modified = revision !== 0;
       return entry.selectionBefore;
     },
     redo() {
       const entry = redoStack.at(-1); if (!entry) return null;
-      restore(entry.before, entry.after, entry.afterConstraints, entry.end && { ...entry.end, expected: entry.end.before, target: entry.end.after });
-      lastReplay = { from: entry.before, to: entry.after };
+      if (entry.trackChange) entry.trackChange.apply(true);
+      else if (entry.program) entry.program.apply(entry.program.before, entry.program.after);
+      else restore(entry.before, entry.after, entry.afterConstraints, entry.end && { ...entry.end, expected: entry.end.before, target: entry.end.after });
+      lastReplay = { from: entry.before, to: entry.after, kind: entry.trackChange?.kind || (entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
       redoStack.pop(); undoStack.push(entry); revision = entry.next; doc.modified = true;
       return entry.selectionAfter;
     },

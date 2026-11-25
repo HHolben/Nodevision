@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.mjs
+// This module parses and serializes canonical Standard MIDI File events while preserving untouched file bytes and unrelated chunks. It validates note edits and maintains the indexes used by graphical editing and history.
 import { MidiIntervalIndex, indexMidiNotes, observeInsertedMidiNote } from './MidiIntervalIndex.mjs';
 import { createEmptyMidiBytes } from '../../../../utils/midiEmptyDocument.mjs';
 // Standard MIDI File event model. Unmodified files are returned byte for byte.
@@ -84,6 +86,8 @@ export function createEmptyMidiDocument() { return parseMidiDocument(createEmpty
 export function serializeMidiDocument(doc) {
   if (!doc.modified) return doc.original.slice().buffer;
   const result = [...doc.original.slice(0, 8 + u32(doc.original, 4))];
+  result[8] = (doc.format >> 8) & 255; result[9] = doc.format & 255;
+  result[10] = (doc.tracks.length >> 8) & 255; result[11] = doc.tracks.length & 255;
   for (const chunk of doc.chunks) {
     if (!chunk.track || !chunk.track.modified) { for (const byte of chunk.raw) result.push(byte); continue; }
     const events = chunk.track.events.filter(e => !e.deleted).slice().sort((a, b) => a.tick - b.tick || ((a.data[0] === 255 && a.data[1] === 47) - (b.data[0] === 255 && b.data[1] === 47)) || a.order - b.order);
@@ -140,21 +144,26 @@ export function editMidiNotes(doc, changes) {
   return undo;
 }
 
-export function insertMidiNote(doc, reference, pitch, duration) {
+export function insertMidiNote(doc, reference, pitch, duration, location = null) {
   const profile = Array.isArray(globalThis.__midiScoreProfile) ? globalThis.__midiScoreProfile : null;
   let stageStart = profile ? performance.now() : 0;
   if (doc.division & 0x8000) throw new Error('Note insertion is unavailable for SMPTE time division');
   if (!Number.isInteger(pitch) || pitch < 0 || pitch > 127 || !Number.isSafeInteger(duration) || duration < 1) throw new Error('Invalid inserted note');
-  const empty = !reference && doc.tracks.every(track => doc.noteOrder.count(track) === 0);
-  if (!empty && (!reference || !doc.noteSet.has(reference) || reference.on.deleted || reference.off.deleted)) throw new Error('Select a note to choose its track, channel and velocity');
-  if (empty && doc.tracks.some(track => track.events.some(event => !event.deleted && [0x80, 0x90].includes(event.data[0] & 0xf0)))) throw new Error('Cannot insert into a score with unmatched MIDI note events');
-  const track = empty ? doc.tracks[0] : reference.track;
-  const start = empty ? 0 : reference.off.tick, end = start + duration;
+  if (!location && !reference && doc.tracks.some(track => doc.noteOrder.count(track))) throw new Error('Select a note to choose its track, channel and velocity');
+  const track = location?.track || reference?.track || doc.tracks[0];
+  if (!doc.tracks.includes(track) || (reference && reference.track !== track)) throw new Error('Invalid insertion track');
+  const empty = !reference && doc.noteOrder.count(track) === 0;
+  if (!empty && (!reference || !doc.noteSet.has(reference) || reference.on.deleted || reference.off.deleted)) throw new Error('Choose a note boundary to identify its track and channel');
+  if (empty && (location ? [track] : doc.tracks).some(candidate => candidate.events.some(event => !event.deleted && [0x80, 0x90].includes(event.data[0] & 0xf0)))) throw new Error('Cannot insert into a score with unmatched MIDI note events');
+  const start = location?.tick ?? (empty ? 0 : reference.off.tick), end = start + duration;
+  if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(end)) throw new Error('Invalid insertion tick');
+  const channel = location?.channel ?? 0;
+  if (!Number.isInteger(channel) || channel < 0 || channel > 15) throw new Error('Invalid insertion channel');
   const endEvent = track.endEvent;
   if (empty && !endEvent) throw new Error('Cannot insert a first note without an end-of-track event');
   const extendEnd = endEvent && end > endEvent.tick && (empty || (doc.initiallyEmpty && start === endEvent.tick));
   if (endEvent && end > endEvent.tick && !extendEnd) throw new Error('Inserted note would extend beyond the end of the track');
-  const onStatus = empty ? 0x90 : reference.on.data[0], offStatus = empty ? 0x80 : reference.off.data[0];
+  const onStatus = empty ? 0x90 | channel : reference.on.data[0], offStatus = empty ? 0x80 | channel : reference.off.data[0];
   if (doc.noteIndex.query(track, onStatus & 15, pitch, start, end).length) throw new Error('Inserted note would overlap the same pitch and channel.');
   if (profile) { profile.push({ stage: 'transactionValidation', ms: performance.now() - stageStart }); stageStart = performance.now(); }
   const order = track.nextOrder; track.nextOrder += 2;

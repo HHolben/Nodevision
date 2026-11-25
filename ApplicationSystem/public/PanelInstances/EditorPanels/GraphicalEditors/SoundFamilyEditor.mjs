@@ -1,5 +1,5 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SoundFamilyEditor.mjs
-// This file defines browser-side Sound Family Editor logic for the Nodevision UI. It renders interface components and handles user interactions.
+// This module renders audio editing, waveform preview, replacement, and microphone recording controls. It coordinates saving and releases resources owned by the active sound editor.
 import {
   resetEditorHooks,
   ensureNodevisionState,
@@ -10,6 +10,10 @@ import {
 } from "./FamilyEditorCommon.mjs";
 import { renderAudioWaveformFromUrl } from "/PanelInstances/Common/AudioWaveform.mjs";
 import { chooseRecordingMimeType, toBase64FromBlob } from "./SoundRecordingHelpers.mjs";
+import { createWavPreview } from "/PanelInstances/Common/Waveform/Wav/WavPreview.mjs";
+import { createWaveformLayersProvider } from "/PanelInstances/Common/Waveform/Layers/WaveformLayersProvider.mjs";
+import { registerWaveformProvider } from "/PanelInstances/Common/Waveform/Layers/WaveformLayerRegistry.mjs";
+import { setupSoundReplacement } from "./SoundReplacement.mjs";
 
 const NOTEBOOK_BASE = "/Notebook";
 
@@ -57,10 +61,22 @@ export async function renderEditor(filePath, container) {
   };
   resizeWaveform();
 
+  const channelSelector = document.createElement("select");
+  channelSelector.setAttribute("aria-label", "Waveform channel");
+  channelSelector.hidden = true; panel.appendChild(channelSelector);
+  let removeProvider, layersProvider;
+  const onLayers = layers => {
+    removeProvider?.(); layersProvider?.dispose(); removeProvider = layersProvider = null;
+    if (layers) { layersProvider = createWaveformLayersProvider(layers); removeProvider = registerWaveformProvider(panel, filePath, layersProvider); }
+  };
+  const wavPreview = ext === "wav" ? createWavPreview({ canvas: waveform, status: waveformStatus, selector: channelSelector, host: panel, onLayers }) : null;
+  channelSelector.onchange = () => wavPreview?.draw();
+
   const updateWaveform = async (url) => {
     if (!url) return;
     resizeWaveform();
     waveformStatus.textContent = "Loading waveform...";
+    if (wavPreview) return wavPreview.load(url, filePath);
     try {
       await renderAudioWaveformFromUrl(url, waveform);
       waveformStatus.textContent = "Waveform ready";
@@ -88,37 +104,16 @@ export async function renderEditor(filePath, container) {
 
   const recordHint = document.createElement("span");
   recordHint.style.cssText = "font:12px monospace;color:#666;";
-  recordHint.textContent = "Records from your microphone and saves over the opened file.";
+  recordHint.textContent = ext === "wav" ? "WAV recording is unavailable until a WAV encoder is supported." : "Records from your microphone and saves over the opened file.";
   controlsRow.appendChild(recordHint);
 
+  // Keep replacement data and microphone recording resources scoped to this editor.
   let replacementBase64 = "";
   let replacementMime = "application/octet-stream";
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = "audio/*";
-  input.style.cssText = "max-width:420px;";
-  panel.appendChild(input);
+  const replacement = setupSoundReplacement(panel, status, ext);
+  const replaceState = replacement.message;
 
-  const replaceState = document.createElement("div");
-  replaceState.style.cssText = "font:12px monospace;color:#666;";
-  replaceState.textContent = "No replacement file loaded.";
-  panel.appendChild(replaceState);
-
-  input.addEventListener("change", async () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    const dataURL = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-    replacementBase64 = String(dataURL).split(",")[1] || "";
-    replacementMime = file.type || "application/octet-stream";
-    replaceState.textContent = `Ready to replace with ${file.name} (${file.size.toLocaleString()} bytes)`;
-    status.textContent = "Replacement loaded. Press Save to apply.";
-  });
-
+  let disposed = false;
   let recorder = null;
   let recorderStream = null;
   let recordingChunks = [];
@@ -144,6 +139,11 @@ export async function renderEditor(filePath, container) {
       return;
     }
 
+    if (ext === "wav") {
+      status.textContent = "WAV recording is unavailable: the browser recorder does not provide a verified WAV encoder.";
+      return;
+    }
+
     if (!navigator.mediaDevices?.getUserMedia) {
       status.textContent = "Recording unavailable: browser does not support microphone capture.";
       return;
@@ -151,6 +151,7 @@ export async function renderEditor(filePath, container) {
 
     try {
       recorderStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (disposed) { recorderStream.getTracks().forEach(track => track.stop()); recorderStream = null; return; }
       recordingChunks = [];
       const mimeType = chooseRecordingMimeType(ext);
       recorder = mimeType
@@ -163,10 +164,12 @@ export async function renderEditor(filePath, container) {
 
       recorder.addEventListener("stop", async () => {
         try {
+          if (disposed) return;
           const blob = new Blob(recordingChunks, { type: recorder.mimeType || "audio/webm" });
           const base64 = await toBase64FromBlob(blob);
           replacementBase64 = base64;
           replacementMime = blob.type || "audio/webm";
+          replacement.setRecorded(replacementBase64, replacementMime);
           await saveBase64(filePath, replacementBase64, replacementMime);
           replaceState.textContent = `Recorded ${Math.round(blob.size / 1024)} KB and saved over ${filePath}.`;
           status.textContent = "Recording saved successfully.";
@@ -199,11 +202,20 @@ export async function renderEditor(filePath, container) {
     }
   });
 
-  window.saveWYSIWYGFile = async (path = filePath) => {
-    if (!replacementBase64) throw new Error("No recorded or replacement audio loaded.");
-    await saveBase64(path, replacementBase64, replacementMime);
-    refreshAudioSrc();
+  const saveSoundFile = async (path = filePath) => {
+    const selected = replacement.get(path);
+    await saveBase64(path, selected.base64, selected.mime);
+    if (!disposed) refreshAudioSrc();
   };
 
+  window.saveWYSIWYGFile = saveSoundFile;
   status.textContent = "Sound editor ready";
+  return () => {
+    disposed = true;
+    if (recorder?.state === "recording") recorder.stop();
+    recorderStream?.getTracks().forEach(track => track.stop());
+    wavPreview?.dispose();
+    audio.pause(); audio.removeAttribute("src"); audio.load();
+    if (window.saveWYSIWYGFile === saveSoundFile) window.saveWYSIWYGFile = undefined;
+  };
 }

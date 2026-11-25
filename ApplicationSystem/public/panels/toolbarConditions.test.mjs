@@ -147,7 +147,8 @@ function fakeMappedImage(hasMap = true) {
 {
   const createToolbarSource = await readFile(new URL("./createToolbar.mjs", import.meta.url), "utf8");
 
-  assert.match(createToolbarSource, /activeFileIsCsv:\s*isToolbarActiveFileCsv\(state\)/, "toolbar state exposes active CSV file detection for CSV-specific toolbar items");
+  const toolbarItemStateSource = await readFile(new URL("./toolbarItemState.mjs", import.meta.url), "utf8");
+  assert.match(toolbarItemStateSource, /activeFileIsCsv:\s*isToolbarActiveFileCsv\(state(?:,\s*activePatternPath)?\)/, "toolbar state exposes active CSV file detection for CSV-specific toolbar items");
 
   assert.match(
     createToolbarSource,
@@ -167,15 +168,6 @@ function fakeMappedImage(hasMap = true) {
     "skipped dropdown rebuilds dirty the dropdown cache instead of silently reusing stale entries"
   );
 
-  assert.match(
-    createToolbarSource,
-    /function refreshPrebuiltDropdownForAnchor\(dropdown, anchor\) \{[\s\S]*if \(!prebuiltDropdownsDirty\) return dropdown;[\s\S]*rebuildPrebuiltDropdowns\(\);[\s\S]*anchor\?\.appendChild\?\.\(refreshed\);/,
-    "dirty dropdowns are rebuilt lazily before display and reattached to the active toolbar button"
-  );
+  // Dropdown invalidation and refresh behavior is exercised in toolbarDropdownCache.test.mjs.
 
-  assert.match(
-    createToolbarSource,
-    /function showToolbarDropdown\(dropdown, anchor\) \{\n  dropdown = refreshPrebuiltDropdownForAnchor\(dropdown, anchor\);/,
-    "dropdown display always passes through the lazy refresh guard"
-  );
 }

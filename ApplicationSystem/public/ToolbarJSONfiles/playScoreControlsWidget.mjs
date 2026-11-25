@@ -1,5 +1,5 @@
 // Nodevision/ApplicationSystem/public/ToolbarJSONfiles/playScoreControlsWidget.mjs
-// Sub-toolbar widget for View -> Play Score controls (Play/Pause + tempo input).
+// This module renders the Play Score sub-toolbar controls. It connects playback and tempo input to the active MIDI editor.
 
 function clamp(value, min, max, fallback) {
   const n = Number(value);
@@ -24,6 +24,7 @@ function tryRouteToActivePanel(actionKey) {
   return false;
 }
 
+// Bind transport controls to whichever panel currently owns the MIDI tools.
 export function initToolbarWidget(hostElement) {
   if (!hostElement) return;
 
@@ -32,6 +33,7 @@ export function initToolbarWidget(hostElement) {
   const restartBtn = hostElement.querySelector('[data-nv-midi-action="restart"]');
   const tempoInput = hostElement.querySelector("[data-nv-midi-tempo]");
   const clickToggle = hostElement.querySelector("[data-nv-midi-click]");
+  const seekInput = hostElement.querySelector("[data-nv-midi-seek]");
 
   const syncTempo = () => {
     const tools = getTools();
@@ -91,6 +93,16 @@ export function initToolbarWidget(hostElement) {
         e.preventDefault();
         tempoInput.blur();
       }
+    });
+  }
+
+  if (seekInput) {
+    seekInput.disabled = typeof getTools()?.seek !== "function";
+    seekInput.value = String(Math.floor(getTools()?.status?.().tick || 0));
+    seekInput.addEventListener("change", () => {
+      const tick = Math.max(0, Math.floor(Number(seekInput.value) || 0));
+      seekInput.value = String(tick);
+      getTools()?.seek?.(tick);
     });
   }
 

@@ -5,9 +5,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import path from "node:path";
 
 // Acorn token locations exclude comments without misclassifying URL or shader strings.
-const { tokenizer } = createRequire(import.meta.url)("acorn");
+const { tokenizer, parse } = createRequire(import.meta.url)("acorn");
 const root = fileURLToPath(new URL("../", import.meta.url));
 const baselineRevision = process.argv.find(arg => arg.startsWith("--base="))?.slice(7) || "HEAD";
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -27,6 +28,23 @@ function codeLineCount(source) {
   return codeLines.size;
 }
 
+// Check statically declared local imports without interpreting dynamic URLs or package imports.
+function unresolvedImports(file, source) {
+  const publicRoot = path.join(root, "ApplicationSystem/public");
+  const nodes = parse(source, { ecmaVersion: "latest", sourceType: "module", allowHashBang: true }).body;
+  const missing = [];
+  for (const node of nodes) {
+    if (!node.source || !["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration"].includes(node.type)) continue;
+    const specifier = node.source.value.split(/[?#]/)[0];
+    let target;
+    if (specifier.startsWith(".")) target = path.resolve(root, path.dirname(file), specifier);
+    else if (specifier.startsWith("/") && (file.startsWith("ApplicationSystem/public/") || existsSync(path.join(publicRoot, specifier.split("/")[1])))) target = path.join(publicRoot, specifier);
+    else continue;
+    if (!existsSync(target)) missing.push(node.source.value);
+  }
+  return missing;
+}
+
 // Header shape is mechanical; description quality and architecture still need review.
 function audit(path) {
   const source = readFileSync(root + path, "utf8");
@@ -36,6 +54,9 @@ function audit(path) {
   const violations = [];
   let codeLines = null;
   try { codeLines = codeLineCount(source); } catch (error) { violations.push("Parse error: " + error.message); }
+  try {
+    for (const specifier of unresolvedImports(path, source)) violations.push("Unresolved local static import: " + specifier);
+  } catch (error) { violations.push("Syntax error: " + error.message); }
   if (codeLines >= 200) violations.push("Must contain fewer than 200 nonblank, noncomment lines");
   if (lines[0] !== "// Nodevision/" + path) violations.push("Missing first-line repository path");
   if (!/^\/\/ [A-Z].*\.$/.test(lines[1] || "")) violations.push("Missing second-line description or sentence punctuation");

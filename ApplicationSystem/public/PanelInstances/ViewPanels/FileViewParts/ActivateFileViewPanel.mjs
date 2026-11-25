@@ -1,5 +1,5 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs
-// This module implements activate File View Panel behavior for the FileView feature. Its dependencies and instance state are supplied explicitly so other editor instances remain independent.
+// This module activates a FileView host and publishes its file, panel, and toolbar context. It coordinates selection-following behavior and preserves the active viewer's workspace ownership.
 
 import { fileViewActivePanelElement, setFileViewStatus } from "./GetViewPanelElement.mjs";
 import { claimFileViewHost, normalizeNotebookPath } from "./ShowGraphLinkInFileView.mjs";
@@ -61,7 +61,7 @@ export function activateFileViewHost(host, { fromTabContext = false } = {}) {
         selectedFile: selectedPath,
         activeFileViewPath: path,
         liveFileViewerEnabled: FileViewModuleState.liveFileViewerEnabled
-      }, { rebuildDropdowns: mode !== "MIDIviewing" });
+      }, { rebuildDropdowns: mode !== "MIDIviewing" && !/\.wav$/i.test(path) });
     } catch (err) {
       console.warn("Failed to update toolbar state for FileView tab activation:", err);
     }

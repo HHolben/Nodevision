@@ -1,0 +1,5 @@
+# Phase 5B.3 progress
+
+The canonical-event timeline, PPQ tempo map, SMPTE conversion, bounded Web Audio scheduler, polyphonic oscillator provider, per-track mixer gain, shared-channel program/CC7/CC11/sustain state, tick seek and note chase are integrated into the MIDI editor. Format 2 plays the active track as its independent sequence. The virtual keyboard uses the editor's active track and channel for audition. Playback is stopped on deactivation and audio resources are disposed on editor close.
+
+Simulated-clock tests cover event timing, shared-channel program changes, polyphony, mixer gain, sustain and seek-state reconstruction. Chromium workspace and real Web Audio tests have exercised simultaneous voices, transport, tab switching and offline rendering of all five programs. See `midi-phase-5b3-playback.md` for the complete results and limitations. Additional testing of real audio hardware, long sustained passages, very dense multichannel controller automation, and subjective timbre remains useful.

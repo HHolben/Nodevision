@@ -1,8 +1,9 @@
 // Nodevision/ApplicationSystem/public/panels/panelTabsMove.test.mjs
-// Regression coverage for moving live panel tabs between workspace cells.
+// This file verifies that moving live panel tabs between workspace cells preserves their state and cleanup ownership.
 
 import assert from "node:assert/strict";
 
+// Provide the small DOM surface needed by tab movement and adoption.
 class FakeClassList {
   constructor(owner) { this.owner = owner; this.values = new Set(); }
   add(...items) { items.filter(Boolean).forEach((item) => this.values.add(item)); this.owner._className = [...this.values].join(" "); }
@@ -122,6 +123,7 @@ if (typeof globalThis.CustomEvent !== "function") {
 }
 
 globalThis.document = new FakeDocument();
+globalThis.MutationObserver = class { observe() {} disconnect() {} };
 globalThis.window = {
   NodevisionState: { currentMode: "Default" },
   dispatchEvent() {},
@@ -155,6 +157,7 @@ async function addTab(targetCell, panelType, panelClass = "InfoPanel", panelVars
   });
 }
 
+// Moving a live tab preserves its element and state rather than recreating it.
 const source = cell("Source");
 const target = cell("Target");
 const sourceTab = await addTab(source, "GraphicalEditor", "EditorPanel", { filePath: "Notebook/index.html" });
@@ -184,6 +187,7 @@ const second = await addTab(reorderCell, "CodeEditor", "EditorPanel", { filePath
 movePanelTab(reorderCell, first.tabId, reorderCell, 2);
 assert.deepEqual(reorderCell.__nvPanelTabs.tabs.map((tab) => tab.tabId), [second.tabId, first.tabId], "same-panel reorder should remain distinct from cross-panel transfer");
 
+// Legacy direct panel content transfers its cleanup to the adopted tab.
 const legacy = cell("FileManager", "InfoPanel");
 const legacyChild = new FakeElement("section");
 let legacyCleanupCount = 0;

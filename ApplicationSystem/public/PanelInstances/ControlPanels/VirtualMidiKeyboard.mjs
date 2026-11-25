@@ -1,6 +1,8 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/ControlPanels/VirtualMidiKeyboard.mjs
 // This file renders a virtual MIDI keyboard control panel for sheet music entry.
 
+import { playMidi } from "./VirtualMidiKeyboardAudio.mjs";
+
 const WHITE_PATTERN = new Set([0, 2, 4, 5, 7, 9, 11]);
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const KEYBOARD_KEYS = new Map([
@@ -10,9 +12,6 @@ const KEYBOARD_KEYS = new Map([
 const MAX_WHITE_KEY_WIDTH_CM = 2.35;
 const CSS_PX_PER_CM = 96 / 2.54;
 const FALLBACK_KEY_HEIGHT_PX = 96;
-
-let audioContext = null;
-let masterGain = null;
 
 export async function setupPanel(panel, instanceVars = {}) {
   panel.innerHTML = "";
@@ -55,6 +54,12 @@ export async function setupPanel(panel, instanceVars = {}) {
   insertLabel.append(insertToggle, document.createTextNode("Insert"));
 
   header.append(octaveDown, octaveUp, duration, insertLabel);
+  const backspace = button('Backspace'), deleteNotes = button('Delete');
+  backspace.dataset.midiCommand = 'backspace'; deleteNotes.dataset.midiCommand = 'delete';
+  backspace.style.marginLeft = 'auto';
+  backspace.addEventListener('click', () => window.NodevisionMIDITools?.backspace?.());
+  deleteNotes.addEventListener('click', () => window.NodevisionMIDITools?.deleteSelected?.());
+  header.append(backspace, deleteNotes);
   panel.appendChild(header);
 
   const status = document.createElement("div");
@@ -65,6 +70,17 @@ export async function setupPanel(panel, instanceVars = {}) {
   keyboard.style.cssText = "position:relative;flex:1 1 auto;min-height:0;overflow:hidden;border:1px solid #b8b8b8;background:#d9d9d9;padding:8px;box-sizing:border-box;";
   panel.appendChild(keyboard);
   let resizeFrame = null;
+  const heldKeys = new Map();
+
+  // Track pointer-held previews and release them when the gesture ends.
+  function bindPreview(key, midi) {
+    let release = null;
+    key.addEventListener('pointerdown', event => { key.setPointerCapture?.(event.pointerId); release?.(); release = pressMidi(midi); });
+    const finish = () => { release?.(); release = null; };
+    key.addEventListener('pointerup', finish);
+    key.addEventListener('pointercancel', finish);
+    key.addEventListener('lostpointercapture', finish);
+  }
 
   function scheduleRender() {
     if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
@@ -74,6 +90,7 @@ export async function setupPanel(panel, instanceVars = {}) {
     });
   }
 
+  // Rebuild keys for the current octave range and available panel geometry.
   function render() {
     if ((keyboard.clientWidth || 0) <= 0 || (keyboard.clientHeight || 0) <= 0) return;
     keyboard.innerHTML = "";
@@ -94,7 +111,7 @@ export async function setupPanel(panel, instanceVars = {}) {
       const key = button(noteName(midi));
       key.dataset.midi = String(midi);
       key.style.cssText = "width:" + whiteWidth + "px;height:" + keyHeight + "px;border:1px solid #777;box-sizing:border-box;background:#fff;color:#111;display:flex;align-items:flex-end;justify-content:center;padding-bottom:" + Math.min(8, Math.max(2, keyHeight * 0.08)) + "px;font:12px sans-serif;flex:0 0 " + whiteWidth + "px;";
-      key.addEventListener("pointerdown", () => pressMidi(midi));
+      bindPreview(key, midi);
       whiteRow.appendChild(key);
     });
 
@@ -105,20 +122,21 @@ export async function setupPanel(panel, instanceVars = {}) {
       const black = button(noteName(midi));
       black.dataset.midi = String(midi);
       black.style.cssText = "position:absolute;left:" + (previousWhite * whiteWidth - blackWidth / 2) + "px;top:8px;width:" + blackWidth + "px;height:" + blackHeight + "px;border:1px solid #111;box-sizing:border-box;background:#111;color:#fff;z-index:2;font:10px sans-serif;display:flex;align-items:flex-end;justify-content:center;padding-bottom:" + Math.min(6, Math.max(1, blackHeight * 0.08)) + "px;";
-      black.addEventListener("pointerdown", () => pressMidi(midi));
+      bindPreview(black, midi);
       keyboard.appendChild(black);
     }
   }
 
   function pressMidi(midi) {
-    playMidi(midi);
     const tools = window.NodevisionMIDITools;
+    const release = tools?.preview ? tools.preview(midi) : (playMidi(midi), null);
     if (state.insertOnPress && typeof tools?.insertMidiNote === "function") {
       tools.insertMidiNote(midi, state.duration);
       status.textContent = `Inserted ${noteName(midi)} (${midi}).`;
     } else {
       status.textContent = `Played ${noteName(midi)} (${midi}).`;
     }
+    return release;
   }
 
   octaveDown.addEventListener("click", () => {
@@ -131,19 +149,35 @@ export async function setupPanel(panel, instanceVars = {}) {
   });
 
   const keydown = (event) => {
-    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target?.closest?.("input, select, textarea, [contenteditable]:not([contenteditable='false'])")) return;
+    const tools = window.NodevisionMIDITools;
+    if (!tools?.isActive?.() || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+    const focus = event.target === document.body ? document.activeElement : event.target;
+    if (!panel.contains(focus) && !tools.ownsFocus?.(focus)) return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.target?.closest?.("input, select, textarea, [contenteditable]:not([contenteditable='false'])")) return;
+    const command = String(event.key || '').toLowerCase();
+    if (panel.contains(focus) && !event.shiftKey && (command === 'backspace' || command === 'delete')) {
+      const handled = command === 'backspace' ? tools.backspace?.() : tools.deleteSelected?.();
+      if (handled) event.preventDefault();
+      return;
+    }
+    if (event.repeat) return;
     const offset = KEYBOARD_KEYS.get(String(event.key || "").toLowerCase());
     if (!Number.isFinite(offset)) return;
     event.preventDefault();
-    pressMidi(state.baseMidi + (offset - 60));
+    heldKeys.set(event.code || event.key, pressMidi(state.baseMidi + (offset - 60)));
   };
+  const keyup = event => { const key = event.code || event.key; heldKeys.get(key)?.(); heldKeys.delete(key); };
   document.addEventListener("keydown", keydown);
+  document.addEventListener("keyup", keyup);
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(scheduleRender) : null;
   resizeObserver?.observe(panel);
   resizeObserver?.observe(keyboard);
 
   panel.cleanup = () => {
     document.removeEventListener("keydown", keydown);
+    document.removeEventListener("keyup", keyup);
+    for (const release of heldKeys.values()) release?.();
+    heldKeys.clear();
     resizeObserver?.disconnect?.();
     if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
   };
@@ -177,39 +211,4 @@ function button(label) {
 function noteName(midi) {
   const note = Math.max(0, Math.min(127, Math.round(Number(midi) || 60)));
   return `${NOTE_NAMES[note % 12]}${Math.floor(note / 12) - 1}`;
-}
-
-function midiFrequency(midi) {
-  return 440 * Math.pow(2, (midi - 69) / 12);
-}
-
-function ensureAudio() {
-  if (audioContext) return audioContext;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) throw new Error("Web Audio is not available.");
-  audioContext = new Ctx();
-  masterGain = audioContext.createGain();
-  masterGain.gain.value = 0.18;
-  masterGain.connect(audioContext.destination);
-  return audioContext;
-}
-
-function playMidi(midi) {
-  try {
-    const ctx = ensureAudio();
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = midiFrequency(midi);
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.8, ctx.currentTime + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
-    osc.connect(gain);
-    gain.connect(masterGain);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.48);
-  } catch (err) {
-    console.warn("Virtual MIDI keyboard playback failed:", err);
-  }
 }

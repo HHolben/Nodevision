@@ -7,6 +7,12 @@ const trials = Number(process.env.NV_MIDI_TRIALS || 20);
 const warmups = Number(process.env.NV_MIDI_WARMUPS || 3);
 const groupBenchmark = process.env.NV_MIDI_GROUP === "1";
 const html=`<!doctype html><div id="host" style="width:900px;height:600px"></div><pre id="result">pending</pre><script type="module">
+const durationControl = (scope=document) => {
+ const existing=scope.querySelector('#midi-editor-root select'); if(existing)return existing;
+ const action=window.NodevisionState.activeActionHandler;
+ return {value:'q',dispatchEvent(){action({w:'midiDurationWhole',h:'midiDurationHalf',q:'midiDurationQuarter','8':'midiDurationEighth'}[this.value]);}};
+};
+
 window.NodevisionState={};window.__toolbar=[];let fixture;
 const fetch0=window.fetch;window.fetch=async(u,o)=>String(u).includes('fixture.mid')?new Response(fixture):String(u)==='/api/save'?new Response(JSON.stringify({success:true})):fetch0(u,o);
 const make=count=>{const events=[];for(let i=0;i<count;i++)events.push(i?24:0,144,60+i%12,75,24,128,60+i%12,25);events.push(0x8f,0,255,47,0);let n=events.length;const bytes=new Uint8Array(22+n);bytes.set([77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,n>>>24,(n>>>16)&255,(n>>>8)&255,n&255]);bytes.set(events,22);return bytes};
@@ -27,7 +33,7 @@ for(const scenario of scenarios){
   area.scrollTop=area.scrollHeight*({first:0,middle:0.5,last:1}[position]);area.dispatchEvent(new Event('scroll'));await tick();await tick();
   const groups=Array.from(root.querySelectorAll('.vf-stavenote')),group=groups[position==='first'?0:position==='last'?groups.length-1:Math.floor(groups.length/2)];if(!group)throw Error('missing note');
   const r=group.getBoundingClientRect();root.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2,pointerId:1}));root.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:1}));
-  const select=document.querySelector('#midi-editor-root select');const duration=()=>{select.value='q';select.dispatchEvent(new Event('change',{bubbles:true}))};
+  const select=durationControl(document);const duration=()=>{select.value='q';select.dispatchEvent(new Event('change',{bubbles:true}))};
   if(action==='undo'||action==='redo')duration();if(action==='redo')key('z');await tick();await tick();
   const operations={duration,insert:()=>window.NodevisionMIDITools.insertMidiNote(108,'8'),delete:()=>key('Delete'),undo:()=>key('z'),redo:()=>key('y')};
   const start=performance.now();operations[action]();const handler=performance.now()-start;await tick();await tick();const twoFrames=performance.now()-start;

@@ -1,0 +1,5 @@
+{
+  "scope": "static imports among dirty JavaScript files only; paths through clean files and dynamic imports excluded",
+  "files": 145,
+  "cycles": []
+}

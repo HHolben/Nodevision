@@ -1,0 +1,4510 @@
+{
+  "selection": {
+    "ms": 351.79999999701977,
+    "selected": "p2-100000.wav"
+  },
+  "samples": [
+    {
+      "name": "100000:viewer-open",
+      "ms": 283.29999999701977,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 997,
+          "ms": 57.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1096.6999999955297,
+          "ms": 50.70000000298023,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1186,
+          "ms": 25.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "http://127.0.0.1:40805/Notebook/p2-100000.wav",
+          "start": 1184,
+          "ms": 30.099999994039536
+        },
+        {
+          "name": "decodeWav",
+          "start": 1219.5,
+          "ms": 6.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1225.8999999985099,
+          "ms": 2.899999998509884,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1229.0999999940395,
+          "ms": 1.8000000044703484,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 1231.0999999940395,
+          "ms": 0.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 1231.5999999940395,
+          "ms": 10.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1249.0999999940395,
+          "ms": 0.9000000059604645,
+          "count": 100000,
+          "buckets": 1086
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1251.5,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 1086
+        }
+      ],
+      "long": [
+        {
+          "start": 995.3999999985099,
+          "ms": 60
+        },
+        {
+          "start": 1091.3999999985099,
+          "ms": 57
+        }
+      ],
+      "resources": {
+        "dom": 378,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 7185493
+      }
+    },
+    {
+      "name": "100000:editor-new",
+      "ms": 392.3999999985099,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1280,
+          "ms": 60.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1419.0999999940395,
+          "ms": 65.20000000298023,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1485,
+          "ms": 13.599999994039536,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1500.5,
+          "ms": 14.699999995529652,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1551.6999999955297,
+          "ms": 19,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1571.6999999955297,
+          "ms": 14.300000004470348,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1586.5999999940395,
+          "ms": 14.700000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1601.6999999955297,
+          "ms": 14.300000004470348,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630122190",
+          "start": 1548.8999999985099,
+          "ms": 70.5
+        },
+        {
+          "name": "decodeWav",
+          "start": 1630,
+          "ms": 5.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1635.2999999970198,
+          "ms": 1.7999999970197678,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1637.1999999955297,
+          "ms": 1.8000000044703484,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 1639.0999999940395,
+          "ms": 0,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 1639.0999999940395,
+          "ms": 1.6000000014901161,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1648.0999999940395,
+          "ms": 0.9000000059604645,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1649.5,
+          "ms": 1.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        }
+      ],
+      "long": [
+        {
+          "start": 1278.8999999985099,
+          "ms": 64
+        },
+        {
+          "start": 1415.2999999970198,
+          "ms": 101
+        },
+        {
+          "start": 1539.5,
+          "ms": 77
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10994869
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 32,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1672.1999999955297,
+          "ms": 11.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1684.8999999985099,
+          "ms": 0.7999999970197678,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1686.0999999940395,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10994869
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 46.69999999552965,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1704.8999999985099,
+          "ms": 16.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1721.6999999955297,
+          "ms": 15.5,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10306148
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 30.399999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1751.6999999955297,
+          "ms": 16.700000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10306148
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 51.600000001490116,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1782.1999999955297,
+          "ms": 16.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1799.5,
+          "ms": 19.69999999552965,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 11466160
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 28.799999997019768,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1834.0999999940395,
+          "ms": 14.600000001490116,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 11466160
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 50,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1862.6999999955297,
+          "ms": 19,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1882.1999999955297,
+          "ms": 17,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10292884
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 33.19999999552965,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1912.8999999985099,
+          "ms": 10.199999995529652,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10292884
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 52.399999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1946.2999999970198,
+          "ms": 26.399999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1973,
+          "ms": 15.5,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 11523168
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 30.700000002980232,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1998.7999999970198,
+          "ms": 11,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 11523168
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 49.899999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2029.2999999970198,
+          "ms": 15.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2045.2999999970198,
+          "ms": 14.700000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10343296
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 33.20000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2079.5,
+          "ms": 10.099999994039536,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10343296
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 66.5,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2112.89999999851,
+          "ms": 28.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2141.89999999851,
+          "ms": 15.699999995529652,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 11557500
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 33.100000001490116,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2179.6999999955297,
+          "ms": 16,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 11557500
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 50.100000001490116,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2212.5999999940395,
+          "ms": 17.400000005960464,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2230.39999999851,
+          "ms": 15,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10323616
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 33.100000001490116,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2263.1999999955297,
+          "ms": 12.899999998509884,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10323616
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 51.30000000447035,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2295.7999999970198,
+          "ms": 17.200000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2313.5,
+          "ms": 15.299999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 8808997
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 32.100000001490116,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2347.5999999940395,
+          "ms": 11.200000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 8808997
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 56.399999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2379.5999999940395,
+          "ms": 26.200000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2406.1999999955297,
+          "ms": 15.700000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 8831420
+      }
+    },
+    {
+      "name": "100000:to-view",
+      "ms": 26.600000001490116,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2436.1999999955297,
+          "ms": 10.700000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 8831420
+      }
+    },
+    {
+      "name": "100000:to-retained-editor",
+      "ms": 49.899999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2462.7999999970198,
+          "ms": 14.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2477.7999999970198,
+          "ms": 14.5,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 9669100
+      }
+    },
+    {
+      "name": "100000:editor-close",
+      "ms": 38.69999999552965,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2513.5999999940395,
+          "ms": 15,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2530,
+          "ms": 9.299999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 9669100
+      }
+    },
+    {
+      "name": "100000:editor-reopen",
+      "ms": 261,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2552,
+          "ms": 57.29999999701977,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2616.6999999955297,
+          "ms": 61.30000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2678.1999999955297,
+          "ms": 13.700000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2693,
+          "ms": 14.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2714.7999999970198,
+          "ms": 11.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2726.7999999970198,
+          "ms": 13.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2740.6999999955297,
+          "ms": 14,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2755,
+          "ms": 14.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630123356",
+          "start": 2714,
+          "ms": 58.099999994039536
+        },
+        {
+          "name": "decodeWav",
+          "start": 2775.0999999940395,
+          "ms": 5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 2780.0999999940395,
+          "ms": 0.8000000044703484,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 2781,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 2781.89999999851,
+          "ms": 0.19999999552965164,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 2782.0999999940395,
+          "ms": 1.3000000044703484,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 2796.7999999970198,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 2797.89999999851,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 1068
+        }
+      ],
+      "long": [
+        {
+          "start": 2551.0999999940395,
+          "ms": 60
+        },
+        {
+          "start": 2615,
+          "ms": 93
+        },
+        {
+          "start": 2711.89999999851,
+          "ms": 57
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 12259503
+      }
+    },
+    {
+      "name": "100000:retention",
+      "retained": {
+        "viewer": true,
+        "editor": true
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 50,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2813,
+          "ms": 14.599999994039536,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2828.7999999970198,
+          "ms": 12,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 11003447
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 283.30000000447035,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2862.89999999851,
+          "ms": 55.79999999701977,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2923.5,
+          "ms": 61.099999994039536,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2984.6999999955297,
+          "ms": 14.300000004470348,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3000.2999999970198,
+          "ms": 17.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3032.5999999940395,
+          "ms": 11.900000005960464,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3045.1999999955297,
+          "ms": 13.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3059.0999999940395,
+          "ms": 14.200000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3073.89999999851,
+          "ms": 17.69999999552965,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630123673",
+          "start": 3031.5999999940395,
+          "ms": 62.80000000447035
+        },
+        {
+          "name": "decodeWav",
+          "start": 3102.1999999955297,
+          "ms": 3.3000000044703484,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3105.5,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3106.39999999851,
+          "ms": 0.7999999970197678,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 3107.1999999955297,
+          "ms": 0,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 3107.1999999955297,
+          "ms": 1.7000000029802322,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3113.5,
+          "ms": 1.0999999940395355,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3114.7999999970198,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3129.0999999940395,
+          "ms": 1.2000000029802322,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3130.5,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 2862.0999999940395,
+          "ms": 58
+        },
+        {
+          "start": 2922.5999999940395,
+          "ms": 96
+        },
+        {
+          "start": 3027.5999999940395,
+          "ms": 64
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 8851371
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 38.20000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 3146.39999999851,
+          "ms": 14.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3162,
+          "ms": 9.699999995529652,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 8851371
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 278.19999999552965,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 3184.5,
+          "ms": 72.79999999701977,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3266.5999999940395,
+          "ms": 55.70000000298023,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3322.39999999851,
+          "ms": 13.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3337,
+          "ms": 14.099999994039536,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3358.1999999955297,
+          "ms": 10,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3369.0999999940395,
+          "ms": 13.400000005960464,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3382.7999999970198,
+          "ms": 13.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3396.2999999970198,
+          "ms": 14,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630124000",
+          "start": 3357.5,
+          "ms": 55.5
+        },
+        {
+          "name": "decodeWav",
+          "start": 3415.39999999851,
+          "ms": 1.1999999955296516,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3416.5999999940395,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3417.5999999940395,
+          "ms": 0.8000000044703484,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 3418.39999999851,
+          "ms": 0,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 3418.39999999851,
+          "ms": 1.3999999985098839,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3430.5,
+          "ms": 1.0999999940395355,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3431.7999999970198,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3445.5999999940395,
+          "ms": 1.1000000014901161,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3446.89999999851,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 3183.7999999970198,
+          "ms": 75
+        },
+        {
+          "start": 3265.2999999970198,
+          "ms": 86
+        },
+        {
+          "start": 3355.39999999851,
+          "ms": 55
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 11947222
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 37.899999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 3463.0999999940395,
+          "ms": 14.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3478.7999999970198,
+          "ms": 9.200000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 11947222
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 297.90000000596046,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 3500.6999999955297,
+          "ms": 57.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3562.89999999851,
+          "ms": 76.69999999552965,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3639.6999999955297,
+          "ms": 17.30000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3658,
+          "ms": 17.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3684.89999999851,
+          "ms": 12.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3697.89999999851,
+          "ms": 19.19999999552965,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3717.39999999851,
+          "ms": 15.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3733.5999999940395,
+          "ms": 13.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630124326",
+          "start": 3684.0999999940395,
+          "ms": 64.20000000298023
+        },
+        {
+          "name": "decodeWav",
+          "start": 3756.6999999955297,
+          "ms": 1.1000000014901161,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3757.7999999970198,
+          "ms": 0.7999999970197678,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3758.5999999940395,
+          "ms": 0.9000000059604645,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 3759.5,
+          "ms": 0.09999999403953552,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 3759.5999999940395,
+          "ms": 1.7000000029802322,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3763.7999999970198,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3764.7999999970198,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3779.7999999970198,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3780.89999999851,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 3500,
+          "ms": 59
+        },
+        {
+          "start": 3562.0999999940395,
+          "ms": 114
+        },
+        {
+          "start": 3682,
+          "ms": 65
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10622444
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 34.79999999701977,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 3798.7999999970198,
+          "ms": 13.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3813.2999999970198,
+          "ms": 9,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 10622444
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 246.69999999552965,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 3833.2999999970198,
+          "ms": 52.399999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3890.0999999940395,
+          "ms": 51.900000005960464,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3942.0999999940395,
+          "ms": 13.200000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3956.2999999970198,
+          "ms": 14.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3977.39999999851,
+          "ms": 9.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3987.5,
+          "ms": 13.199999995529652,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4001,
+          "ms": 14.199999995529652,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4015.5,
+          "ms": 12.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630124619",
+          "start": 3976.7999999970198,
+          "ms": 54.399999998509884
+        },
+        {
+          "name": "decodeWav",
+          "start": 4034.0999999940395,
+          "ms": 1.1000000014901161,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4035.1999999955297,
+          "ms": 0.8000000044703484,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4036,
+          "ms": 0.7999999970197678,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 4036.7999999970198,
+          "ms": 0.10000000149011612,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 4036.89999999851,
+          "ms": 1.3999999985098839,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4046.7999999970198,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4047.89999999851,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4062.1999999955297,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4063.1999999955297,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 3832.6999999955297,
+          "ms": 54
+        },
+        {
+          "start": 3889.1999999955297,
+          "ms": 82
+        },
+        {
+          "start": 3974.7999999970198,
+          "ms": 54
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 13170815
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 49.899999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 4080.89999999851,
+          "ms": 18.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4100.19999999553,
+          "ms": 9.300000004470348,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 11838039
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 282.20000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 4130.19999999553,
+          "ms": 66.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4202.79999999702,
+          "ms": 62.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4265.69999999553,
+          "ms": 16.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4283.19999999553,
+          "ms": 18.200000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4312.29999999702,
+          "ms": 12,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4325.19999999553,
+          "ms": 15.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4341.0999999940395,
+          "ms": 16.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4358,
+          "ms": 15.799999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630124954",
+          "start": 4311.5999999940395,
+          "ms": 65
+        },
+        {
+          "name": "decodeWav",
+          "start": 4380.39999999851,
+          "ms": 1,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4381.39999999851,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4382.29999999702,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 4383.19999999553,
+          "ms": 0.10000000149011612,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 4383.29999999702,
+          "ms": 2.399999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4396.69999999553,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4397.79999999702,
+          "ms": 1.7000000029802322,
+          "count": 100000,
+          "buckets": 1068
+        }
+      ],
+      "long": [
+        {
+          "start": 4129.5999999940395,
+          "ms": 68
+        },
+        {
+          "start": 4201.89999999851,
+          "ms": 103
+        },
+        {
+          "start": 4309.5999999940395,
+          "ms": 64
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10320170
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 50,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 4413.5999999940395,
+          "ms": 22.30000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4437,
+          "ms": 10.399999998509884,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 9019359
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 283.40000000596046,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 4463.5,
+          "ms": 60.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4530,
+          "ms": 63,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4593,
+          "ms": 16,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4610,
+          "ms": 18.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4636.5,
+          "ms": 10.199999995529652,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4648.29999999702,
+          "ms": 15.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4663.69999999553,
+          "ms": 16.30000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4680.29999999702,
+          "ms": 15.200000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630125278",
+          "start": 4635.89999999851,
+          "ms": 61.5
+        },
+        {
+          "name": "decodeWav",
+          "start": 4700.5999999940395,
+          "ms": 1,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4701.5999999940395,
+          "ms": 0.9000000059604645,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4702.5,
+          "ms": 0.7999999970197678,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 4703.29999999702,
+          "ms": 0.10000000149011612,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 4703.39999999851,
+          "ms": 2.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4707.0999999940395,
+          "ms": 0.8000000044703484,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4708.0999999940395,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4713.79999999702,
+          "ms": 1.1000000014901161,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4715.0999999940395,
+          "ms": 0.9000000059604645,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 4462,
+          "ms": 64
+        },
+        {
+          "start": 4529,
+          "ms": 100
+        },
+        {
+          "start": 4633.89999999851,
+          "ms": 62
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 13038037
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 50.19999999552965,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 4746.19999999553,
+          "ms": 17.700000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4764.89999999851,
+          "ms": 10.299999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 11674741
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 283.30000000447035,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 4796.29999999702,
+          "ms": 62.79999999701977,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4865.5999999940395,
+          "ms": 62.20000000298023,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4927.89999999851,
+          "ms": 16.799999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4946.0999999940395,
+          "ms": 16.30000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4969.5,
+          "ms": 10.799999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4981.0999999940395,
+          "ms": 17.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4999,
+          "ms": 15,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5014.29999999702,
+          "ms": 21.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630125610",
+          "start": 4968.89999999851,
+          "ms": 68.5
+        },
+        {
+          "name": "decodeWav",
+          "start": 5041.5999999940395,
+          "ms": 1.1000000014901161,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5042.79999999702,
+          "ms": 0.7000000029802322,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5043.5,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 5044.39999999851,
+          "ms": 0.10000000149011612,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 5044.5,
+          "ms": 2.7999999970197678,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5048.69999999553,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5049.69999999553,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5066.0999999940395,
+          "ms": 2.600000001490116,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5068.89999999851,
+          "ms": 1.1000000014901161,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 4795.5,
+          "ms": 66
+        },
+        {
+          "start": 4864.5999999940395,
+          "ms": 98
+        },
+        {
+          "start": 4966.19999999553,
+          "ms": 70
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 11753754
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 36.5,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 5079.89999999851,
+          "ms": 14.399999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5095.29999999702,
+          "ms": 10,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 11753754
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 246.60000000149012,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 5116.0999999940395,
+          "ms": 54.900000005960464,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5175.39999999851,
+          "ms": 52.79999999701977,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5228.29999999702,
+          "ms": 13.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5243.29999999702,
+          "ms": 13.799999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5264.5999999940395,
+          "ms": 10.300000004470348,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5275.89999999851,
+          "ms": 13.799999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5290,
+          "ms": 14.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5305.0999999940395,
+          "ms": 13.300000004470348,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630125906",
+          "start": 5263.89999999851,
+          "ms": 57.29999999701977
+        },
+        {
+          "name": "decodeWav",
+          "start": 5323.69999999553,
+          "ms": 1.3000000044703484,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5325,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5325.89999999851,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 5326.79999999702,
+          "ms": 0,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 5326.79999999702,
+          "ms": 1.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5329.79999999702,
+          "ms": 0.7999999970197678,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5330.69999999553,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5346.79999999702,
+          "ms": 1.2999999970197678,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5348.29999999702,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 5115.5999999940395,
+          "ms": 57
+        },
+        {
+          "start": 5174.5999999940395,
+          "ms": 83
+        },
+        {
+          "start": 5261.79999999702,
+          "ms": 57
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 10940904
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 50.399999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 5363.39999999851,
+          "ms": 16,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5380.5999999940395,
+          "ms": 9.5,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 10103900
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 316,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 5413.5,
+          "ms": 98.39999999850988,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5516.89999999851,
+          "ms": 55,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5572,
+          "ms": 14,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5586.89999999851,
+          "ms": 16.19999999552965,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5610,
+          "ms": 17,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5627.79999999702,
+          "ms": 15.700000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5643.79999999702,
+          "ms": 21.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5666,
+          "ms": 14.099999994039536,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630126252",
+          "start": 5609.19999999553,
+          "ms": 73.70000000298023
+        },
+        {
+          "name": "decodeWav",
+          "start": 5686.69999999553,
+          "ms": 2,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5688.69999999553,
+          "ms": 1.6000000014901161,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5690.29999999702,
+          "ms": 1,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 5691.39999999851,
+          "ms": 0,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 5691.39999999851,
+          "ms": 1.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5699.5999999940395,
+          "ms": 2.3000000044703484,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5702.5,
+          "ms": 1.5999999940395355,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5717.89999999851,
+          "ms": 1.8999999985098839,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5720.0999999940395,
+          "ms": 1.8000000044703484,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 5412.79999999702,
+          "ms": 101
+        },
+        {
+          "start": 5516.0999999940395,
+          "ms": 88
+        },
+        {
+          "start": 5606.89999999851,
+          "ms": 73
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 9308860
+      }
+    },
+    {
+      "name": "100000:cycle-close",
+      "ms": 41.599999994039536,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 5730.0999999940395,
+          "ms": 14.900000005960464,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5746.39999999851,
+          "ms": 9.899999998509884,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 9308860
+      }
+    },
+    {
+      "name": "100000:cycle-open",
+      "ms": 258,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 5771.19999999553,
+          "ms": 56.80000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5837.0999999940395,
+          "ms": 53.900000005960464,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5891.0999999940395,
+          "ms": 13.300000004470348,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5905.29999999702,
+          "ms": 13.799999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5926.89999999851,
+          "ms": 10.399999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5938,
+          "ms": 13.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5952.29999999702,
+          "ms": 13.399999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 5966.0999999940395,
+          "ms": 18.900000005960464,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-100000.wav?v=1795630126569",
+          "start": 5926.29999999702,
+          "ms": 63.600000001490116
+        },
+        {
+          "name": "decodeWav",
+          "start": 5995.19999999553,
+          "ms": 2.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5997.69999999553,
+          "ms": 1.8999999985098839,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 5999.5999999940395,
+          "ms": 1.7000000029802322,
+          "count": 100000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 6001.29999999702,
+          "ms": 0.20000000298023224,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 6001.5,
+          "ms": 1.8999999985098839,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6005.0999999940395,
+          "ms": 1.6000000014901161,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6006.89999999851,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6014.5,
+          "ms": 1.2999999970197678,
+          "count": 100000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6016,
+          "ms": 0.8999999985098839,
+          "count": 100000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 5770.5999999940395,
+          "ms": 59
+        },
+        {
+          "start": 5836.29999999702,
+          "ms": 84
+        },
+        {
+          "start": 5924.29999999702,
+          "ms": 61
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 12075359
+      }
+    },
+    {
+      "name": "1000000:viewer-open",
+      "ms": 195.30000000447035,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6103.89999999851,
+          "ms": 46.69999999552965,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6156.19999999553,
+          "ms": 55.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6215.19999999553,
+          "ms": 11.700000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "http://127.0.0.1:40805/Notebook/p2-1000000.wav",
+          "start": 6214.69999999553,
+          "ms": 15.200000002980232
+        },
+        {
+          "name": "decodeWav",
+          "start": 6238.69999999553,
+          "ms": 9.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6248.29999999702,
+          "ms": 7.399999998509884,
+          "count": 1000000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6255.69999999553,
+          "ms": 8.200000002980232,
+          "count": 1000000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 6264.0999999940395,
+          "ms": 0.10000000149011612,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 6264.19999999553,
+          "ms": 1.8999999985098839,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6267.39999999851,
+          "ms": 7.5,
+          "count": 1000000,
+          "buckets": 1086
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6275.0999999940395,
+          "ms": 8.600000001490116,
+          "count": 1000000,
+          "buckets": 1086
+        }
+      ],
+      "long": [
+        {
+          "start": 6028.69999999553,
+          "ms": 123
+        },
+        {
+          "start": 6154.89999999851,
+          "ms": 57
+        }
+      ],
+      "resources": {
+        "dom": 379,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 17447390
+      }
+    },
+    {
+      "name": "1000000:editor-new",
+      "ms": 290.20000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6299.5,
+          "ms": 53,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6358.19999999553,
+          "ms": 58.70000000298023,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6416.89999999851,
+          "ms": 14.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6432,
+          "ms": 18.599999994039536,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6456.79999999702,
+          "ms": 10.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6468.19999999553,
+          "ms": 14.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6482.5999999940395,
+          "ms": 13.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6496.0999999940395,
+          "ms": 13.800000004470348,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-1000000.wav?v=1795630127098",
+          "start": 6456,
+          "ms": 55.099999994039536
+        },
+        {
+          "name": "decodeWav",
+          "start": 6520.39999999851,
+          "ms": 8.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6529,
+          "ms": 7.899999998509884,
+          "count": 1000000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6536.89999999851,
+          "ms": 8.100000001490116,
+          "count": 1000000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 6545.0999999940395,
+          "ms": 0,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 6545.0999999940395,
+          "ms": 1.4000000059604645,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6547.5999999940395,
+          "ms": 7.800000004470348,
+          "count": 1000000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6555.5,
+          "ms": 8.299999997019768,
+          "count": 1000000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6567.89999999851,
+          "ms": 8.399999998509884,
+          "count": 1000000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 6576.5999999940395,
+          "ms": 7.9000000059604645,
+          "count": 1000000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 6298.89999999851,
+          "ms": 55
+        },
+        {
+          "start": 6357.5,
+          "ms": 93
+        },
+        {
+          "start": 6454.19999999553,
+          "ms": 56
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 26819817
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 22.700000002980232,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6589.5999999940395,
+          "ms": 10.100000001490116,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 26819817
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 50,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6612.39999999851,
+          "ms": 14.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6627.69999999553,
+          "ms": 13.600000001490116,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 23751196
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 33.399999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6662.5999999940395,
+          "ms": 10.200000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 23751196
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 49.70000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6696,
+          "ms": 20.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6717.19999999553,
+          "ms": 13.800000004470348,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15996987
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 33.29999999701977,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6745.79999999702,
+          "ms": 10,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15996987
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 49.899999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6779.19999999553,
+          "ms": 15.800000004470348,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6795.39999999851,
+          "ms": 13.699999995529652,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15936799
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 33.19999999552965,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6829.0999999940395,
+          "ms": 10.600000001490116,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15936799
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 50,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6862.29999999702,
+          "ms": 14.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6877.19999999553,
+          "ms": 13.399999998509884,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15922559
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 33.20000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6912.5999999940395,
+          "ms": 10,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15922559
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 49.79999999701977,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6945.69999999553,
+          "ms": 15.700000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 6961.79999999702,
+          "ms": 13.399999998509884,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15901499
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 33.29999999701977,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 6995.79999999702,
+          "ms": 11.100000001490116,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15901499
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 49.69999999552965,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7029.29999999702,
+          "ms": 25.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7055.19999999553,
+          "ms": 13.700000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 19890931
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 33.20000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7079.39999999851,
+          "ms": 19,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 19890931
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 50,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7112.39999999851,
+          "ms": 16.799999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7129.5999999940395,
+          "ms": 13.600000001490116,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15928355
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 33.30000000447035,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7162.5999999940395,
+          "ms": 10,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15928355
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 49.70000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7195.89999999851,
+          "ms": 15.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7211.89999999851,
+          "ms": 13.799999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15948435
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 33.29999999701977,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7245.89999999851,
+          "ms": 10.199999995529652,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15948435
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 49.899999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7279,
+          "ms": 14.599999994039536,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7293.89999999851,
+          "ms": 13.600000001490116,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15994683
+      }
+    },
+    {
+      "name": "1000000:to-view",
+      "ms": 33.20000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7329.19999999553,
+          "ms": 9.800000004470348,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15994683
+      }
+    },
+    {
+      "name": "1000000:to-retained-editor",
+      "ms": 49.900000005960464,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7362.29999999702,
+          "ms": 16.399999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7379.39999999851,
+          "ms": 17.299999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 15976363
+      }
+    },
+    {
+      "name": "1000000:editor-close",
+      "ms": 35.80000000447035,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7412.89999999851,
+          "ms": 13.799999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7427.89999999851,
+          "ms": 10.799999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 15976363
+      }
+    },
+    {
+      "name": "1000000:editor-reopen",
+      "ms": 312.5,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7448.5999999940395,
+          "ms": 67.30000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7521.89999999851,
+          "ms": 58.69999999552965,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7580.79999999702,
+          "ms": 18.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7600.89999999851,
+          "ms": 15.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7622.39999999851,
+          "ms": 11.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7634.79999999702,
+          "ms": 13.299999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7648.5,
+          "ms": 13.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7662.29999999702,
+          "ms": 13.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-1000000.wav?v=1795630128264",
+          "start": 7621.79999999702,
+          "ms": 55.600000001490116
+        },
+        {
+          "name": "decodeWav",
+          "start": 7687.79999999702,
+          "ms": 8.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 7696.29999999702,
+          "ms": 7.5,
+          "count": 1000000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 7703.89999999851,
+          "ms": 7.699999995529652,
+          "count": 1000000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 7711.5999999940395,
+          "ms": 0.10000000149011612,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 7711.69999999553,
+          "ms": 1.7000000029802322,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 7720,
+          "ms": 7.899999998509884,
+          "count": 1000000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 7728.0999999940395,
+          "ms": 7.700000002980232,
+          "count": 1000000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 7739.89999999851,
+          "ms": 8.199999995529652,
+          "count": 1000000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 7748.19999999553,
+          "ms": 7.600000001490116,
+          "count": 1000000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 7447.79999999702,
+          "ms": 70
+        },
+        {
+          "start": 7521,
+          "ms": 95
+        },
+        {
+          "start": 7620,
+          "ms": 56
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 27919681
+      }
+    },
+    {
+      "name": "1000000:retention",
+      "retained": {
+        "viewer": true,
+        "editor": true
+      }
+    },
+    {
+      "name": "5000000:viewer-open",
+      "ms": 390.1000000014901,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 7838.79999999702,
+          "ms": 49.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7893.89999999851,
+          "ms": 47.399999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 7944.79999999702,
+          "ms": 11.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "http://127.0.0.1:40805/Notebook/p2-5000000.wav",
+          "start": 7944.19999999553,
+          "ms": 15.899999998509884
+        },
+        {
+          "name": "decodeWav",
+          "start": 8010.69999999553,
+          "ms": 42.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8053.19999999553,
+          "ms": 36.600000001490116,
+          "count": 5000000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8089.79999999702,
+          "ms": 36.70000000298023,
+          "count": 5000000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 8127.29999999702,
+          "ms": 0.10000000149011612,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 8127.39999999851,
+          "ms": 4,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8132.39999999851,
+          "ms": 37.100000001490116,
+          "count": 5000000,
+          "buckets": 1086
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8169.5999999940395,
+          "ms": 37.600000001490116,
+          "count": 5000000,
+          "buckets": 1086
+        }
+      ],
+      "long": [
+        {
+          "start": 7760.5,
+          "ms": 129
+        },
+        {
+          "start": 8010.19999999553,
+          "ms": 121
+        },
+        {
+          "start": 8131.5999999940395,
+          "ms": 81
+        }
+      ],
+      "resources": {
+        "dom": 379,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 48189989
+      }
+    },
+    {
+      "name": "5000000:editor-new",
+      "ms": 584.5,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 8229.29999999702,
+          "ms": 59.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 8295.59999999404,
+          "ms": 57.70000000298023,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 8353.39999999851,
+          "ms": 13.199999995529652,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 8367.59999999404,
+          "ms": 13.300000004470348,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 8387,
+          "ms": 15.799999997019768,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 8403.59999999404,
+          "ms": 13.400000005960464,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 8417.29999999702,
+          "ms": 18.5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 8436.19999999553,
+          "ms": 16.700000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-5000000.wav?v=1795630129029",
+          "start": 8386.29999999702,
+          "ms": 67.79999999701977
+        },
+        {
+          "name": "decodeWav",
+          "start": 8504,
+          "ms": 47.69999999552965,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8551.69999999553,
+          "ms": 45.30000000447035,
+          "count": 5000000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8597.09999999404,
+          "ms": 42.20000000298023,
+          "count": 5000000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 8639.89999999851,
+          "ms": 0.10000000149011612,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 8640,
+          "ms": 5,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8646.29999999702,
+          "ms": 39.79999999701977,
+          "count": 5000000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8686.19999999553,
+          "ms": 38.100000001490116,
+          "count": 5000000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8728.79999999702,
+          "ms": 39.600000001490116,
+          "count": 5000000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 8768.5,
+          "ms": 36.899999998509884,
+          "count": 5000000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 8228.69999999553,
+          "ms": 61
+        },
+        {
+          "start": 8294.09999999404,
+          "ms": 87
+        },
+        {
+          "start": 8384.59999999404,
+          "ms": 68
+        },
+        {
+          "start": 8503.89999999851,
+          "ms": 141
+        },
+        {
+          "start": 8645.29999999702,
+          "ms": 82
+        },
+        {
+          "start": 8728.5,
+          "ms": 81
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 68830312
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 31.899999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 8813.79999999702,
+          "ms": 9.899999998509884,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 68830312
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 50,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 8845.59999999404,
+          "ms": 14.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 8860.69999999553,
+          "ms": 15.700000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 72819130
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 33.099999994039536,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 8895.79999999702,
+          "ms": 11.399999998509884,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 72819130
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 50,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 8929,
+          "ms": 16.69999999552965,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 8946.09999999404,
+          "ms": 17.900000005960464,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 68488930
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 33.20000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 8979.09999999404,
+          "ms": 14.700000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 68488930
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 49.899999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9012.19999999553,
+          "ms": 17.30000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9029.89999999851,
+          "ms": 15.799999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 72482118
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 33.399999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9062.29999999702,
+          "ms": 12.399999998509884,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 72482118
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 49.79999999701977,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9096.09999999404,
+          "ms": 16.600000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9113.09999999404,
+          "ms": 15.900000005960464,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 68205446
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 33.399999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9145.89999999851,
+          "ms": 11.600000001490116,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 68205446
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 50,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9179.19999999553,
+          "ms": 16.200000002980232,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9195.89999999851,
+          "ms": 14.199999995529652,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 72192014
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 33,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9229.39999999851,
+          "ms": 10.699999995529652,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 72192014
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 49.900000005960464,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9262.29999999702,
+          "ms": 17,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9279.69999999553,
+          "ms": 13.700000002980232,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 67981370
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 33.400000005960464,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9312.69999999553,
+          "ms": 13.899999998509884,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 67981370
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 49.70000000298023,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9345.89999999851,
+          "ms": 19.899999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9366.09999999404,
+          "ms": 15.800000004470348,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 71967182
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 33.100000001490116,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9395.89999999851,
+          "ms": 17.19999999552965,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 71967182
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 53.100000001490116,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9429.59999999404,
+          "ms": 20,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9450,
+          "ms": 17.69999999552965,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 67979738
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 29.399999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9482.79999999702,
+          "ms": 12.799999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 67979738
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 66.5,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9512.29999999702,
+          "ms": 31.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9544,
+          "ms": 17.799999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [
+        {
+          "start": 9511.79999999702,
+          "ms": 52
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 71966958
+      }
+    },
+    {
+      "name": "5000000:to-view",
+      "ms": 33.400000005960464,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9578.89999999851,
+          "ms": 12.799999997019768,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 425,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 71966958
+      }
+    },
+    {
+      "name": "5000000:to-retained-editor",
+      "ms": 66.60000000149012,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9612.69999999553,
+          "ms": 29.80000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9643,
+          "ms": 21.599999994039536,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [
+        {
+          "start": 9611.89999999851,
+          "ms": 56
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 68065538
+      }
+    },
+    {
+      "name": "5000000:editor-close",
+      "ms": 49.899999998509884,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9679.89999999851,
+          "ms": 22.399999998509884,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9703.29999999702,
+          "ms": 11,
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "long": [],
+      "resources": {
+        "dom": 388,
+        "canvas": 1,
+        "audio": 1,
+        "heap": 68065538
+      }
+    },
+    {
+      "name": "5000000:editor-reopen",
+      "ms": 624.7999999970198,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 9729.19999999553,
+          "ms": 67.39999999850988,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9802,
+          "ms": 63.29999999701977,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9865.39999999851,
+          "ms": 17.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9883.5,
+          "ms": 16.69999999552965,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9907.19999999553,
+          "ms": 16,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9924,
+          "ms": 16.099999994039536,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9940.29999999702,
+          "ms": 14.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 9954.79999999702,
+          "ms": 14.100000001490116,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "fetch-headers",
+          "url": "/Notebook/p2-5000000.wav?v=1795630130549",
+          "start": 9906.59999999404,
+          "ms": 63.400000005960464
+        },
+        {
+          "name": "decodeWav",
+          "start": 10024.69999999553,
+          "ms": 45.30000000447035,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 10070,
+          "ms": 56.399999998509884,
+          "count": 5000000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 10126.39999999851,
+          "ms": 42.29999999701977,
+          "count": 5000000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 10168.69999999553,
+          "ms": 0,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 10168.69999999553,
+          "ms": 1.6000000014901161,
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 10171.29999999702,
+          "ms": 46.20000000298023,
+          "count": 5000000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 10217.59999999404,
+          "ms": 37,
+          "count": 5000000,
+          "buckets": 1068
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 10258.79999999702,
+          "ms": 46.399999998509884,
+          "count": 5000000,
+          "buckets": 1053
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 10305.29999999702,
+          "ms": 42.600000001490116,
+          "count": 5000000,
+          "buckets": 1053
+        }
+      ],
+      "long": [
+        {
+          "start": 9728.59999999404,
+          "ms": 69
+        },
+        {
+          "start": 9800.5,
+          "ms": 100
+        },
+        {
+          "start": 9904.69999999553,
+          "ms": 64
+        },
+        {
+          "start": 10024.69999999553,
+          "ms": 145
+        },
+        {
+          "start": 10170.39999999851,
+          "ms": 87
+        },
+        {
+          "start": 10258.39999999851,
+          "ms": 94
+        }
+      ],
+      "resources": {
+        "dom": 450,
+        "canvas": 2,
+        "audio": 2,
+        "heap": 68938553
+      }
+    },
+    {
+      "name": "5000000:retention",
+      "retained": {
+        "viewer": true,
+        "editor": true
+      }
+    }
+  ]
+}

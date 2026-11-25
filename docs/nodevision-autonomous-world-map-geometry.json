@@ -1,0 +1,218 @@
+[
+  {
+    "label": "1200x900",
+    "button": {
+      "x": 1004.9375,
+      "y": 90,
+      "width": 26.0625,
+      "height": 20,
+      "bottom": 110
+    },
+    "panel": {
+      "x": 36,
+      "y": 87,
+      "width": 1002,
+      "height": 762,
+      "bottom": 849
+    },
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 1200,
+      "height": 79,
+      "bottom": 79
+    },
+    "sub": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "bottom": 0
+    },
+    "hit": "<button class=\"panel-close-btn\" type=\"button\" title=\"Close World Map Editor\">✕</button>",
+    "reachable": true,
+    "toolbarHeight": "79px",
+    "panelZ": "22020",
+    "toolbarZ": "25000"
+  },
+  {
+    "label": "800x600",
+    "button": {
+      "x": 752.9375,
+      "y": 90,
+      "width": 26.0625,
+      "height": 20,
+      "bottom": 110
+    },
+    "panel": {
+      "x": 24,
+      "y": 87,
+      "width": 762,
+      "height": 491,
+      "bottom": 578
+    },
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 800,
+      "height": 79,
+      "bottom": 79
+    },
+    "sub": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "bottom": 0
+    },
+    "hit": "<button class=\"panel-close-btn\" type=\"button\" title=\"Close World Map Editor\">✕</button>",
+    "reachable": true,
+    "toolbarHeight": "79px",
+    "panelZ": "22020",
+    "toolbarZ": "25000"
+  },
+  {
+    "label": "600x700",
+    "button": {
+      "x": 556.9375,
+      "y": 122,
+      "width": 26.0625,
+      "height": 20,
+      "bottom": 142
+    },
+    "panel": {
+      "x": 18,
+      "y": 119,
+      "width": 572,
+      "height": 559,
+      "bottom": 678
+    },
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 600,
+      "height": 111,
+      "bottom": 111
+    },
+    "sub": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "bottom": 0
+    },
+    "hit": "<button class=\"panel-close-btn\" type=\"button\" title=\"Close World Map Editor\">✕</button>",
+    "reachable": true,
+    "toolbarHeight": "111px",
+    "panelZ": "22020",
+    "toolbarZ": "25000"
+  },
+  {
+    "label": "tall-toolbar",
+    "button": {
+      "x": 556.9375,
+      "y": 122,
+      "width": 26.0625,
+      "height": 20,
+      "bottom": 142
+    },
+    "panel": {
+      "x": 18,
+      "y": 119,
+      "width": 572,
+      "height": 559,
+      "bottom": 678
+    },
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 600,
+      "height": 187,
+      "bottom": 187
+    },
+    "sub": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "bottom": 0
+    },
+    "hit": "<div class=\"toolbar\" id=\"global-toolbar\" style=\"padding-bottom: 80px;\"><div class=\"toolbar-inline-widget\" data-heading=\"Cursor\" title=\"Contextual cursor tool\nShortcut: Not assigned\" data-tooltip-text=",
+    "reachable": false,
+    "toolbarHeight": "111px",
+    "panelZ": "22020",
+    "toolbarZ": "25000"
+  },
+  {
+    "label": "tall-toolbar-settled",
+    "button": {
+      "x": 556.9375,
+      "y": 122,
+      "width": 26.0625,
+      "height": 20,
+      "bottom": 142
+    },
+    "panel": {
+      "x": 18,
+      "y": 119,
+      "width": 572,
+      "height": 559,
+      "bottom": 678
+    },
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 600,
+      "height": 187,
+      "bottom": 187
+    },
+    "sub": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "bottom": 0
+    },
+    "hit": "<div class=\"toolbar\" id=\"global-toolbar\" style=\"padding-bottom: 80px;\"><div class=\"toolbar-inline-widget\" data-heading=\"Cursor\" title=\"Contextual cursor tool\nShortcut: Not assigned\" data-tooltip-text=",
+    "reachable": false,
+    "toolbarHeight": "111px",
+    "panelZ": "22020",
+    "toolbarZ": "25000"
+  },
+  {
+    "label": "restored",
+    "button": {
+      "x": 1004.9375,
+      "y": 90,
+      "width": 26.0625,
+      "height": 20,
+      "bottom": 110
+    },
+    "panel": {
+      "x": 36,
+      "y": 87,
+      "width": 1002,
+      "height": 762,
+      "bottom": 849
+    },
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 1200,
+      "height": 79,
+      "bottom": 79
+    },
+    "sub": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "bottom": 0
+    },
+    "hit": "<button class=\"panel-close-btn\" type=\"button\" title=\"Close World Map Editor\">✕</button>",
+    "reachable": true,
+    "toolbarHeight": "79px",
+    "panelZ": "22020",
+    "toolbarZ": "25000"
+  }
+]

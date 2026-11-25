@@ -44,7 +44,7 @@
   {
     "ToolbarCategory": "Terminal",
     "parentHeading": "Preview Runtime",
-    "heading": "Set Runtime Token…",
+    "heading": "Set Runtime Token\u2026",
     "hotkeyText": "",
     "callbackKey": "setPreviewRuntimeToken"
   },
@@ -54,5 +54,15 @@
     "heading": "Restart Preview Runtime",
     "hotkeyText": "",
     "callbackKey": "restartPreviewRuntime"
+  },
+  {
+    "ToolbarCategory": "Terminal",
+    "parentHeading": "Run",
+    "heading": "Record Melody",
+    "callbackKey": "midiRecordMelody",
+    "routeToActivePanel": true,
+    "modes": [
+      "MIDIediting"
+    ]
   }
 ]

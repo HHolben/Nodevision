@@ -1,0 +1,2511 @@
+{
+  "checks": [
+    "first MIDI workspace tab opens",
+    "first note exists",
+    "first document dirty after edit",
+    "second MIDI workspace tab opens",
+    "second document dirty after independent edit",
+    "workspace drag commits a pitch edit",
+    "workspace drag is one undo transaction",
+    "workspace insertion commits",
+    "workspace insertion undo restores bytes",
+    "workspace grouped selection",
+    "workspace grouped deletion commits",
+    "workspace grouped deletion undo",
+    "reselecting active note avoids toolbar rebuild",
+    "scroll keeps mounted notes bounded",
+    "selection survives scroll remount",
+    "workspace playback starts",
+    "workspace playback pauses",
+    "playback does not rebuild the score",
+    "first tab restores MIDI mode",
+    "first tab retains dirty state",
+    "first tab retains unsaved bytes",
+    "first tab undo uses its history",
+    "first tab redo restores its edit",
+    "second tab retains dirty state",
+    "second tab retains independent bytes",
+    "real save started",
+    "edit during save stays dirty",
+    "concurrent save persisted the original revision",
+    "closing inactive dirty tab is guarded",
+    "dirty tab close prompts",
+    "cancel preserves dirty second tab",
+    "second tab saves its own document",
+    "saving second tab does not clean first",
+    "closing second tab succeeds",
+    "closing inactive tab preserves active editor",
+    "closing inactive tab keeps active document",
+    "non-MIDI workspace tab opens",
+    "MIDI state survives non-MIDI tab",
+    "MIDI content survives non-MIDI tab",
+    "delayed MIDI load started",
+    "late inactive load preserves active state",
+    "late inactive load preserves active document",
+    "large workspace edit commits 10000",
+    "large workspace scroll remains bounded 10000",
+    "late-loaded inactive tab closes",
+    "second delayed MIDI load started",
+    "pending MIDI deactivates when switching to non-MIDI",
+    "late load does not publish MIDI tools over non-MIDI tab",
+    "MIDI state survives delayed background load",
+    "large workspace edit commits 50000",
+    "large workspace scroll remains bounded 50000",
+    "second delayed tab closes",
+    "close-during-load request started",
+    "pending MIDI tab closes",
+    "closed pending tab is not restored",
+    "closed pending load does not disturb active MIDI",
+    "closed pending load clears its busy status",
+    "dense multitrack document opens losslessly",
+    "dense simultaneous-note deletion commits",
+    "dense deletion undo preserves metadata and tracks",
+    "dense undo saves byte-identically",
+    "dense tab closes",
+    "file manager lists disposable MIDI fixture",
+    "file manager prompts before replacing dirty MIDI",
+    "cancelled file manager switch preserves unsaved MIDI",
+    "file manager presents file switch prompt",
+    "file manager opens MIDI through normal selection",
+    "file-manager-opened tab closes",
+    "recents toolbar available after rebuilds",
+    "recents dropdown opens",
+    "recents dropdown refreshes after event",
+    "unchanged hyperlink state avoids toolbar rebuild",
+    "repeated tab activation retains SVG",
+    "repeated activation does not parse or redraw MIDI",
+    "repeated activation retains MIDI mode and dirty state",
+    "unchanged resize preserves SVG",
+    "changed width recomputes score layout",
+    "resize preserves document state",
+    "hidden editor reflows on activation after width change",
+    "hidden resize preserves dirty state",
+    "100 edits and repeated history replay remain stable",
+    "stress tab closed 0",
+    "stress tab closed 1",
+    "stress tab closed 2",
+    "stress tab closed 3",
+    "stress tab closed 4",
+    "stress tab closed 5",
+    "stress tab closed 6",
+    "stress tab closed 7",
+    "stress tab closed 8",
+    "stress tab closed 9",
+    "stress tab closed 10",
+    "stress tab closed 11",
+    "stress tab closed 12",
+    "stress tab closed 13",
+    "stress tab closed 14",
+    "stress tab closed 15",
+    "stress tab closed 16",
+    "stress tab closed 17",
+    "stress tab closed 18",
+    "stress tab closed 19",
+    "stress tab closed 20",
+    "stress tab closed 21",
+    "stress tab closed 22",
+    "stress tab closed 23",
+    "stress tab closed 24",
+    "stress open/close retains unsaved document",
+    "inactive editor closes for global callback ownership",
+    "closed editor does not retain global callbacks",
+    "retained editor callbacks return after activation"
+  ],
+  "performance": {
+    "durationHandlers": [
+      12.700000002980232,
+      27.399999998509884,
+      14.699999995529652,
+      15.100000001490116,
+      36.29999999701977,
+      43.30000000447035,
+      39.79999999701977,
+      34.600000001490116,
+      29.700000002980232,
+      13.799999997019768,
+      14,
+      16.700000002980232,
+      18.69999999552965,
+      11.5,
+      9.199999995529652,
+      9,
+      8.5,
+      18.400000005960464,
+      14.899999998509884,
+      11.399999998509884,
+      11.200000002980232,
+      8.600000001490116,
+      8.399999998509884,
+      29.899999998509884,
+      29.200000002980232,
+      9.600000001490116,
+      9.800000004470348,
+      9.100000001490116,
+      11.199999995529652,
+      8.600000001490116
+    ],
+    "frameIntervals": [
+      150.00599999999986,
+      50,
+      33.30000000000018,
+      33.40000000000009,
+      66.59999999999991,
+      66.59999999999991,
+      50.100000000000364,
+      49.899999999999636,
+      50.100000000000364,
+      16.699999999999818,
+      16.599999999999454,
+      33.400000000000546,
+      16.599999999999454,
+      33.30000000000018,
+      16.699999999999818,
+      16.700000000000728,
+      16.599999999999454,
+      16.699999999999818,
+      16.700000000000728,
+      33.29999999999927,
+      16.600000000000364,
+      16.800000000000182,
+      16.599999999999454,
+      33.30000000000018,
+      33.30000000000018,
+      16.699999999999818,
+      33.400000000000546,
+      16.599999999999454,
+      16.699999999999818
+    ],
+    "longTasks": [
+      {
+        "start": 3743.8000000044703,
+        "duration": 139
+      },
+      {
+        "start": 4022.8000000044703,
+        "duration": 55
+      },
+      {
+        "start": 4089.89999999851,
+        "duration": 62
+      },
+      {
+        "start": 4158.5,
+        "duration": 60
+      },
+      {
+        "start": 4219.20000000298,
+        "duration": 50
+      }
+    ],
+    "longFrames": [
+      {
+        "start": 3688.3000000044703,
+        "duration": 214.19999999552965
+      },
+      {
+        "start": 4020.60000000149,
+        "duration": 51.79999999701977
+      },
+      {
+        "start": 4078.10000000149,
+        "duration": 70.10000000149012
+      },
+      {
+        "start": 4152.5,
+        "duration": 61.70000000298023
+      }
+    ],
+    "stages": [
+      {
+        "stage": "transactionValidation",
+        "ms": 0.09999999403953552
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "eventModificationInclusive",
+        "ms": 0.10000000149011612
+      },
+      {
+        "stage": "durationReflow",
+        "ms": 3.600000001490116,
+        "systemsReflowed": 1,
+        "systemsRemounted": 1
+      },
+      {
+        "stage": "viewportRead",
+        "ms": 0
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.3999999985098839
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.5
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.10000000149011612,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 6.899999998509884,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "highlight",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "mountVisible",
+        "ms": 6.899999998509884
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 0
+      },
+      {
+        "stage": "transactionValidation",
+        "ms": 0.10000000149011612
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "eventModificationInclusive",
+        "ms": 0
+      },
+      {
+        "stage": "durationReflow",
+        "ms": 3.0999999940395355,
+        "systemsReflowed": 1,
+        "systemsRemounted": 1
+      },
+      {
+        "stage": "viewportRead",
+        "ms": 0
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.5
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.7999999970197678
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 7.100000001490116,
+        "notes": 22,
+        "svgElements": 199
+      },
+      {
+        "stage": "highlight",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "mountVisible",
+        "ms": 7.100000001490116
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 0.10000000149011612
+      }
+    ],
+    "mountedNotes": 110,
+    "svgElements": 1004,
+    "pointerMoveHandlers": [
+      0.9000000059604645,
+      0.09999999403953552,
+      0.19999999552965164,
+      0.20000000298023224,
+      0.10000000149011612,
+      0.4000000059604645,
+      0.20000000298023224,
+      0,
+      0.20000000298023224,
+      0.20000000298023224,
+      0,
+      0.20000000298023224,
+      0.30000000447034836,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.10000000149011612,
+      0.20000000298023224,
+      0.10000000149011612,
+      0.10000000149011612,
+      0,
+      0.20000000298023224,
+      0.29999999701976776,
+      0,
+      0.30000000447034836,
+      0.19999999552965164,
+      0.20000000298023224,
+      0.20000000298023224,
+      0.20000000298023224,
+      0.10000000149011612,
+      0.3999999985098839
+    ],
+    "dragFrameIntervals": [
+      16.700000000000728,
+      16.599999999999454,
+      16.699999999999818,
+      16.600000000000364,
+      16.699999999999818,
+      16.699999999999818,
+      16.700000000000728,
+      16.599999999999454,
+      16.699999999999818,
+      16.600000000000364,
+      16.699999999999818,
+      16.600000000000364,
+      16.699999999999818,
+      16.699999999999818,
+      16.699999999999818,
+      16.600000000000364,
+      16.699999999999818,
+      16.699999999999818,
+      16.600000000000364,
+      16.800000000000182,
+      16.599999999999454,
+      16.700000000000728,
+      16.599999999999454,
+      16.699999999999818,
+      16.700000000000728,
+      16.599999999999454,
+      16.699999999999818,
+      16.600000000000364,
+      16.699999999999818
+    ],
+    "insertHandler": 57.399999998509884,
+    "groupDeleteHandler": 51.399999998509884,
+    "structuralStages": [
+      {
+        "stage": "transactionValidation",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "eventModificationInclusive",
+        "ms": 0.30000000447034836
+      },
+      {
+        "stage": "notationEntries",
+        "ms": 0.09999999403953552
+      },
+      {
+        "stage": "scrollAnchor",
+        "ms": 0
+      },
+      {
+        "stage": "structuralReflow",
+        "ms": 2,
+        "systemsReflowed": 46,
+        "systemsRemounted": 4
+      },
+      {
+        "stage": "viewportRead",
+        "ms": 0
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.5
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.7999999970197678
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 7.0999999940395355,
+        "notes": 22,
+        "svgElements": 210
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.30000000447034836
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 5.299999997019768
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 8.300000004470348,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.5
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 4.0999999940395355
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.20000000298023224,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 7.399999998509884,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.3999999985098839
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 4
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 7.600000001490116,
+        "notes": 22,
+        "svgElements": 200
+      },
+      {
+        "stage": "highlight",
+        "ms": 0.19999999552965164,
+        "notes": 88
+      },
+      {
+        "stage": "mountVisible",
+        "ms": 30.599999994039536
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 18.799999997019768
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 0.10000000149011612
+      },
+      {
+        "stage": "historyValidation",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "notationEntries",
+        "ms": 0
+      },
+      {
+        "stage": "scrollAnchor",
+        "ms": 0
+      },
+      {
+        "stage": "structuralReflow",
+        "ms": 1.1000000014901161,
+        "systemsReflowed": 46,
+        "systemsRemounted": 4
+      },
+      {
+        "stage": "viewportRead",
+        "ms": 0
+      },
+      {
+        "stage": "domMount",
+        "ms": 0.09999999403953552,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.3999999985098839
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.9000000059604645
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.09999999403953552,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 7.699999995529652,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.6000000014901161
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.7000000029802322
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.19999999552965164,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 8,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.5
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 4
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.10000000149011612,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 7.5,
+        "notes": 22,
+        "svgElements": 202
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.3999999985098839
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 4.5
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.10000000149011612,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 10.300000004470348,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "highlight",
+        "ms": 0.19999999552965164,
+        "notes": 88
+      },
+      {
+        "stage": "mountVisible",
+        "ms": 33.79999999701977
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 15.100000001490116
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 0
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 8
+      },
+      {
+        "stage": "transactionValidation",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0.10000000149011612
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "eventModificationInclusive",
+        "ms": 0.30000000447034836
+      },
+      {
+        "stage": "notationEntries",
+        "ms": 0
+      },
+      {
+        "stage": "scrollAnchor",
+        "ms": 0
+      },
+      {
+        "stage": "structuralReflow",
+        "ms": 1.1000000014901161,
+        "systemsReflowed": 45,
+        "systemsRemounted": 5
+      },
+      {
+        "stage": "viewportRead",
+        "ms": 0
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.6000000014901161
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 4.300000004470348
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.09999999403953552,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 7.399999998509884,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.8999999985098839
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.4000000059604645
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 6.800000004470348,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.5999999940395355
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.600000001490116
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 6.799999997019768,
+        "notes": 22,
+        "svgElements": 202
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.29999999701976776
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 2.8000000044703484
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.19999999552965164,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 5.399999998509884,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.30000000447034836
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 2.899999998509884
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.10000000149011612,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 5.300000004470348,
+        "notes": 22,
+        "svgElements": 199
+      },
+      {
+        "stage": "highlight",
+        "ms": 0.19999999552965164,
+        "notes": 110
+      },
+      {
+        "stage": "mountVisible",
+        "ms": 32
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 16.200000002980232
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 0.10000000149011612
+      },
+      {
+        "stage": "historyValidation",
+        "ms": 0.10000000149011612
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0.20000000298023224
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0.10000000149011612
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0.09999999403953552
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "intervalIndex",
+        "ms": 0
+      },
+      {
+        "stage": "orderedIndex",
+        "ms": 0
+      },
+      {
+        "stage": "notationEntries",
+        "ms": 0.20000000298023224
+      },
+      {
+        "stage": "scrollAnchor",
+        "ms": 0
+      },
+      {
+        "stage": "structuralReflow",
+        "ms": 1.2000000029802322,
+        "systemsReflowed": 46,
+        "systemsRemounted": 5
+      },
+      {
+        "stage": "viewportRead",
+        "ms": 0
+      },
+      {
+        "stage": "domMount",
+        "ms": 0.10000000149011612,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.30000000447034836
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.1999999955296516
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.10000000149011612,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 6,
+        "notes": 22,
+        "svgElements": 199
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.29999999701976776
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 6.199999995529652,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.29999999701976776
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 2.9000000059604645
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.09999999403953552,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 5.5,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 1.3999999985098839
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.5
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0.10000000149011612,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 7.100000001490116,
+        "notes": 22,
+        "svgElements": 202
+      },
+      {
+        "stage": "domMount",
+        "ms": 0,
+        "systems": 1
+      },
+      {
+        "stage": "format",
+        "ms": 0.20000000298023224
+      },
+      {
+        "stage": "svgDraw",
+        "ms": 3.1999999955296516
+      },
+      {
+        "stage": "hitBoxes",
+        "ms": 0,
+        "notes": 22
+      },
+      {
+        "stage": "systemConstructionInclusive",
+        "ms": 5.5,
+        "notes": 22,
+        "svgElements": 201
+      },
+      {
+        "stage": "highlight",
+        "ms": 0.20000000298023224,
+        "notes": 110
+      },
+      {
+        "stage": "mountVisible",
+        "ms": 30.5
+      },
+      {
+        "stage": "toolbarSelection",
+        "ms": 15
+      }
+    ],
+    "reselectionToolbarRebuilds": 0,
+    "scrollFrameIntervals": [
+      16.5,
+      16.699999999999818,
+      33.399999999999636,
+      16.600000000000364,
+      33.399999999999636,
+      16.699999999999818,
+      33.20000000000073,
+      33.399999999999636,
+      16.600000000000364,
+      33.399999999999636,
+      16.699999999999818,
+      33.30000000000018,
+      16.600000000000364,
+      33.399999999999636,
+      33.30000000000018,
+      16.699999999999818,
+      33.30000000000018,
+      50.099999999999454,
+      33.20000000000073
+    ],
+    "playbackFrameIntervals": [
+      16.699999999999818,
+      16.699999999999818,
+      16.600000000000364,
+      16.600000000000364,
+      16.699999999999818,
+      16.699999999999818,
+      16.699999999999818,
+      16.600000000000364,
+      16.699999999999818,
+      16.699999999999818,
+      16.600000000000364,
+      16.699999999999818,
+      16.600000000000364,
+      16.699999999999818,
+      16.599999999999454,
+      16.800000000000182,
+      16.600000000000364,
+      16.699999999999818,
+      16.600000000000364
+    ]
+  },
+  "largeWorkloads": [
+    {
+      "count": 10000,
+      "samples": [
+        64.39999999850988,
+        38.70000000298023,
+        43.5,
+        70,
+        41.899999998509884,
+        39.100000001490116,
+        39.600000001490116,
+        41.399999998509884,
+        48.100000001490116,
+        43,
+        49.5,
+        45.399999998509884,
+        44.70000000298023,
+        42,
+        57.599999994039536,
+        51,
+        56.100000001490116,
+        44.100000001490116,
+        44.100000001490116,
+        57.19999999552965,
+        42.5,
+        41,
+        40.5,
+        61.30000000447035,
+        54.19999999552965,
+        56.600000001490116,
+        42.899999998509884,
+        69.80000000447035,
+        58.29999999701977,
+        45.899999998509884
+      ],
+      "stages": [
+        {
+          "stage": "transactionValidation",
+          "ms": 0
+        },
+        {
+          "stage": "intervalIndex",
+          "ms": 0
+        },
+        {
+          "stage": "orderedIndex",
+          "ms": 0
+        },
+        {
+          "stage": "eventModificationInclusive",
+          "ms": 0
+        },
+        {
+          "stage": "durationReflow",
+          "ms": 11.399999998509884,
+          "systemsReflowed": 455,
+          "systemsRemounted": 5
+        },
+        {
+          "stage": "viewportRead",
+          "ms": 0
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.20000000298023224
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.0999999940395355
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0.10000000149011612,
+          "notes": 21
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 5.899999998509884,
+          "notes": 21,
+          "svgElements": 191
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.19999999552965164
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.2000000029802322
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 5.700000002980232,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.30000000447034836
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.7999999970197678
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6.299999997019768,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.30000000447034836
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.399999998509884
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0.10000000149011612,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6.100000001490116,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.29999999701976776
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.7999999970197678
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6.199999995529652,
+          "notes": 22,
+          "svgElements": 200
+        },
+        {
+          "stage": "highlight",
+          "ms": 0.20000000298023224,
+          "notes": 109
+        },
+        {
+          "stage": "mountVisible",
+          "ms": 30.399999998509884
+        },
+        {
+          "stage": "toolbarSelection",
+          "ms": 0.10000000149011612
+        },
+        {
+          "stage": "transactionValidation",
+          "ms": 0
+        },
+        {
+          "stage": "intervalIndex",
+          "ms": 0.10000000149011612
+        },
+        {
+          "stage": "orderedIndex",
+          "ms": 0
+        },
+        {
+          "stage": "eventModificationInclusive",
+          "ms": 0.10000000149011612
+        },
+        {
+          "stage": "durationReflow",
+          "ms": 10.099999994039536,
+          "systemsReflowed": 455,
+          "systemsRemounted": 5
+        },
+        {
+          "stage": "viewportRead",
+          "ms": 0
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.3999999985098839
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.2999999970197678
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6.100000001490116,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.3999999985098839
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.5
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6.100000001490116,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.29999999701976776
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.3000000044703484
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0.10000000149011612,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6.200000002980232,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.30000000447034836
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.1999999955296516
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 5.699999995529652,
+          "notes": 22,
+          "svgElements": 202
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.30000000447034836
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.399999998509884
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0.10000000149011612,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 5.899999998509884,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "highlight",
+          "ms": 0.10000000149011612,
+          "notes": 110
+        },
+        {
+          "stage": "mountVisible",
+          "ms": 30.100000001490116
+        },
+        {
+          "stage": "toolbarSelection",
+          "ms": 0.10000000149011612
+        }
+      ],
+      "mounted": 100,
+      "svgElements": 920
+    },
+    {
+      "count": 50000,
+      "samples": [
+        43.29999999701977,
+        47.70000000298023,
+        42.399999998509884,
+        60.100000001490116,
+        63.29999999701977,
+        116.39999999850988,
+        45.20000000298023,
+        41.399999998509884,
+        53,
+        122.39999999850988,
+        107.20000000298023,
+        54.69999999552965,
+        76.10000000149012,
+        75.5,
+        67.20000000298023,
+        38.69999999552965,
+        39.20000000298023,
+        38.899999998509884,
+        54.79999999701977,
+        44.70000000298023,
+        44.5,
+        39.399999998509884,
+        106.30000000447035,
+        90.69999999552965,
+        54.80000000447035,
+        53.79999999701977,
+        38.100000001490116,
+        39.79999999701977,
+        44.899999998509884,
+        45.80000000447035
+      ],
+      "stages": [
+        {
+          "stage": "transactionValidation",
+          "ms": 0
+        },
+        {
+          "stage": "intervalIndex",
+          "ms": 0
+        },
+        {
+          "stage": "orderedIndex",
+          "ms": 0
+        },
+        {
+          "stage": "eventModificationInclusive",
+          "ms": 0
+        },
+        {
+          "stage": "durationReflow",
+          "ms": 12.399999998509884,
+          "systemsReflowed": 2273,
+          "systemsRemounted": 5
+        },
+        {
+          "stage": "viewportRead",
+          "ms": 0
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.29999999701976776
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.3000000044703484
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0.10000000149011612,
+          "notes": 21
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 5.700000002980232,
+          "notes": 21,
+          "svgElements": 191
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.5
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.7999999970197678
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6.0999999940395355,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.29999999701976776
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.5
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0.20000000298023224,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6.200000002980232,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.3999999985098839
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.100000001490116
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 5.799999997019768,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0.10000000149011612,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.5
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 4.399999998509884
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0.10000000149011612,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 7.600000001490116,
+          "notes": 22,
+          "svgElements": 200
+        },
+        {
+          "stage": "highlight",
+          "ms": 0.29999999701976776,
+          "notes": 109
+        },
+        {
+          "stage": "mountVisible",
+          "ms": 31.799999997019768
+        },
+        {
+          "stage": "toolbarSelection",
+          "ms": 0
+        },
+        {
+          "stage": "transactionValidation",
+          "ms": 0
+        },
+        {
+          "stage": "intervalIndex",
+          "ms": 0
+        },
+        {
+          "stage": "orderedIndex",
+          "ms": 0
+        },
+        {
+          "stage": "eventModificationInclusive",
+          "ms": 0.10000000149011612
+        },
+        {
+          "stage": "durationReflow",
+          "ms": 12.100000001490116,
+          "systemsReflowed": 2273,
+          "systemsRemounted": 5
+        },
+        {
+          "stage": "viewportRead",
+          "ms": 0
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.29999999701976776
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 5.5,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.30000000447034836
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.5
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0.09999999403953552,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 5.799999997019768,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.30000000447034836
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.5999999940395355
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.5
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 4.399999998509884
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0.10000000149011612,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 7.800000004470348,
+          "notes": 22,
+          "svgElements": 202
+        },
+        {
+          "stage": "domMount",
+          "ms": 0,
+          "systems": 1
+        },
+        {
+          "stage": "format",
+          "ms": 0.29999999701976776
+        },
+        {
+          "stage": "svgDraw",
+          "ms": 3.3000000044703484
+        },
+        {
+          "stage": "hitBoxes",
+          "ms": 0,
+          "notes": 22
+        },
+        {
+          "stage": "systemConstructionInclusive",
+          "ms": 6,
+          "notes": 22,
+          "svgElements": 201
+        },
+        {
+          "stage": "highlight",
+          "ms": 0.29999999701976776,
+          "notes": 110
+        },
+        {
+          "stage": "mountVisible",
+          "ms": 31.5
+        },
+        {
+          "stage": "toolbarSelection",
+          "ms": 0
+        }
+      ],
+      "mounted": 104,
+      "svgElements": 953
+    }
+  ],
+  "stress": {
+    "before": 71170053,
+    "heaps": [
+      71477101,
+      71434066,
+      71472466,
+      71478530,
+      71485158,
+      71511886,
+      71489622,
+      71521294,
+      71508042,
+      71520486,
+      71543410,
+      71535242,
+      71549142,
+      71561794,
+      71558438,
+      71593230,
+      71564438,
+      71578582,
+      71576626,
+      71585674,
+      71604222,
+      71588510,
+      71594482,
+      71603472,
+      71616664
+    ],
+    "editSamples": [
+      40.899999998509884,
+      38.5,
+      37.5,
+      36.5,
+      39.70000000298023,
+      37.79999999701977,
+      37.399999998509884,
+      41.600000001490116,
+      37.80000000447035,
+      39.399999998509884,
+      52.600000001490116,
+      41.70000000298023,
+      44.5,
+      40.20000000298023,
+      37,
+      37.599999994039536,
+      36.70000000298023,
+      36.5,
+      37,
+      40.399999998509884,
+      42.100000001490116,
+      47.399999998509884,
+      46.70000000298023,
+      38.600000001490116,
+      37.29999999701977,
+      44,
+      46.5,
+      36.20000000298023,
+      39,
+      37.899999998509884,
+      37.19999999552965,
+      38.70000000298023,
+      41.899999998509884,
+      36.600000001490116,
+      37.29999999701977,
+      38.400000005960464,
+      35.5,
+      37.599999994039536,
+      37.100000001490116,
+      38.80000000447035,
+      39.599999994039536,
+      37.5,
+      37.400000005960464,
+      48.79999999701977,
+      46.29999999701977,
+      38.400000005960464,
+      37.599999994039536,
+      41.900000005960464,
+      43.599999994039536,
+      37.400000005960464,
+      50.599999994039536,
+      46.20000000298023,
+      43.29999999701977,
+      40.80000000447035,
+      65,
+      38,
+      38.29999999701977,
+      75.70000000298023,
+      41.600000001490116,
+      43.79999999701977,
+      40.20000000298023,
+      37.79999999701977,
+      38.399999998509884,
+      38.20000000298023,
+      37.19999999552965,
+      41.30000000447035,
+      36.19999999552965,
+      35.400000005960464,
+      35.19999999552965,
+      43,
+      41.20000000298023,
+      37.5,
+      36.69999999552965,
+      123.60000000149012,
+      35.79999999701977,
+      34.80000000447035,
+      37.29999999701977,
+      36.899999998509884,
+      35,
+      35.80000000447035,
+      34.399999998509884,
+      35.600000001490116,
+      35.100000001490116,
+      32.899999998509884,
+      38.899999998509884,
+      34.29999999701977,
+      34.30000000447035,
+      33.899999998509884,
+      34.70000000298023,
+      33.599999994039536,
+      34.20000000298023,
+      34.399999998509884,
+      34.70000000298023,
+      34.69999999552965,
+      34.900000005960464,
+      39.29999999701977,
+      34.5,
+      35.29999999701977,
+      35.70000000298023,
+      36.399999998509884
+    ]
+  }
+}

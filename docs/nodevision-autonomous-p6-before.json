@@ -1,0 +1,3343 @@
+{
+  "menuMs": 42,
+  "menuAgainMs": 0.30000000447034836,
+  "menuTrials": [
+    {
+      "first": 32.100000001490116,
+      "repeat": 0.10000000149011612
+    },
+    {
+      "first": 14.699999995529652,
+      "repeat": 0.30000000447034836
+    },
+    {
+      "first": 13.600000001490116,
+      "repeat": 0.09999999403953552
+    },
+    {
+      "first": 14.100000001490116,
+      "repeat": 0.20000000298023224
+    },
+    {
+      "first": 15.199999995529652,
+      "repeat": 0.30000000447034836
+    },
+    {
+      "first": 15.099999994039536,
+      "repeat": 0.20000000298023224
+    },
+    {
+      "first": 13.800000004470348,
+      "repeat": 0.10000000149011612
+    },
+    {
+      "first": 13.700000002980232,
+      "repeat": 0.09999999403953552
+    },
+    {
+      "first": 43.400000005960464,
+      "repeat": 0.5
+    },
+    {
+      "first": 42.600000001490116,
+      "repeat": 0.5
+    }
+  ],
+  "samples": [
+    {
+      "key": "wavView",
+      "mode": "closed",
+      "dispatched": 121.69999999552965,
+      "frames": 133.60000000149012,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1776.7999999970198,
+          "ms": 6.200000002980232,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1783.3999999985099,
+          "ms": 113.60000000149012,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 1776.7999999970198,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 1776.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 1777
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 1777
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 1779.7000000029802,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 1781.7999999970198,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 1782.8999999985099
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 1783.3999999985099,
+          "rebuildDropdowns": true
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 1783.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 1783.6000000014901
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-rebuildPrebuiltDropdowns",
+          "time": 1890.1000000014901
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 1892.6000000014901,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 1894.3999999985099,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 1897
+        }
+      ],
+      "requests": [],
+      "changes": [
+        1897.3999999985099
+      ],
+      "retained": true
+    },
+    {
+      "key": "wavEdit",
+      "mode": "closed",
+      "dispatched": 25.600000001490116,
+      "frames": 63.70000000298023,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1913.1000000014901,
+          "ms": 13,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 1928,
+          "ms": 9.299999997019768,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1939.2999999970198,
+          "ms": 0.8000000044703484,
+          "stack": "",
+          "count": 100000,
+          "buckets": 868
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1940.5,
+          "ms": 0.7999999970197678,
+          "stack": "",
+          "count": 100000,
+          "buckets": 868
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1953.2000000029802,
+          "ms": 0.6999999955296516,
+          "stack": "",
+          "count": 100000,
+          "buckets": 850
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 1954.2000000029802,
+          "ms": 1,
+          "stack": "",
+          "count": 100000,
+          "buckets": 850
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 1913.1000000014901,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 1913.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 1913.3999999985099
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 1913.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 1919.7999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 1923.8999999985099,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 1926.1000000014901
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 1928,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 1928.1000000014901
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 1928.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 1928.3999999985099
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 1931.7999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 1935.7000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 1937.2999999970198
+        }
+      ],
+      "requests": [],
+      "changes": [
+        1927.2000000029802,
+        1937.6000000014901
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiView",
+      "mode": "closed",
+      "dispatched": 13.199999995529652,
+      "frames": 44.29999999701977,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 1977.2999999970198,
+          "ms": 11.800000004470348,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 1977.2999999970198,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 1977.3999999985099
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 1977.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 1977.6000000014901
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 1980.2000000029802,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 1981.7999999970198,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 1989
+        }
+      ],
+      "requests": [],
+      "changes": [
+        1989.5
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiEdit",
+      "mode": "closed",
+      "dispatched": 11.5,
+      "frames": 32.899999998509884,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2022.1000000014901,
+          "ms": 9.899999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2022.1000000014901,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2022.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2022.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2022.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2025.2999999970198,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2027.2000000029802,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2032
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2032.3999999985099
+      ],
+      "retained": true
+    },
+    {
+      "key": "wavView",
+      "mode": "closed",
+      "dispatched": 123.30000000447035,
+      "frames": 149.60000000149012,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2055.10000000149,
+          "ms": 7.399999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2062.89999999851,
+          "ms": 114.5,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2055.2000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2055.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2055.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2055.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2059.2999999970198,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2061.2000000029802,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2062.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2062.89999999851,
+          "rebuildDropdowns": true
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2063
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2063.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-rebuildPrebuiltDropdowns",
+          "time": 2171
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2173.39999999851,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2175.10000000149,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2177.2999999970198
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2177.7999999970198
+      ],
+      "retained": true
+    },
+    {
+      "key": "wavEdit",
+      "mode": "closed",
+      "dispatched": 18.600000001490116,
+      "frames": 50.20000000298023,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2204.7999999970198,
+          "ms": 9.200000002980232,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2214.7000000029802,
+          "ms": 7.5999999940395355,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2204.7999999970198,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2204.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2205.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2205.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2208.2999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2212.2000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2214
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2214.7000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2214.7000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2214.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2214.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2217.39999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2220.7999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2222.2000000029802
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2214.5,
+        2222.7999999970198
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiView",
+      "mode": "closed",
+      "dispatched": 13.100000001490116,
+      "frames": 32.80000000447035,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2255.2999999970198,
+          "ms": 11.900000005960464,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2255.2999999970198,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2255.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2255.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2255.7000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2259.10000000149,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2261.10000000149,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2267.10000000149
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2267.5
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiEdit",
+      "mode": "closed",
+      "dispatched": 18,
+      "frames": 51.399999998509884,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2288.2999999970198,
+          "ms": 15.900000005960464,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2288.2999999970198,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2288.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2288.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2288.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2291.7000000029802,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2294.7999999970198,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2304.10000000149
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2304.7000000029802
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiEdit",
+      "mode": "setup",
+      "dispatched": 2.7999999970197678,
+      "frames": 31,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [],
+      "stages": [],
+      "requests": [],
+      "changes": [
+        2342.10000000149
+      ],
+      "retained": true
+    },
+    {
+      "key": "wavView",
+      "mode": "open",
+      "dispatched": 129.29999999701977,
+      "frames": 135,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2406.39999999851,
+          "ms": 13,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2419.89999999851,
+          "ms": 112.70000000298023,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2406.39999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2406.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2406.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2406.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2409.7999999970198,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2411.7000000029802,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2419.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2419.89999999851,
+          "rebuildDropdowns": true
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2419.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2420.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-rebuildPrebuiltDropdowns",
+          "time": 2525.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2528.5,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2530.2000000029802,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2532.5
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2532.89999999851
+      ],
+      "retained": true
+    },
+    {
+      "key": "wavEdit",
+      "mode": "open",
+      "dispatched": 19.700000002980232,
+      "frames": 47.400000005960464,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2540.7000000029802,
+          "ms": 9,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2550.39999999851,
+          "ms": 8.899999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2540.7000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2540.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2540.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2541
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2543.7999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2547.7000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2549.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2550.5,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2550.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2550.7000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2550.7000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2553.39999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2557.2000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2559.10000000149
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2550.10000000149,
+        2559.7000000029802
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiView",
+      "mode": "open",
+      "dispatched": 14.700000002980232,
+      "frames": 32.900000005960464,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2588.39999999851,
+          "ms": 13.5,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2588.39999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2588.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2588.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2588.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2593.89999999851,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2595.7999999970198,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2601.7999999970198
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2602.2999999970198
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiEdit",
+      "mode": "open",
+      "dispatched": 11.900000005960464,
+      "frames": 33.70000000298023,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2621.2000000029802,
+          "ms": 9.599999994039536,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2621.2000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2621.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2621.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2621.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2624,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2625.7999999970198,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2630.7999999970198
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2632.2999999970198
+      ],
+      "retained": true
+    },
+    {
+      "key": "wavView",
+      "mode": "open",
+      "dispatched": 162.5,
+      "frames": 183,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2655.5,
+          "ms": 13.899999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2669.89999999851,
+          "ms": 146.30000000447035,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2655.5,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2655.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2655.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2655.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2662.7000000029802,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2666.7999999970198,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2669.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2669.89999999851,
+          "rebuildDropdowns": true
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2670
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2670.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-rebuildPrebuiltDropdowns",
+          "time": 2809.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2811.89999999851,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2813.7999999970198,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2816
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2816.7000000029802
+      ],
+      "retained": true
+    },
+    {
+      "key": "wavEdit",
+      "mode": "open",
+      "dispatched": 20,
+      "frames": 34.599999994039536,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2838.10000000149,
+          "ms": 9.799999997019768,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2848.7000000029802,
+          "ms": 8.299999997019768,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2838.10000000149,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2838.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2838.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2838.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2841.2999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2845.89999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2847.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2848.7000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2848.7000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2848.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2848.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2851.89999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2855.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2857
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2848.39999999851,
+        2857.39999999851
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiView",
+      "mode": "open",
+      "dispatched": 13.600000001490116,
+      "frames": 31.700000002980232,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2873,
+          "ms": 12.399999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2873,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2873.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2873.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2873.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2876.2999999970198,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2878.5,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2885.2999999970198
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2885.7999999970198
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiEdit",
+      "mode": "open",
+      "dispatched": 14.900000005960464,
+      "frames": 33.30000000447035,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2904.7000000029802,
+          "ms": 11.599999994039536,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2904.7000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2904.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2904.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2905
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2908.5,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2910.7000000029802,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2916.2000000029802
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2918.2000000029802
+      ],
+      "retained": true
+    },
+    {
+      "key": "wavEdit",
+      "mode": "verify",
+      "dispatched": 32.69999999552965,
+      "frames": 50.399999998509884,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 2938.2999999970198,
+          "ms": 6.200000002980232,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2944.7000000029802,
+          "ms": 16.399999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 2961.89999999851,
+          "ms": 7.899999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3035.5,
+          "ms": 20.399999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3088.2000000029802,
+          "ms": 8.5,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3111.7000000029802,
+          "ms": 8.399999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3133.7999999970198,
+          "ms": 8.5,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3156.60000000149,
+          "ms": 8.600000001490116,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3180.7000000029802,
+          "ms": 8.399999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3204.5,
+          "ms": 8.799999997019768,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3227.2000000029802,
+          "ms": 9.799999997019768,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3250.7999999970198,
+          "ms": 15,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3309.7000000029802,
+          "ms": 24.899999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3377.7999999970198,
+          "ms": 21.600000001490116,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3402.10000000149,
+          "ms": 29.69999999552965,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3433.5,
+          "ms": 8.700000002980232,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3446.10000000149,
+          "ms": 0.5,
+          "stack": "",
+          "count": 100000,
+          "buckets": 850
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 3447.2999999970198,
+          "ms": 0.5,
+          "stack": "",
+          "count": 100000,
+          "buckets": 850
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2938.2999999970198,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2938.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2938.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2938.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2941.2000000029802,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2942.89999999851,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2944.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2944.7000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2944.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2944.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2944.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2952.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2958.7000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2961
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 2961.89999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 2961.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 2962
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 2962
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 2964.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 2968.2999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 2969.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3035.60000000149,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3035.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3036.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3036.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3046.89999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3054.10000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3055.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3088.2000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3088.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3088.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3088.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3091.2000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3095.10000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3096.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3111.7000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3111.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3111.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3111.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3114.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3118.5,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3120
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3133.89999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3134
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3134.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3134.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3136.7000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3140.7999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3142.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3156.60000000149,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3156.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3156.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3156.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3159.39999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3163.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3165.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3180.7000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3180.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3180.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3180.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3183.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3187.7000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3189.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3204.5,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3204.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3204.7000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3204.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3207.2999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3211.7000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3213.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3227.2000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3227.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3227.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3227.7000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3231.2999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3235.39999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3236.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3250.7999999970198,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3251
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3251.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3251.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3254.2999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3261.39999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3265.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3309.7999999970198,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3309.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3310.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3310.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3318.5,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3330.39999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3334.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3377.89999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3378
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3378.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3378.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3385.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3395.89999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3399.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3402.10000000149,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3402.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3402.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3402.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3411.10000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3425.10000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3431.7000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3433.5,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3433.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3433.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3433.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3436.39999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3440.5,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3442.10000000149
+        }
+      ],
+      "requests": [],
+      "changes": [
+        2961.5,
+        2970.2000000029802
+      ],
+      "retained": true
+    },
+    {
+      "key": "midiEdit",
+      "mode": "verify",
+      "dispatched": 16.400000005960464,
+      "frames": 24.700000002980232,
+      "toolbarReady": true,
+      "visible": true,
+      "events": [
+        {
+          "name": "updateToolbarState",
+          "start": 3465.5,
+          "ms": 13.799999997019768,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3490,
+          "ms": 192.79999999701977,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3702.89999999851,
+          "ms": 10.300000004470348,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3713.7000000029802,
+          "ms": 116.89999999850988,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3841.2000000029802,
+          "ms": 130.39999999850988,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3971.89999999851,
+          "ms": 5.899999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3979.89999999851,
+          "ms": 6.300000004470348,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 3998.39999999851,
+          "ms": 9.200000002980232,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4009.2000000029802,
+          "ms": 6.899999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4016.7000000029802,
+          "ms": 7,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4024.2999999970198,
+          "ms": 6.300000004470348,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "decodeWav",
+          "start": 4044.5,
+          "ms": 14.5,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4059,
+          "ms": 6.299999997019768,
+          "stack": "",
+          "count": 1000000,
+          "buckets": 512
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4065.39999999851,
+          "ms": 6.5,
+          "stack": "",
+          "count": 1000000,
+          "buckets": 512
+        },
+        {
+          "name": "createWaveformLayers",
+          "start": 4071.89999999851,
+          "ms": 0.10000000149011612,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "createWaveformViewport",
+          "start": 4072,
+          "ms": 2,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4077.60000000149,
+          "ms": 6.600000001490116,
+          "stack": "",
+          "count": 1000000,
+          "buckets": 850
+        },
+        {
+          "name": "reduceWaveform",
+          "start": 4084.60000000149,
+          "ms": 6.399999998509884,
+          "stack": "",
+          "count": 1000000,
+          "buckets": 850
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4097.5,
+          "ms": 8.100000001490116,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4106.39999999851,
+          "ms": 13.200000002980232,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4122.79999999702,
+          "ms": 7.9000000059604645,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4133,
+          "ms": 7.100000001490116,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4151.60000000149,
+          "ms": 14.899999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4166.70000000298,
+          "ms": 8,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4176.60000000149,
+          "ms": 6.5,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4234,
+          "ms": 15.600000001490116,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4253,
+          "ms": 126.70000000298023,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4380.10000000149,
+          "ms": 5.899999998509884,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        },
+        {
+          "name": "updateToolbarState",
+          "start": 4388,
+          "ms": 13.700000002980232,
+          "stack": "",
+          "count": null,
+          "buckets": null
+        }
+      ],
+      "stages": [
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3465.5,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3465.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3465.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3465.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3472.2999999970198,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3474.2999999970198,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3479.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3490,
+          "rebuildDropdowns": true
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3490.2000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3490.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-rebuildPrebuiltDropdowns",
+          "time": 3675.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3678,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3679.89999999851,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3682.7000000029802
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3702.89999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3702.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3703
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3703
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3708.60000000149,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3711.10000000149,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3713.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3713.7000000029802,
+          "rebuildDropdowns": true
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3713.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3713.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-rebuildPrebuiltDropdowns",
+          "time": 3824.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3826.7999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3829,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3830.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3841.2000000029802,
+          "rebuildDropdowns": true
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3841.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3841.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-rebuildPrebuiltDropdowns",
+          "time": 3962.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3968.2999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3970.7000000029802,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3971.60000000149
+        },
+        {
+          "label": "attention:publish:start",
+          "time": 3971.89999999851,
+          "listenerCount": 1
+        },
+        {
+          "label": "attention:publish:after-snapshot",
+          "time": 3971.89999999851
+        },
+        {
+          "label": "attention:publish:after-sync-global",
+          "time": 3971.89999999851
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 3971.89999999851,
+          "listenerIndex": 0
+        },
+        {
+          "label": "toolbar:attention-listener:start",
+          "time": 3971.89999999851,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3971.89999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3972
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3972.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3972.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3974.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3976.7999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3977.7999999970198
+        },
+        {
+          "label": "toolbar:attention-listener:after-updateToolbarState",
+          "time": 3977.7999999970198,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:attention-listener:end",
+          "time": 3979.2000000029802,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 3979.2000000029802,
+          "listenerIndex": 0
+        },
+        {
+          "label": "attention:event:start",
+          "time": 3979.2000000029802
+        },
+        {
+          "label": "attention:event:end",
+          "time": 3979.2999999970198
+        },
+        {
+          "label": "attention:publish:end",
+          "time": 3979.2999999970198
+        },
+        {
+          "label": "attention:publish:start",
+          "time": 3979.89999999851,
+          "listenerCount": 1
+        },
+        {
+          "label": "attention:publish:after-snapshot",
+          "time": 3979.89999999851
+        },
+        {
+          "label": "attention:publish:after-sync-global",
+          "time": 3979.89999999851
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 3979.89999999851,
+          "listenerIndex": 0
+        },
+        {
+          "label": "toolbar:attention-listener:start",
+          "time": 3979.89999999851,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3979.89999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3979.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3980.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3980.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 3982.7999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 3984.89999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 3986.2000000029802
+        },
+        {
+          "label": "toolbar:attention-listener:after-updateToolbarState",
+          "time": 3986.2000000029802,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:attention-listener:end",
+          "time": 3987.5,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 3987.5,
+          "listenerIndex": 0
+        },
+        {
+          "label": "attention:event:start",
+          "time": 3987.5
+        },
+        {
+          "label": "attention:event:end",
+          "time": 3987.60000000149
+        },
+        {
+          "label": "attention:publish:end",
+          "time": 3987.60000000149
+        },
+        {
+          "label": "attention:publish:start",
+          "time": 3998.2999999970198,
+          "listenerCount": 1
+        },
+        {
+          "label": "attention:publish:after-snapshot",
+          "time": 3998.2999999970198
+        },
+        {
+          "label": "attention:publish:after-sync-global",
+          "time": 3998.39999999851
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 3998.39999999851,
+          "listenerIndex": 0
+        },
+        {
+          "label": "toolbar:attention-listener:start",
+          "time": 3998.39999999851,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 3998.39999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 3998.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 3998.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 3998.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4003.89999999851,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4006.2999999970198,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4007.5
+        },
+        {
+          "label": "toolbar:attention-listener:after-updateToolbarState",
+          "time": 4007.60000000149,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:attention-listener:end",
+          "time": 4009.10000000149,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4009.10000000149,
+          "listenerIndex": 0
+        },
+        {
+          "label": "attention:event:start",
+          "time": 4009.10000000149
+        },
+        {
+          "label": "attention:event:end",
+          "time": 4009.10000000149
+        },
+        {
+          "label": "attention:publish:end",
+          "time": 4009.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4009.2000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4009.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4009.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4009.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4012.2999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4014.7999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4016
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4016.7000000029802,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4016.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4016.7999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4016.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4019.89999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4022.2999999970198,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4023.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4024.2999999970198,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4024.2999999970198
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4024.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4024.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4027,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4029.39999999851,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4030.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4097.5,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4097.70000000298
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4097.79999999702
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4097.89999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4100.79999999702,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4103.20000000298,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4105.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4106.39999999851,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4106.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4106.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4106.60000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4110,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4116.20000000298,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4119.60000000149
+        },
+        {
+          "label": "attention:publish:start",
+          "time": 4122.70000000298,
+          "listenerCount": 1
+        },
+        {
+          "label": "attention:publish:after-snapshot",
+          "time": 4122.79999999702
+        },
+        {
+          "label": "attention:publish:after-sync-global",
+          "time": 4122.79999999702
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4122.79999999702,
+          "listenerIndex": 0
+        },
+        {
+          "label": "toolbar:attention-listener:start",
+          "time": 4122.79999999702,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4122.79999999702,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4122.79999999702
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4123
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4123
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4125.70000000298,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4128.10000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4130.60000000149
+        },
+        {
+          "label": "toolbar:attention-listener:after-updateToolbarState",
+          "time": 4130.79999999702,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:attention-listener:end",
+          "time": 4132.10000000149,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4132.10000000149,
+          "listenerIndex": 0
+        },
+        {
+          "label": "attention:event:start",
+          "time": 4132.10000000149
+        },
+        {
+          "label": "attention:event:end",
+          "time": 4132.20000000298
+        },
+        {
+          "label": "attention:publish:end",
+          "time": 4132.20000000298
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4133,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4133.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4133.20000000298
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4133.20000000298
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4136.10000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4138.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4140.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4151.60000000149,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4151.79999999702
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4152
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4152
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4159.20000000298,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4164.70000000298,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4166.5
+        },
+        {
+          "label": "attention:publish:start",
+          "time": 4166.60000000149,
+          "listenerCount": 1
+        },
+        {
+          "label": "attention:publish:after-snapshot",
+          "time": 4166.60000000149
+        },
+        {
+          "label": "attention:publish:after-sync-global",
+          "time": 4166.60000000149
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4166.60000000149,
+          "listenerIndex": 0
+        },
+        {
+          "label": "toolbar:attention-listener:start",
+          "time": 4166.70000000298,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4166.70000000298,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4166.79999999702
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4167
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4167.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4171.10000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4173.60000000149,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4174.70000000298
+        },
+        {
+          "label": "toolbar:attention-listener:after-updateToolbarState",
+          "time": 4174.79999999702,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:attention-listener:end",
+          "time": 4176.10000000149,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4176.10000000149,
+          "listenerIndex": 0
+        },
+        {
+          "label": "attention:event:start",
+          "time": 4176.10000000149
+        },
+        {
+          "label": "attention:event:end",
+          "time": 4176.10000000149
+        },
+        {
+          "label": "attention:publish:end",
+          "time": 4176.10000000149
+        },
+        {
+          "label": "attention:publish:start",
+          "time": 4176.60000000149,
+          "listenerCount": 1
+        },
+        {
+          "label": "attention:publish:after-snapshot",
+          "time": 4176.60000000149
+        },
+        {
+          "label": "attention:publish:after-sync-global",
+          "time": 4176.60000000149
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4176.60000000149,
+          "listenerIndex": 0
+        },
+        {
+          "label": "toolbar:attention-listener:start",
+          "time": 4176.60000000149,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4176.70000000298,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4176.70000000298
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4176.70000000298
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4176.79999999702
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4179.79999999702,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4182,
+          "filteredCount": 11
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4183.10000000149
+        },
+        {
+          "label": "toolbar:attention-listener:after-updateToolbarState",
+          "time": 4183.10000000149,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:attention-listener:end",
+          "time": 4184.29999999702,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4184.29999999702,
+          "listenerIndex": 0
+        },
+        {
+          "label": "attention:event:start",
+          "time": 4184.29999999702
+        },
+        {
+          "label": "attention:event:end",
+          "time": 4184.29999999702
+        },
+        {
+          "label": "attention:publish:end",
+          "time": 4184.29999999702
+        },
+        {
+          "label": "attention:publish:start",
+          "time": 4234,
+          "listenerCount": 1
+        },
+        {
+          "label": "attention:publish:after-snapshot",
+          "time": 4234
+        },
+        {
+          "label": "attention:publish:after-sync-global",
+          "time": 4234
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4234,
+          "listenerIndex": 0
+        },
+        {
+          "label": "toolbar:attention-listener:start",
+          "time": 4234,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4234,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4234.20000000298
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4234.39999999851
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4234.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4242,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4244.20000000298,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4249.60000000149
+        },
+        {
+          "label": "toolbar:attention-listener:after-updateToolbarState",
+          "time": 4249.60000000149,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:attention-listener:end",
+          "time": 4251,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4251,
+          "listenerIndex": 0
+        },
+        {
+          "label": "attention:event:start",
+          "time": 4251
+        },
+        {
+          "label": "attention:event:end",
+          "time": 4251
+        },
+        {
+          "label": "attention:publish:end",
+          "time": 4251
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4253,
+          "rebuildDropdowns": true
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4253.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4253.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-rebuildPrebuiltDropdowns",
+          "time": 4373.5
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4376.29999999702,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4378.29999999702,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4379.60000000149
+        },
+        {
+          "label": "attention:publish:start",
+          "time": 4380.10000000149,
+          "listenerCount": 1
+        },
+        {
+          "label": "attention:publish:after-snapshot",
+          "time": 4380.10000000149
+        },
+        {
+          "label": "attention:publish:after-sync-global",
+          "time": 4380.10000000149
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4380.10000000149,
+          "listenerIndex": 0
+        },
+        {
+          "label": "toolbar:attention-listener:start",
+          "time": 4380.10000000149,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4380.10000000149,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4380.20000000298
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4380.29999999702
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4380.29999999702
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4383.10000000149,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4384.79999999702,
+          "filteredCount": 8
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4385.89999999851
+        },
+        {
+          "label": "toolbar:attention-listener:after-updateToolbarState",
+          "time": 4386,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "toolbar:attention-listener:end",
+          "time": 4387.29999999702,
+          "currentSubToolbarHeading": "File View"
+        },
+        {
+          "label": "global-toolbar-attention",
+          "time": 4387.29999999702,
+          "listenerIndex": 0
+        },
+        {
+          "label": "attention:event:start",
+          "time": 4387.29999999702
+        },
+        {
+          "label": "attention:event:end",
+          "time": 4387.29999999702
+        },
+        {
+          "label": "attention:publish:end",
+          "time": 4387.29999999702
+        },
+        {
+          "label": "toolbar:updateToolbarState:start",
+          "time": 4388.10000000149,
+          "rebuildDropdowns": false
+        },
+        {
+          "label": "toolbar:updateToolbarState:before-clear",
+          "time": 4388.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-clear",
+          "time": 4388.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:skipped-rebuildPrebuiltDropdowns",
+          "time": 4388.10000000149
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-filter",
+          "time": 4390.70000000298,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:after-buildToolbar",
+          "time": 4392.39999999851,
+          "filteredCount": 9
+        },
+        {
+          "label": "toolbar:updateToolbarState:end",
+          "time": 4401.60000000149
+        }
+      ],
+      "requests": [],
+      "changes": [
+        3480.7999999970198
+      ],
+      "retained": true
+    }
+  ],
+  "layers": {
+    "opened": true,
+    "mutations": [
+      {
+        "time": 2533.60000000149,
+        "count": 9
+      },
+      {
+        "time": 2563,
+        "count": 19
+      },
+      {
+        "time": 2604.7000000029802,
+        "count": 10
+      },
+      {
+        "time": 2632.89999999851,
+        "count": 7
+      },
+      {
+        "time": 2817.2000000029802,
+        "count": 10
+      },
+      {
+        "time": 2859.2999999970198,
+        "count": 19
+      },
+      {
+        "time": 2888.7999999970198,
+        "count": 10
+      },
+      {
+        "time": 2919.60000000149,
+        "count": 7
+      }
+    ]
+  },
+  "checks": [
+    "WAV Layers transformation",
+    "WAV zoom",
+    "MIDI Layers track selection",
+    "independent WAV editors",
+    "inactive WAV close",
+    "active MIDI close"
+  ],
+  "fixture": "100k stereo WAV, 100-note MIDI",
+  "userAction": "HTMLElement.click"
+}

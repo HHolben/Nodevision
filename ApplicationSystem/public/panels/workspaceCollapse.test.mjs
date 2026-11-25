@@ -5,10 +5,8 @@ import assert from "node:assert/strict";
 import * as collapseHelpers from "./workspaceLayoutCollapse.mjs";
 import * as collapseIntegration from "./workspaceLayoutCollapseIntegration.mjs";
 import { ensureWorkspaceLayoutCollapseStyles } from "./workspaceLayoutCollapseStyle.mjs";
-import { rebuildLayoutDividersForContainer } from "./workspaceParts/workspaceDividers.mjs";
-import { renderLayout } from "./workspaceParts/workspaceLayoutRender.mjs";
-import { serializeWorkspace } from "./workspaceParts/workspaceSerialization.mjs";
 
+// Model the DOM and pointer behavior used by workspace divider controls.
 class FakeClassList {
   constructor(owner) { this.owner = owner; this.values = new Set(); }
   add(...items) { items.filter(Boolean).forEach((item) => this.values.add(item)); this.owner._className = [...this.values].join(" "); }
@@ -51,6 +49,13 @@ class FakeElement {
 
 class FakeDocument extends FakeElement { constructor() { super("document"); this.body = new FakeElement("body"); this.head = new FakeElement("head"); this.appendChild(this.body); this.appendChild(this.head); } createElement(tagName) { return new FakeElement(tagName); } getElementById(id) { return this.querySelector("#" + id); } }
 
+globalThis.document = new FakeDocument();
+globalThis.window = { _activePanelTrackingSetup: true, addEventListener() {} };
+const { rebuildLayoutDividersForContainer } = await import("./workspaceParts/workspaceDividers.mjs");
+const { renderLayout } = await import("./workspaceParts/workspaceLayoutRender.mjs");
+const { serializeWorkspace } = await import("./workspaceParts/workspaceSerialization.mjs");
+
+// Give each scenario its own synthetic document and workspace state.
 function createWorkspaceApi() {
   globalThis.document = new FakeDocument(); globalThis.window = { NodevisionState: {}, activeCell: null, addEventListener: () => {}, dispatchEvent: () => {}, highlightActiveCell: () => {} }; globalThis.CustomEvent = class CustomEvent extends FakeEvent { constructor(type, options = {}) { super(type, options); this.detail = options.detail; } }; globalThis.requestAnimationFrame = (fn) => fn(); globalThis.setTimeout = (fn) => fn();
   return { rebuildLayoutDividersForContainer, renderLayout, serializeWorkspace, ...collapseHelpers };

@@ -1,9 +1,11 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewAudio.mjs
 // This file renders audio files with native playback controls for quick listening.
 import { renderAudioWaveformFromUrl } from "/PanelInstances/Common/AudioWaveform.mjs";
-import { buildWavControls, fileExt, renderWavAnimated } from "./ViewAudio/wavTools.mjs";
+import { fileExt } from "./ViewAudio/wavTools.mjs";
+import { mountWavViewer } from "./ViewAudio/WavViewer.mjs";
 
 export async function renderFile(filename, viewPanel, iframe, serverBase) {
+  viewPanel._dispose?.();
   viewPanel.innerHTML = "";
   const src = `${serverBase}/${filename}`;
   const ext = fileExt(filename);
@@ -40,51 +42,11 @@ export async function renderFile(filename, viewPanel, iframe, serverBase) {
   wrap.appendChild(audio);
   viewPanel.appendChild(wrap);
 
+  let preview = null;
+  viewPanel._dispose = () => { preview?.dispose(); audio.pause(); audio.removeAttribute("src"); audio.load(); };
   if (ext === "wav") {
-    const state = {
-      buffer: [],
-      amplitudeScale: 1.0,
-      timeScale: 1.0,
-      verticalOffset: 0.0,
-      horizontalOffset: 0.0,
-      showConnectors: true,
-      isPlaying: true,
-    };
-    const { get } = buildWavControls(wrap, state);
-    get("ampScale").oninput = (e) => { state.amplitudeScale = parseFloat(e.target.value); };
-    get("timeScale").oninput = (e) => { state.timeScale = parseFloat(e.target.value); };
-    get("vertOffset").oninput = (e) => { state.verticalOffset = parseFloat(e.target.value); };
-    get("horizOffset").oninput = (e) => { state.horizontalOffset = parseFloat(e.target.value); };
-    get("toggleLines").onclick = () => { state.showConnectors = !state.showConnectors; };
-    get("pausePlay").onclick = (e) => {
-      state.isPlaying = !state.isPlaying;
-      e.target.textContent = state.isPlaying ? "Pause" : "Play";
-    };
-
-    try {
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const res = await fetch(src);
-      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-      const arrayBuffer = await res.arrayBuffer();
-      const decoded = await audioCtx.decodeAudioData(arrayBuffer);
-      state.buffer = Array.from(decoded.getChannelData(0));
-      waveStatus.textContent = "Waveform ready";
-
-      const animate = () => {
-        if (state.isPlaying && state.buffer.length > 1) {
-          const first = state.buffer.shift();
-          state.buffer.push(first);
-        }
-        renderWavAnimated(waveform, state);
-        requestAnimationFrame(animate);
-      };
-      animate();
-      return;
-    } catch (err) {
-      console.warn("ViewAudio WAV waveform failed:", err);
-      waveStatus.textContent = `Waveform unavailable: ${err?.message || err}`;
-      return;
-    }
+    preview = mountWavViewer(wrap, waveform, waveStatus, src, filename);
+    return;
   }
 
   try {

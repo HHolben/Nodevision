@@ -67,7 +67,7 @@ function activateGraphicalEditorHostImpl(host, { fromTabContext = false } = {}) 
       selectedFile: filePath || null,
       activeEditorFilePath: filePath || null,
       activeActionHandler: null
-    });
+    }, { rebuildDropdowns: !/\.wav$/i.test(filePath) });
   }
   editorDiv.querySelector('[data-nv-map-editor]')?.__nvMapApi?.activate();
   const svgContext = editorDiv.__nvSvgEditorContext || owningCell?.__nvSvgEditorContext || null;

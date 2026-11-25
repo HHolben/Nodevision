@@ -1,0 +1,992 @@
+{
+  "checked": 140,
+  "failed": 0,
+  "exempt": [
+    "ApplicationSystem/public/ToolbarJSONfiles/insertToolbar.json",
+    "ApplicationSystem/public/ToolbarJSONfiles/terminalToolbar.json",
+    "ApplicationSystem/public/ToolbarJSONfiles/viewToolbar.json"
+  ],
+  "manualReview": [],
+  "files": [
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Layers/collectLayerProviders.mjs",
+      "codeLines": 84,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Calibration.mjs",
+      "codeLines": 15,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Channel.mjs",
+      "codeLines": 24,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Document.mjs",
+      "codeLines": 13,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformAssignmentControls.mjs",
+      "codeLines": 22,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformAssignments.test.mjs",
+      "codeLines": 45,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformDestinations.mjs",
+      "codeLines": 22,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformLayerRegistry.mjs",
+      "codeLines": 13,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformLayers.mjs",
+      "codeLines": 39,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformLayers.test.mjs",
+      "codeLines": 33,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformLayersProvider.mjs",
+      "codeLines": 23,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformSourceCatalog.mjs",
+      "codeLines": 17,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformSummary.test.mjs",
+      "codeLines": 33,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformTransform.mjs",
+      "codeLines": 50,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformTransform.test.mjs",
+      "codeLines": 31,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformTransformControls.mjs",
+      "codeLines": 16,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Provenance.mjs",
+      "codeLines": 18,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Ranges.mjs",
+      "codeLines": 11,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Reduction.mjs",
+      "codeLines": 29,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Samples.mjs",
+      "codeLines": 26,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/CsvImportControls.mjs",
+      "codeLines": 24,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/CsvTiming.mjs",
+      "codeLines": 21,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/CsvWaveformSession.mjs",
+      "codeLines": 16,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/CsvWaveformView.mjs",
+      "codeLines": 33,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/DelimitedRows.mjs",
+      "codeLines": 16,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/ExportCsv.mjs",
+      "codeLines": 21,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/ImportCsv.mjs",
+      "codeLines": 36,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/ScientificCsv.test.mjs",
+      "codeLines": 37,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Timing.mjs",
+      "codeLines": 50,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/Axes.mjs",
+      "codeLines": 17,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/CanvasRenderer.mjs",
+      "codeLines": 33,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/Coordinates.mjs",
+      "codeLines": 11,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/Navigation.mjs",
+      "codeLines": 17,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/RenderData.mjs",
+      "codeLines": 32,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/Scheduler.mjs",
+      "codeLines": 5,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/Viewport.mjs",
+      "codeLines": 42,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/Viewport.test.mjs",
+      "codeLines": 75,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/ViewportState.mjs",
+      "codeLines": 30,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/DecodeWav.mjs",
+      "codeLines": 26,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/DecodeWav.test.mjs",
+      "codeLines": 60,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/WavFormat.mjs",
+      "codeLines": 41,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/WavPreview.mjs",
+      "codeLines": 44,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/WavPreview.test.mjs",
+      "codeLines": 46,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/Common/Waveform/Waveform.test.mjs",
+      "codeLines": 93,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/ControlPanels/VirtualMidiKeyboard.mjs",
+      "codeLines": 185,
+      "baselineCodeLines": 186,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/ControlPanels/VirtualMidiKeyboardAudio.mjs",
+      "codeLines": 34,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditorParts/GetGraphicalEditorHost.mjs",
+      "codeLines": 150,
+      "baselineCodeLines": 150,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/CSVeditor.mjs",
+      "codeLines": 171,
+      "baselineCodeLines": 166,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs",
+      "codeLines": 150,
+      "baselineCodeLines": 1492,
+      "inheritedLengthViolation": true,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MelodyRecorder.mjs",
+      "codeLines": 87,
+      "baselineCodeLines": 72,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MelodyRecorderLifecycle.test.mjs",
+      "codeLines": 18,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.mjs",
+      "codeLines": 170,
+      "baselineCodeLines": 163,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorCommands.mjs",
+      "codeLines": 109,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorCursor.mjs",
+      "codeLines": 60,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorDocument.mjs",
+      "codeLines": 50,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorDom.mjs",
+      "codeLines": 36,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorHelpers.mjs",
+      "codeLines": 53,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorHostContext.mjs",
+      "codeLines": 57,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorKeyboard.mjs",
+      "codeLines": 81,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorLoad.mjs",
+      "codeLines": 35,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorPanels.mjs",
+      "codeLines": 34,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorRenderer.mjs",
+      "codeLines": 169,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorSave.mjs",
+      "codeLines": 56,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorSelection.mjs",
+      "codeLines": 68,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorSelection.test.mjs",
+      "codeLines": 17,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorState.mjs",
+      "codeLines": 60,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorState.test.mjs",
+      "codeLines": 11,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorTracks.mjs",
+      "codeLines": 42,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorTransport.mjs",
+      "codeLines": 60,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiHistory.mjs",
+      "codeLines": 121,
+      "baselineCodeLines": 98,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiInsertionCursor.mjs",
+      "codeLines": 28,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiInsertionCursor.test.mjs",
+      "codeLines": 42,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiInstrumentLibraries.mjs",
+      "codeLines": 111,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiInstrumentProvider.mjs",
+      "codeLines": 32,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiInstruments.mjs",
+      "codeLines": 10,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiLayersContext.mjs",
+      "codeLines": 49,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiLibraryPanel.mjs",
+      "codeLines": 57,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMelodyCapture.mjs",
+      "codeLines": 79,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMelodyCapture.test.mjs",
+      "codeLines": 19,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMixerPanel.mjs",
+      "codeLines": 56,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMixerRow.mjs",
+      "codeLines": 74,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMixerState.mjs",
+      "codeLines": 35,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMixerState.test.mjs",
+      "codeLines": 23,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMixerTracks.mjs",
+      "codeLines": 21,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiNotePreview.mjs",
+      "codeLines": 58,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiNotePreview.test.mjs",
+      "codeLines": 26,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackChase.mjs",
+      "codeLines": 25,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackChase.test.mjs",
+      "codeLines": 10,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackEngine.mjs",
+      "codeLines": 173,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackEngine.test.mjs",
+      "codeLines": 73,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackTimeline.mjs",
+      "codeLines": 36,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackTimeline.test.mjs",
+      "codeLines": 16,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPrograms.mjs",
+      "codeLines": 31,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPrograms.test.mjs",
+      "codeLines": 38,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiSampleCache.mjs",
+      "codeLines": 27,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiSampleManifest.mjs",
+      "codeLines": 47,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiSampleManifest.test.mjs",
+      "codeLines": 23,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiSampleVoices.mjs",
+      "codeLines": 29,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiScoreController.mjs",
+      "codeLines": 124,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiScoreController.test.mjs",
+      "codeLines": 15,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiScorePointer.mjs",
+      "codeLines": 144,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiScoreSystems.mjs",
+      "codeLines": 81,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiScoreViewport.mjs",
+      "codeLines": 121,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiSynthVoices.mjs",
+      "codeLines": 40,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiToolbarActions.mjs",
+      "codeLines": 66,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackManager.mjs",
+      "codeLines": 29,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackManager.test.mjs",
+      "codeLines": 15,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackTransactions.mjs",
+      "codeLines": 82,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackTransactions.test.mjs",
+      "codeLines": 38,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SoundFamilyEditor.mjs",
+      "codeLines": 192,
+      "baselineCodeLines": 181,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SoundReplacement.mjs",
+      "codeLines": 23,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SoundReplacement.test.mjs",
+      "codeLines": 20,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/InfoPanels/SVGLayersPanel.mjs",
+      "codeLines": 128,
+      "baselineCodeLines": 197,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewParts/ActivateFileViewPanel.mjs",
+      "codeLines": 128,
+      "baselineCodeLines": 128,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewAudio.mjs",
+      "codeLines": 47,
+      "baselineCodeLines": 83,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewAudio/WavViewer.mjs",
+      "codeLines": 15,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/ToolbarCallbacks/view/ViewLayers.mjs",
+      "codeLines": 24,
+      "baselineCodeLines": 23,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/ToolbarJSONfiles/playScoreControlsWidget.mjs",
+      "codeLines": 104,
+      "baselineCodeLines": 94,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/createToolbar.mjs",
+      "codeLines": 172,
+      "baselineCodeLines": 1133,
+      "inheritedLengthViolation": true,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/panelTabContext.mjs",
+      "codeLines": 142,
+      "baselineCodeLines": 141,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/panelTabsMove.test.mjs",
+      "codeLines": 184,
+      "baselineCodeLines": 183,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarBuilders.mjs",
+      "codeLines": 141,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarCommands.mjs",
+      "codeLines": 40,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarConditions.test.mjs",
+      "codeLines": 142,
+      "baselineCodeLines": 151,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarDropdownCache.mjs",
+      "codeLines": 30,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarDropdownCache.test.mjs",
+      "codeLines": 27,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarDropdowns.mjs",
+      "codeLines": 137,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarEvents.mjs",
+      "codeLines": 40,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarFeedback.mjs",
+      "codeLines": 63,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarFileContext.mjs",
+      "codeLines": 73,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarFileContext.test.mjs",
+      "codeLines": 19,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarItemState.mjs",
+      "codeLines": 67,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarMainItems.mjs",
+      "codeLines": 146,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarPanelContext.mjs",
+      "codeLines": 67,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarPresentation.mjs",
+      "codeLines": 94,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarSubToolbar.mjs",
+      "codeLines": 103,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/toolbarWidgets.mjs",
+      "codeLines": 32,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/workspaceAdjacentCell.test.mjs",
+      "codeLines": 131,
+      "baselineCodeLines": 260,
+      "inheritedLengthViolation": true,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/workspaceAdjacentTestDom.mjs",
+      "codeLines": 105,
+      "baselineCodeLines": null,
+      "inheritedLengthViolation": false,
+      "violations": []
+    },
+    {
+      "path": "ApplicationSystem/public/panels/workspaceCollapse.test.mjs",
+      "codeLines": 88,
+      "baselineCodeLines": 86,
+      "inheritedLengthViolation": false,
+      "violations": []
+    }
+  ]
+}

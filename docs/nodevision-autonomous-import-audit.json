@@ -1,0 +1,241 @@
+{
+  "files": 145,
+  "parsed": 145,
+  "imports": 317,
+  "unresolved": [],
+  "syntax": [],
+  "external": [
+    {
+      "file": "ApplicationSystem/public/panels/panelTabsMove.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/toolbarConditions.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/toolbarConditions.test.mjs",
+      "spec": "node:fs/promises"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/workspaceAdjacentCell.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/workspaceCollapse.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformAssignments.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformAssignments.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformLayers.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformLayers.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformSummary.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformSummary.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformTransform.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformTransform.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/SampleRangeExtrema.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/ScientificCsv.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/ScientificCsv.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/Viewport.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/Viewport.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/DecodeWav.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/DecodeWav.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/WavPreview.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/WavPreview.test.mjs",
+      "spec": "node:fs/promises"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/WavPreview.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Waveform.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/Common/Waveform/Waveform.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MelodyRecorderLifecycle.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorSelection.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorState.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiInsertionCursor.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiInsertionCursor.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMelodyCapture.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMixerState.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMixerState.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiNotePreview.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackChase.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackChase.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackEngine.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackEngine.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackTimeline.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackTimeline.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPrograms.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPrograms.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiSampleManifest.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiSampleManifest.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiScoreController.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackManager.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackManager.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackTransactions.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackTransactions.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SoundReplacement.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SoundReplacement.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/toolbarBuildersLifecycle.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/toolbarDropdownCache.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/toolbarDropdownCache.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/toolbarFeedback.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/toolbarFileContext.test.mjs",
+      "spec": "node:test"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/toolbarFileContext.test.mjs",
+      "spec": "node:assert/strict"
+    },
+    {
+      "file": "ApplicationSystem/public/panels/toolbarWidgets.test.mjs",
+      "spec": "node:assert/strict"
+    }
+  ]
+}

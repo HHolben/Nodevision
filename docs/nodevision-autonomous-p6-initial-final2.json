@@ -1,0 +1,98 @@
+[
+  {
+    "phase": "before",
+    "process": 1,
+    "initialized": 46.399999998509884,
+    "menusBeforeOpen": 6,
+    "firstFileOpen": 5.5,
+    "opened": [
+      "File",
+      "Edit",
+      "Run",
+      "View",
+      "Settings",
+      "User"
+    ],
+    "mainButtons": 6
+  },
+  {
+    "phase": "before",
+    "process": 2,
+    "initialized": 62.600000001490116,
+    "menusBeforeOpen": 6,
+    "firstFileOpen": 5.700000002980232,
+    "opened": [
+      "File",
+      "Edit",
+      "Run",
+      "View",
+      "Settings",
+      "User"
+    ],
+    "mainButtons": 6
+  },
+  {
+    "phase": "before",
+    "process": 3,
+    "initialized": 55.79999999701977,
+    "menusBeforeOpen": 6,
+    "firstFileOpen": 6.100000001490116,
+    "opened": [
+      "File",
+      "Edit",
+      "Run",
+      "View",
+      "Settings",
+      "User"
+    ],
+    "mainButtons": 6
+  },
+  {
+    "phase": "after",
+    "process": 1,
+    "initialized": 27.19999999552965,
+    "menusBeforeOpen": 0,
+    "firstFileOpen": 11,
+    "opened": [
+      "File",
+      "Edit",
+      "Run",
+      "View",
+      "Settings",
+      "User"
+    ],
+    "mainButtons": 6
+  },
+  {
+    "phase": "after",
+    "process": 2,
+    "initialized": 27.100000001490116,
+    "menusBeforeOpen": 0,
+    "firstFileOpen": 13.100000001490116,
+    "opened": [
+      "File",
+      "Edit",
+      "Run",
+      "View",
+      "Settings",
+      "User"
+    ],
+    "mainButtons": 6
+  },
+  {
+    "phase": "after",
+    "process": 3,
+    "initialized": 27,
+    "menusBeforeOpen": 0,
+    "firstFileOpen": 10.300000004470348,
+    "opened": [
+      "File",
+      "Edit",
+      "Run",
+      "View",
+      "Settings",
+      "User"
+    ],
+    "mainButtons": 6
+  }
+]

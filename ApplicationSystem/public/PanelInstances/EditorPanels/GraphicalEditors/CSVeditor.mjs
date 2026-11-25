@@ -10,6 +10,7 @@ import { createCsvGridView } from "./CSVGridView.mjs";
 import { bindCsvRangeInteraction } from "./CSVRangeInteraction.mjs";
 import { createCsvHistory } from "./CSVHistory.mjs";
 
+import { createCsvWaveformSession } from "/PanelInstances/Common/Waveform/ScientificCsv/CsvWaveformSession.mjs";
 import { installCsvGridZoom } from "./CSVGridZoom.mjs";
 
 export async function renderEditor(filePath, container) {
@@ -28,7 +29,7 @@ export async function renderEditor(filePath, container) {
   const activeDelimiter = spreadsheetDelimiterForPath(filePath);
   let csvRows = [[""]], anchor = { row: 0, col: 0 }, activePosition = { ...anchor }, disposed = false;
   let lastPublishedTableSelected = false, lastAttentionSelection = null;
-  let interaction = null;
+  let interaction = null, disposeWaveform = null;
   setEditorContext({ filePath, fileFamily: "csv", fileFamilyLabel: "Spreadsheet", editorMode: "CSVediting", editorModeLabel: "CSV Editing" });
   const getSelection = () => ({ anchor: { ...anchor }, active: { ...activePosition }, range: csvRange(anchor, activePosition) });
   const snapshot = () => ({ rows: csvRows, anchor: { ...anchor }, active: { ...activePosition } });
@@ -64,6 +65,7 @@ export async function renderEditor(filePath, container) {
     if (notify) publish();
     else { view.paint(csvRange(anchor, activePosition)); interaction?.selectionChanged(); }
   }
+  // Keep grid snapshots, selection, and undo transactions in the owning editor.
   const history = createCsvHistory({
     readSnapshot: snapshot,
     writeSnapshot(state) {
@@ -128,7 +130,9 @@ export async function renderEditor(filePath, container) {
   }) : null;
   resize?.observe(table);
   const unregisterZoom = installCsvGridZoom(wrapper, tableWrapper, () => { view.paint(getSelection().range); interaction.layoutChanged(); });
+  // Release observers and global table contexts only when this editor owns them.
   container.__cleanupCSVTableToolbar = () => {
+    disposeWaveform?.();
     unregisterZoom();
     disposed = true; interaction.dispose(); resize?.disconnect(); clearEditorContext(filePath);
     if (window.__nvTableEditorRoot === tableWrapper) window.__nvTableEditorRoot = null;
@@ -148,6 +152,9 @@ export async function renderEditor(filePath, container) {
     if (!response.ok) throw new Error(response.statusText);
     const text = await response.text(); if (disposed) return;
     csvRows = parseDelimitedText(text, activeDelimiter); render();
+    const openWaveform = document.createElement("button"); openWaveform.type = "button"; openWaveform.textContent = "Open loaded CSV as waveform…";
+    openWaveform.onclick = () => { disposeWaveform?.(); disposeWaveform = createCsvWaveformSession({ host: wrapper, table: tableWrapper, text, filePath }); };
+    wrapper.insertBefore(openWaveform, tableWrapper);
     window.getEditorHTML = () => serializeDelimitedRows(csvRows, activeDelimiter);
     window.setEditorHTML = setSpreadsheetText;
     window.__nvCsvEditor = { filePath, delimiter: activeDelimiter, table, ...editor, getRows: csvTableContext.getRows,

@@ -15,12 +15,14 @@ export class MelodyRecorder {
     this.buffer = null;
     this.rafId = null;
     this.startedAt = 0;
+    this.generation = 0;
   }
 
   get isRecording() {
     return Boolean(this.rafId);
   }
 
+  // Ignore late permission results after this recorder has stopped or restarted.
   async start() {
     if (this.isRecording) return;
     const mediaDevices = navigator.mediaDevices;
@@ -28,29 +30,44 @@ export class MelodyRecorder {
       throw new Error("Microphone capture is not available in this browser.");
     }
 
+    const generation = ++this.generation;
+    let stream;
     try {
-      this.stream = await mediaDevices.getUserMedia({
+      stream = await mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
     } catch (err) {
+      if (generation !== this.generation) return;
       throw new Error(err?.name === "NotAllowedError" ? "Microphone permission was denied." : "Microphone access failed.");
     }
+    if (generation !== this.generation) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    this.stream = stream;
 
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) throw new Error("Web Audio is not supported in this browser.");
-    this.context = new Ctx();
-    this.analyser = this.context.createAnalyser();
-    this.analyser.fftSize = 2048;
-    this.buffer = new Float32Array(this.analyser.fftSize);
-    this.source = this.context.createMediaStreamSource(this.stream);
-    this.source.connect(this.analyser);
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) throw new Error("Web Audio is not supported in this browser.");
+      this.context = new Ctx();
+      this.analyser = this.context.createAnalyser();
+      this.analyser.fftSize = 2048;
+      this.buffer = new Float32Array(this.analyser.fftSize);
+      this.source = this.context.createMediaStreamSource(this.stream);
+      this.source.connect(this.analyser);
+    } catch (err) {
+      this.stop();
+      throw err;
+    }
     this.frames = [];
     this.startedAt = performance.now();
     this.onStatus?.("Recording. Hum, sing, or whistle one note at a time.");
     this.tick();
   }
 
+  // Stop this recorder's stream, frame callback, and audio graph together.
   stop() {
+    this.generation += 1;
     if (this.rafId) cancelAnimationFrame(this.rafId);
     this.rafId = null;
     this.stream?.getTracks?.().forEach((track) => track.stop());

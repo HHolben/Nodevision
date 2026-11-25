@@ -1,0 +1,5 @@
+# Phase 5B.4 progress
+
+A browser-local multisample library path is integrated with the actual MIDI editor, existing transport, mixer, Layers status, and virtual keyboard. Users can import a validated JSON manifest and selected WAV/OGG/MP3/FLAC/M4A files from the mixer, assign a library by MIDI program, and remove it or restore the synthesized fallback. Decoded buffers are shared through a bounded cache; active sources retain buffers after eviction or removal. The scheduler waits at most two seconds for preparation and otherwise uses the indicated fallback while loading continues.
+
+Generated fixtures and local WAVs rendered using the installed TimGM6mb SoundFont were tested through the actual editor for all five requested programs. Those test assets are not bundled. Direct SF2 parsing, import, preset/bank handling, and SoundFont generator support remain unimplemented. Phase 5B.4 is therefore not complete. See `midi-phase-5b4-sampled-instruments.md` for the manifest, validation, licensing and remaining work.

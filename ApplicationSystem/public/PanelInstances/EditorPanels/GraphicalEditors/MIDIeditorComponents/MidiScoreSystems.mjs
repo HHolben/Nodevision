@@ -1,0 +1,85 @@
+// Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiScoreSystems.mjs
+// This module mounts and invalidates only the visible MIDI notation systems for one editor. It retains the owning editor's score geometry, rendering caches, and playback highlighting while preserving viewport overscan.
+import { VexFlow as VF } from '/lib/vexflow/build/esm/entry/vexflow.js';
+import { visibleSystemRange, systemForNote, STAFF_GAP, STAFF_TOP } from './MidiScoreLayout.mjs';
+import { vexBoundingBoxToObject } from './MidiEditorHelpers.mjs';
+
+// Mount visible systems and reuse the editor-owned cache for unchanged rows.
+export function createMidiScoreSystems(context, actions) {
+  const { scoreProfileStart, scoreProfileEnd, makeVexNote, updatePlaybackHighlight, updateInsertionCursor } = actions;
+  function renderVisibleSystems(viewport = null) {
+    if (!context.scoreLayout || !context.rendererDiv || !context.editorAreaDiv) return;
+    const renderStart = scoreProfileStart();
+    const geometryStart = scoreProfileStart();
+    const viewportTop = Math.max(0, viewport ? viewport.scrollTop - viewport.rendererTop : context.editorAreaDiv.scrollTop - context.rendererDiv.offsetTop);
+    const viewportHeight = viewport ? viewport.height : context.editorAreaDiv.clientHeight;
+    context.lastViewportHeight = viewportHeight;
+    scoreProfileEnd("viewportRead", geometryStart);
+    const { first, end } = visibleSystemRange(context.scoreLayout, viewportTop, viewportHeight);
+    for (const [rowIndex, mounted] of context.mountedSystems) {
+      if (rowIndex >= first && rowIndex <= end) continue;
+      mounted.host.remove();
+      for (const index of mounted.indices) { delete context.renderedNotes[index]; delete context.renderedNoteXs[index]; delete context.renderedNoteBoxes[index]; }
+      context.mountedSystems.delete(rowIndex);
+    }
+    const newlyMounted = [];
+    for (let rowIndex = first; rowIndex <= end; rowIndex += 1) {
+      if (context.mountedSystems.has(rowIndex)) continue;
+      const constructionStart = scoreProfileStart();
+      const row = context.scoreLayout.systems[rowIndex];
+      const host = document.createElement("div");
+      host.style.cssText = `position:absolute;left:0;top:${rowIndex * STAFF_GAP}px;`;
+      const mountStart = scoreProfileStart();
+      context.rendererDiv.appendChild(host);
+      scoreProfileEnd("domMount", mountStart, { systems: 1 });
+      const renderer = new VF.Renderer(host, VF.Renderer.Backends.SVG);
+      renderer.resize(context.scoreWidth, STAFF_GAP + STAFF_TOP);
+      const ctx = renderer.getContext(); ctx.setFont("Arial", 10);
+      const stave = new VF.Stave(10, STAFF_TOP, context.scoreStaveWidth);
+      stave.addClef(context.currentClef || "treble").setContext(ctx).draw();
+      if (!context.activeStave) context.activeStave = stave;
+      const indices = [];
+      for (let i = row.start; i < row.end; i += 1) indices.push(i);
+      const notes = indices.map(index => {
+        const note = makeVexNote(context.currentNotesData[index], index); context.renderedNotes[index] = note; return note;
+      });
+      if (notes.length) {
+        const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).setStrict(false).addTickables(notes);
+        const formatStart = scoreProfileStart();
+        new VF.Formatter().joinVoices([voice]).format([voice], context.scoreFormatWidth);
+        scoreProfileEnd("format", formatStart);
+        const drawStart = scoreProfileStart();
+        voice.draw(ctx, stave);
+        scoreProfileEnd("svgDraw", drawStart);
+        const hitBoxStart = scoreProfileStart();
+        for (let j = 0; j < notes.length; j += 1) {
+          const index = indices[j], box = vexBoundingBoxToObject(notes[j].getBoundingBox?.());
+          context.renderedNoteXs[index] = Number(notes[j].getAbsoluteX?.() || 0);
+          context.renderedNoteBoxes[index] = box && { ...box, y: box.y + rowIndex * STAFF_GAP };
+        }
+        scoreProfileEnd("hitBoxes", hitBoxStart, { notes: notes.length });
+      }
+      if (constructionStart !== null) scoreProfileEnd("systemConstructionInclusive", constructionStart, { notes: notes.length, svgElements: host.querySelectorAll("svg *").length });
+      context.mountedSystems.set(rowIndex, { host, indices, staffTop: stave.getYForLine(0), staffBottom: stave.getYForLine(4) });
+      newlyMounted.push(...indices);
+    }
+    const highlightStart = scoreProfileStart();
+    for (const index of newlyMounted) updatePlaybackHighlight(index);
+    updatePlaybackHighlight(context.playbackState.activeIndex);
+    scoreProfileEnd("highlight", highlightStart, { notes: newlyMounted.length });
+    updateInsertionCursor();
+    scoreProfileEnd("mountVisible", renderStart);
+  }
+  function invalidateNoteSystems(indices) {
+    const rows = new Set(indices.map(index => systemForNote(context.scoreLayout, index)));
+    for (const row of rows) {
+      const mounted = context.mountedSystems.get(row);
+      if (!mounted) continue;
+      mounted.host.remove();
+      for (const index of mounted.indices) { delete context.renderedNotes[index]; delete context.renderedNoteXs[index]; delete context.renderedNoteBoxes[index]; }
+      context.mountedSystems.delete(row);
+    }
+    renderVisibleSystems();
+  }
+  return { renderVisibleSystems, invalidateNoteSystems };
+}

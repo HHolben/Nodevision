@@ -20,7 +20,7 @@ const { default: createApp } = await import('../ApplicationSystem/server.mjs');
 const app = await createApp({ runtimeRoot: temp, applicationSystemRoot: path.join(repo, 'ApplicationSystem'), nodeModulesDir: path.join(repo, 'ApplicationSystem/node_modules'), host: '127.0.0.1', port: 0 });
 const server = http.createServer(app);
 await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-const browser = spawn('chromium', ['--headless', '--no-sandbox', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--window-size=1200,900', '--remote-debugging-port=0', `--user-data-dir=${temp}/browser`, `http://127.0.0.1:${server.address().port}/`], { stdio: ['ignore', 'ignore', 'pipe'] });
+const browser = spawn('chromium', ['--headless', '--no-sandbox', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', `--window-size=${process.env.NV_WORLD_WINDOW_SIZE || '1200,900'}`, '--remote-debugging-port=0', `--user-data-dir=${temp}/browser`, `http://127.0.0.1:${server.address().port}/`], { stdio: ['ignore', 'ignore', 'pipe'] });
 try {
   const endpoint = await new Promise((resolve, reject) => {
     let output = ''; const timeout = setTimeout(() => reject(Error('Chromium endpoint timeout')), 20000);
@@ -56,6 +56,27 @@ try {
   await click(menu('Edit World Map'));
   await wait("!!document.querySelector('[data-world-map-editor] canvas')", 'world map panel', 80);
   if (!await evaluate("window.VRWorldContext.worldMapEditor?.canvas===document.querySelector('[data-world-map-editor] canvas')")) throw Error('Map did not use active world');
+  if (process.env.NV_WORLD_GEOMETRY === '1') {
+    const samples = [];
+    const measure = async (label) => {
+      await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))', true);
+      const value = await evaluate(`(()=>{const panel=document.querySelector('[data-world-map-editor]'),button=panel.querySelector('.panel-close-btn'),toolbar=document.querySelector('#global-toolbar'),sub=document.querySelector('#sub-toolbar');const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}};const b=button.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {button:rect(button),panel:rect(panel),toolbar:rect(toolbar),sub:rect(sub),hit:hit?.outerHTML?.slice(0,200),reachable:button.contains(hit),toolbarHeight:getComputedStyle(document.documentElement).getPropertyValue('--nv-global-toolbar-height'),panelZ:getComputedStyle(panel).zIndex,toolbarZ:getComputedStyle(toolbar).zIndex}})()`);
+      samples.push({ label, ...value });
+    };
+    for (const [width, height] of [[1200,900],[800,600],[600,700]]) {
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+      await measure(`${width}x${height}`);
+    }
+    await evaluate("document.querySelector('#global-toolbar').style.paddingBottom='80px'");
+    await measure('tall-toolbar');
+    await new Promise(resolve => setTimeout(resolve, 150));
+    await measure('tall-toolbar-settled');
+    if (!samples.at(-1).reachable) throw Error('World Map close button remains obstructed after toolbar border-box resize');
+    await evaluate("document.querySelector('#global-toolbar').style.paddingBottom=''");
+    await call('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await measure('restored');
+    console.log('NV_WORLD_GEOMETRY '+JSON.stringify(samples));
+  }
   await click(main('Edit')); await click(menu('Edit World Map'));
   await wait("document.activeElement === window.VRWorldContext?.worldMapEditor?.canvas", 'existing map focus', 80);
   if (!await evaluate("document.querySelectorAll('[data-world-map-editor]').length===1")) throw Error('Duplicate map panel');

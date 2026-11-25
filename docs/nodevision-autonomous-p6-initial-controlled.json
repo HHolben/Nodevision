@@ -1,0 +1,50 @@
+[
+  {
+    "phase": "before",
+    "process": 1,
+    "initialized": 42.69999999552965,
+    "menusBeforeOpen": 6,
+    "firstFileOpen": 5.399999998509884,
+    "mainButtons": 6
+  },
+  {
+    "phase": "before",
+    "process": 2,
+    "initialized": 42.5,
+    "menusBeforeOpen": 6,
+    "firstFileOpen": 5.799999997019768,
+    "mainButtons": 6
+  },
+  {
+    "phase": "before",
+    "process": 3,
+    "initialized": 52.79999999701977,
+    "menusBeforeOpen": 6,
+    "firstFileOpen": 5.5,
+    "mainButtons": 6
+  },
+  {
+    "phase": "after",
+    "process": 1,
+    "initialized": 29.899999998509884,
+    "menusBeforeOpen": 0,
+    "firstFileOpen": 10.899999998509884,
+    "mainButtons": 6
+  },
+  {
+    "phase": "after",
+    "process": 2,
+    "initialized": 32.600000001490116,
+    "menusBeforeOpen": 0,
+    "firstFileOpen": 10.399999998509884,
+    "mainButtons": 6
+  },
+  {
+    "phase": "after",
+    "process": 3,
+    "initialized": 28,
+    "menusBeforeOpen": 0,
+    "firstFileOpen": 9.899999998509884,
+    "mainButtons": 6
+  }
+]

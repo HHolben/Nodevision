@@ -1,0 +1,64 @@
+[
+  {
+    "phase": "before",
+    "counts": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "final": 6
+  },
+  {
+    "phase": "after",
+    "counts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "final": 0,
+    "discardedHost": "not initialized"
+  },
+  {
+    "phase": "30",
+    "counts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "final": 0,
+    "discardedHost": "not initialized"
+  }
+]

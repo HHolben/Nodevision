@@ -1,6 +1,12 @@
 import http from 'node:http'; import fs from 'node:fs/promises'; import {spawn} from 'node:child_process';
 const root=new URL('../ApplicationSystem/public/', import.meta.url).pathname.replace(/\/$/, '');
 const html=`<!doctype html><body><div id="host" style="width:900px;height:600px"></div><pre id="result">pending</pre><script type="module">
+const durationControl = (scope=document) => {
+ const existing=scope.querySelector('#midi-editor-root select'); if(existing)return existing;
+ const action=window.NodevisionState.activeActionHandler;
+ return {value:'q',dispatchEvent(){action({w:'midiDurationWhole',h:'midiDurationHalf',q:'midiDurationQuarter','8':'midiDurationEighth'}[this.value]);}};
+};
+
 window.NodevisionState={}; window.__toolbar=[];
 window.requestAnimationFrame=callback=>setTimeout(()=>callback(performance.now()),0); window.cancelAnimationFrame=clearTimeout;
 let fixture=Uint8Array.from([77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,0,0,0,20,0,144,60,75,48,128,60,25,0,144,65,90,48,128,65,30,96,255,47,0]);
@@ -47,7 +53,7 @@ try {
  if(!firstVisible.isConnected)throw Error('pitch edit rebuilt an unrelated system');
  key('z'); if(notes().at(-1).on.data[1]!==63)throw Error('last note undo failed');
  key('y'); if(notes().at(-1).on.data[1]!==65)throw Error('last note redo failed');
- const priorScroll=area.scrollTop, duration=document.querySelector('#midi-editor-root select');
+ const priorScroll=area.scrollTop, duration=durationControl(document);
  duration.value='q'; duration.dispatchEvent(new Event('change',{bubbles:true}));
  let lastNote=notes().at(-1); if(lastNote.off.tick-lastNote.on.tick!==480)throw Error('last note duration edit failed');
  if(Math.abs(area.scrollTop-priorScroll)>132)throw Error('duration edit moved viewport unexpectedly');

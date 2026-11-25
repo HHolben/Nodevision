@@ -128,7 +128,7 @@ export function evaluateToolbarItemState(item = {}, context = {}) {
   if (!legacyVisible && item.disableWhenConditionsFail !== true) {
     return { visible: false, enabled: false, disabledReason: item.disabledReason || "" };
   }
-  let visible = legacyVisible;
+  let visible = legacyVisible || item.disableWhenConditionsFail === true;
   let enabled = legacyVisible;
   let disabledReason = legacyVisible ? "" : (item.disabledReason || "Unavailable in the current context.");
 
