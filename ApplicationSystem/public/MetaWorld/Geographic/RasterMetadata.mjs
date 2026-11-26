@@ -5,11 +5,12 @@ import { sourceCoverage,geographicBounds } from './CropGeometry.mjs';
 export function rasterMetadata(image) {
   const fd=image.getFileDirectory(),keys=image.getGeoKeys()||{};
   const width=image.getWidth(),height=image.getHeight(),crs=keys.ProjectedCSTypeGeoKey??keys.GeographicTypeGeoKey;
-  if(![4326,32634].includes(crs))throw Error(`Unsupported CRS ${crs??'missing'}; use WGS84 EPSG:4326 or EPSG:32634.`);
+  if(![4326,32634,26917].includes(crs))throw Error(`Unsupported CRS ${crs??'missing'}; use WGS84 EPSG:4326/32634 or NAD83 EPSG:26917.`);
+  if(crs===26917&&keys.GeographicTypeGeoKey&&keys.GeographicTypeGeoKey!==4269)throw Error('NAD83 projected CRS conflicts with its geographic datum.');
   if(keys.GTModelTypeGeoKey!==(crs===4326?2:1))throw Error('CRS model type is missing or inconsistent.');
   if((fd.getValue('Orientation')??1)!==1)throw Error('Only top-left TIFF orientation is supported.');
   if(keys.VerticalUnitsGeoKey&&keys.VerticalUnitsGeoKey!==9001)throw Error('Elevation units must be meters.');
-  if((crs===32634&&keys.ProjLinearUnitsGeoKey&&keys.ProjLinearUnitsGeoKey!==9001)||(crs===4326&&keys.GeogAngularUnitsGeoKey&&keys.GeogAngularUnitsGeoKey!==9102))throw Error('Unsupported coordinate units.');
+  if(([32634,26917].includes(crs)&&keys.ProjLinearUnitsGeoKey&&keys.ProjLinearUnitsGeoKey!==9001)||(crs===4326&&keys.GeogAngularUnitsGeoKey&&keys.GeogAngularUnitsGeoKey!==9102))throw Error('Unsupported coordinate units.');
   if(width<2||height<2||!Number.isSafeInteger(width*height))throw Error('Raster must have at least 2 × 2 samples and safely addressable dimensions.');
   if(image.getSamplesPerPixel()!==1)throw Error('Select a single-band elevation DEM. RGB/topographic visualizations cannot supply terrain heights; use the raw DEM TIFF.');
   const bits=fd.getValue('BitsPerSample')?.[0]??8,format=fd.getValue('SampleFormat')?.[0]??1,compression=fd.getValue('Compression')??1;
@@ -21,8 +22,11 @@ export function rasterMetadata(image) {
   const rasterType=keys.GTRasterTypeGeoKey??1;
   if(![1,2].includes(rasterType))throw Error('Unsupported raster sample placement.');
   const origin=[tie[3]-tie[0]*scale[0],tie[4]+tie[1]*scale[1]],resolution=[scale[0],-scale[1]],offset=rasterType===1?.5:0;
-  const result={width,height,crs,origin,resolution,offset,bits,format,compression,noData:image.getGDALNoData(),tileWidth:image.getTileWidth(),tileHeight:image.getTileHeight(),tiled:image.isTiled};
-  return {...result,bounds:geographicBounds(sourceCoverage(result))};
+  const verticalUnits=keys.VerticalUnitsGeoKey===9001?'meters':'unknown';
+  const verticalCrsCode=Number.isInteger(keys.VerticalCSTypeGeoKey)&&keys.VerticalCSTypeGeoKey>0?keys.VerticalCSTypeGeoKey:null;
+  const result={width,height,crs,origin,resolution,offset,bits,format,compression,verticalUnits,verticalCrsCode,noData:image.getGDALNoData(),tileWidth:image.getTileWidth(),tileHeight:image.getTileHeight(),tiled:image.isTiled};
+  if(crs===26917)result.worldCrs=26917;
+  return {...result,bounds:geographicBounds(sourceCoverage(result),result.worldCrs)};
 }
 export async function windowBudget(image,meta,window,retainedBytes=0,categorical=false) {
   const [x0,y0,x1,y1]=window,n=(x1-x0)*(y1-y0),w=meta.tileWidth,h=meta.tileHeight;

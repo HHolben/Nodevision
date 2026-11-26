@@ -46,3 +46,20 @@ test('closing a visible menu invalidates only its heading for the next open', ()
   api.closeToolbarDropdown(menus.File);
   assert.equal(cache.isDirty('File'), false, 'closing an already hidden menu does not invalidate it');
 });
+
+test('nested menus open beside their parent and stay inside a small viewport', () => {
+  globalThis.window = { innerWidth: 320, innerHeight: 240 };
+  globalThis.document = { documentElement: {}, addEventListener() {} };
+  const menus = {};
+  const trigger = { setAttribute() {} };
+  const anchor = { dataset: { heading: 'Insert Text' }, classList: { contains: () => true },
+    getBoundingClientRect: () => ({ left: 220, right: 300, top: 180, bottom: 210 }),
+    querySelector: () => trigger };
+  const menu = { style: {}, getBoundingClientRect: () => ({ width: 150, height: 200 }) };
+  const api = createToolbarDropdowns({ prebuiltDropdowns: menus, isDirty: () => false, rebuildPrebuiltDropdowns() {} });
+  api.showToolbarDropdown(menu, anchor);
+  assert.equal(menu.style.left, '70px', 'flips to the left when there is no room on the right');
+  assert.equal(menu.style.top, '32px', 'clamps the bottom edge to the viewport');
+  assert.equal(menu.style.maxHeight, '224px');
+  delete globalThis.window; delete globalThis.document;
+});

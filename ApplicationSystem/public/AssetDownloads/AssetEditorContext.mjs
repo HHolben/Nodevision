@@ -28,7 +28,7 @@ export async function captureAssetEditorContext(cell = window.activeCell) {
       const { readCameraPlacement } = await import('/ToolbarJSONfiles/worldShapeWidget.mjs');
       Object.assign(context, { kind: 'world', api: getActiveMetaWorldLayerBridge(), getBridge: getActiveMetaWorldLayerBridge, canEdit: () => worldAuthoringAllowed(world.movementState), world, path: assetDocumentPath(world.currentWorldPath), position: readCameraPlacement() });
     } else if (html?.getEditorElement?.()?.isConnected && host?.contains(html.getEditorElement())) {
-      const root = html.getEditorElement(); html.selection?.capture();
+      const root = html.getEditorElement(); html.selection?.capture({ preserveInvalidated: true });
       const api = root.__nvAssetInsertionTools || (window.HTMLWysiwygTools?.getEditorElement?.() === root ? window.HTMLWysiwygTools : null);
       Object.assign(context, { kind: 'html', api, root, path: assetDocumentPath(html.filePath), range: html.selection?.getRange(), snapshot: root.innerHTML });
     } else if (svg.ok && host?.contains(svg.context.svgRoot)) {

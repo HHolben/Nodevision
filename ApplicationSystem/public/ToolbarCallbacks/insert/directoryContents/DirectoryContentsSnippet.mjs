@@ -21,7 +21,9 @@ export function dirname(notebookPath = "") {
 }
 
 function cleanEntryName(entry = {}) {
-  return String(entry.name || entry.filename || entry.path || "")
+  const explicitName = entry.name || entry.filename;
+  if (explicitName) return String(explicitName);
+  return String(entry.path || "")
     .replace(/\\/g, "/")
     .split("/")
     .filter(Boolean)
@@ -33,7 +35,7 @@ function isDirectoryEntry(entry = {}) {
 }
 
 function encodePathSegment(segment = "") {
-  return String(segment).split("/").map(encodeURIComponent).join("/");
+  return encodeURIComponent(String(segment));
 }
 
 function scriptJson(value) {

@@ -36,7 +36,7 @@ export function geographicPoint(g,x,z) {
   return [g.origin[0]+(x+.5)*.25/g.horizontalScale,g.origin[1]-(z+.5)*.25/g.horizontalScale];
 }
 export function insideCrop(g,p) {
-  if(g.version===2)return insideGeometry(rasterPoint(g.elevation,...p),g.effectiveRaster);
+  if(g.version===2||g.version===3)return insideGeometry(rasterPoint(g.elevation,...p),g.effectiveRaster);
   const [lon,lat]=unproject(p),b=g.crop;
   if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])return false;
   const polygon=g.regions.find(r=>r.id===g.boundary);
@@ -46,7 +46,7 @@ export function validateGeographic(def) {
   if(def.terrainSource!==undefined&&!['procedural','geographic','map','hybrid'].includes(def.terrainSource))throw Error('Unsupported terrain source.');
   if(def.terrainSource!=='geographic')return;
   const g=def.geographic;
-  if(g?.version===2)return validateRecipeV2(def);
+  if(g?.version===2||g?.version===3)return validateRecipeV2(def);
   if(!g||g.version!==1||g.projection!=='EPSG:32634')throw Error('Unsupported geographic recipe. Restore or reimport the source.');
   if(!GEOGRAPHIC_BIOMES.includes(g.defaultBiome)||!g.mapping||Object.values(g.mapping).some(b=>!GEOGRAPHIC_BIOMES.includes(b)))throw Error('Unknown geographic biome mapping.');
   if(Object.keys(g.mapping).some(k=>!/^\d+$/.test(k)))throw Error('Land-cover mapping keys must be integer class codes.');

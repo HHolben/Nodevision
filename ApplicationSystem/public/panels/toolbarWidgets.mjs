@@ -23,7 +23,7 @@ export async function attachToolbarScript(item, hostElement) {
     }
 
     if (!hostElement.__nvToolbarDiscarded && mod && typeof mod.initToolbarWidget === "function") {
-      mod.initToolbarWidget(hostElement, item);
+      await mod.initToolbarWidget(hostElement, item);
     }
   } catch (err) {
     console.warn("Failed to load toolbar script:", modulePath, err);
@@ -33,7 +33,7 @@ export async function attachToolbarScript(item, hostElement) {
 export function cleanupToolbarWidgets(toolbar) {
   for (const child of toolbar?.children || []) {
     child.__nvToolbarDiscarded = true;
-    for (const key of ['__nvCleanupCursorFamilyWidget', '__nvCleanupSvgDrawingAssistWidget', '__nvCleanupLiveFileViewerToggle']) {
+    for (const key of ['__nvCleanupCursorFamilyWidget', '__nvCleanupSvgDrawingAssistWidget', '__nvCleanupLiveFileViewerToggle', '__nvDirectoryAppearanceCleanup']) {
       const cleanup = child[key];
       if (typeof cleanup !== "function") continue;
       delete child[key];

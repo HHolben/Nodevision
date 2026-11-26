@@ -1,0 +1,563 @@
+
+TEST ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewPointCloud.test.mjs
+✔ reads only a bounded range and reports a local LAS header (67.425704ms)
+✔ rejects full responses without buffering and does not update a superseded panel (0.725214ms)
+✔ encodes Notebook filename segments without treating filename punctuation as a URL suffix (1.027601ms)
+✔ loads point records into a display and disposes it through the panel lifecycle (2.227113ms)
+✔ shows source WKT as text without interpreting it or injecting markup (1.475608ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.349571
+
+TEST ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewPointCloudCancellation.test.mjs
+✔ superseding a preview aborts its request while another panel remains independent (64.739499ms)
+✔ panel disposal aborts an in-flight preview (0.67926ms)
+✔ discards a delayed renderer initialization after the panel closes (5.89132ms)
+✔ closing during point-data retrieval aborts the request before display initialization (1.177584ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80.592997
+
+TEST ApplicationSystem/public/PointCloud/LasHeader.test.mjs
+✔ decodes LAS coordinates and legacy classification without losing offsets (7.119212ms)
+✔ reads LAS 1.4 extended count and classification (0.459677ms)
+✔ rejects invalid, compressed, truncated and excessive inputs (1.222891ms)
+✔ decodes RGB and return flags in LAS 1.4 without allocating point objects (0.323249ms)
+✔ decodes a later bounded record window using the supplied start index (0.347021ms)
+✔ rejects forged decoding metadata that would read past point records (0.297589ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.577972
+
+TEST ApplicationSystem/public/PointCloud/LasMetadata.test.mjs
+✔ reports presence of GeoTIFF metadata without inferring its contents (2.468195ms)
+✔ rejects record counts, truncation and overlap without accessing point records (1.750338ms)
+✔ retains WKT as inert source text without assigning a CRS (0.390926ms)
+✔ limits WKT text while retaining the fact that the record was truncated (0.351363ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12.779898
+
+TEST ApplicationSystem/public/PointCloud/LasSample.test.mjs
+✔ reads one bounded response and decodes points relative to their source offsets (36.737236ms)
+✔ rejects full downloads, invalid lengths and truncated records (1.840779ms)
+✔ bounds work for a million-point file and distinguishes source and displayed counts (32.266618ms)
+✔ reports point records beyond the bounded prefix without downloading the source (1.868279ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.190098
+
+TEST ApplicationSystem/public/PointCloud/PointBuffers.test.mjs
+✔ rebases large coordinates before float conversion and maps north and height (2.947668ms)
+✔ rejects unavailable colors and empty input (2.375134ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.692838
+
+TEST ApplicationSystem/public/PointCloud/PointCloudDisplay.test.mjs
+✔ owns rendering, color controls, resize observation and disposal per display (8.41692ms)
+✔ removes partial interface when the WebGL renderer cannot initialize (1.371434ms)
+✔ disposes renderer and buffers when navigation control setup fails (0.837611ms)
+✔ disposes all resources if resize observation fails during initialization (1.069664ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23.348419
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/AffineRegistration.test.mjs
+✔ fits affine registration at large projected offsets and reports residuals (2.721411ms)
+✔ rejects insufficient, collinear and collapsed target controls (2.048835ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13.913157
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/CropImport.test.mjs
+✔ distant summit and NoData do not affect crop range or compact snapshot (96.178954ms)
+✔ NoData on required support produces a location and crop diagnostic (10.741434ms)
+✔ hole interiors ignore NoData, while hole boundary interpolation still requires it (7.010093ms)
+✔ sample-center zero weights and PixelIsArea/Point windows retain exact alignment in both CRSs (50.939937ms)
+✔ coverage clipping requires an explicit action and never expands generated bounds to halo (13.994515ms)
+✔ version-one recipes retain their original placement and terrain (33.221562ms)
+✔ cancelled and superseded worker replies cannot commit stale previews (0.74266ms)
+✔ explicit recropping retains the previous geographic anchor for authored content (0.247682ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 223.399234
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/Geographic.test.mjs
+✔ GeoTIFF metadata, pixel placement and bilinear slope (13.17858ms)
+✔ EPSG:4326 and UTM align in local meters; categorical nearest neighbor (6.255131ms)
+✔ NoData and unsupported/oversized metadata fail cleanly (9.173281ms)
+✔ known slope drives voxels; chunk edges and saved seed agree (186.133127ms)
+✔ KML regions win over landcover in stable last-polygon order; holes stay empty (16.023205ms)
+✔ runtime save/reload preserves geographic assets, placement, authored metadata and path grading (44.60738ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 289.962858
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/GeographicRepresentation.test.mjs
+✔ geographic source and metadata survive voxel/polygonal transitions (227.966924ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 235.67624
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/HighResolution.test.mjs
+✔ 128-sample one-meter DEM preserves orientation and metadata after save and reopen (170.40838ms)
+✔ 256-sample one-meter DEM preserves orientation and metadata after save and reopen (405.05417ms)
+✔ 512-sample one-meter DEM preserves orientation and metadata after save and reopen (1378.318908ms)
+✔ one-kilometer, one-meter window explicitly exceeds the current conservative working-memory estimate (0.91072ms)
+✔ rejects representative NAD83 USGS projected CRS rather than assuming WGS84 34N (1.341545ms)
+✔ rejects required support with the seamless 3DEP NoData sentinel (4.746017ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1981.391733
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/InspectRaster.test.mjs
+✔ inspection reads georeferencing and NoData without decoding any pixels (7.639521ms)
+✔ RGB visualization is diagnosed independently of terrain validation (1.774396ms)
+✔ missing, invalid and full-file raster responses are rejected (50.504252ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68.021
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/ProgressiveChunks.test.mjs
+✔ cooperative meshing is identical to synchronous meshing (33.684673ms)
+✔ resident chunk and mesh-byte budgets remain bounded at large coordinates (5.616252ms)
+✔ teleporting cancels unfinished chunk work before it can commit (2.959162ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50.649205
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/TerrainFrame.test.mjs
+✔ recipe version 1 retains projected and local coordinate semantics (3.643348ms)
+✔ recipe version 2 retains projected and local coordinate semantics (0.701706ms)
+✔ does not infer unsupported projection or invalid scale (0.845422ms)
+✔ rejects overflow from world scale (0.459879ms)
+✔ exposes source vertical metadata without claiming a datum transformation (0.452012ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.272241
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/TerrainIdentity.test.mjs
+✔ bilinear roundoff does not lower plateau ground by one voxel (47.699291ms)
+✔ the shared terrain sampler respects crop holes and invalid coordinates (8.502931ms)
+✔ geographic source identity survives editing and serialization (7.395769ms)
+✔ invalid geographic input never becomes procedural terrain (10.253034ms)
+✔ missing source produces an actionable diagnostic with unchanged cached heights (6.503458ms)
+✔ geographic source status supplements material errors (0.400593ms)
+✔ uncovered land cover is reported as the default biome (4.572403ms)
+✔ persisted geographic terrain exposes a scaled local coordinate frame (6.188116ms)
+✔ rejects invalid saved vertical metadata while allowing legacy recipes without it (6.11973ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 107.501237
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/VerticalMetadata.test.mjs
+✔ preserves declared meter units and vertical CRS code (6.72955ms)
+✔ discloses missing vertical information and rejects explicit non-meter units (2.540338ms)
+✔ retains declared vertical metadata across crop recipe serialization (20.474466ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 37.885539
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/WorldFrame.test.mjs
+✔ translates the UTM central meridian into the existing east-up-south world axes (3.949666ms)
+✔ requires identified supported CRS and honest datum (1.416601ms)
+✔ rejects arithmetic overflow rather than returning nonfinite coordinates (0.528178ms)
+✔ converts explicitly declared NAD83 coordinates within NAD83 UTM without a WGS84 datum conversion (0.817028ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.286772
+
+TEST ApplicationSystem/public/MetaWorld/TerrainMaps/Format.test.mjs
+✔ lossless numeric and categorical layers, bilinear interpolation and closed coverage (10.323616ms)
+✔ malformed headers, versions, tiles, precision and unknown extensions (6.017297ms)
+✔ large map supports constant-sized direct tile reads and bounded cache (1.831031ms)
+✔ regional declaration drops intersecting tiles, retains others and refreshes interpolation halo (5.03065ms)
+✔ common sampler, deterministic hybrid, fallback diagnostics and Notebook references (4.668033ms)
+✔ HTTP range contract and bounded fallback reject unsupported large responses (55.777282ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 99.253389
+
+TEST ApplicationSystem/public/MetaWorld/TerrainMaps/Integration.test.mjs
+✔ map integrates with existing surface, substrata, boundaries and operators (29.834709ms)
+✔ world settings preserve relative assets and legacy worlds stay source-free (4.533472ms)
+Terrain asset loading failed: Error: Terrain map: invalid or truncated NVMAP header
+    at readHeader (file:///home/henry/Nodevision/ApplicationSystem/public/MetaWorld/TerrainMaps/Format.mjs:36:73)
+    at openMap (file:///home/henry/Nodevision/ApplicationSystem/public/MetaWorld/TerrainMaps/Reader.mjs:22:11)
+    at async file:///home/henry/Nodevision/ApplicationSystem/public/MetaWorld/TerrainMaps/Binding.mjs:24:39
+✔ runtime collision, regional invalidation, missing asset diagnostics, and both renderers (310.502985ms)
+✔ shared map change notifications reach each consumer and map extents do not expand world bounds (11.70209ms)
+✔ negative map elevations use the existing vertical origin and surface quantization (5.136275ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 381.390848
+
+TEST ApplicationSystem/public/MetaWorld/TerrainMaps/Editor/Document.test.mjs
+✔ time-based raise/lower, pressure, exact values, falloff and sparse history (84.870455ms)
+✔ fixed time steps are independent of event frequency; dragging categorical/set brushes leaves no gaps (50.398025ms)
+✔ smooth uses a stable neighborhood; flatten, boundary clipping, cancellation and document isolation (30.645497ms)
+✔ biomes, overrides, erase, eyedropper, locked layers and lossless serialize/reopen (51.697932ms)
+✔ preview snapshots exclude subsequent pending strokes and history reports localized tiles (6.618876ms)
+✔ large-map brushes access only nearby tiles and explicit resource budgets reject oversized operations (2.886142ms)
+✔ preview overlays update all linked consumers, retain distant cached tiles and never write disk (16.582817ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 257.734617
+
+TEST ApplicationSystem/public/panels/toolbarBuildersLifecycle.test.mjs
+
+TEST ApplicationSystem/public/panels/toolbarCollapse.test.mjs
+ok - toolbar collapse preserves toolbar DOM state, shared visibility, keyboard restore, and height updates
+
+TEST ApplicationSystem/public/panels/toolbarConditions.test.mjs
+
+TEST ApplicationSystem/public/panels/toolbarDropdownCache.test.mjs
+✔ only requested stale headings rebuild and unavailable menus do not remain stale (6.675181ms)
+✔ opening a dirty menu uses the refreshed context and removes absent menus (1.784418ms)
+✔ closing a visible menu invalidates only its heading for the next open (0.433009ms)
+✔ nested menus open beside their parent and stay inside a small viewport (0.339231ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.311271
+
+TEST ApplicationSystem/public/panels/toolbarFeedback.test.mjs
+
+TEST ApplicationSystem/public/panels/toolbarFileContext.test.mjs
+✔ resolved paths preserve viewer/editor precedence and refresh on context changes (1.691155ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11.355311
+
+TEST ApplicationSystem/public/panels/toolbarWidgets.test.mjs
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs
+[NV-WEB-RESOURCE] origin cell {
+  context: {
+    originCellId: '',
+    originTabId: '',
+    originPanelType: '',
+    originPanelClass: '',
+    originEditorPath: 'Notebook/index.html',
+    targetMode: 'GraphicalEditing',
+    mediaFamily: 'Image',
+    originCell: FakeElement {
+      tagName: 'DIV',
+      children: [Array],
+      parentElement: [FakeElement],
+      dataset: [Object],
+      style: {},
+      attributes: {},
+      listeners: {},
+      classList: [FakeClassList],
+      _className: 'panel-cell active-panel',
+      textContent: '',
+      type: '',
+      value: '',
+      checked: false,
+      isConnected: true
+    }
+  },
+  label: 'cell-1 id= tabs=[] active= size=unknown-size hidden=no display=',
+  description: { panelType: '', cellId: '' },
+  viewport: { width: 0, height: 0 }
+}
+[NV-WEB-RESOURCE] destination cell {
+  label: 'cell-2 id=WebResourceBrowserPanel tabs=[] active= size=unknown-size hidden=no display=',
+  description: { panelType: 'WebResourceBrowserPanel', cellId: '' },
+  viewport: { width: 0, height: 0 },
+  destinationCreated: true,
+  reused: 'split'
+}
+[NV-WEB-RESOURCE] tab state before { tabCountBefore: 0, tabsBefore: [], activeTabBefore: '' }
+[NV-WEB-RESOURCE] tab state after {
+  tabCountAfter: 1,
+  tabsAfter: [ 'WebResourceBrowserPanel' ],
+  activeTabAfter: 'WebResourceBrowserPanel',
+  openedTabId: 'resource-browser',
+  destinationCell: {
+    label: 'cell-2 id=WebResourceBrowserPanel tabs=[WebResourceBrowserPanel] active=WebResourceBrowserPanel size=unknown-size hidden=no display=',
+    description: { panelType: 'WebResourceBrowserPanel', cellId: '' },
+    viewport: { width: 0, height: 0 }
+  },
+  originCell: {
+    label: 'cell-1 id= tabs=[] active= size=unknown-size hidden=no display=',
+    description: { panelType: '', cellId: '' },
+    viewport: { width: 0, height: 0 }
+  }
+}
+[insertMediaExternalSource] Unable to open Web Resource Browser. Error: Workspace tab opener is unavailable.
+    at Object.launchInsertMediaWebResourceBrowser (eval at loadModuleSource (file:///home/henry/Nodevision/ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs:138:10), <anonymous>:255:13)
+    at file:///home/henry/Nodevision/ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs:315:28
+[NV-WEB-RESOURCE] origin cell {
+  context: {
+    originCellId: 'origin-a',
+    originTabId: '',
+    originPanelType: 'GraphicalEditor',
+    originPanelClass: '',
+    originEditorPath: 'Notebook/A.html',
+    targetMode: 'GraphicalEditing',
+    mediaFamily: 'Image',
+    originCell: FakeElement {
+      tagName: 'DIV',
+      children: [],
+      parentElement: [FakeElement],
+      dataset: [Object],
+      style: {},
+      attributes: {},
+      listeners: {},
+      classList: [FakeClassList],
+      _className: 'panel-cell',
+      textContent: '',
+      type: '',
+      value: '',
+      checked: false,
+      isConnected: true
+    }
+  },
+  label: 'cell-1 id=GraphicalEditor tabs=[] active= size=unknown-size hidden=no display=',
+  description: { panelType: 'GraphicalEditor', cellId: 'origin-a' },
+  viewport: { width: 1440, height: 900 }
+}
+[NV-WEB-RESOURCE] destination cell {
+  label: 'cell-2 id=WebResourceBrowserPanel tabs=[] active= size=unknown-size hidden=no display=',
+  description: { panelType: 'WebResourceBrowserPanel', cellId: '' },
+  viewport: { width: 1440, height: 900 },
+  destinationCreated: false,
+  reused: 'existing-browser'
+}
+[NV-WEB-RESOURCE] tab state before { tabCountBefore: 0, tabsBefore: [], activeTabBefore: '' }
+[NV-WEB-RESOURCE] tab state after {
+  tabCountAfter: 1,
+  tabsAfter: [ 'WebResourceBrowserPanel' ],
+  activeTabAfter: 'WebResourceBrowserPanel',
+  openedTabId: 'resource-browser-anchored',
+  destinationCell: {
+    label: 'cell-2 id=WebResourceBrowserPanel tabs=[WebResourceBrowserPanel] active=WebResourceBrowserPanel size=unknown-size hidden=no display=',
+    description: { panelType: 'WebResourceBrowserPanel', cellId: '' },
+    viewport: { width: 1440, height: 900 }
+  },
+  originCell: {
+    label: 'cell-1 id=GraphicalEditor tabs=[] active= size=unknown-size hidden=no display=',
+    description: { panelType: 'GraphicalEditor', cellId: 'origin-a' },
+    viewport: { width: 1440, height: 900 }
+  }
+}
+[insertMediaExternalSource] Unable to open Web Resource Browser. Error: Insert Media origin resolved to WebResourceBrowserPanel; refusing recursive browser split.
+    at Object.launchInsertMediaWebResourceBrowser (eval at loadModuleSource (file:///home/henry/Nodevision/ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs:138:10), <anonymous>:213:13)
+    at file:///home/henry/Nodevision/ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs:452:28
+ok - Insert Media Browse Web click and launcher behavior
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/insertMediaPanelOriginContext.test.mjs
+ok - Insert Media origin capture avoids browser focus and tracks editor identity
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/insertMediaToolbar.test.mjs
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/insertMediaWidgetLifecycle.test.mjs
+✔ a discarded media host does not resume after its module-map request resolves (120.857367ms)
+✔ a live media host initializes its configured family buttons (1.513359ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 129.087724
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/directoryAppearanceLifecycle.test.mjs
+✔ replacing and discarding directory widgets releases only their own listeners (7.391378ms)
+✔ a stale directory read cannot overwrite the newly active widget (2.100177ms)
+✔ a completed save for an old widget does not repaint the newly active widget (2.521913ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21.525356
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/directoryAppearanceSelectionRace.test.mjs
+✔ older reads cannot overwrite a later selection of the same directory (10.691932ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16.577074
+
+TEST ApplicationSystem/public/GraphManagement/DirectoryAppearanceCacheRace.test.mjs
+✔ a delayed per-directory read does not overwrite a completed save (6.567696ms)
+✔ a delayed full refresh does not overwrite a completed save (2.479679ms)
+✔ a save does not mark unrelated directory metadata as already loaded (2.818702ms)
+✔ an older full refresh cannot overwrite a newer completed refresh (1.682173ms)
+✔ an old full refresh cannot resurrect a directory appearance removed by a save (15.78647ms)
+✔ full and per-directory reads preserve the newer request for each path (2.532024ms)
+✔ overlapping batches keep newer results only for the paths they share (1.591438ms)
+✔ a failed newer read does not restore a superseded result and permits retry (1.846771ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44.894306
+
+TEST ApplicationSystem/public/GraphManagement/DirectoryAppearanceMetadata.test.mjs
+Directory appearance metadata tests passed.
+
+TEST ApplicationSystem/public/GraphManagement/DirectoryAppearancePanelLifecycle.test.mjs
+✔ a delayed prior directory read cannot repaint a newer panel selection (5.754028ms)
+✔ closing a panel prevents a pending read from updating its controls (0.725698ms)
+✔ an old panel save does not repaint a newer selected directory (1.734338ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.54157
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlEditorSelection.test.mjs
+✔ passive capture cannot revive a detached selection but explicit input can establish a root caret (1.680246ms)
+✔ passive selection changes retain connected selections and disposal stops capture (1.456086ms)
+✔ connected endpoint relocation invalidates the captured range (1.169111ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13.304762
+
+TEST ApplicationSystem/public/ToolbarCallbacks/insert/utils/insertHelpers.test.mjs
+✔ heading insertion resolves the active HTML tab instead of a retained inactive editor (1.291405ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11.290957

@@ -1,0 +1,35 @@
+{
+  "createdAt": "2026-11-26T06:23:28.100Z",
+  "node": "v24.21.0",
+  "platform": "linux",
+  "architecture": "x64",
+  "results": [
+    {
+      "name": "pointcloud",
+      "endpoint": "synthetic bounded LAS prefix decoding and CPU buffer construction; excludes file I/O and rendering",
+      "command": "node scripts/point-cloud-benchmark.mjs",
+      "durationMs": 107.348971,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 1
+    },
+    {
+      "name": "pointcloud",
+      "endpoint": "synthetic bounded LAS prefix decoding and CPU buffer construction; excludes file I/O and rendering",
+      "command": "node scripts/point-cloud-benchmark.mjs",
+      "durationMs": 80.77184299999999,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 2
+    }
+  ],
+  "invalidReason": "Child processes reported exit code zero but produced no raw output in the restricted environment; these records are not benchmark measurements."
+}

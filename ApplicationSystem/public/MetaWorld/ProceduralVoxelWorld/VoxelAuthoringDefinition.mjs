@@ -54,7 +54,7 @@ export function definitionFromVoxelForm(values, previous = null) {
   const name = String(values.name || '').trim();
   if (!name || name.length > 120) throw Error('World Name must contain 1–120 characters.');
   const sizeX=number('sizeX'), sizeZ=number('sizeZ'), min=number('minHeight'), max=number('maxHeight');
-  if (![sizeX,sizeZ].every(n => n >= 1 && n <= (values.terrainSource==='geographic'&&values.geographic?.version===2?1000000:4096) && Number.isInteger(n*4))) throw Error('Dimensions must be quarter-meter values within the supported terrain extent.');
+  if (![sizeX,sizeZ].every(n => n >= 1 && n <= (values.terrainSource==='geographic'&&[2,3].includes(values.geographic?.version)?1000000:4096) && Number.isInteger(n*4))) throw Error('Dimensions must be quarter-meter values within the supported terrain extent.');
   if (number('voxelSize') !== .25 || number('chunkSize') !== 32) throw Error('This generator requires 0.25 m voxels and 32-voxel chunks.');
   const def = { ...previous, id: previous?.id || 'voxel-world', name, type:'procedural-voxel-world',
     position: previous?.position?.slice() || [-sizeX/2,0,-sizeZ/2], size:[sizeX,max-min,sizeZ], heightLimits:{min,max},

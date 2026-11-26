@@ -6,7 +6,7 @@ import { createHtmlSourceDocument } from "../HtmlSourceDocument.mjs";
 import { applyInitialDocumentBodyBackground, applyDocumentBackgroundToWysiwyg, readDocumentBackgroundFromWysiwyg } from "./UpdateStoredDocumentBackgroundStyle.mjs";
 import { renderInlineEquationsForEditor } from "./RegisterHTMLFallbackHotkeys.mjs";
 import { syncEditorImageTextPresentation } from "./UpdateSelectedImageState.mjs";
-import { rememberCurrentSelectionRange, getRememberedSelectionRange, applySelectionRange, markHtmlEditorDirty, insertNodeAtCaret, getCurrentSelectionRangeInEditor } from "./EnsureHTMLLayoutStyles.mjs";
+import { getRememberedSelectionRange, applySelectionRange, markHtmlEditorDirty, insertNodeAtCaret, getCurrentSelectionRangeInEditor } from "./EnsureHTMLLayoutStyles.mjs";
 import { applyFontFamilyToWysiwygSelection, removeFontFamilyFromWysiwygSelection } from "./ApplyFontStackToFragment.mjs";
 import { applyFontReferenceToWysiwygSelection, removeTextStylesFromWysiwygSelection, readTextStyleSelection, collectDocumentFonts } from "./RemoveTextStylesFromWysiwygSelection.mjs";
 import { selectTextStyleTargetForCurrentSelection, applyTextStylesToWysiwygSelection } from "./ApplyTextStylesInFragment.mjs";
@@ -43,7 +43,7 @@ export async function loadHtmlEditorDocument(scope) {
   window.HTMLWysiwygTools = Object.assign(window.HTMLWysiwygTools || {}, {
     getEditorElement: () => scope.htmlSession.wysiwyg,
     saveCurrentSelection: () => {
-      rememberCurrentSelectionRange(scope.htmlSession.wysiwyg);
+      scope.htmlSession.selection?.capture({ preserveInvalidated: true });
       return true;
     },
     restoreSavedSelection: () => {

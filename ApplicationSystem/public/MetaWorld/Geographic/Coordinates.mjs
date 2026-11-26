@@ -4,8 +4,19 @@ import { rasterData } from './Snapshot.mjs';
 import proj4 from '../../vendor/geographic/projection.mjs';
 export const UTM = '+proj=utm +zone=34 +datum=WGS84 +units=m +no_defs';
 const projection=proj4('EPSG:4326',UTM);
+const nad83Zone17=proj4('EPSG:4269','+proj=utm +zone=17 +datum=NAD83 +units=m +no_defs');
 export const project = point => projection.forward(point);
 export const unproject = point => projection.inverse(point);
+export function projectIn(point, worldCrs = 32634) {
+  if (worldCrs === 32634) return project(point);
+  if (worldCrs === 26917) return nad83Zone17.forward(point);
+  throw Error('Unsupported geographic world projection.');
+}
+export function unprojectIn(point, worldCrs = 32634) {
+  if (worldCrs === 32634) return unproject(point);
+  if (worldCrs === 26917) return nad83Zone17.inverse(point);
+  throw Error('Unsupported geographic world projection.');
+}
 export function rasterPoint(r, east, north) {
   const p = r.crs === 4326 ? unproject([east,north]) : [east,north];
   const origin=r.sourceOrigin??r.origin,window=r.window??[0,0];

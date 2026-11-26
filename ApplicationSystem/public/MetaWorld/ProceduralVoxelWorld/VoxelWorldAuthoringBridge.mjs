@@ -2,6 +2,7 @@
 // This adapter inserts and regenerates procedural terrain through the existing world hierarchy and snapshot history. It owns no global scene state and disposes the replaced runtime before registering its successor.
 import {validateExtentTransition} from './WorldExtent.mjs';
 import { geographicRegenerationPosition } from '../Geographic/Placement.mjs';
+import { remapWorldMapForRegeneration } from '../WorldMap/Regeneration.mjs';
 import { preserveAuthoredGround } from '../Aegean/ProtectedRegions.mjs';
 import { createProceduralVoxelWorld } from './ProceduralVoxelWorldRuntime.mjs';
 import { validateVoxelWorld } from './VoxelWorldDefinition.mjs';
@@ -46,7 +47,9 @@ export function installVoxelWorldAuthoring(bridge, { THREE, scene, objects, coll
     const current=bridge.getVoxelWorldDefinition(id);
     validateExtentTransition(current,source);
     const protectionSource=current.environment?{...current,environment:{...current.environment,season:entry.object3d.userData.proceduralVoxelRuntime.generator.season}}:current;
-    const def=validateVoxelWorld(preserveAuthoredGround(THREE,protectionSource,{...structuredClone(source),id,position:geographicRegenerationPosition(current,source),visible:current.visible,hidden:current.hidden},objects));
+    const placement={...structuredClone(source),id,position:geographicRegenerationPosition(current,source),visible:current.visible,hidden:current.hidden};
+    const adjusted=remapWorldMapForRegeneration(current,placement);
+    const def=validateVoxelWorld(preserveAuthoredGround(THREE,protectionSource,adjusted,objects));
     return register(def,entry);
   };
 }

@@ -101,3 +101,7 @@ W1 has an integrated authoring and runtime foundation, but full production accep
 - Incremental/asynchronous map tile generation and cache invalidation to reduce large brush stalls, plus repeated controlled native-hardware performance measurements. No native performance acceptance claim is made.
 
 These are W1 acceptance follow-ups, not permission to replace the existing engine or defer actual terrain/biome/water/spawning behavior to decorative overlays. No Phase E2 tree geometry is introduced.
+
+## Manually registered imagery (session III)
+
+The World Map now has an initial terrain-local image layer workflow with source retention, affine control points, preview and persistent opacity/ordering. See [historical imagery and manual registration](nodevision-historical-imagery.md) for the workflow, limits and unverified browser acceptance. Imagery is not automatically georeferenced or draped on 3D terrain.

@@ -27,6 +27,7 @@ self.onmessage=async({data})=>{
     if(data.op==='inspect'){self.postMessage({result:{...rasterMetadata(source.image),asset:await source.asset(),access:source.stats()}});return;}
     self.postMessage({progress:'Reading cropped elevation and interpolation halo…'});
     const imported=await importCrop(source,data.settings);let landcover=null;
+    if(data.landcover&&imported.plan.worldCrs===26917)throw Error('NAD83 terrain does not yet support land-cover overlays.');
     if(data.landcover){self.postMessage({progress:'Reading cropped land cover…'});const cover=await importLandcover(await openRangeRaster(data.landcover),imported.plan,undefined,imported.elevation.samples.length*2);landcover=cover.snapshot;data.settings.landcoverSource=cover.asset??null;data.settings.warnings=cover.warning?[cover.warning]:[];}
     self.postMessage({progress:'Checking crop elevation budget and encoding portable snapshots…'});
     self.postMessage({result:finishRecipe(imported,data.settings,landcover)});

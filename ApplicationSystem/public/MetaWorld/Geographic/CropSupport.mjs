@@ -10,7 +10,10 @@ export function cropSupport(r,geometry,data) {
     for(const polygon of strip){
       if(area([polygon])<1e-14)continue;
       const b=geometryBounds([polygon]),lo=Math.max(0,Math.floor(b[0]+1e-10)),hi=Math.min(r.width-1,Math.ceil(b[2]-1e-10));
-      for(let x=lo;x<hi;x++)for(const i of [y*r.width+x,y*r.width+x+1,(y+1)*r.width+x,(y+1)*r.width+x+1])mask[i]=1;
+      if(lo<hi){
+        mask.fill(1,y*r.width+lo,y*r.width+hi+1);
+        mask.fill(1,(y+1)*r.width+lo,(y+1)*r.width+hi+1);
+      }
     }
   }
   for(let i=0;i<mask.length;i++)if(mask[i]){

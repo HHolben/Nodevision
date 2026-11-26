@@ -1,7 +1,7 @@
 // Nodevision/ApplicationSystem/public/MetaWorld/Geographic/CropGeometry.mjs
 // This module intersects requested regions, polygon holes and source coverage using polygon clipping, and densifies nonlinear transformed edges before calculating raster windows.
 import clipping from '../../vendor/geographic/clipping.mjs';
-import { project,unproject,rasterPoint,inPolygon } from './Coordinates.mjs';
+import { projectIn,unprojectIn,rasterPoint,inPolygon } from './Coordinates.mjs';
 export const intersection=(...polygons)=>clipping.intersection(...polygons);
 export const rectangle=([a,b,c,d])=>[[[[a,b],[c,b],[c,d],[a,d],[a,b]]]];
 export const geometryBounds=geometry=>{
@@ -27,18 +27,20 @@ export function transformGeometry(geometry,transform,tolerance=.001,maxLength=10
 }
 export function rasterToMeters(r,p) {
   const q=[r.origin[0]+(p[0]+r.offset)*r.resolution[0],r.origin[1]+(p[1]+r.offset)*r.resolution[1]];
-  return r.crs===4326?project(q):q;
+  return r.crs===4326?projectIn(q,r.worldCrs):q;
 }
 export const sourceCoverage=r=>transformGeometry(rectangle([0,0,r.width-1,r.height-1]),p=>rasterToMeters(r,p));
-export const geographicBounds=g=>geometryBounds(transformGeometry(g,unproject,1e-9,.001));
+export const geographicBounds=(g,worldCrs=32634)=>geometryBounds(transformGeometry(g,p=>unprojectIn(p,worldCrs),1e-9,.001));
 export function planCrop(meta,settings) {
   const crop=settings.crop.map(Number);
-  if(crop.length!==4||!crop.every(Number.isFinite)||crop[0]<18||crop[2]>24||crop[1]<0||crop[3]>84||crop[0]>=crop[2]||crop[1]>=crop[3])throw Error('Use west,south,east,north within 18–24°E and 0–84°N.');
+  const worldCrs=meta.worldCrs??32634, west=worldCrs===26917?-84:18, east=worldCrs===26917?-78:24;
+  if(crop.length!==4||!crop.every(Number.isFinite)||crop[0]<west||crop[2]>east||crop[1]<0||crop[3]>84||crop[0]>=crop[2]||crop[1]>=crop[3])throw Error(`Use west,south,east,north within ${west}–${east}° and 0–84°N for the source zone.`);
+  if(worldCrs===26917&&(settings.boundary||settings.kml||settings.regions?.length))throw Error('KML and cross-datum boundary overlays are not yet supported in the NAD83 world frame.');
   const source=sourceCoverage(meta),boundary=settings.regions?.find(r=>r.id===settings.boundary);
   if(settings.boundary&&!boundary)throw Error('Selected crop polygon is missing.');
-  let requested=transformGeometry(rectangle(crop),project);
+  let requested=transformGeometry(rectangle(crop),p=>projectIn(p,worldCrs));
   if(boundary)requested=intersection(requested,[boundary.rings]);
-  const effective=intersection(requested,source),overlap={source,requested,effective,crop,coverageBounds:geographicBounds(source)};
+  const effective=intersection(requested,source),overlap={source,requested,effective,crop,coverageBounds:geographicBounds(source,worldCrs),worldCrs};
   if(!effective.length||area(effective)<.01)throw Object.assign(Error('No usable overlap between crop, polygon and source coverage. Adjust the crop.'),{diagnostic:overlap});
   const outside=clipping.difference(requested,source);
   if(area(outside)>.001&&!settings.fitCoverage)throw Object.assign(Error('Requested terrain extends outside elevation coverage. Review the overlap and choose Fit to available coverage, or adjust the crop.'),{diagnostic:{...overlap,code:'COVERAGE',outside}});

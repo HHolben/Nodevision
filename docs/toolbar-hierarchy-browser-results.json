@@ -1,0 +1,87 @@
+{
+  "status": "pass",
+  "results": [
+    {
+      "width": 1600,
+      "height": 900,
+      "insert": {
+        "x": 319.296875,
+        "y": 15,
+        "width": 55.015625,
+        "height": 28,
+        "right": 374.3125,
+        "bottom": 43
+      },
+      "nested": {
+        "x": 488,
+        "y": 101,
+        "width": 179.359375,
+        "height": 730,
+        "right": 667.359375,
+        "bottom": 831
+      }
+    },
+    {
+      "width": 1200,
+      "height": 900,
+      "insert": {
+        "x": 319.296875,
+        "y": 14,
+        "width": 55.015625,
+        "height": 28,
+        "right": 374.3125,
+        "bottom": 42
+      },
+      "nested": {
+        "x": 488,
+        "y": 100,
+        "width": 179.359375,
+        "height": 730,
+        "right": 667.359375,
+        "bottom": 830
+      }
+    },
+    {
+      "width": 800,
+      "height": 600,
+      "insert": {
+        "x": 319.296875,
+        "y": 14,
+        "width": 55.015625,
+        "height": 28,
+        "right": 374.3125,
+        "bottom": 42
+      },
+      "nested": {
+        "x": 488,
+        "y": 8,
+        "width": 194.359375,
+        "height": 584,
+        "right": 682.359375,
+        "bottom": 592
+      }
+    },
+    {
+      "width": 480,
+      "height": 600,
+      "insert": {
+        "x": 319.296875,
+        "y": 14,
+        "width": 55.015625,
+        "height": 28,
+        "right": 374.3125,
+        "bottom": 42
+      },
+      "nested": {
+        "x": 107,
+        "y": 8,
+        "width": 194.359375,
+        "height": 584,
+        "right": 301.359375,
+        "bottom": 592
+      }
+    }
+  ],
+  "references": "sub-toolbar opened",
+  "parentScroll": "child closed"
+}

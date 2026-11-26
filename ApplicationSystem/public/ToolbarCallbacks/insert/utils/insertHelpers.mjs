@@ -1,5 +1,7 @@
 // Nodevision/ApplicationSystem/public/ToolbarCallbacks/insert/utils/insertHelpers.mjs
 // This file defines browser-side insert Helpers logic for the Nodevision UI. It renders interface components and handles user interactions.
+import { insertHtmlBlock } from "./htmlBlockInsertion.mjs";
+
 // Utility functions for inserting text or elements into editors
 // Supports both <textarea> and contentEditable editors
 
@@ -33,24 +35,18 @@ export function insertIntoTextarea(el, startTag, endTag) {
  * @param {string} defaultText - text to insert if nothing is selected
  */
 export function insertIntoContentEditable(el, tagName = "h1", defaultText = "Heading") {
+  if (el.__nvHtmlEditorContext) return insertHtmlBlock(el, tagName, defaultText);
   el.focus();
-
-  const sel = window.getSelection();
-  if (!sel.rangeCount) return;
-
-  const range = sel.getRangeAt(0);
-  const selectedText = range.toString() || defaultText;
-
+  const selection = window.getSelection();
+  if (!selection.rangeCount) return;
+  const range = selection.getRangeAt(0);
   const node = document.createElement(tagName);
-  node.textContent = selectedText;
-
+  node.textContent = range.toString() || defaultText;
   range.deleteContents();
   range.insertNode(node);
-
-  // Place cursor after the inserted node
-  const after = document.createTextNode("\u00A0"); // space so caret can move
+  const after = document.createTextNode("\u00a0");
   node.after(after);
-  sel.collapse(after, 1);
+  selection.collapse(after, 1);
 }
 
 /**
@@ -65,4 +61,21 @@ export function insertBlock(el, tagName = "h1") {
   } else {
     console.warn("insertBlock: Unsupported editor element", el);
   }
+}
+
+// Resolve retained HTML tabs by their owning context before considering legacy editors.
+export function resolveHeadingEditor() {
+  const activeHtml = window.__nvActiveHtmlEditorContext?.editorElement;
+  const cell = window.activeCell;
+  const owner = cell || window.__nvActivePanelElement;
+  const tabs = cell?.__nvPanelTabs;
+  const activeTab = tabs?.tabs?.find(tab => tab.tabId === tabs.activeTabId);
+  const htmlMode = ["HTMLediting", "EPUBediting"].includes(window.NodevisionState?.currentMode);
+  if (htmlMode && activeHtml?.isConnected && owner?.contains(activeHtml)
+    && (!tabs || activeTab?.contentElement?.contains(activeHtml))) return activeHtml;
+  if (htmlMode) return null;
+  const panel = window.activeCell?.querySelector?.('.editor-panel.active, .active-editor, [data-editor-active="true"], #editor-root')
+    || document.querySelector('.editor-panel.active, .active-editor, [data-editor-active="true"], #editor-root');
+  return panel?.querySelector('textarea, input[type="text"]')
+    || panel?.querySelector('[contenteditable="true"]') || null;
 }

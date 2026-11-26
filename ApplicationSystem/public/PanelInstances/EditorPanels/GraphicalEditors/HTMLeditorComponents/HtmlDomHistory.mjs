@@ -18,7 +18,7 @@ export function createHtmlDomHistory(root, options = {}) {
   const undo = [], redo = [], maxEntries = options.maxEntries || 100, maxBytes = options.maxBytes || 8 * 1024 * 1024;
   let records = [], run = null, transaction = null, native = null, composing = false, replaying = false, disposed = false, commanding = false;
   const selection = () => root.__nvHtmlSelection;
-  const bookmark = () => { selection()?.capture(); return selection()?.bookmark(); };
+  const bookmark = () => { selection()?.capture({ preserveInvalidated: true }); return selection()?.bookmark(); };
   root.__nvHtmlDiagnostics = { measure };
   const patches = () => measure('capture', () => {
     records.push(...observer.takeRecords());
@@ -102,6 +102,8 @@ export function createHtmlDomHistory(root, options = {}) {
       history[event.inputType === 'historyRedo' ? 'redo' : 'undo'](); return;
     }
     if (!native) return;
+    // Native input has deliberately advanced the caret even if it replaced a node.
+    if (event.isTrusted) selection()?.capture();
     const changes = patches(), after = bookmark();
     const merge = composing || ['insertText', 'deleteContentBackward', 'deleteContentForward'].includes(native.type);
     commit(changes, native.before, after, native.type, merge);

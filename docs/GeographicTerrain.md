@@ -1,8 +1,13 @@
 # Geographic voxel terrain: crop-aware imports and regional traversal
 
-New imports use recipe **version 2**. The selected crop controls source reads, elevation validation, normalization, and generated bounds. Existing version-1 worlds keep their original samples, placement, generation, and serialization; opening or saving them does not upgrade or regenerate them. Explicit **Import / Preview → Regenerate** adopts a version-2 recipe.
+New WGS84 imports use recipe **version 2**; explicitly NAD83 UTM zone 17N imports use recipe **version 3**. The selected crop controls source reads, elevation validation, normalization, and generated bounds. Existing version-1 worlds keep their original samples, placement, generation, and serialization; opening or saving them does not upgrade or regenerate them. Explicit **Import / Preview → Regenerate** adopts the appropriate new recipe; it cannot mix incompatible horizontal frames.
 
 The feature still uses Nodevision's existing voxel generator, materials, vegetation providers, collision, path grading, object bridge, history, and HTML persistence. It does not create a second voxel engine.
+
+
+## NAD83 UTM 17N terrain (session III)
+
+The importer recognizes a north-up, single-band elevation GeoTIFF explicitly declaring **EPSG:26917** and a compatible NAD83 geographic datum (EPSG:4269). The crop fields use NAD83 longitude/latitude in degrees, and version 3 retains that distinction from legacy EPSG:32634 worlds. It does not convert vertical datums or NAD83 realizations; known vertical unit and CRS codes are retained. KML and land-cover overlays are rejected for version 3. Other Tennessee CRS, including EPSG:6350, State Plane and geographic NAD83 input, remain unsupported. Existing source-size, memory and NoData limits continue to apply. A synthetic one-meter fixture exercises crop, map edits, voxel/polygonal changes and save/reopen; no real USGS dataset or interactive browser import has been verified.
 
 ## Import and fit a crop
 
@@ -159,3 +164,11 @@ Tests cover distant peaks/NoData, required interpolation support, holes, zero-we
 Measured evidence and limitations are in [GeographicTerrainBenchmarks.md](GeographicTerrainBenchmarks.md), with machine-readable reports under [benchmarks](benchmarks/).
 
 Deferred: remote dataset discovery/downloads, large-region distant LOD, new botanical assets, buildings, inferred inland water levels, vertical-datum transformations and persistent manual voxel editing.
+
+### Vertical metadata in crop previews
+
+New version-2 imports retain the source GeoTIFF's declared meter unit and vertical CRS code when present. If the vertical-unit key is absent, the preview explicitly says that the importer interprets the values as meters; the unit is recorded as unknown. It also reports an unknown vertical datum or the source's numeric vertical CRS code. The code is retained as source metadata, not a guarantee that Nodevision can interpret or transform that datum. No vertical-datum conversion is applied. Older saved recipes lacking these fields continue to load and are reported as unknown in the preview.
+
+## World Map authoring during recropping (session III)
+
+When a geographic terrain crop is regenerated at the same horizontal scale and in the same projected frame, the authoring bridge now rebases saved terrain-local brush points, wildlife exclusion centers and imagery control points so their world positions are preserved. Affine registrations are recomputed from the rebased control points. A changed horizontal scale or incompatible geographic frame is rejected while spatial World Map data exists, because a safe automatic rescaling of every authored feature has not been established. If World Map data changed while terrain settings were open, regeneration rejects the stale settings; close and reopen the settings to use the current data. Synthetic crop recipes, existing map operations, imagery, validation and world-data serialization are tested in Node. Actual browser regeneration, and other authored data outside World Map's operations, exclusions and imagery layers, have not been certified by these tests.

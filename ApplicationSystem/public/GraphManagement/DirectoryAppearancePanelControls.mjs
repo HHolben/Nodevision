@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/GraphManagement/DirectoryAppearancePanelControls.mjs
 // Inline fill/outline controls for File Manager and Graph Manager directory selections.
 
+import { ensureDirectoryAppearancePanelStyles } from './DirectoryAppearancePanelStyles.mjs';
 import { createHexColorControl } from "/Controls/HexColorControl.mjs";
 import {
   DIRECTORY_APPEARANCE_CHANGED_EVENT,
@@ -12,75 +13,6 @@ import {
 
 const DEFAULT_FILL = "#E8D7B5";
 const DEFAULT_OUTLINE = "#7A5C32";
-
-function ensureStyles() {
-  if (document.getElementById("nv-directory-appearance-panel-controls-styles")) return;
-  const style = document.createElement("style");
-  style.id = "nv-directory-appearance-panel-controls-styles";
-  style.textContent = `
-    .nv-directory-appearance-panel-controls {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 6px 8px;
-      border-top: 1px solid rgba(148, 163, 184, 0.45);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.45);
-      background: rgba(248, 250, 252, 0.92);
-      color: #172033;
-      font: 12px system-ui, -apple-system, Segoe UI, sans-serif;
-      box-sizing: border-box;
-    }
-    .nv-directory-appearance-panel-controls strong,
-    .nv-directory-appearance-panel-controls label {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-      font-weight: 600;
-    }
-    .nv-directory-appearance-panel-controls input[type="color"] {
-      width: 28px;
-      height: 22px;
-      padding: 0;
-      border: 1px solid #8a8f98;
-      border-radius: 4px;
-      background: transparent;
-    }
-    .nv-directory-appearance-panel-controls input[type="text"] {
-      width: 82px;
-      height: 22px;
-      box-sizing: border-box;
-      border: 1px solid #8a8f98;
-      border-radius: 4px;
-      padding: 2px 6px;
-      background: #fff;
-      color: #111827;
-      font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    .nv-directory-appearance-panel-controls button {
-      height: 22px;
-      border: 1px solid #6b7280;
-      border-radius: 4px;
-      background: #f3f4f6;
-      color: #111827;
-      cursor: pointer;
-      font: inherit;
-      padding: 2px 7px;
-    }
-    .nv-directory-appearance-panel-path {
-      max-width: min(240px, 42vw);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .nv-directory-appearance-panel-status {
-      color: #4b5563;
-      min-width: 78px;
-    }
-  `;
-  document.head.appendChild(style);
-}
 
 function cleanSelectionEntries(entries = []) {
   return (Array.isArray(entries) ? entries : [])
@@ -119,11 +51,13 @@ function setStatus(mount, message = "", error = false) {
 
 export function mountDirectoryAppearanceControls(mount, { owner = "", title = "Directory Colors" } = {}) {
   if (!mount) return () => {};
-  ensureStyles();
+  ensureDirectoryAppearancePanelStyles();
   mount.__nvDirectoryAppearancePanelCleanup?.();
 
   let currentPath = null;
   let currentAppearance = {};
+  let selectionRevision = 0;
+  let disposed = false;
 
   mount.innerHTML = "";
   mount.className = "nv-directory-appearance-panel-controls";
@@ -164,6 +98,8 @@ export function mountDirectoryAppearanceControls(mount, { owner = "", title = "D
   }
 
   async function loadSelection() {
+    if (disposed) return;
+    const revision = ++selectionRevision;
     currentPath = selectedDirectoryPath(owner);
     if (currentPath === null) {
       currentAppearance = {};
@@ -173,27 +109,35 @@ export function mountDirectoryAppearanceControls(mount, { owner = "", title = "D
       return;
     }
     setEnabled(mount, true);
-    currentAppearance = await readDirectoryAppearance(currentPath);
+    const appearance = await readDirectoryAppearance(currentPath);
+    if (disposed || revision !== selectionRevision) return;
+    currentAppearance = appearance;
     sync();
     setStatus(mount, "Ready.");
   }
 
   async function commit(nextAppearance) {
-    if (currentPath === null) return;
+    if (currentPath === null || disposed) return;
+    const path = currentPath;
+    const revision = selectionRevision;
+    const current = () => !disposed && currentPath === path && selectionRevision === revision;
     try {
       setEnabled(mount, false);
       setStatus(mount, "Saving...");
-      currentAppearance = await saveDirectoryAppearance(currentPath, nextAppearance);
+      const appearance = await saveDirectoryAppearance(path, nextAppearance);
+      if (!current()) return;
+      currentAppearance = appearance;
       sync();
       setStatus(mount, "Saved.");
     } catch (err) {
-      setStatus(mount, err?.message || "Save failed.", true);
+      if (current()) setStatus(mount, err?.message || "Save failed.", true);
     } finally {
-      setEnabled(mount, true);
+      if (current()) setEnabled(mount, true);
     }
   }
 
   async function commitColor(key, value) {
+    if (disposed) return;
     const normalized = normalizeHexColor(value);
     if (String(value || "").trim() && !normalized) {
       setStatus(mount, "Invalid color.", true);
@@ -206,22 +150,30 @@ export function mountDirectoryAppearanceControls(mount, { owner = "", title = "D
   }
 
   const onSelectionChanged = () => {
-    loadSelection().catch((err) => setStatus(mount, err?.message || "Load failed.", true));
+    const pending = loadSelection();
+    const revision = selectionRevision;
+    pending.catch((err) => { if (!disposed && revision === selectionRevision) setStatus(mount, err?.message || "Load failed.", true); });
   };
   const onAppearanceChanged = (event) => {
     const changedPath = normalizeDirectoryMetadataPath(event?.detail?.path || "");
     if (currentPath !== null && changedPath === currentPath) onSelectionChanged();
   };
-  reset.addEventListener("click", () => commit({}));
+  const onReset = () => commit({});
+  reset.addEventListener("click", onReset);
   window.addEventListener("nodevision-file-selection-set-changed", onSelectionChanged);
   window.addEventListener(DIRECTORY_APPEARANCE_CHANGED_EVENT, onAppearanceChanged);
 
-  mount.__nvDirectoryAppearancePanelCleanup = () => {
+  const cleanup = () => {
+    if (disposed) return;
+    disposed = true;
+    selectionRevision++;
+    reset.removeEventListener("click", onReset);
     window.removeEventListener("nodevision-file-selection-set-changed", onSelectionChanged);
     window.removeEventListener(DIRECTORY_APPEARANCE_CHANGED_EVENT, onAppearanceChanged);
-    mount.__nvDirectoryAppearancePanelCleanup = null;
+    if (mount.__nvDirectoryAppearancePanelCleanup === cleanup) mount.__nvDirectoryAppearancePanelCleanup = null;
   };
+  mount.__nvDirectoryAppearancePanelCleanup = cleanup;
 
   onSelectionChanged();
-  return mount.__nvDirectoryAppearancePanelCleanup;
+  return cleanup;
 }

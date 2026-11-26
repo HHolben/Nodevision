@@ -23,8 +23,14 @@ let appearanceCache = new Map();
 let appearanceKnownPaths = new Set();
 let appearanceLoaded = false;
 let appearanceLoadPromise = null;
+let requestSequence = 0;
+const pathRequests = new Map();
+const committedPathVersions = new Map();
+let lastFullApplied = 0;
+let latestFullStarted = 0;
 
-function cacheFromManifest(manifest) {
+function cacheFromManifest(manifest, revision) {
+  if (revision < lastFullApplied) return appearanceCache;
   const clean = sanitizeDirectoryAppearanceManifest(manifest);
   const next = new Map();
 
@@ -35,8 +41,20 @@ function cacheFromManifest(manifest) {
     }
   }
 
+  const known = new Set(Object.keys(clean.directories || {}));
+  // Preserve path updates committed after this full snapshot was requested.
+  for (const [path, version] of committedPathVersions) {
+    if (version <= revision) {
+      committedPathVersions.delete(path);
+      continue;
+    }
+    if (appearanceCache.has(path)) next.set(path, appearanceCache.get(path));
+    else next.delete(path);
+    if (appearanceKnownPaths.has(path)) known.add(path);
+  }
   appearanceCache = next;
-  appearanceKnownPaths = new Set(Object.keys(clean.directories || {}));
+  appearanceKnownPaths = known;
+  lastFullApplied = revision;
   appearanceLoaded = true;
   return appearanceCache;
 }
@@ -45,21 +63,24 @@ export async function loadDirectoryAppearanceMap(options = {}) {
   if (appearanceLoaded && options.force !== true) return appearanceCache;
   if (appearanceLoadPromise && options.force !== true) return appearanceLoadPromise;
 
-  appearanceLoadPromise = fetch("/api/graph/directory-appearance", { cache: "no-store" })
+  const revision = ++requestSequence;
+  latestFullStarted = revision;
+  const pending = fetch("/api/graph/directory-appearance", { cache: "no-store" })
     .then(async (res) => {
       if (!res.ok) throw new Error("Failed to load directory appearance metadata.");
-      return cacheFromManifest(await res.json());
+      return cacheFromManifest(await res.json(), revision);
     })
     .catch((err) => {
       console.warn("[DirectoryAppearance] Falling back to default colors:", err);
-      appearanceLoaded = true;
+      if (revision === latestFullStarted) appearanceLoaded = true;
       return appearanceCache;
     })
     .finally(() => {
-      appearanceLoadPromise = null;
+      if (appearanceLoadPromise === pending) appearanceLoadPromise = null;
     });
 
-  return appearanceLoadPromise;
+  appearanceLoadPromise = pending;
+  return pending;
 }
 
 function rememberDirectoryAppearance(pathValue = "", appearanceValue = {}) {
@@ -84,15 +105,24 @@ export async function loadDirectoryAppearancesForPaths(pathValues = [], options 
   const requestedPaths = paths.filter((path) => options.force === true || !directoryAppearancePathIsCached(path));
   if (!requestedPaths.length) return appearanceCache;
 
-  const query = encodeURIComponent(JSON.stringify(requestedPaths));
-  const res = await fetch("/api/graph/directory-appearance?paths=" + query, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to load directory appearance metadata.");
-  const payload = await res.json();
-  const directories = payload?.directories && typeof payload.directories === "object" ? payload.directories : {};
-  for (const path of requestedPaths) {
-    rememberDirectoryAppearance(path, directories[path]?.appearance || {});
+  const revision = ++requestSequence;
+  for (const path of requestedPaths) pathRequests.set(path, revision);
+  try {
+    const query = encodeURIComponent(JSON.stringify(requestedPaths));
+    const res = await fetch("/api/graph/directory-appearance?paths=" + query, { cache: "no-store" });
+    if (!res.ok) throw new Error("Failed to load directory appearance metadata.");
+    const payload = await res.json();
+    const directories = payload?.directories && typeof payload.directories === "object" ? payload.directories : {};
+    for (const path of requestedPaths) {
+      if (pathRequests.get(path) === revision && revision > lastFullApplied) {
+        rememberDirectoryAppearance(path, directories[path]?.appearance || {});
+        committedPathVersions.set(path, revision);
+      }
+    }
+    return appearanceCache;
+  } finally {
+    for (const path of requestedPaths) if (pathRequests.get(path) === revision) pathRequests.delete(path);
   }
-  return appearanceCache;
 }
 
 export function getCachedDirectoryAppearance(pathValue = "") {
@@ -169,8 +199,10 @@ export async function saveDirectoryAppearance(pathValue = "", appearanceValue = 
   }
 
   const savedAppearance = sanitizeDirectoryAppearance(payload?.appearance || appearance);
+  pathRequests.delete(path);
+  const revision = ++requestSequence;
   rememberDirectoryAppearance(path, savedAppearance);
-  appearanceLoaded = true;
+  committedPathVersions.set(path, revision);
   publishDirectoryAppearanceChanged(path, savedAppearance);
   return savedAppearance;
 }

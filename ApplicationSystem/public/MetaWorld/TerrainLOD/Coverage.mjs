@@ -4,7 +4,7 @@ import {rasterData} from '../Geographic/Snapshot.mjs';
 import {rasterPoint} from '../Geographic/Coordinates.mjs';
 import {geographicPoint} from '../Geographic/Definition.mjs';
 export function coarseCoverage(definition) {
-  const g=definition.geographic;if(definition.terrainSource!=='geographic'||g?.version!==2)return null;
+  const g=definition.geographic;if(definition.terrainSource!=='geographic'||![2,3].includes(g?.version))return null;
   const raster=g.elevation,data=rasterData(raster),edges=[];
   for(const polygon of g.effectiveRaster)for(const ring of polygon)for(let i=1;i<ring.length;i++){
     const a=ring[i-1],b=ring[i];edges.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]);

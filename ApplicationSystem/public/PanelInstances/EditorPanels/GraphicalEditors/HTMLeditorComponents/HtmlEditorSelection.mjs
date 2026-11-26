@@ -7,6 +7,7 @@ export function createHtmlEditorSelection(root) {
   let element = null;
   let range = null;
   let endpoints = null;
+  let backward = false;
   let disposed = false, pathRevision = 0;
   const pathCache = new WeakMap();
   const owns = node => !disposed && Boolean(node && root.contains(node));
@@ -27,7 +28,8 @@ export function createHtmlEditorSelection(root) {
     return result;
   }
   const resolve = indices => indices?.reduce((node, index) => node?.childNodes[index], root);
-  const validRange = () => range && endpoints && owns(endpoints[0]) && owns(endpoints[1]);
+  const validRange = () => range && endpoints && owns(endpoints[0]) && owns(endpoints[1])
+    && range.startContainer === endpoints[0] && range.endContainer === endpoints[1];
 
   function selectElement(next) {
     if (next !== null && (!owns(next) || next.nodeType !== 1)) return false;
@@ -36,14 +38,18 @@ export function createHtmlEditorSelection(root) {
     notify();
     return true;
   }
-  function capture() {
+  function capture({ preserveInvalidated = false } = {}) {
     if (disposed) return false;
+    // An automatically relocated native range must not replace detached endpoints.
+    if (preserveInvalidated && endpoints && !validRange()) return false;
     const native = doc.defaultView.getSelection();
     const next = native?.rangeCount ? native.getRangeAt(0) : null;
     if (!next || !owns(next.startContainer) || !owns(next.endContainer)) return false;
+    const nextBackward = !next.collapsed && native.anchorNode === next.endContainer && native.anchorOffset === next.endOffset;
     const changed = !range || range.startContainer !== next.startContainer || range.endContainer !== next.endContainer ||
-      range.startOffset !== next.startOffset || range.endOffset !== next.endOffset;
+      range.startOffset !== next.startOffset || range.endOffset !== next.endOffset || backward !== nextBackward;
     const previousElement = element;
+    backward = nextBackward;
     range = next.cloneRange();
     endpoints = [next.startContainer, next.endContainer];
     selectElement(next.startContainer.nodeType === 1 ? next.startContainer : next.startContainer.parentElement);
@@ -56,7 +62,7 @@ export function createHtmlEditorSelection(root) {
       element: owns(element) ? path(element) : null,
       range: validRange() ? {
         start: path(range.startContainer), startOffset: range.startOffset,
-        end: path(range.endContainer), endOffset: range.endOffset,
+        end: path(range.endContainer), endOffset: range.endOffset, backward,
       } : null,
     };
   }
@@ -66,6 +72,7 @@ export function createHtmlEditorSelection(root) {
       element = saved.element ? resolve(saved.element) : null;
       range = null;
       endpoints = null;
+      backward = Boolean(saved.range?.backward);
       if (saved.range) {
         const start = resolve(saved.range.start), end = resolve(saved.range.end);
         if (owns(start) && owns(end)) {
@@ -84,26 +91,35 @@ export function createHtmlEditorSelection(root) {
     root.focus();
     const native = doc.defaultView.getSelection();
     native.removeAllRanges();
-    native.addRange(range.cloneRange());
+    if (backward && typeof native.setBaseAndExtent === 'function') {
+      native.setBaseAndExtent(range.endContainer, range.endOffset, range.startContainer, range.startOffset);
+    } else {
+      native.addRange(range.cloneRange());
+    }
     return true;
   }
 
   // A toolbar taking focus does not clear the owning editor's last valid selection.
-  doc.addEventListener('selectionchange', capture);
-  root.addEventListener('mouseup', capture);
-  root.addEventListener('keyup', capture);
+  const captureSelectionChange = () => capture({ preserveInvalidated: true });
+  const captureUserInput = () => capture();
+  const captureNativeEdit = event => { if (event.isTrusted) capture(); };
+  doc.addEventListener('selectionchange', captureSelectionChange);
+  root.addEventListener('mouseup', captureUserInput);
+  root.addEventListener('keyup', captureUserInput);
+  root.addEventListener('input', captureNativeEdit);
   return {
     capture, selectElement, bookmark, restore,
     invalidatePaths() { pathRevision++; },
     getElement: () => owns(element) ? element : null,
     getRange: () => validRange() ? range.cloneRange() : null,
-    clear() { pathRevision++; element = range = endpoints = null; notify(); },
+    clear() { pathRevision++; element = range = endpoints = null; backward = false; notify(); },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     dispose() {
       disposed = true;
-      doc.removeEventListener('selectionchange', capture);
-      root.removeEventListener('mouseup', capture);
-      root.removeEventListener('keyup', capture);
+      doc.removeEventListener('selectionchange', captureSelectionChange);
+      root.removeEventListener('mouseup', captureUserInput);
+      root.removeEventListener('keyup', captureUserInput);
+      root.removeEventListener('input', captureNativeEdit);
       element = range = endpoints = null;
       listeners.clear();
     },

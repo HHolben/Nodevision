@@ -5,6 +5,7 @@ import { DIRECTORY_APPEARANCE_CHANGED_EVENT, normalizeAlpha, normalizeDirectoryM
 
 const COLOR_SPECS = [{ colorKey: "fillColor", alphaKey: "fillAlpha", label: "Fill", fallback: "#E8D7B5" }, { colorKey: "outlineColor", alphaKey: "outlineAlpha", label: "Line", fallback: "#7A5C32" }];
 let currentPath = null, currentAppearance = {}, colorInputs = {}, alphaInputs = {}, activeCleanup = null;
+let selectionRevision = 0;
 
 function ensureStyles() {
   if (document.getElementById("nv-directory-appearance-toolbar-styles")) return;
@@ -70,6 +71,9 @@ function syncForm(mount) {
 }
 
 async function loadSelection(mount, owner = "") {
+  const revision = ++selectionRevision;
+  const cleanup = mount.__nvDirectoryAppearanceCleanup;
+  if (!cleanup || activeCleanup !== cleanup || mount.__nvToolbarDiscarded) return;
   currentPath = selectedDirectoryPath(owner);
   if (currentPath === null) {
     currentAppearance = {};
@@ -79,23 +83,32 @@ async function loadSelection(mount, owner = "") {
     return;
   }
   setEnabled(mount, true);
-  currentAppearance = await readDirectoryAppearance(currentPath);
+  const appearance = await readDirectoryAppearance(currentPath);
+  if (revision !== selectionRevision || mount.__nvDirectoryAppearanceCleanup !== cleanup || mount.__nvToolbarDiscarded) return;
+  currentAppearance = appearance;
   syncForm(mount);
   setStatus(mount, "Ready.");
 }
 
 async function commitAppearance(mount, nextAppearance) {
   if (currentPath === null) return;
+  const cleanup = mount.__nvDirectoryAppearanceCleanup;
+  if (!cleanup || activeCleanup !== cleanup || mount.__nvToolbarDiscarded) return;
+  const path = currentPath;
+  const revision = selectionRevision;
+  const current = () => mount.__nvDirectoryAppearanceCleanup === cleanup && !mount.__nvToolbarDiscarded && currentPath === path && selectionRevision === revision;
   try {
     setEnabled(mount, false);
     setStatus(mount, "Saving...");
-    currentAppearance = await saveDirectoryAppearance(currentPath, nextAppearance);
+    const appearance = await saveDirectoryAppearance(path, nextAppearance);
+    if (!current()) return;
+    currentAppearance = appearance;
     syncForm(mount);
     setStatus(mount, "Saved.");
   } catch (err) {
-    setStatus(mount, err?.message || "Save failed.", true);
+    if (current()) setStatus(mount, err?.message || "Save failed.", true);
   } finally {
-    setEnabled(mount, true);
+    if (current()) setEnabled(mount, true);
   }
 }
 
@@ -174,12 +187,20 @@ export async function initToolbarWidget(mount, item = {}) {
   };
   window.addEventListener("nodevision-file-selection-set-changed", reload);
   window.addEventListener(DIRECTORY_APPEARANCE_CHANGED_EVENT, appearanceChanged);
-  mount.__nvDirectoryAppearanceCleanup = () => {
+  let disposed = false;
+  const cleanup = () => {
+    if (disposed) return;
+    disposed = true;
     removeLocalEvents();
     window.removeEventListener("nodevision-file-selection-set-changed", reload);
     window.removeEventListener(DIRECTORY_APPEARANCE_CHANGED_EVENT, appearanceChanged);
-    activeCleanup = null;
+    if (activeCleanup === cleanup) {
+      activeCleanup = null;
+      selectionRevision++;
+    }
+    if (mount.__nvDirectoryAppearanceCleanup === cleanup) delete mount.__nvDirectoryAppearanceCleanup;
   };
-  activeCleanup = mount.__nvDirectoryAppearanceCleanup;
+  mount.__nvDirectoryAppearanceCleanup = cleanup;
+  activeCleanup = cleanup;
   await loadSelection(mount, owner);
 }

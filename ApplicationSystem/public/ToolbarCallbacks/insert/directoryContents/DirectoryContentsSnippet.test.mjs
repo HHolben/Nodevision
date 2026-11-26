@@ -51,3 +51,8 @@ const dangerousSnippet = buildDirectoryContentsSnippet({
 });
 assert.equal(dangerousSnippet.includes("bad</script>.html"), false);
 assert.match(dangerousSnippet, /bad\\u003c\/script\\u003e\.html/);
+
+// Explicit names remain literal and are encoded as one href segment; path-only entries still use their basename.
+const unusual = buildDirectoryEntries([{name: 'bad</script>.html'}, {path: 'folder/ordinary.html'}]);
+assert.equal(unusual.find(entry => entry.name === 'bad</script>.html').href, 'bad%3C%2Fscript%3E.html');
+assert.equal(unusual.find(entry => entry.name === 'ordinary.html').href, 'ordinary.html');

@@ -1,0 +1,1385 @@
+
+TEST ApplicationSystem/public/MetaWorld/Paths/PathJoin.test.mjs
+✔ branch clicks snap to centerline and interpolated elevation (2.265335ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13.806568
+
+TEST ApplicationSystem/public/MetaWorld/Paths/PathExcavation.test.mjs
+✔ flat road replaces surface only, hides its plane and restores upstream edits on deletion (58.48843ms)
+✔ mountain tunnel has bounded ceiling, independent sides and a preserved floor over lower clearance (4.069219ms)
+✔ ravine and caves remain unsupported despite distant ground, with navigable clipped bridges (40.319205ms)
+✔ zero clearances do not excavate extra terrain and liquids are not silently drained or replaced (3.995986ms)
+✔ asymmetric envelopes rotate with curved tangents and survive serialization (4.738228ms)
+✔ real generator applies paths identically to scalar, chunk and progressive occupancy and polygon extraction (302.910153ms)
+✔ overlapping operations are stable by path ID and deleting one retains the other (68.78181ms)
+✔ partial width retains only unsupported bridge surface and follows translated voxel origins (93.377077ms)
+✔ another path removing a roadbed makes its remaining surface unsupported (5.091004ms)
+✔ supported curved road suppresses corner surfaces as well as straight segments (37.350331ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 640.38269
+
+TEST ApplicationSystem/public/MetaWorld/Paths/Paths.test.mjs
+✔ smooth three- and four-point turns remain valid at every elevation smoothing setting (44.439146ms)
+✔ definitions have durable defaults and reject invalid/near-coincident points (1.00519ms)
+✔ straight -8: cross-flat width, finite triangles and height queries (1.396127ms)
+✔ straight 0: cross-flat width, finite triangles and height queries (2.006394ms)
+✔ straight 8: cross-flat width, finite triangles and height queries (1.182997ms)
+✔ smooth -8: cross-flat width, finite triangles and height queries (2.333569ms)
+✔ smooth 0: cross-flat width, finite triangles and height queries (1.240174ms)
+✔ smooth 8: cross-flat width, finite triangles and height queries (1.14683ms)
+✔ follow terrain samples original field, authored heights never resample (1.08904ms)
+✔ real voxel hills grade deterministically across chunks, cut and fill, clear features and restore (71.378475ms)
+✔ grading is ordered by stable ID, not layer order; visibility removes constraints (19.345551ms)
+✔ chunk invalidation retains old surfaces until affected replacements are ready (2.08041ms)
+✔ many points, nearly coincident points, steep ramps and overlapping edges have bounded outcomes (8.943064ms)
+✔ transition is smoothstep blended, disabled grading leaves base intact, and whole voxel cells stay below sloped road (7.729784ms)
+✔ feature exclusion clears real generated trees and returns them after deleting the constraint (85.584418ms)
+✔ locally flat smoothing retains the overall incline and deterministically grades only its corridor (74.571307ms)
+✔ mixed geometry and new placement settings roundtrip, while overlays leave terrain unchanged (34.166954ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 375.096475
+
+TEST ApplicationSystem/public/MetaWorld/ConstructionCapture/Region.test.mjs
+Capture bounds, effective terrain, opinions, sparse empty output, axes and cancellation passed
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/TerrainCoverage.test.mjs
+✔ geographic NoData cannot inherit a procedural fallback (1.326805ms)
+✔ authored maps retain explicit composition while pending samples stay unavailable (0.317885ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12.850776
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelOrchardTrees.test.mjs
+✔ orchard species resolve solid wood and bark with non-solid foliage, without fruit materials (6.226214ms)
+✔ distinct bounded crowns contain only their own wood, bark and leaves (222.861068ms)
+✔ all species generate living, dead and fallen forms and preserve canonical chunk geometry on reload (226.930126ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 478.811452
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWaterways.test.mjs
+✔ new vegetation resolves canonical physical properties and magnolia blossoms (76.636212ms)
+✔ ponds, creeks, streams and waterfalls use actual finite water voxels over carved beds (90.858284ms)
+✔ regional paths descend and stay bounded while vegetation regenerates (23.348461ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 205.611943
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/InfiniteTerrain.test.mjs
+✔ signed terrain is deterministic after cache eviction and finite worlds keep their boundaries (875.66767ms)
+✔ detailed/coarse/vegetation streaming, collision and reopen work beyond both former boundaries (18278.550413ms)
+✔ authoring preserves seed/origin, rejects map infinity and protects reverse conversion (2.540819ms)
+✔ non-LOD streaming keeps the column registry bounded across repeated relocations (22.486906ms)
+✔ Aegean remains deterministic beyond its original coastal footprint (2.374647ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19203.368148
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelTreeVariants.test.mjs
+✔ pine needle litter resolves canonically and follows dry ground without replacing roots or ground (83.859118ms)
+✔ all four species have bare dead trees, low fallen wood and bark, and living flowering magnolias (131.384517ms)
+✔ fallen trees remain discoverable past their ownership cell and regenerate seamlessly (155.999979ms)
+✔ fallen logs block the player while loose needle beds do not add solid obstacles (23.214483ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 405.770084
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldAuthoring.test.mjs
+✔ authoring defaults preserve compact V1 identity and deterministic text/numeric seeds (48.969165ms)
+✔ invalid dimensions, heights, resolution, seeds and versions fail before allocation (1.348734ms)
+✔ existing terrain features can be disabled without introducing a new generator (3.565372ms)
+✔ maximum valid dimensions allocate only fixed-size chunks and defer column scans (11.285868ms)
+✔ local height origin agrees with collision, serialization, and disposal (78.513469ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 167.039121
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelMountains.test.mjs
+✔ V1 mountains have broad significant relief, bounded peaks, snow caps and rock faces (46.289467ms)
+✔ maple and oak share canonical solid wood and bark with non-solid foliage (0.612063ms)
+✔ broadleaf shapes are deterministic, lobed and layered, with heavier oak dimensions (115.539578ms)
+✔ species regions, tree lines, spacing and cross-chunk regeneration are deterministic (83.024305ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 264.985734
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelCanonicalMaterials.test.mjs
+✔ canonical grass, soil, stone, limestone and water resolve shared JSON definitions (1.708158ms)
+✔ fixed V1 seed and coordinates pin grass, soil, stone and coherent limestone (96.1523ms)
+✔ mixed chunks group faces by canonical material with shared runtime materials (9.009154ms)
+✔ runtime material inspection, ground bounce and compact save use canonical identity (310.311072ms)
+✔ authored voxel configuration and ordinary/equation material identities remain compatible (5.627827ms)
+✔ catalog overrides affect procedural visuals and physical metadata, without per-voxel lookup (5.691775ms)
+✔ disposing during catalog loading cannot leak chunk materials (3.892947ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 452.456124
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelBiomes.test.mjs
+✔ substrate palette uses existing sand, liquid mud and snow plus canonical limestone gravel (1.914082ms)
+✔ seed 123456 pins varied shores, deep substrates, dry grass and actual snow (46.807106ms)
+✔ biomes form coherent regions and neighboring chunks agree across surfaces (71.698028ms)
+✔ shared pine engine is denser in snowy habitat and requires appropriate dry surfaces (21.565289ms)
+✔ mud retains liquid buoyancy and transparency while collision finds the solid bed (13.629146ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 175.120746
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelPine.test.mjs
+✔ pine materials resolve through the shared catalog with explicit solidity and opacity (1.724527ms)
+✔ placement and parameters are seeded, local, suitable, bounded and nonuniform (37.089975ms)
+✔ pine core, bark and canopy compose without replacing terrain and remain inside bounds (27.292545ms)
+✔ cross-chunk pines agree with final queries in either load order and after regeneration (154.638371ms)
+✔ canonical feature solidity blocks trunks without tree colliders or serialized tree objects (17.771745ms)
+✔ opaque pine interfaces cull normally and existing compound collision is preserved (8.443464ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 270.255039
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelStartingBiome.test.mjs
+✔ starting choices validate and survive the canonical form round trip (8.015095ms)
+✔ legacy automatic climate stays unchanged and explicit choices blend back to it (26.786867ms)
+✔ generation uses the chosen climate for surfaces and deterministic saved chunks (36.78288ms)
+✔ runtime serialization retains the selected start (11.360205ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 102.981994
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelGreedyMesher.test.mjs
+✔ a full chunk merges 6144 faces into six outward quads; internal chunk seams disappear (215.430754ms)
+✔ mixed canonical liquids, material boundaries and holes retain all visibility rules (140.108782ms)
+✔ actual Aegean chunks preserve surfaces and cross-chunk sampling (253.764599ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 625.923565
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelLandforms.test.mjs
+✔ erosion regions coexist with rolling hills, mountains and no generated sunflowers (34.040156ms)
+✔ caverns have air, supported ceilings, limestone formations and an open valley passage (17.786534ms)
+✔ underground chunk queries are seamless, streamed and reproducible (65.014551ms)
+✔ players stand inside caverns and collide with ceilings instead of snapping onto the surface (13.062287ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 149.115161
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorld.test.mjs
+✔ MetaWorld keeps one compact validated terrain definition (5.854278ms)
+✔ invalid settings and unsupported transforms fail safely (0.799802ms)
+✔ canonical coordinates handle negatives, boundaries and finite edges (0.600912ms)
+✔ seeded voxel queries and chunks reproduce exactly (63.312882ms)
+✔ meshing suppresses adjacent and cross-chunk internal faces (6.670893ms)
+✔ residency unloads, reproduces geometry and releases resources (876.295842ms)
+✔ ordinary worlds and authored voxel patterns retain their behavior (1.46077ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 977.992837
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldToolState.test.mjs
+✔ one configuration per world, independent of activation source (11.254221ms)
+✔ placement reuses the canonical definition and preserves parameters (2.464267ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25.486684
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelRenderDistance.test.mjs
+✔ render distance updates stationary streaming with bounded session-only values (69.710651ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.041671
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWater.test.mjs
+✔ V1 pins a wet column, a dry column, the waterline and finite bounds (41.298609ms)
+✔ water faces cull internally and across chunks while keeping the solid lakebed (11.382515ms)
+✔ canonical liquid volume shares swimming detection without replacing ground collision (16.301834ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 92.238487
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/WorldExtent.test.mjs
+✔ legacy finite documents gain no extent defaults and explicit finite settings round trip (21.753017ms)
+✔ geographic, authored-map and hybrid infinite requests fail before runtime or editing mutation (1.214749ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36.409173
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/MeshCache.test.mjs
+✔ zero budgets disable retention and invalid budgets fail clearly (1.740175ms)
+✔ LRU keys include signed cells and representation, and count/byte limits remain bounded (1.230722ms)
+✔ edits invalidate both neighboring halos and reject late completed work (0.738869ms)
+✔ byte pressure evicts the least recently used entry and rejects oversized buffers (0.312581ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14.860327
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/SwitchSafety.test.mjs
+✔ failed geometry budget and commit guard retain the old representation and release candidates (3.817484ms)
+✔ authored additions and removals survive polygonal geometry and return to voxels (439.156605ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 456.481505
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/GroundNormals.test.mjs
+✔ natural slope normals improve without moving a single vertex or changing triangle/material ownership (116.310261ms)
+✔ globally aligned gradients share exact normal samples on negative and positive chunk seams (177.17288ms)
+✔ cave/tunnel/overhang composition, excavation, added voxels and material changes retain protected normals (211.00731ms)
+✔ an excavation crossing a chunk seam retains exact duplicate normals and protected wall shading (69.672962ms)
+✔ liquid surfaces, source caves, true cliffs, NoData neighborhoods and unsupported sources retain binary normals (144.048479ms)
+✔ natural material boundaries preserve canonical groups while sharing the same smooth normal field (34.066241ms)
+✔ actual finite map/hybrid and geographic generators retain exact source geometry and saved definitions (358.671428ms)
+✔ cached production builder stores corrected normals and regenerates after session edits (174.402753ms)
+✔ horizontal source-normal support invalidates nearby cached chunks without expanding the vertical halo (1.705708ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1305.995825
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/TransitionLifecycle.test.mjs
+✔ real resident chunks switch repeatedly without changing authoritative occupancy or leaking geometry (2285.458105ms)
+✔ one and ten sparse edits retain immediate queries and required queues drain before and after switching (1501.837202ms)
+✔ a superseded switch cannot publish mixed style, and document closure releases pending work (532.461067ms)
+✔ dirty invalidation cancels obsolete normal preparation and preserves the committed style (1012.094411ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5340.68368
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/GroundAppearance.test.mjs
+✔ legacy documents remain standard without adding a persisted field, and invalid styles reject (768.751871ms)
+✔ style changes commit atomically, preserve occupancy/geometry and reuse separate bounded cache entries (1009.254852ms)
+✔ history records the previous style and unsupported/read-only targets remain unchanged (808.769512ms)
+✔ rapid style and mode changes cannot commit mixed buffers, and voxel shading stays unchanged (2508.52329ms)
+✔ failed history commits and disposal leave style metadata unchanged and release pending meshes (868.751319ms)
+✔ invalid mode requests do not cancel a valid pending style transaction (885.819155ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6859.679081
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/SurfaceNetsCompatibility.test.mjs
+✔ optimized extraction preserves exact reference output (286.232999ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 302.760184
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/Representation.test.mjs
+✔ surface net shares exact positions and normals at chunk seams and retains cavities and liquids (116.882059ms)
+✔ runtime swaps only owned geometry atomically, shares data/materials, and disposes every replaced buffer (1083.768797ms)
+✔ legacy grid keeps its original geometry/colors and coordinates through save and switching (7.275969ms)
+✔ bridge rejects linked objects and records history before terrain commit without changing neighbors (3.882421ms)
+✔ rapid requests and disposal cannot publish stale replacement geometry (240.893952ms)
+✔ a feature beginning exactly on a chunk edge includes its negative boundary faces (11.048774ms)
+✔ closed surfaces crossing a chunk boundary have exactly two triangles per shared edge (19.711679ms)
+✔ polygonal collision stays on rendered triangles after composition initialization (326.416789ms)
+✔ switching reuses valid occupancy but regenerates invalidated chunks (647.859631ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2467.959978
+
+TEST ApplicationSystem/public/MetaWorld/ConstructionEditing/Phase5.test.mjs
+✔ union handles overlapping, inactive, separated and negative cuts without excavating their bounds (3.285326ms)
+✔ stable identities reject duplicates, obsolete schemas and overflowing volume endpoints (1.271015ms)
+✔ add, resize, move, duplicate, deactivate and delete are individually undoable with geometry (4.285723ms)
+✔ sparse geometry round trips outside cuts and conflicts resolve only through intentional excavation (48.85073ms)
+✔ indexed invalidation includes negative chunks without traversing resident entries (0.704961ms)
+✔ material and coordinate limits reject a whole edit before mutating focused history (2.62122ms)
+✔ unchanged excavation boxes do not exhaust the highlight budget for a new volume (0.62682ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.630615
+
+TEST ApplicationSystem/public/MetaWorld/ConstructionEditing/Layer.test.mjs
+Local isolation, boundaries, atomic batches, material restrictions and stroke history passed
+
+TEST ApplicationSystem/public/MetaWorld/TerrainDiagnostics/Diagnostics.test.mjs
+✔ snapshot measures resident buffers and filters terrain ownership and visibility (4.419362ms)
+✔ frame sampling is bounded and excludes time spent disabled (0.950261ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.565749
+
+TEST ApplicationSystem/public/MetaWorld/TerrainDiagnostics/GpuTimer.test.mjs
+✔ disabled and unsupported GPU profiling does not create queries (1.281852ms)
+✔ at most four pending queries are polled without waiting, then valid nanoseconds become milliseconds (4.898903ms)
+✔ disjoint and lost contexts discard pending results; disable clears stale timings (0.352518ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14.346307
+
+TEST ApplicationSystem/public/MetaWorld/TerrainMaps/Integration.test.mjs
+✔ map integrates with existing surface, substrata, boundaries and operators (30.378826ms)
+✔ world settings preserve relative assets and legacy worlds stay source-free (6.841532ms)
+✔ runtime collision, regional invalidation, missing asset diagnostics, and both renderers (307.355942ms)
+✔ shared map change notifications reach each consumer and map extents do not expand world bounds (13.132563ms)
+✔ negative map elevations use the existing vertical origin and surface quantization (4.540214ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 383.340269
+
+TEST ApplicationSystem/public/MetaWorld/TerrainMaps/Editor/Document.test.mjs
+✔ time-based raise/lower, pressure, exact values, falloff and sparse history (79.001414ms)
+✔ fixed time steps are independent of event frequency; dragging categorical/set brushes leaves no gaps (50.566359ms)
+✔ smooth uses a stable neighborhood; flatten, boundary clipping, cancellation and document isolation (27.506002ms)
+✔ biomes, overrides, erase, eyedropper, locked layers and lossless serialize/reopen (41.397858ms)
+✔ preview snapshots exclude subsequent pending strokes and history reports localized tiles (5.403226ms)
+✔ large-map brushes access only nearby tiles and explicit resource budgets reject oversized operations (2.410082ms)
+✔ preview overlays update all linked consumers, retain distant cached tiles and never write disk (16.88307ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 235.375047
+
+TEST ApplicationSystem/public/MetaWorld/TerrainMaps/Format.test.mjs
+✔ lossless numeric and categorical layers, bilinear interpolation and closed coverage (12.638891ms)
+✔ malformed headers, versions, tiles, precision and unknown extensions (4.713828ms)
+✔ large map supports constant-sized direct tile reads and bounded cache (1.51109ms)
+✔ regional declaration drops intersecting tiles, retains others and refreshes interpolation halo (4.936508ms)
+✔ common sampler, deterministic hybrid, fallback diagnostics and Notebook references (4.173627ms)
+✔ HTTP range contract and bounded fallback reject unsupported large responses (42.815829ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 83.716679
+
+TEST ApplicationSystem/public/MetaWorld/Aegean/CalendarSeasons.test.mjs
+✔ existing calendar controls exact timezone/hemisphere season boundaries and fallback (23.769965ms)
+✔ calendar mode and manual fallback survive form serialization and old worlds remain manual (3.226421ms)
+✔ season transitions preserve terrain, evergreen identity, paths and protected recipes (595.280904ms)
+✔ runtime marks resident chunks stale once, keeps roots/materials and saves only authored settings (417.482188ms)
+✔ season cache refresh retains existing path constraints (3.235552ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1095.385603
+
+TEST ApplicationSystem/public/MetaWorld/Aegean/Aegean.test.mjs
+✔ Aegean configuration round trips and rejects unavailable versions and invalid bounds (6.507081ms)
+✔ all species and biome references resolve canonical materials and deterministic finite plant shapes (188.078782ms)
+✔ coastal terrain and features are finite, order independent and consistent across chunk seams (148.279347ms)
+✔ optional geology and biomes remain opt-in and water obeys configured sea level (2.408671ms)
+✔ protected ground retains its original height, geology and water after regeneration (9.583253ms)
+✔ vegetation-only regeneration changes local plant seeds while preserving ground and unrelated scopes (35.999914ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 404.832043
+
+TEST ApplicationSystem/public/MetaWorld/SessionVoxels/SessionLayer.test.mjs
+Session voxel semantics, brushes, atomic transactions, raycasting and composition passed
+
+TEST ApplicationSystem/public/MetaWorld/Constructions/Constructions.test.mjs
+✔ schema and half-open bounds are independent of GOX geometry bounds (6.923326ms)
+✔ relative world/definition references relocate together and cannot escape Notebook (1.011431ms)
+✔ renaming keeps prim paths and owner identities stable (0.85715ms)
+✔ replacement crosses four chunks with half-open boundaries and restores terrain (3.640216ms)
+✔ composed construction occupancy is solid while terrain mesh leaves room for exact RGBA renderer (0.468346ms)
+✔ progressive and synchronous chunk generation agree (0.516583ms)
+✔ footprint intervals reject intersections but permit touching faces (0.29459ms)
+✔ million-cell cuts store one box and invalidate only intersected resident chunks (1.837195ms)
+✔ construction-free occupancy and chunk bytes are unchanged (0.442183ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32.975902
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/TennesseeRuntime.test.mjs
+✔ NAD83 terrain survives mode changes, map edit and runtime save/reopen (297.87889ms)
+✔ regeneration rejects silently mixing different horizontal frames (1.19162ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 309.850018
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/HighResolution.test.mjs
+✔ 128-sample one-meter DEM preserves orientation and metadata after save and reopen (160.987052ms)
+✔ 256-sample one-meter DEM preserves orientation and metadata after save and reopen (375.015111ms)
+✔ 512-sample one-meter DEM preserves orientation and metadata after save and reopen (1448.516261ms)
+✔ one-kilometer, one-meter window explicitly exceeds the current conservative working-memory estimate (1.045413ms)
+✔ rejects unsupported NAD83 Albers and UTM zones rather than assuming a projection (1.722646ms)
+✔ rejects required support with the seamless 3DEP NoData sentinel (4.477746ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2013.846585
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/WorldFrame.test.mjs
+✔ translates the UTM central meridian into the existing east-up-south world axes (3.990088ms)
+✔ requires identified supported CRS and honest datum (1.047743ms)
+✔ rejects arithmetic overflow rather than returning nonfinite coordinates (1.238034ms)
+✔ converts explicitly declared NAD83 coordinates within NAD83 UTM without a WGS84 datum conversion (0.814055ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.657375
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/TerrainIdentity.test.mjs
+✔ bilinear roundoff does not lower plateau ground by one voxel (55.997194ms)
+✔ the shared terrain sampler respects crop holes and invalid coordinates (11.506526ms)
+✔ geographic source identity survives editing and serialization (9.573355ms)
+✔ invalid geographic input never becomes procedural terrain (16.625817ms)
+✔ missing source produces an actionable diagnostic with unchanged cached heights (11.582762ms)
+✔ geographic source status supplements material errors (0.497842ms)
+✔ uncovered land cover is reported as the default biome (7.043274ms)
+✔ persisted geographic terrain exposes a scaled local coordinate frame (8.173497ms)
+✔ rejects invalid saved vertical metadata while allowing legacy recipes without it (7.016604ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 140.848888
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/VerticalMetadata.test.mjs
+✔ preserves declared meter units and vertical CRS code (9.490941ms)
+✔ discloses missing vertical information and rejects explicit non-meter units (2.570144ms)
+✔ retains declared vertical metadata across crop recipe serialization (29.908597ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53.679655
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/CropImport.test.mjs
+✔ distant summit and NoData do not affect crop range or compact snapshot (114.382157ms)
+✔ NoData on required support produces a location and crop diagnostic (11.68044ms)
+✔ hole interiors ignore NoData, while hole boundary interpolation still requires it (5.685445ms)
+✔ sample-center zero weights and PixelIsArea/Point windows retain exact alignment in both CRSs (43.961574ms)
+✔ coverage clipping requires an explicit action and never expands generated bounds to halo (18.069164ms)
+✔ version-one recipes retain their original placement and terrain (35.04432ms)
+✔ cancelled and superseded worker replies cannot commit stale previews (1.398297ms)
+✔ explicit recropping retains the previous geographic anchor for authored content (0.526603ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 242.801863
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/ProgressiveChunks.test.mjs
+✔ cooperative meshing is identical to synchronous meshing (48.024128ms)
+✔ resident chunk and mesh-byte budgets remain bounded at large coordinates (10.312242ms)
+✔ teleporting cancels unfinished chunk work before it can commit (3.208573ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 74.331757
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/InspectRaster.test.mjs
+✔ inspection reads georeferencing and NoData without decoding any pixels (7.218064ms)
+✔ RGB visualization is diagnosed independently of terrain validation (1.490628ms)
+✔ missing, invalid and full-file raster responses are rejected (56.110902ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 72.533298
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/GeographicRepresentation.test.mjs
+✔ geographic source and metadata survive voxel/polygonal transitions (266.123847ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 273.733729
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/TennesseeTerrain.test.mjs
+✔ NAD83 UTM 17N terrain is versioned, north-oriented and stable after save/reopen (174.718156ms)
+✔ NAD83 crop rejects cross-datum overlays and contradictory saved metadata (10.643285ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 200.970574
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/Geographic.test.mjs
+✔ GeoTIFF metadata, pixel placement and bilinear slope (10.460823ms)
+✔ EPSG:4326 and UTM align in local meters; categorical nearest neighbor (5.232729ms)
+✔ NoData and unsupported/oversized metadata fail cleanly (6.651228ms)
+✔ known slope drives voxels; chunk edges and saved seed agree (170.553231ms)
+✔ KML regions win over landcover in stable last-polygon order; holes stay empty (13.985167ms)
+✔ runtime save/reload preserves geographic assets, placement, authored metadata and path grading (44.917782ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 266.29361
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/AffineRegistration.test.mjs
+✔ fits affine registration at large projected offsets and reports residuals (2.406539ms)
+✔ rejects insufficient, collinear and collapsed target controls (2.322719ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12.57092
+
+TEST ApplicationSystem/public/MetaWorld/Geographic/TerrainFrame.test.mjs
+✔ recipe version 1 retains projected and local coordinate semantics (3.665697ms)
+✔ recipe version 2 retains projected and local coordinate semantics (0.555598ms)
+✔ does not infer unsupported projection or invalid scale (0.93674ms)
+✔ rejects overflow from world scale (0.593014ms)
+✔ exposes source vertical metadata without claiming a datum transformation (0.549634ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.201939
+
+TEST ApplicationSystem/public/MetaWorld/Sounds/SoundProperty.test.mjs
+✔ loop defaults, mute and explicit disable survive serialization (2.361882ms)
+✔ invalid sources and ranges are rejected before world mutation (2.662309ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13.426311
+
+TEST ApplicationSystem/public/MetaWorld/ArcheryTarget/Placement.test.mjs
+✔ placement honors source coverage, infinite signed coordinates, foot support and initial camera orientation (7.376675ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.516603
+
+TEST ApplicationSystem/public/MetaWorld/ArcheryTarget/Target.test.mjs
+✔ defaults, validation, visible circular rings and shared resources (24.026982ms)
+✔ all five rings, exact boundary inward, outside miss and configured scores (1.230164ms)
+✔ analytic board front/back/rim and swept first impact reject disk-corner misses (7.254695ms)
+✔ transformed/elevated/signed and nonuniform-scaled targets retain local scoring and tip positions (5.69545ms)
+✔ actual bow flight scores once, embeds angled, follows transforms and cleans up on deletion (6.959258ms)
+✔ disabled scoring and physical back/stand hits never award rings (2.192264ms)
+✔ existing player collision detects the board and updates after target transforms (5.000452ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62.435518
+
+TEST ApplicationSystem/public/MetaWorld/SandboxWorldPlanner.test.mjs
+✔ missing and exact default worlds create one trusted finite terrain (5.739151ms)
+✔ authored worlds including edited defaults and empty worlds are preserved (1.068789ms)
+✔ HTML-owned unsaved drafts retain seed and invalidate on source changes (1.619168ms)
+✔ Play denies authoring before creative override; Build and ordinary rules remain unchanged (0.906321ms)
+✔ a temporary Play scope also protects newly opened views and releases cleanly (0.238458ms)
+✔ legacy commented JSON is read without damaging quoted URLs, and malformed worlds are not replaced (0.963891ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20.700247
+
+TEST ApplicationSystem/public/MetaWorld/Weather/Weather.test.mjs
+✔ only semantic gas capabilities enable Earth weather (4.405957ms)
+✔ weather works with zero, one or multiple declared lights without owning them (15.605365ms)
+✔ unsupported atmospheres and disabled weather never allocate clouds (1.146374ms)
+✔ seeded fields and wind are deterministic and independent of terrain (59.542081ms)
+✔ cloud altitudes are bounded and independent of mountain elevations (2.768781ms)
+✔ streaming stays bounded, drifts, freezes while paused and releases shared resources once (15.18368ms)
+✔ weather declarations survive world validation and contain no generated instances (1.59398ms)
+✔ late atmosphere loads cannot recreate weather after teardown (0.532647ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123.2088
+
+TEST ApplicationSystem/public/MetaWorld/VegetationLOD/Shapes.test.mjs
+✔ voxel proxies retain descriptor identity/state across levels without changing deterministic occupancy (8.541037ms)
+✔ empty polygonal regions install valid zero-work geometry and dispose without leaking identities (3.696813ms)
+✔ polygonal proxies use coherent source surfaces, stable signed coordinates and canonical palette batches (194.539417ms)
+✔ removed or uncovered source opinions cannot reappear through conservative subcell sampling (0.78391ms)
+✔ polygonal feature culling preserves signed transforms and avoids stationary rescans (2.469458ms)
+✔ stable proxies use original opaque shaders; only active transitions select dither materials (67.895535ms)
+✔ distant upright trunk envelopes follow the source axis and exact ground contact without extra coarse cells (1.41397ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 300.514231
+
+TEST ApplicationSystem/public/MetaWorld/VegetationLOD/Instances.test.mjs
+✔ merged instances preserve bounds, counted cells and independent chunk handoff (8.471871ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17.90282
+
+TEST ApplicationSystem/public/MetaWorld/VegetationLOD/Boxes.test.mjs
+✔ solid blocks and irregular negative-coordinate crowns keep exact occupancy (9.883515ms)
+✔ material, tree identity, chunk ownership and transparent cells cannot merge together (0.327643ms)
+✔ textured and wireframe materials retain per-cell UVs and edges (0.312028ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20.082743
+
+TEST ApplicationSystem/public/MetaWorld/VegetationLOD/Continuity.test.mjs
+✔ one tree holds its complete proxy through partial and arbitrarily late detail, then fades once for 350 ms (3.229974ms)
+✔ invalidated or hidden sections cannot finish a handoff; explicit empty column levels can (1.082621ms)
+✔ shared region/chunk references keep stable slots, reclaim them on eviction and never retain travel history (35.212187ms)
+✔ concurrent upgrades are capped and waiting nearby identities eventually transition (3.874405ms)
+✔ disabling proxies restores full detail, and relocation or lost residency recovers safe coverage (1.528929ms)
+✔ near-tree priorities reorder only the bounded existing work, never add residency requests (2.975838ms)
+✔ procedural shader ownership leaves canonical materials and opacity/depth behavior unchanged (1.351938ms)
+✔ actual runtime retains descriptor identity, attributes detail only when enabled, and disposes transition resources (1485.477985ms)
+✔ proxy-owned hidden procedural sections remain raycastable without changing source geometry (7.81694ms)
+✔ same-ID source height changes refresh complete-tree readiness while old geometry references still exist (1.187123ms)
+✔ coverage revisions refresh visibility at ownership boundaries, without repeating work for fade progress (0.870405ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1555.964522
+
+TEST ApplicationSystem/public/MetaWorld/VegetationLOD/Vegetation.test.mjs
+✔ authoritative identities survive cache eviction and detail levels use different real geometry (99.292115ms)
+✔ composed exclusions and authoritative coverage suppress proxy cells (36.904833ms)
+✔ real proxy installation is independent of detailed chunks and retains bounded resources through travel (34.843716ms)
+✔ shared Editor and Viewer runtime preserves definitions, appearance, collider and authored siblings (18.210182ms)
+✔ movement schedules ahead, hysteresis retains installed proxies, and repeated invalidation stays bounded (56.742028ms)
+✔ road exclusion and session removal remain authoritative for distant vegetation (9.322752ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 266.966159
+
+TEST ApplicationSystem/public/MetaWorld/VegetationLOD/FrustumInstances.test.mjs
+✔ offscreen boxes stop submitting, unchanged views avoid uploads, and turning restores eligible owners (8.446607ms)
+✔ transformed boxes and partially intersecting conservative bounds remain visible (1.234586ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17.835743
+
+TEST ApplicationSystem/public/MetaWorld/Rendering/ColorBatches.test.mjs
+✔ only base-color differences combine; roughness, transparency, textures and custom shaders remain separate (4.902043ms)
+✔ terrain batches preserve section geometry, source colors and exact handoff (2.509233ms)
+✔ packed instances retain material colors after independent chunk handoffs (5.689443ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23.196823
+
+TEST ApplicationSystem/public/MetaWorld/Astronomy/SleepTargets.test.mjs
+✔ all seven sleep phases are available in upcoming order and never rewind (6.682824ms)
+✔ solar phases respond to longitude and polar unavailable phases are omitted (1.501968ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17.391492
+
+TEST ApplicationSystem/public/MetaWorld/Astronomy/Astronomy.test.mjs
+✔ only explicit astronomy enables bodies and default observer is geographic (5.085453ms)
+✔ system clock is read once and temporal pause, scale, jumps and timezone remain independent (20.03264ms)
+✔ fixed, saved and static-time policies preserve explicit calendar instants (2.424993ms)
+✔ meteorological seasons follow date and hemisphere rather than a global season (0.631276ms)
+✔ Sun and Moon ephemerides depend deterministically on instant and location (1.073707ms)
+✔ sleep selects the next future solar crossing and polar absence is bounded (4.440141ms)
+✔ real HYG catalog retains Sirius and Polaris and transforms without rebuilding vertices (7.821951ms)
+✔ declared bodies own their lights and sleep advances the same temporal clock (8.71549ms)
+✔ Moon-only and stars-only worlds have no implicit Sun light or sleep action (1.703518ms)
+✔ saved calendar persists in validated metadata and legacy lighting ownership is restored (3.266311ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73.166898
+
+TEST ApplicationSystem/public/MetaWorld/Creatures/AnatomyConstruction.test.mjs
+✔ legacy conversion preserves every original region in root coordinates without mutation (17.784063ms)
+✔ add, rename, serializable stable identities and parent-local defaults (6.0361ms)
+✔ reparent preserves affine geometry; cycles, missing parents, duplicate IDs and invalid transforms reject (4.78082ms)
+✔ subtree duplicate remaps internal parent, region owner and functional references but retains external links (2.38334ms)
+✔ delete removes descendants and repairs viability, sensory and functional references; last part rejects (1.332373ms)
+✔ part count, hierarchy depth, region count and functional dependency cycles bounded (8.822823ms)
+✔ box intersection honors rotation, parent propagation, root transform and nonuniform root scale (3.445811ms)
+✔ sphere intersection honors rotation, parent propagation, root transform and nonuniform root scale (1.272187ms)
+✔ capsule intersection honors rotation, parent propagation, root transform and nonuniform root scale (0.946411ms)
+✔ capsule cylindrical side and rounded caps intersect accurately (1.148161ms)
+✔ rotating parent propagates child and empty/disabled/multiple regions retain logical identity (1.071989ms)
+✔ equal-distance overlap tie is deterministic by stable region ID, independent of tree order (1.510177ms)
+✔ editable injury weights, dependencies, initial conditions and reset use actual functional aggregation (1.900858ms)
+✔ sensory strengths and temporary organ injury affect hearing, vision and independent counterparts (1.993564ms)
+✔ parent-local anatomy round trips through sole HTML block, validates missing-component removal (5.058601ms)
+✔ mutable authoring adapter preserves GLB lease, captured species stay immutable and instances independent (17.245152ms)
+✔ authored anatomy gaps never use legacy silhouette fallback (0.838331ms)
+✔ inside sphere and capsule entries produce finite unit normals (3.254131ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91.38262
+
+TEST ApplicationSystem/public/MetaWorld/Creatures/Behaviors/BehaviorPrograms.test.mjs
+✔ all examples compile and round trip as inert HTML-owned composition (18.97732ms)
+✔ typed statement, boolean, entity and numeric connections reject incompatible values (1.044656ms)
+✔ malformed versions, unknown primitives, missing links and cyclic control connections reject (0.558122ms)
+✔ disabled construction blocks persist but cannot be connected or subscribed (0.471366ms)
+✔ versioned graph size, variable scopes, finite waits and repeat bounds enforced (0.838635ms)
+✔ lesson references pass through canonical Notebook/BuiltIn path validation (3.744222ms)
+✔ no executable values, filesystem blocks, injected prototype keys or arbitrary persisted entity handles (0.518746ms)
+✔ sequences, typed variables and if/else are deterministic with independent scopes (2.454662ms)
+✔ cooperative wait, bounded repeats and timer subscriptions never block a tick (4.599178ms)
+✔ procedure execution works and recursive/deep procedures are rejected (1.010221ms)
+✔ unknown identity does not become confirmed mismatch, including boolean negation (2.396284ms)
+✔ expression fanout has a dispatch-independent evaluation budget (1.213726ms)
+✔ event priority, stable ordering, queue coalescing and cancellation release active actions (6.834976ms)
+✔ pause, single step, resume and reset share the same executor (0.473308ms)
+✔ event/session variables and async response context have explicit lifetimes (0.635228ms)
+✔ compiled programs are immutable snapshots and cannot execute later mutations (0.242732ms)
+✔ lesson parsing is inert, validates content and supports Unicode answer normalization (0.83266ms)
+✔ recognized same/different/unknown entities pass actual vision field, confidence and occlusion checks (2.837646ms)
+✔ disabled/injured eyes and Total Concealment cannot emit alternative perfect-world events (0.934275ms)
+✔ canonical HTML compatibility block preserves existing navigation and injury integration (114.845292ms)
+✔ authored flee uses existing navigation with independent execution and real leg impairment (16.523277ms)
+✔ timer expiration uses simulation time and event-local state resets for each subscription (0.635224ms)
+✔ hearing-only observations retain uncertainty and trigger graph sound events without species disclosure (2.121267ms)
+✔ missing comparisons propagate unknown through negation rather than invent identity (0.458667ms)
+✔ initially paused or distant compatibility mobs still initialize when simulation resumes (38.361873ms)
+✔ typed number sockets drive cooperative waits without implicit conversions (0.744088ms)
+✔ procedure-depth budgets hold even when shared tails were validated first (0.493202ms)
+✔ multiple subscribers to one event execute in stable order and coalesce independently (0.39855ms)
+✔ reentrant action cancellation cannot erase the higher-priority event that interrupted it (0.326188ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 246.520586
+
+TEST ApplicationSystem/public/MetaWorld/Creatures/Creature.test.mjs
+✔ canonical HTML owns species assembly and compatibility data; inert scripts are never executed (14.817349ms)
+✔ role, version, root ownership, cycles, IDs, supported types, anatomy, finite transforms and resources validate before loading (14.922523ms)
+✔ relative Notebook resources, built-ins and traversal restrictions preserve provenance (0.575333ms)
+✔ resolution caches and explicit reload replace immutable assemblies without mutating existing instances (32.323587ms)
+✔ multiple custom documents use generic components, share one GLB and retain independent injuries and sensory state (16.957485ms)
+✔ missing external definitions remain explicit non-solid references; no unintended hare fallback (31.66551ms)
+✔ Notebook discovery validates lightweight metadata, classifies by metadata and rejects duplicate identities (7.26376ms)
+✔ standalone anchoring preserves damage/viability pose and never writes preview state (5.241136ms)
+✔ referenced behavior serialization keeps explicit overrides and new instances inherit revised species defaults (7.547239ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 154.022992
+
+TEST ApplicationSystem/public/MetaWorld/Creatures/Capabilities/CapabilitiesSkills.test.mjs
+✔ capabilities derive from configured anatomy, cache by revision and retain structural providers after injury (4.706342ms)
+✔ explicit supernatural, equipment and trait providers are revision aware and not taxonomy grants (2.298018ms)
+✔ capability definitions reject missing components, duplicate IDs and dependency cycles (1.78582ms)
+✔ skills distinguish granted, usable and executing; enforce types, independent cooldowns and cleanup (4.256395ms)
+✔ skill prerequisites report equipment, structural absence and functional impairment (2.057078ms)
+✔ built-in library HTML validates and bounded references execute through the existing interpreter (17.973256ms)
+✔ malformed HTML behavior, invalid paths and mismatched typed parameters reject (0.822585ms)
+✔ remote targets reuse scoring, preserve authored state and release world resources (86.91176ms)
+✔ all/any/minimum requirements preserve optional providers and block insufficient derived functions (2.074842ms)
+✔ library expansion preserves textual choice values even when they match block IDs (2.816651ms)
+✔ concurrent circular HTML imports reject without a promise deadlock (1.652719ms)
+✔ skill effects enforce active caps, type outputs and dynamic prerequisite cancellation (1.992856ms)
+✔ remote placement rejects geographic coverage and unloaded destinations without generating terrain (1.45167ms)
+✔ typed library outputs return to caller variables with independent instance state and explicit failure branching (2.428867ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 143.851795
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/ImageryGeoTiffSource.test.mjs
+✔ reads a bounded local GeoTIFF and creates a temporary PNG preview (59.447053ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66.860037
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/WorldMap.test.mjs
+✔ coordinates preserve brush world position through zoom, pan and negative origins (3.901309ms)
+✔ sparse elevation operations change authoritative occupancy and restore source (8.67255ms)
+✔ absolute, terrace, ridge and valley compose deterministically (0.725607ms)
+✔ water excavates a shared basin and returns ordinary liquid occupancy (1.288399ms)
+✔ biome painting changes lookup and vegetation configuration without changing source (0.938695ms)
+✔ invalid brushes and unbounded authored data reject before allocation (0.891417ms)
+✔ polygon interiors and brush boundaries are evaluated in metres (0.265452ms)
+✔ river gradient decreases downstream and uphill metadata is rejected (1.049784ms)
+✔ population scheduling is frame-rate independent, paused and bounded without rules (51.859186ms)
+✔ painted forest and meadow change real deterministic vegetation placement (156.97204ms)
+✔ geographic forest overrides reuse vegetation providers while preserving source rasters (244.245043ms)
+✔ polygon falloff includes the closing edge (0.470999ms)
+✔ target elevations respect terrain limits and malformed configurations reject (0.727318ms)
+✔ history preserves operation order and retains unrelated sparse metadata (2.921302ms)
+✔ edited solid support respects query ceiling and accepts a basin floor beneath water (0.715592ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 496.093065
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/ImageryOverlay.test.mjs
+✔ draws a source image in registered terrain-local coordinates and disposes it (5.409382ms)
+✔ refuses images whose dimensions no longer match saved control points (0.797167ms)
+✔ renders a matching embedded GeoTIFF extent and refuses changed georeferencing (0.877604ms)
+✔ serializes layer image loads and releases a pending request (0.550106ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.813897
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/ImageryModel.test.mjs
+✔ saves source identity, transformation and control points with an exact affine fit (6.162381ms)
+✔ rejects degenerate, forged, unsafe or oversized metadata (1.623459ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16.224153
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/ImageryImageLoader.test.mjs
+✔ ignores replaced and disposed loads and releases their image references (4.157011ms)
+✔ rejects a decoded image beyond the pixel budget (0.434966ms)
+✔ cancels a pending GeoTIFF decode without creating a stale image or object URL (0.497727ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14.784696
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/ImageryProjectedRegistration.test.mjs
+✔ maps north-up projected outer bounds to terrain-local image control points (2.739341ms)
+✔ rejects missing or incompatible frames and invalid extents (0.739029ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10.961571
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/Stabilization.test.mjs
+✔ shared source policy distinguishes coverage, pending, pure NoData and explicit fallback (3.351984ms)
+✔ infinite procedural source accepts negative coordinates while finite source rejects them (0.281677ms)
+✔ cross-source stroke composes only supported cells and restores correctly (2.998615ms)
+✔ incremental tile work is cancellable, bounded and preserves unrelated cached tiles (0.966376ms)
+✔ marching contours interpolate elevation with major lines and exclude NoData (1.293504ms)
+✔ authored water bank candidates are stable at river banks and polygon closing edges (1.591085ms)
+✔ reserved biome IDs, unsupported settings and invalid inheritance reject (0.895359ms)
+✔ suitability reports environment, time, cap and source independently (0.492255ms)
+✔ real hybrid runtime composes mixed-source edits, collision, water and bounded invalidation in both modes (243.71967ms)
+✔ custom biome species, elevation suitability and material affect real vegetation and terrain (68.470814ms)
+✔ static water composes with overlapping features, paths, constructions and session voxels (28.980727ms)
+✔ self-crossing and collapsed water polygons reject before mutation (1.290889ms)
+✔ edited resident geometry switches voxel, polygonal and smooth styles without a rendering loop (215.405892ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 579.479635
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/ImageryPicker.test.mjs
+✔ encodes a selected local path and destroys the picker (1.38146ms)
+✔ does not mount a picker after disposal while its module is loading (1.330123ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11.248555
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/ImageryGeoTiff.test.mjs
+✔ decodes RGB pixels and preserves north-up projected outer bounds (9.173148ms)
+✔ rejects unsupported projected CRS, contradictory datum and point sampling (2.351625ms)
+✔ rejects a single-band elevation GeoTIFF as color imagery (1.197769ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23.95287
+
+TEST ApplicationSystem/public/MetaWorld/WorldMap/ImageryControls.test.mjs
+✔ paired clicks persist imagery, control display and release owned listeners (11.318555ms)
+✔ projected bounds create a declared matching-frame layer without invented CRS conversion (4.831862ms)
+✔ matching GeoTIFF metadata is used for the unsaved alignment (2.16647ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28.516355
+
+TEST ApplicationSystem/public/MetaWorld/Mobs/Navigation.test.mjs
+✔ recorded previous production runtime reproduces oscillation on real mesh ground and colliders; corrected runtime moves or waits stably (165.74752ms)
+✔ wall detour or narrow passage makes meaningful escape progress (82.864858ms)
+✔ left detour or narrow passage makes meaningful escape progress (50.438375ms)
+✔ right detour or narrow passage makes meaningful escape progress (47.224908ms)
+✔ passage detour or narrow passage makes meaningful escape progress (40.009234ms)
+✔ chase detour or narrow passage makes meaningful escape progress (41.365924ms)
+✔ signed coordinates and fixed 30/60Hz cadence preserve escape path (52.127009ms)
+✔ preparation, grazing and suspension do not submit failed progress or enter stuck recovery (0.59387ms)
+✔ failed displacement and goals trigger recovery; commitments resist changing player heading and safe routes are rechecked after rejection (1.382087ms)
+✔ real triangle slope/step/cliff and imported solid clearance remain authoritative (153.014782ms)
+✔ geographic and authored-map coverage constrain every detour and signed infinite coordinates remain unconstrained by finite chunk indices (111.663984ms)
+✔ chase retreat and reapproach preserve behavior, paused/editing clocks and bounded navigation work (35.322339ms)
+✔ canonical construction-cut occupancy rejects an excavated pit and allows a local detour (56.910967ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 849.433544
+
+TEST ApplicationSystem/public/MetaWorld/Mobs/Anatomy.test.mjs
+✔ thirteen immutable parts with stable IDs, parent links, own-left +X and own-right -X (2.371294ms)
+✔ structural curves, type resistance, validation and source replays are deterministic (1.426263ms)
+✔ forelegs, head, torso, tail and bilateral disabling contribute distinct capabilities (3.205403ms)
+✔ schema supports non-quadrupeds without special runtime part names (0.363119ms)
+✔ nearest narrow-phase region: torso (13.781647ms)
+✔ nearest narrow-phase region: head (0.771905ms)
+✔ nearest narrow-phase region: tail (0.656517ms)
+✔ nearest narrow-phase region: foreleg-left (0.622105ms)
+✔ nearest narrow-phase region: foreleg-right (1.99662ms)
+✔ nearest narrow-phase region: hindleg-left (0.70976ms)
+✔ nearest narrow-phase region: hindleg-right (0.46701ms)
+✔ narrow phase follows translated rotated scaled hopping and asymmetric visual transforms (1.049062ms)
+✔ silhouette gaps record uncertainty and avoid an automatic torso fallback (0.850113ms)
+✔ runtime broad phase skips distant arrows, damage is independent and session-only, debug requires Editor (14.810904ms)
+✔ actual swept arrow integration identifies a right hind leg, applies once and attaches to visual pivot (8.732298ms)
+✔ injured fleeing is slower, lower and side-asymmetric; disabling both legs stops plans without oscillation (125.622673ms)
+✔ bounded source ledger never reapplies an old source and diagnostics remain bounded (82.010445ms)
+✔ injury modulates actual detection and survives pause/editing without changing authored configuration (10.50318ms)
+✔ injured navigation retains wall detours and bounded enclosed recovery (140.690905ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 429.97456
+
+TEST ApplicationSystem/public/MetaWorld/Mobs/Sensory.test.mjs
+✔ 13 stable parts attach six sensory organs to the head; independent conditions and capability channels (3.561587ms)
+✔ healthy vision has broad 340 degree coverage, distance limits and a rear blind sector (2.999773ms)
+✔ unilateral eye loss removes its side while bilateral blindness preserves hearing (2.735934ms)
+✔ owned solid geometry blocks vision and attenuates hearing through existing swept collision (6.866361ms)
+✔ healthy, one-ear and two-ear hearing differ without complete deafness or identity/location disclosure (3.226769ms)
+✔ hearing distance attenuation, walking/running and rustling are modality-specific observations (1.627727ms)
+✔ nose changes scent detection; tongue taste requires explicit nearby contact and never long-range awareness (2.526935ms)
+✔ bounded spatial signal lifetime, validation, duplicate processing and deterministic localization (3.284481ms)
+✔ behavior consumes observations, alerts to rustle and flees from visual recognition or strong running with heading commitment (0.812721ms)
+✔ sensory proxy regions are exposed outside head core and tongue remains internal (14.638461ms)
+✔ world producer emits grounded walking/running only, ignores teleports/pause and releases panel listener (2.285597ms)
+✔ species can omit modalities without acquiring phantom senses or requiring particular organs (0.345719ms)
+✔ configured detection distance and vertical field apply to vision capabilities and observations (1.169652ms)
+✔ disabled, distant and paused mobs skip perception work while nearby enabled mobs sample (52.49166ms)
+✔ stable identity phases distribute nearby mob perception across frames (242.302956ms)
+✔ occlusion broad phase accepts existing plain min/max collider bounds (0.832928ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 361.294439
+
+TEST ApplicationSystem/public/MetaWorld/Mobs/AimPlacement.test.mjs
+✔ empty sky places exactly one meter along the active camera world direction (4.493849ms)
+✔ aimed walls and distant noncolliding models accept insertion without ground-foot checks (4.580028ms)
+✔ ground aim uses the nearest surface and ignores editor helpers (1.763707ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20.08213
+
+TEST ApplicationSystem/public/MetaWorld/Mobs/Mobs.test.mjs
+✔ species, original model topology, embedded resources and attribution (5.662771ms)
+✔ definition rejects invalid transforms and behavior; home excludes runtime state (4.644212ms)
+✔ shared asset leases decode once, release last owner and cancel pending loads (2.554466ms)
+✔ deterministic idle/graze/wander, alert/flee, hysteresis and recovery (0.923692ms)
+✔ ground uses authoritative footprint, rejects holes/coverage and clearance across source interfaces (2.974987ms)
+✔ runtime stable steps, home serialization, editing suspension, collision, model error and cleanup (42.243134ms)
+✔ bounded local slope/step, pit and overhang rejection use maxY rather than top visual terrain (0.876998ms)
+✔ fixed simulation is equivalent at 30 and 60 Hz and editing holds compose safely (17.307076ms)
+✔ real procedural collision supports finite and signed infinite ground in both representations without loading chunks (197.309216ms)
+✔ hidden mobs do not create invisible player obstacles and malformed model errors are contained (3.737109ms)
+✔ turning flee response off releases an existing threat state (0.329024ms)
+✔ lifting and releasing falls, lands without tunneling, freezes during edits/pause, and preserves authored home (10.564871ms)
+✔ fall sweeps only surfaces below the feet, including thin elevated platforms (0.583276ms)
+✔ map elevation support changes relocate physical mob while retaining authored state (2.854006ms)
+✔ unsafe terrain edit searches once, suspends movement, and recovers without anatomy/home mutation (4.242718ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 310.035909
+
+TEST ApplicationSystem/public/MetaWorld/Text/TextDefinition.test.mjs
+✔ Unicode and exact local transforms survive JSON round trips (3.947031ms)
+✔ wrapping never separates combining sequences or emoji graphemes (16.010692ms)
+✔ sign presets share schema and invalid dimensions are bounded (7.158564ms)
+✔ memory visibility is optional and controlled externally (0.802765ms)
+✔ sign presets switch structural materials and Greek helper keeps final sigma optional (0.821414ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41.680664
+
+TEST ApplicationSystem/public/MetaWorld/TerrainLOD/Streaming.test.mjs
+✔ coarse geometry has distinct complexity, world anchored edges, and conservative NoData (65.707704ms)
+✔ runtime displays distant geometry independently, predicts ahead, retains source and disposes resources (135.403229ms)
+✔ invalid settings cannot allocate an unbounded cache or visibility radius (0.653383ms)
+✔ prediction prepares more complete columns before entry during a repeatable acceleration trace (15.365281ms)
+✔ geographic coarse coverage rejects interior polygon holes and invalid cached samples (1.73885ms)
+✔ construction cuts refine distant terrain and polygonal collision remains available before streaming (208.162044ms)
+✔ backtracking and teleports keep coarse residency bounded and dispose outgoing geometry (622.656321ms)
+✔ coarse-first tiles remain installed while refined coverage is prepared (35.345406ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1101.704548
+
+TEST ApplicationSystem/public/MetaWorld/TerrainLOD/Performance.test.mjs
+✔ settled masks do no column queries and react to install, invalidation, eviction and empty-column changes (12.292689ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.459197
+
+TEST ApplicationSystem/public/MetaWorld/TerrainLOD/VertexReuse.test.mjs
+✔ near and far coarse vertices preserve every ordered attribute through signed ownership changes (1339.44712ms)
+✔ custom shader hooks preserve per-face vertex identity and resource ownership (27.541439ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1391.785708

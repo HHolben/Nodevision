@@ -1,0 +1,389 @@
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformAssignments.test.mjs
+✔ source catalog resolves only its own session and reassignment is atomic (4.287375ms)
+✔ assignments are inert, independent, conflict-aware and reset on duplication (2.35262ms)
+✔ compatibility uses effective signal and treats unknown and unavailable distinctly (0.807224ms)
+✔ test-only descriptors report unavailable and unknown capabilities without executing (1.757347ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17.444683
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformLayers.test.mjs
+✔ default layers and presentation edits retain shared original channels (5.898282ms)
+✔ invalid sources and updates fail and sessions remain independent (0.748015ms)
+✔ provider registry follows active editor and cleans up independent owners (1.371063ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.244749
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformSummary.test.mjs
+✔ complete summaries yield direct calibrated extrema including final transients (4.880145ms)
+✔ partial or foreign summaries cannot supply source extrema (0.971428ms)
+✔ cache respects source, range and resolution and releases references on clear (2.613214ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17.38057
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/Layers/WaveformTransform.test.mjs
+✔ calibration precedes gain and offset; display offset excluded (2.640147ms)
+✔ uniform transformed time uses original origin and half-open range (0.85778ms)
+✔ validation is atomic, duplicates are independent and original data is intact (1.636327ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.466091
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/SampleRangeExtrema.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/ScientificCsv/ScientificCsv.test.mjs
+✔ explicit calibrated multichannel and time units (4.600212ms)
+✔ supplied timing, metadata, quoted data and raw calibration (0.966817ms)
+✔ invalid or nonuniform data cannot be silently imported (1.058467ms)
+✔ original and transformed exports preserve numerical fidelity and reject incompatible grids (5.029907ms)
+✔ decimal rounding is bounded and delimiters and headers retain escaped text (0.715671ms)
+✔ large explicit grid uses endpoints without accumulated first-interval drift (44.549253ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.046395
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/Viewport/Viewport.test.mjs
+✔ coordinate conversions and independently timed channels (3.094808ms)
+✔ time and amplitude navigation stays bounded and preserves anchor (1.075656ms)
+✔ samples, calibrated extrema, subranges and cache retain source data (1.221553ms)
+✔ scheduling coalesces updates and cancels disposal (0.418937ms)
+✔ canvas rendering positions original high-zoom calibrated samples (7.047011ms)
+✔ multitrace drawing order, independent time and cached shared sources (2.198776ms)
+✔ transformed markers and inverted envelopes keep source reductions reusable (1.721394ms)
+✔ negative gain draws ordered envelope extrema including the last sample (1.944373ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28.475194
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/DecodeWav.test.mjs
+✔ all uncompressed numeric representations retain samples and calibrate (5.533365ms)
+✔ multichannel order and extensible speaker labels (1.187434ms)
+✔ malformed, unsupported and nonfinite input is rejected (1.951691ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20.808025
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/WavPreview.test.mjs
+✔ preview selects channels and rejects stale results without AudioContext (6.731096ms)
+✔ existing WAV and CSV associations remain intact (6.098425ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.88175
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/Waveform.test.mjs
+✔ audio and independently timed measurement documents (2.449366ms)
+✔ sample ownership, calibration and derived provenance (1.906598ms)
+✔ uniform timing and half-open intervals (6.645632ms)
+✔ reduction includes boundary spikes, visible ranges and high zoom (1.456442ms)
+✔ invalid data and bounds fail explicitly (1.66325ms)
+✔ large acquisition reduction retains isolated transients (13.440402ms)
+✔ scope fixture, time reduction and metadata snapshots (0.977203ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41.098327
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/SampleRangeExtrema.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/Common/Waveform/Waveform.test.mjs
+✔ audio and independently timed measurement documents (2.503113ms)
+✔ sample ownership, calibration and derived provenance (1.896701ms)
+✔ uniform timing and half-open intervals (5.822487ms)
+✔ reduction includes boundary spikes, visible ranges and high zoom (1.383295ms)
+✔ invalid data and bounds fail explicitly (1.464789ms)
+✔ large acquisition reduction retains isolated transients (12.37969ms)
+✔ scope fixture, time reduction and metadata snapshots (0.918162ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39.095151
+
+TEST ApplicationSystem/public/PanelInstances/Common/Layers/HtmlLayerInvalidation.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/Common/Layers/htmlLayersContext.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/Common/Layers/svgLayersContext.test.mjs
+SVG Layers context and toolbar availability tests passed
+
+TEST ApplicationSystem/public/PanelInstances/ModuleMapLoader.test.mjs
+ok - ModuleMapLoader reuses successful loads and supports force reload
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MelodyRecorderLifecycle.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.test.mjs
+✔ unchanged bytes and complete tracks survive (3.964317ms)
+✔ pitch and deletion preserve other events and tracks (4.461821ms)
+✔ duration and insertion retain channel and velocity (0.853376ms)
+✔ invalid or unsupported files fail visibly (0.474285ms)
+✔ history restores grouped pitch, duration, deletion and selection exactly (2.577543ms)
+✔ insertion undo and redo preserve identity and branch history (1.044843ms)
+✔ rejected grouped operations are atomic and do not add history (0.647925ms)
+✔ saved revisions, branching and independent documents (0.706612ms)
+✔ history rejects stale replay and SMPTE duration changes (0.52521ms)
+✔ canonical selection survives view reordering, hiding and restoration (1.421493ms)
+✔ a late save completion records the revision that was actually saved (0.406397ms)
+✔ history replay rejects new conflicts atomically (0.734065ms)
+✔ undo restores pre-existing same-pitch overlap (0.396698ms)
+✔ half-open intervals, different pitches, channels and tracks (0.591557ms)
+✔ simultaneous pitch swaps use the complete proposed group (0.677997ms)
+✔ indexed queries match reference after deterministic edit, undo and redo sequences (27.343133ms)
+✔ interval tree matches brute force under randomized insertion and removal (16.681267ms)
+✔ same-pitch simultaneous notes on different channels remain independent (0.541207ms)
+✔ ordered index supports ranges, identities, edits and history (3.882837ms)
+✔ ordered index follows insertion and deletion undo without reusing note identity (0.390426ms)
+✔ ordered and interval indexes stay consistent through mixed structural history (67.279443ms)
+✔ noncontiguous grouped deletion replay yields ordered score splices (1.074767ms)
+✔ contiguous grouped replay produces a single score splice (0.474647ms)
+✔ mixed grouped structural splices retain canonical order and reference layout (78.792359ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 227.859621
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorSelection.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorState.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEmptyDocument.test.mjs
+✔ first note, undo, redo and deletion preserve a valid empty document (6.747808ms)
+✔ inserting without a selection remains forbidden when any track contains notes (0.792327ms)
+✔ an initially empty score can append notes and undo each track-end extension (0.768052ms)
+✔ a track with an unmatched note event is not treated as an empty score (0.327689ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.863782
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiInsertionCursor.test.mjs
+✔ boundaries use canonical identities, exact ticks and deterministic order without changing bytes (3.878214ms)
+✔ non-ripple deletion and cursor history preserve all surviving ticks and other-track bytes (3.229382ms)
+✔ insertion respects explicit tick, channel, PPQN duration, cursor undo and surviving events (1.477785ms)
+✔ deleting the last note retains explicit track and channel rather than choosing another track (2.135252ms)
+✔ overlapping and mixed-channel boundaries are rejected; SMPTE insertion stays unavailable (1.128945ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21.221386
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMelodyCapture.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMixerState.test.mjs
+✔ mixer settings are independent, temporary, and respect mute and multiple solos (2.043541ms)
+✔ mixer subscribers can observe and stop observing local changes (2.133514ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.756202
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiNotePreview.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackChase.test.mjs
+✔ chase preserves note-on programs and sustain until the pedal is released (1.614354ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12.847447
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackEngine.test.mjs
+✔ simultaneous notes schedule independent voices and local gain changes without changing the document (5.408823ms)
+✔ shared channel program, controllers and sustain are processed at their event times (71.878984ms)
+✔ pausing while sample preparation is pending preserves position and cancels stale playback (1.689308ms)
+✔ configured voice limit releases the oldest voice during chords and preview (1.915423ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.764729
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPlaybackTimeline.test.mjs
+✔ tempo changes affect exact tick conversion and simultaneous tracks merge deterministically (2.680201ms)
+✔ SMPTE 29 uses drop-frame timing and ignores tempo; format two selects one sequence (2.226032ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14.700085
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPrograms.test.mjs
+✔ registry uses zero-based bytes and one-based General MIDI display numbers (2.311057ms)
+✔ program changes preserve later events and unrelated tracks across save and history (4.205993ms)
+✔ new programs precede notes, no-op changes do not enter history, and percussion is rejected (1.631492ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.825086
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiSampleManifest.test.mjs
+✔ manifest validates ranges, loop points and paths; selection respects key and velocity (4.794738ms)
+✔ cache deduplicates decode, evicts least-recently-used buffers and invalidates (1.214223ms)
+✔ invalidation prevents an in-flight decode from repopulating the cache (0.925687ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.939495
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiScoreController.test.mjs
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiScoreLayout.test.mjs
+✔ partitions all notes and locates arbitrary ranges (25.905323ms)
+✔ layout responds to duration and width (0.526999ms)
+✔ incremental duration reflow matches complete rebuild after randomized edits (328.392479ms)
+✔ incremental reflow retains systems outside the changed range (1.22329ms)
+✔ incremental insertion and deletion match full layout through long mixed edits (197.698841ms)
+✔ structural layout keeps reconverged system objects (1.00371ms)
+✔ reconverged downstream systems survive an inserted row (0.757579ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 570.32494
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackManager.test.mjs
+✔ manager cancels deletion and coordinates add and rename (4.794932ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12.235239
+
+TEST ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiTrackTransactions.test.mjs
+✔ deleting and restoring a track preserves event identities and unrelated bytes (5.178644ms)
+✔ add and rename tracks survive serialization and history (4.69791ms)
+✔ adding to format zero promotes it to format one and undo restores the original header (0.572528ms)
+✔ new tracks accept notes on their assigned channel and retain history through structural replay (3.759215ms)
+✔ all melodic channels used requires an explicit shared choice (0.815261ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24.467895
+
+TEST ApplicationSystem/public/utils/midiFileLoading.test.mjs
+✔ classifies binary MIDI and common incorrect responses (3.63845ms)
+✔ fetch preserves bytes, distinguishes HTTP errors and aborts (50.296402ms)
+✔ supported SMF variants preserve binary bytes through loading and document parsing (10.081428ms)
+✔ concurrent consumers share a request, isolate bytes and cancel independently (2.237014ms)
+✔ forced reload and invalidation do not join older requests (2.578623ms)
+✔ all cancelled consumers abort the request and a failure can be retried (1.217197ms)
+✔ successful empty files initialize valid MIDI without accepting failed or truncated responses (2.621819ms)
+✔ concurrent empty loads are isolated and a later saved revision is fetched afresh (0.804741ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.346084
+
+TEST ApplicationSystem/public/panels/panelTabContextRegression.test.mjs
+ok - active panel tab context switches between FileView and GraphicalEditor toolbar modes
+
+TEST ApplicationSystem/public/panels/panelTabsLifecycle.test.mjs
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+ok - panel tabs preserve lifecycle, state, canonical references, and close pending mounts
+
+TEST ApplicationSystem/public/panels/toolbarConditions.test.mjs

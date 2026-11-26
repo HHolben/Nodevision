@@ -1,0 +1,27 @@
+# Geospatial manual acceptance: session III
+
+These steps are for a machine where the normal Nodevision server and sandboxed Chromium work. They have **not** been executed in the current restricted environment. They do not establish real USGS compatibility or reconstruct a historical location. Use a disposable Notebook or copies of data, not existing user worlds.
+
+From the repository root, create a fresh disposable fixture directory:
+
+```sh
+node scripts/session3-geospatial-fixtures.mjs /tmp/nodevision-session3-fixtures
+npm start
+```
+
+Choose a new output directory if those files already exist; the generator refuses to overwrite them. Import or copy the five generated fixtures into the disposable Notebook using its normal file management workflow. Sign in to Nodevision normally. The fixture PNG and RGB TIFF show a synthetic 128 × 128 colored grid; the DEM is a synthetic 128 × 128 one-meter NAD83 UTM 17N raster, the local LAS is an unreferenced plane, and `synthetic-projected-plane.las` has documented EPSG:26917 XY coordinates but no embedded CRS record. None is a real historical photograph or USGS survey.
+
+1. In a disposable virtual world, open **Insert → Voxel World** (or equip Voxel World and press **G**), choose **Geographic**, select `synthetic-elevation-26917.tif`, and use **Fit to source** then **Import / Preview**. Expected: EPSG:26917/NAD83 metadata, a finite cropped extent and a 128-ish meter source footprint. Generate/place the terrain, save the world and reopen it. The source footprint can be trimmed at pixel-center boundaries. A CRS error, misplaced terrain, corrupted save or silent vertical-datum claim is a failure. The real file importer retains its current crop/sample/memory limits.
+2. Open the **World Map Editor**, select that terrain, expand **Imagery layers**, browse for `synthetic-rgb-26917.tif`, and choose **Load image**. The embedded matching CRS and outer projected bounds should produce control pairs. Choose **Preview alignment** and inspect the colored grid over the terrain; then **Add / save registered layer**. Exercise opacity, visibility and ordering. Save/reopen the world, refresh imagery and check the layer, source path and alignment. Test pan/zoom and close/reopen. With a saved brush and imagery layer, recrop at the same scale and verify both remain at the same world location; a horizontal-scale change with spatial map data should be rejected. Changed CRS, shifted overlay, stale image after closure or a missing layer is a failure. This path is a top-down map overlay, not a 3D texture.
+3. Load `synthetic-reference.png` as a second layer. Click a distinct point on the image preview, then its corresponding map point; repeat with at least three noncollinear pairs. Preview, remove a pair and recapture it, inspect RMS, apply, save and reopen. The image's date is unknown: any date entered is user-supplied. An exact three-point fit is not independent evidence of geographic accuracy. Verify that map sculpting works normally when no image point is awaiting a map click.
+4. Open `synthetic-plane.las` from File Manager in File View. Expect 10,000 sampled points in a planar grid, source CRS unknown and class values 2 and 3. Exercise orbit, pan, zoom, color, density, point inspection and classification filtering. Select XYZ bounds `0,0,1` to `99,99,3`, fit a plane, inspect near-zero residuals, reduce the sampled region with a positive voxel size, refit, and download the derived OBJ. Ensure the LAS remains unchanged. Switch to another tab, reactivate, close and reopen the viewer. Display or resource failures should be recorded; the current tests use a renderer substitute and do not establish real GPU behavior.
+5. To test horizontal comparison, expand **Temporary LAS map comparison** in the World Map, choose `synthetic-projected-plane.las`, explicitly declare `EPSG:26917`, and select **Compare LAS sample**. Expect cyan dots over the synthetic terrain and RGB imagery, a warning that the CRS is user-declared, and a source/sample/display count. Switching terrain clears the comparison; it is not saved and does not align heights. The local `synthetic-plane.las` must not be declared geographic.
+6. If a disposable **large** LAS is available, its initial prefix preview is intentionally partial. Use **Scan entire file for distributed preview**, observe progress and cancel once; then retry to completion. This reads the whole source sequentially while retaining a bounded sample and does not guarantee spatially uniform coverage. Do not substitute a real private scan without authorization.
+
+Automated deterministic checks, run separately from interactive acceptance:
+
+```sh
+sh scripts/run-direct-tests.sh ApplicationSystem/public/MetaWorld/WorldMap/Imagery*.test.mjs ApplicationSystem/public/MetaWorld/Geographic/Tennessee*.test.mjs ApplicationSystem/public/PointCloud/*.test.mjs ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewPointCloud*.test.mjs ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewPLY.test.mjs
+```
+
+The local LAS and DEM fixture frames are intentionally independent. The separate projected fixture uses a documented matching XY frame and must be declared explicitly; no automatic CRS verification or vertical alignment is claimed. LAZ, full GeoTIFF imagery variant coverage, cross-datum transformations, image orthorectification and 3D image draping are unsupported. Record actual browser/system versions, screenshots, errors, resource observations and timings when acceptance becomes possible.

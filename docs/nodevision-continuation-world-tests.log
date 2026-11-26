@@ -1,0 +1,119 @@
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/ProceduralVoxelWorld.test.mjs
+✔ MetaWorld keeps one compact validated terrain definition (4.594249ms)
+✔ invalid settings and unsupported transforms fail safely (0.87038ms)
+✔ canonical coordinates handle negatives, boundaries and finite edges (0.559214ms)
+✔ seeded voxel queries and chunks reproduce exactly (37.821861ms)
+✔ meshing suppresses adjacent and cross-chunk internal faces (5.277511ms)
+✔ residency unloads, reproduces geometry and releases resources (667.732026ms)
+✔ ordinary worlds and authored voxel patterns retain their behavior (1.375915ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 732.57962
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/VoxelWorldAuthoring.test.mjs
+✔ authoring defaults preserve compact V1 identity and deterministic text/numeric seeds (40.656211ms)
+✔ invalid dimensions, heights, resolution, seeds and versions fail before allocation (0.90887ms)
+✔ existing terrain features can be disabled without introducing a new generator (2.242305ms)
+✔ maximum valid dimensions allocate only fixed-size chunks and defer column scans (8.731122ms)
+✔ local height origin agrees with collision, serialization, and disposal (82.619876ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 154.407828
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/WorldExtent.test.mjs
+✔ legacy finite documents gain no extent defaults and explicit finite settings round trip (17.313765ms)
+✔ geographic, authored-map and hybrid infinite requests fail before runtime or editing mutation (1.002903ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29.060313
+
+TEST ApplicationSystem/public/MetaWorld/ProceduralVoxelWorld/TerrainCoverage.test.mjs
+✔ geographic NoData cannot inherit a procedural fallback (2.251965ms)
+✔ authored maps retain explicit composition while pending samples stay unavailable (0.519092ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16.993202
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/Representation.test.mjs
+✔ surface net shares exact positions and normals at chunk seams and retains cavities and liquids (127.943571ms)
+✔ runtime swaps only owned geometry atomically, shares data/materials, and disposes every replaced buffer (961.990213ms)
+✔ legacy grid keeps its original geometry/colors and coordinates through save and switching (7.066693ms)
+✔ bridge rejects linked objects and records history before terrain commit without changing neighbors (3.663796ms)
+✔ rapid requests and disposal cannot publish stale replacement geometry (234.899964ms)
+✔ a feature beginning exactly on a chunk edge includes its negative boundary faces (12.440292ms)
+✔ closed surfaces crossing a chunk boundary have exactly two triangles per shared edge (20.616515ms)
+✔ polygonal collision stays on rendered triangles after composition initialization (348.832321ms)
+✔ switching reuses valid occupancy but regenerates invalidated chunks (612.353228ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2351.936289
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/SwitchSafety.test.mjs
+✔ failed geometry budget and commit guard retain the old representation and release candidates (2.978983ms)
+✔ authored additions and removals survive polygonal geometry and return to voxels (418.51354ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 434.336631
+
+TEST ApplicationSystem/public/MetaWorld/TerrainRepresentation/TransitionLifecycle.test.mjs
+✔ real resident chunks switch repeatedly without changing authoritative occupancy or leaking geometry (1911.057888ms)
+✔ one and ten sparse edits retain immediate queries and required queues drain before and after switching (1370.392509ms)
+✔ a superseded switch cannot publish mixed style, and document closure releases pending work (512.395739ms)
+✔ dirty invalidation cancels obsolete normal preparation and preserves the committed style (924.955594ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4731.064076
+
+TEST ApplicationSystem/public/MetaWorld/TerrainLOD/Streaming.test.mjs
+✔ coarse geometry has distinct complexity, world anchored edges, and conservative NoData (53.335496ms)
+✔ runtime displays distant geometry independently, predicts ahead, retains source and disposes resources (126.178707ms)
+✔ invalid settings cannot allocate an unbounded cache or visibility radius (0.616312ms)
+✔ prediction prepares more complete columns before entry during a repeatable acceleration trace (12.439922ms)
+✔ geographic coarse coverage rejects interior polygon holes and invalid cached samples (1.695436ms)
+✔ construction cuts refine distant terrain and polygonal collision remains available before streaming (181.449618ms)
+✔ backtracking and teleports keep coarse residency bounded and dispose outgoing geometry (538.219802ms)
+✔ coarse-first tiles remain installed while refined coverage is prepared (33.77728ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 983.68286

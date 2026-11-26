@@ -1,0 +1,428 @@
+{
+  "nativeKeys": [
+    {
+      "key": "Backspace",
+      "modifiers": 0
+    },
+    {
+      "key": "Delete",
+      "modifiers": 0
+    },
+    {
+      "key": "Enter",
+      "modifiers": 0
+    },
+    {
+      "key": "Enter",
+      "modifiers": 8
+    }
+  ],
+  "selectionDirection": {
+    "before": {
+      "anchor": 5,
+      "focus": 1,
+      "text": "bcde"
+    },
+    "history": {
+      "anchor": 5,
+      "focus": 1,
+      "text": "bcde"
+    },
+    "after": {
+      "anchor": 5,
+      "focus": 1,
+      "text": "bcde"
+    },
+    "shifted": {
+      "anchor": 5,
+      "focus": 0,
+      "text": "abcde"
+    },
+    "spans": [
+      {
+        "backward": false,
+        "anchor": "b",
+        "anchorOffset": 1,
+        "focus": "i",
+        "focusOffset": 2,
+        "text": "bcde"
+      },
+      {
+        "backward": true,
+        "anchor": "i",
+        "anchorOffset": 2,
+        "focus": "b",
+        "focusOffset": 1,
+        "text": "bcde"
+      }
+    ]
+  },
+  "selectionEdges": {
+    "movedConnectedEndpoint": "rejected",
+    "noneditable": "rejected"
+  },
+  "nativeTyping": "input, undo and redo passed",
+  "continuedEditing": "heading and paragraph with undo/redo, second save and reopen",
+  "performance": [
+    {
+      "words": 1000,
+      "index": 0,
+      "selectionMs": 0,
+      "insertionMs": 3.5,
+      "undoMs": 4.099999997764826,
+      "redoMs": 3.100000001490116,
+      "serializationMs": 0.8000000007450581
+    },
+    {
+      "words": 1000,
+      "index": 5,
+      "selectionMs": 0,
+      "insertionMs": 2.900000002235174,
+      "undoMs": 4.199999999254942,
+      "redoMs": 4,
+      "serializationMs": 0.8000000007450581
+    },
+    {
+      "words": 1000,
+      "index": 9,
+      "selectionMs": 0,
+      "insertionMs": 3,
+      "undoMs": 3.2000000029802322,
+      "redoMs": 3.199999999254942,
+      "serializationMs": 0.3999999985098839
+    },
+    {
+      "words": 5000,
+      "index": 0,
+      "selectionMs": 0,
+      "insertionMs": 5.899999998509884,
+      "undoMs": 3.699999999254942,
+      "redoMs": 4.800000000745058,
+      "serializationMs": 1.699999999254942
+    },
+    {
+      "words": 5000,
+      "index": 25,
+      "selectionMs": 0,
+      "insertionMs": 3.900000002235174,
+      "undoMs": 2.599999997764826,
+      "redoMs": 2.600000001490116,
+      "serializationMs": 1.0999999977648258
+    },
+    {
+      "words": 5000,
+      "index": 49,
+      "selectionMs": 0,
+      "insertionMs": 3.2999999970197678,
+      "undoMs": 2.600000001490116,
+      "redoMs": 2.600000001490116,
+      "serializationMs": 0.8999999985098839
+    },
+    {
+      "words": 20000,
+      "index": 0,
+      "selectionMs": 0,
+      "insertionMs": 4,
+      "undoMs": 3.100000001490116,
+      "redoMs": 2.899999998509884,
+      "serializationMs": 4.699999999254942
+    },
+    {
+      "words": 20000,
+      "index": 100,
+      "selectionMs": 0.10000000149011612,
+      "insertionMs": 3.899999998509884,
+      "undoMs": 3.100000001490116,
+      "redoMs": 3.100000001490116,
+      "serializationMs": 3.199999999254942
+    },
+    {
+      "words": 20000,
+      "index": 199,
+      "selectionMs": 0,
+      "insertionMs": 3.800000000745058,
+      "undoMs": 3.199999999254942,
+      "redoMs": 2.899999998509884,
+      "serializationMs": 3.300000000745058
+    }
+  ],
+  "isolation": {
+    "inactiveRejected": true,
+    "activeInsertion": true,
+    "inactiveClose": true
+  },
+  "semanticPersistence": "live, saved and reopened trees matched",
+  "structuralCases": [
+    {
+      "name": "begin",
+      "after": "<h2>Heading</h2><p id=\"x\">before after</p>"
+    },
+    {
+      "name": "middle",
+      "after": "<p id=\"x\">before </p><h2>Heading</h2><p>after</p>"
+    },
+    {
+      "name": "end",
+      "after": "<p id=\"x\">before after</p><h2>Heading</h2>"
+    },
+    {
+      "name": "inline",
+      "after": "<p id=\"x\">a <b id=\"bold\"><i>before </i></b></p><h2>Heading</h2><p><b><i>after</i></b> z</p>"
+    },
+    {
+      "name": "link",
+      "after": "<section><p id=\"x\" class=\"authored\" lang=\"en\" style=\"color: red\"><a id=\"link\" class=\"link-style\" href=\"#x\">before </a></p><h2>Heading</h2><p class=\"authored\" lang=\"en\" style=\"color: red\"><a class=\"link-style\" href=\"#x\">after</a></p></section>"
+    },
+    {
+      "name": "cell",
+      "after": "<table><tbody><tr><td><p id=\"x\">before </p><h2>Heading</h2><p>after</p></td></tr></tbody></table>"
+    },
+    {
+      "name": "list",
+      "after": "<ul><li><p id=\"x\">before </p><h2>Heading</h2><p>after</p></li></ul>"
+    },
+    {
+      "name": "selected-inline-and-rejected-cross-block",
+      "after": "<p id=\"x\"><b>alpha </b><i>beta</i> gamma</p><p id=\"y\">other</p>"
+    },
+    {
+      "name": "detached-selection-rejected-and-root-accepted",
+      "trace": [
+        {
+          "stage": "before selection",
+          "revision": 71,
+          "anchor": "DIV",
+          "anchorConnected": true,
+          "focus": "DIV",
+          "anchorOffset": 0,
+          "focusOffset": 0,
+          "start": "DIV",
+          "startOffset": 0,
+          "end": "DIV",
+          "endOffset": 0,
+          "stored": false,
+          "originalConnected": true
+        },
+        {
+          "stage": "selected before replacement",
+          "revision": 71,
+          "anchor": "#text",
+          "anchorConnected": true,
+          "focus": "#text",
+          "anchorOffset": 2,
+          "focusOffset": 2,
+          "start": "#text",
+          "startOffset": 2,
+          "end": "#text",
+          "endOffset": 2,
+          "stored": true,
+          "originalConnected": true
+        },
+        {
+          "stage": "after replacement before command",
+          "revision": 72,
+          "anchor": "DIV",
+          "anchorConnected": true,
+          "focus": "DIV",
+          "anchorOffset": 0,
+          "focusOffset": 0,
+          "start": "DIV",
+          "startOffset": 0,
+          "end": "DIV",
+          "endOffset": 0,
+          "stored": false,
+          "originalConnected": false
+        },
+        {
+          "stage": "after rejected command",
+          "revision": 72,
+          "anchor": "DIV",
+          "anchorConnected": true,
+          "focus": "DIV",
+          "anchorOffset": 0,
+          "focusOffset": 0,
+          "start": "DIV",
+          "startOffset": 0,
+          "end": "DIV",
+          "endOffset": 0,
+          "stored": false,
+          "originalConnected": false
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "stage": "initial",
+      "html": "<h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"1\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"2\">link</a>.</p><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"/Notebook/fixture.png\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"4\">",
+      "serialized": "<!DOCTYPE html><html><head></head><body><h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\">link</a>.</p><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"fixture.png\"></body></html>",
+      "selection": ""
+    },
+    {
+      "stage": "before h2",
+      "html": "<h1>Heading</h1><p id=\"sample\" class=\"authored nv-html-text-style-target\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"5\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"2\">link</a>.</p><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"/Notebook/fixture.png\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"4\">",
+      "serialized": "<!DOCTYPE html><html><head></head><body><h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\">link</a>.</p><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"fixture.png\"></body></html>",
+      "selection": "",
+      "start": "<p id=\"sample\" class=\"authored nv-html-text-style-target\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"5\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=",
+      "offset": 1,
+      "collapsed": true
+    },
+    {
+      "stage": "after h2",
+      "html": "<h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"7\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"2\">link</a>.</p><h2>Heading</h2><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"/Notebook/fixture.png\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"4\">",
+      "serialized": "<!DOCTYPE html><html><head></head><body><h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\">link</a>.</p><h2>Heading</h2><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"fixture.png\"></body></html>",
+      "selection": "",
+      "start": "<div id=\"wysiwyg\" contenteditable=\"true\" style=\"flex: 1 1 0px; min-height: 0px; overflow: auto; padding: 12px; overflow-wrap: anywhere; word-break: break-word;\" data-nv-active-tool-source=\"\" data-nv-document-body-style=\"\" class=\"nv-iframe-edit-surface\"><h1>Heading</h1><p id=\"sample\" class=\"authored\"",
+      "offset": 1,
+      "collapsed": true
+    },
+    {
+      "stage": "selected before Bold",
+      "html": "<h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"7\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"2\">link</a>.</p><h2 data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"9\" class=\"nv-html-text-style-target\">Heading</h2><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"/Notebook/fixture.png\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"4\">",
+      "serialized": "<!DOCTYPE html><html><head></head><body><h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\">link</a>.</p><h2>Heading</h2><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"fixture.png\"></body></html>",
+      "selection": "Heading",
+      "start": "<h2 data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"9\" class=\"nv-html-text-style-target\">Heading</h2>",
+      "offset": 0,
+      "collapsed": false
+    },
+    {
+      "stage": "after Bold",
+      "html": "<h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"7\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"2\">link</a>.</p><h2 data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"11\" class=\"nv-html-text-style-target\"><b>bold text</b></h2><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"/Notebook/fixture.png\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"4\">",
+      "serialized": "<!DOCTYPE html><html><head></head><body><h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\">link</a>.</p><h2><b>bold text</b></h2><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"fixture.png\"></body></html>",
+      "selection": "",
+      "start": "<b>bold text</b>",
+      "offset": 9,
+      "collapsed": true
+    },
+    {
+      "stage": "after paragraph",
+      "html": "<h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"7\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"2\">link</a>.</p><h2 data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"15\"><b>bold</b></h2><p>Paragraph</p><h2><b> text</b></h2><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"/Notebook/fixture.png\" data-nv-origin-15e33b53-8276-4044-8b3f-1a2775e10702=\"4\">",
+      "serialized": "<!DOCTYPE html><html><head></head><body><h1>Heading</h1><p id=\"sample\" class=\"authored\" lang=\"en\" style=\"color: rgb(1, 2, 3)\" data-purpose=\"sample\">Representative <b>bold</b> text and <a href=\"#sample\" data-purpose=\"link\">link</a>.</p><h2><b>bold</b></h2><p>Paragraph</p><h2><b> text</b></h2><ul><li>Item</li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table><img alt=\"test\" src=\"fixture.png\"></body></html>",
+      "selection": "",
+      "start": "<div id=\"wysiwyg\" contenteditable=\"true\" style=\"flex: 1 1 0px; min-height: 0px; overflow: auto; padding: 12px; overflow-wrap: anywhere; word-break: break-word;\" data-nv-active-tool-source=\"\" data-nv-document-body-style=\"\" class=\"nv-iframe-edit-surface\"><h1>Heading</h1><p id=\"sample\" class=\"authored\"",
+      "offset": 1,
+      "collapsed": true
+    }
+  ],
+  "results": [
+    {
+      "width": 1600,
+      "height": 900,
+      "main": {
+        "x": 311.296875,
+        "y": 7,
+        "width": 55.015625,
+        "height": 28,
+        "right": 366.3125,
+        "bottom": 35
+      },
+      "text": {
+        "x": 310,
+        "y": 93,
+        "width": 169.953125,
+        "height": 30,
+        "right": 479.953125,
+        "bottom": 123
+      },
+      "nested": {
+        "x": 480,
+        "y": 93,
+        "width": 179.359375,
+        "height": 730,
+        "right": 659.359375,
+        "bottom": 823
+      }
+    },
+    {
+      "width": 1200,
+      "height": 900,
+      "main": {
+        "x": 311.296875,
+        "y": 6,
+        "width": 55.015625,
+        "height": 28,
+        "right": 366.3125,
+        "bottom": 34
+      },
+      "text": {
+        "x": 310,
+        "y": 92,
+        "width": 169.953125,
+        "height": 30,
+        "right": 479.953125,
+        "bottom": 122
+      },
+      "nested": {
+        "x": 480,
+        "y": 92,
+        "width": 179.359375,
+        "height": 730,
+        "right": 659.359375,
+        "bottom": 822
+      }
+    },
+    {
+      "width": 800,
+      "height": 600,
+      "main": {
+        "x": 311.296875,
+        "y": 6,
+        "width": 55.015625,
+        "height": 28,
+        "right": 366.3125,
+        "bottom": 34
+      },
+      "text": {
+        "x": 310,
+        "y": 92,
+        "width": 169.953125,
+        "height": 30,
+        "right": 479.953125,
+        "bottom": 122
+      },
+      "nested": {
+        "x": 480,
+        "y": 8,
+        "width": 194.359375,
+        "height": 584,
+        "right": 674.359375,
+        "bottom": 592
+      }
+    },
+    {
+      "width": 480,
+      "height": 600,
+      "main": {
+        "x": 311.296875,
+        "y": 6,
+        "width": 55.015625,
+        "height": 28,
+        "right": 366.3125,
+        "bottom": 34
+      },
+      "text": {
+        "x": 301,
+        "y": 92,
+        "width": 169.953125,
+        "height": 30,
+        "right": 470.953125,
+        "bottom": 122
+      },
+      "nested": {
+        "x": 107,
+        "y": 8,
+        "width": 194.359375,
+        "height": 584,
+        "right": 301.359375,
+        "bottom": 592
+      }
+    }
+  ],
+  "references": "opened",
+  "heading": "h2 inserted",
+  "bold": "inserted after selecting Heading",
+  "paragraph": "inserted",
+  "saved": "verified via server and reopened editor",
+  "mediaControls": 20,
+  "mode": "HTMLediting"
+}

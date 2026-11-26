@@ -25,6 +25,7 @@ export async function importCrop(source,settings,signal) {
   }catch(error){error.diagnostic={...plan,...error.diagnostic,window:plan.window};throw error;}
 }
 export async function importLandcover(source,plan,signal,retainedBytes=0) {
+  if(plan.worldCrs===26917)throw Error('NAD83 terrain does not yet support land-cover overlays.');
   const meta=rasterMetadata(source.image),edge=meta.offset===.5?.5:0,geometry=intersection(transformGeometry(plan.effective,p=>rasterPoint(meta,...p),1e-7,16),rectangle([-edge,-edge,meta.width-1+edge,meta.height-1+edge]));
   if(!geometry.length)return {snapshot:null,asset:await source.asset(),warning:'Land-cover source has no overlap; default biome applies.'};
   const b=geometryBounds(geometry),window=[Math.max(0,Math.floor(b[0])),Math.max(0,Math.floor(b[1])),Math.min(meta.width,Math.ceil(b[2])+1),Math.min(meta.height,Math.ceil(b[3])+1)];

@@ -7,7 +7,7 @@ import { renderEditor } from './CSVeditor.mjs';
 // Presentation counters measure controller calls, not browser layout or paint latency.
 const element = () => ({
   style: {}, dataset: {}, classList: { remove() {} }, isConnected: true,
-  setAttribute() {}, appendChild() {}, contains() { return false; }, focus() {},
+  setAttribute() {}, appendChild() {}, insertBefore() {}, contains() { return false; }, focus() {},
 });
 globalThis.document = { createElement: element };
 globalThis.window = { NodevisionState: { fileIsDirty: false } };

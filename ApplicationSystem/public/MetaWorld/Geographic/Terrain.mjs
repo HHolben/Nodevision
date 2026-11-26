@@ -2,6 +2,7 @@
 // This heightfield adapter supplies imported elevation and deterministic mapped surfaces to the existing chunk engine while retaining path grading and feature placement interfaces.
 import { AEGEAN_SPECIES_DATA } from '../Aegean/SpeciesData.mjs';
 import { geographicPoint, insideCrop } from './Definition.mjs';
+import { createTerrainFrame } from './TerrainFrame.mjs';
 import { rasterToMeters } from './CropGeometry.mjs';
 import { sampleRaster, inPolygon } from './Coordinates.mjs';
 import { biomeSurface } from './Biomes.mjs';
@@ -14,7 +15,7 @@ export function createGeographicTerrain(def) {
     const key=x+','+z;if(cache.has(key))return cache.get(key);
     const p=geographicPoint(g,x,z),inside=x>=0&&z>=0&&x<dimensions[0]&&z<dimensions[2]&&insideCrop(g,p);
     const elevation=inside?sampleRaster(g.elevation,...p):null;
-    if(g.version===2&&inside&&elevation===null)throw Error('Saved geographic snapshot is missing interpolation support. Reimport the selected crop.');
+    if((g.version===2||g.version===3)&&inside&&elevation===null)throw Error('Saved geographic snapshot is missing interpolation support. Reimport the selected crop.');
     let biome=g.defaultBiome,category=null;
     if(g.landcover&&inside){category=sampleRaster(g.landcover,...p,true);biome=g.mapping[category]??biome;}
     for(const region of g.regions)if(region.biome&&inPolygon(p,region)){biome=region.biome;category=null;}
@@ -47,7 +48,7 @@ export function createGeographicTerrain(def) {
   };
   const start=rasterToMeters(g.elevation,[0,0]);
   const resolution=[[1,0],[0,1]].map(cell=>{const point=rasterToMeters(g.elevation,cell);return Math.hypot(point[0]-start[0],point[1]-start[1])*g.horizontalScale;});
-  const terrainSampler={kind:'geographic',bounds:{minX:0,minZ:0,maxX:def.size[0],maxZ:def.size[2]},
+  const terrainSampler={kind:'geographic',coordinateFrame:createTerrainFrame(g),bounds:{minX:0,minZ:0,maxX:def.size[0],maxZ:def.size[2]},
     resolution,sample,covers:(x,z)=>sample(x,z).covered};
   return {terrainSampler,cacheStats:()=>({columns:cache.size}),dimensions,maxSolidHeight:dimensions[1],getTerrainHeight,getSolidHeight:getTerrainHeight,getWaterTop:()=>0,getCavern:()=>null,getWaterway:()=>null,getLandform:()=>null,
     getBiome:(x,z)=>column(x,z).biome,getSlope:(x,z)=>Math.max(Math.abs(getTerrainHeight(x+1,z)-getTerrainHeight(x-1,z)),Math.abs(getTerrainHeight(x,z+1)-getTerrainHeight(x,z-1)))/2,

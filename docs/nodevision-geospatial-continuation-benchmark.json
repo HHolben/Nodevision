@@ -1,0 +1,87 @@
+{
+  "createdAt": "2026-11-26T10:58:02.433Z",
+  "node": "v24.21.0",
+  "platform": "linux",
+  "architecture": "x64",
+  "results": [
+    {
+      "name": "affine",
+      "endpoint": "synthetic affine control-point fitting; excludes image I/O and rendering",
+      "command": "node scripts/benchmark-affine-registration.mjs",
+      "durationMs": 82.20705,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 1
+    },
+    {
+      "name": "geographic",
+      "endpoint": "synchronous synthetic GeoTIFF decode, preparation and terrain chunks",
+      "command": "node scripts/geographic-benchmark.mjs",
+      "durationMs": 1219.086424,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 1
+    },
+    {
+      "name": "pointcloud",
+      "endpoint": "synthetic bounded LAS prefix decoding and CPU buffer construction; excludes file I/O and rendering",
+      "command": "node scripts/point-cloud-benchmark.mjs",
+      "durationMs": 116.35540000000015,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 1
+    },
+    {
+      "name": "pointcloud",
+      "endpoint": "synthetic bounded LAS prefix decoding and CPU buffer construction; excludes file I/O and rendering",
+      "command": "node scripts/point-cloud-benchmark.mjs",
+      "durationMs": 136.572627,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 2
+    },
+    {
+      "name": "geographic",
+      "endpoint": "synchronous synthetic GeoTIFF decode, preparation and terrain chunks",
+      "command": "node scripts/geographic-benchmark.mjs",
+      "durationMs": 1141.756265,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 2
+    },
+    {
+      "name": "affine",
+      "endpoint": "synthetic affine control-point fitting; excludes image I/O and rendering",
+      "command": "node scripts/benchmark-affine-registration.mjs",
+      "durationMs": 65.7808930000001,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 2
+    }
+  ],
+  "invalidReason": "Child processes reported exit code zero but produced no raw output in the restricted environment; these records are not benchmark measurements."
+}

@@ -1,0 +1,242 @@
+
+TEST ApplicationSystem/public/PointCloud/LasHeader.test.mjs
+✔ decodes LAS coordinates and legacy classification without losing offsets (4.491951ms)
+✔ reads LAS 1.4 extended count and classification (0.494216ms)
+✔ rejects invalid, compressed, truncated and excessive inputs (1.154739ms)
+✔ decodes RGB and return flags in LAS 1.4 without allocating point objects (0.429505ms)
+✔ decodes a later bounded record window using the supplied start index (0.566917ms)
+✔ rejects forged decoding metadata that would read past point records (0.576204ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21.196144
+
+TEST ApplicationSystem/public/PointCloud/LasMetadata.test.mjs
+✔ reports presence of GeoTIFF metadata without inferring its contents (4.553017ms)
+✔ rejects record counts, truncation and overlap without accessing point records (1.747653ms)
+✔ retains WKT as inert source text without assigning a CRS (0.915203ms)
+✔ limits WKT text while retaining the fact that the record was truncated (0.702234ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27.832612
+
+TEST ApplicationSystem/public/PointCloud/LasSample.test.mjs
+✔ reads one bounded response and decodes points relative to their source offsets (47.312077ms)
+✔ rejects full downloads, invalid lengths and truncated records (1.891428ms)
+✔ bounds work for a million-point file and distinguishes source and displayed counts (29.2355ms)
+✔ reports point records beyond the bounded prefix without downloading the source (1.773361ms)
+✔ samples source indices across a complete million-point bounded response (66.322873ms)
+✔ a partial or larger response remains explicitly a prefix, never a distributed sample (1.718778ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 163.860171
+
+TEST ApplicationSystem/public/PointCloud/LasStreamSample.test.mjs
+✔ streams distributed samples and preserves endpoint indices and coordinates (149.109206ms)
+✔ rejects changed size, truncated response and cancellation (3.833149ms)
+✔ aborting after progress cancels an in-flight stream (8.879897ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 181.309454
+
+TEST ApplicationSystem/public/PointCloud/PlaneFit.test.mjs
+✔ fits horizontal, vertical and oblique planes at large offsets (6.537676ms)
+✔ reports orthogonal residuals for noisy and outlier samples (2.322096ms)
+✔ rejects insufficient, collinear, coincident and nonfinite measurements (0.673359ms)
+✔ intersecting surfaces produce residual error instead of an assumed perfect plane (0.576806ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.687996
+
+TEST ApplicationSystem/public/PointCloud/PlyPoints.test.mjs
+✔ decodes ASCII coordinates and source RGB without inventing attributes (5.892363ms)
+✔ decodes little-endian binary points and rejects truncation (1.094928ms)
+✔ rejects face elements, unsupported layouts and invalid numeric values (0.597761ms)
+✔ preserves optional normals and leaves unsupported color types unavailable (0.423628ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17.124804
+
+TEST ApplicationSystem/public/PointCloud/PlySource.test.mjs
+✔ reads only a validated bounded range with same-origin credentials (47.617031ms)
+✔ rejects full responses, changed source sizes, short and oversized bodies (3.696167ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65.224235
+
+TEST ApplicationSystem/public/PointCloud/PointBuffers.test.mjs
+✔ rebases large coordinates before float conversion and maps north and height (3.797257ms)
+✔ rejects unavailable colors and empty input (0.69663ms)
+✔ local translation preserves measured differences for local, projected and negative coordinates (0.436715ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13.909078
+
+TEST ApplicationSystem/public/PointCloud/PointCloudDisplay.test.mjs
+✔ owns rendering, color controls, resize observation and disposal per display (30.929535ms)
+✔ removes partial interface when the WebGL renderer cannot initialize (3.07643ms)
+✔ disposes renderer and buffers when navigation control setup fails (1.111276ms)
+✔ disposes all resources if resize observation fails during initialization (1.175583ms)
+✔ density control changes draw count while inspection retains source identity (72.101707ms)
+✔ point formats without LAS attributes expose only applicable color modes (0.899126ms)
+✔ classification filter replaces and disposes geometry without altering source points (1.287275ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 122.917222
+
+TEST ApplicationSystem/public/PointCloud/PointCloudReconstruction.test.mjs
+✔ selects loaded measurements, fits a plane and exports a non-destructive OBJ (28.019684ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36.943561
+
+TEST ApplicationSystem/public/PointCloud/PointDisplayOrder.test.mjs
+✔ orders all sampled points without duplicates and spreads early points across the sequence (76.183526ms)
+✔ preserves source indices beyond unsigned 32-bit range (2.139734ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 97.395297
+
+TEST ApplicationSystem/public/PointCloud/PointFilter.test.mjs
+✔ preserves original samples and attributes while filtering classifications (3.010317ms)
+✔ selects an inclusive source-coordinate bounding box without changing the source (5.774289ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.547028
+
+TEST ApplicationSystem/public/PointCloud/PointSelectionState.test.mjs
+✔ filters and reduces a region without changing the original sample (5.583813ms)
+✔ rejects downsampling without a region or with an invalid voxel size (0.820108ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15.745787
+
+TEST ApplicationSystem/public/PointCloud/PointVoxelSample.test.mjs
+✔ retains the first actual measurement in each voxel, including source identity (2.19493ms)
+✔ rejects invalid size and unsafe voxel coordinates (0.624037ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11.860698
+
+TEST ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewPointCloud.test.mjs
+✔ reads only a bounded range and reports a local LAS header (67.243223ms)
+✔ rejects full responses without buffering and does not update a superseded panel (0.582578ms)
+✔ encodes Notebook filename segments without treating filename punctuation as a URL suffix (1.074289ms)
+✔ loads point records into a display and disposes it through the panel lifecycle (2.96052ms)
+✔ shows source WKT as text without interpreting it or injecting markup (1.659145ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 87.036136
+
+TEST ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewPointCloudCancellation.test.mjs
+✔ superseding a preview aborts its request while another panel remains independent (60.256466ms)
+✔ panel disposal aborts an in-flight preview (1.530687ms)
+✔ discards a delayed renderer initialization after the panel closes (8.862091ms)
+✔ closing during point-data retrieval aborts the request before display initialization (1.83087ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80.148009
+
+TEST ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewPointCloudStream.test.mjs
+✔ full-stream action replaces the prefix only after a successful sample (158.878767ms)
+✔ closing the panel aborts a pending full scan (19.85187ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 195.336896
+
+TEST ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewPLY.test.mjs
+✔ point files use the shared renderer with independent disposal (78.828665ms)
+✔ polygonal PLY retains the existing text delegate (1.513922ms)
+✔ closing an in-flight point preview aborts loading and prevents display (0.802599ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 92.301696

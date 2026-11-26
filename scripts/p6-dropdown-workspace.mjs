@@ -16,7 +16,8 @@ await fs.mkdir(path.join(temp,'Notebook'),{recursive:true});
 for(const n of [100,1000,10000,50000])await fs.writeFile(path.join(temp,'Notebook',`midi-${n}.mid`),fixture(n));
 await fs.writeFile(path.join(temp,'Notebook','midi-dense.mid'),denseFixture());
 await fs.writeFile(path.join(temp,'Notebook','fixture.txt'),'Activation benchmark text.');
-await fs.writeFile(path.join(temp,'Notebook','fixture.html'),'<p>Activation benchmark HTML.</p>');
+await fs.writeFile(path.join(temp,'Notebook','fixture.html'),process.env.NV_P7_HTML==='1'?'<!doctype html><html><body><h1>Heading</h1><p id=sample class=authored lang=en style="color: rgb(1, 2, 3)" data-purpose=sample>Representative <b>bold</b> text and <a href="#sample" data-purpose=link>link</a>.</p><ul><li>Item</li></ul><table><tr><td>Cell</td></tr></table><img alt="test" src="fixture.png"></body></html>':'<p>Activation benchmark HTML.</p>');
+if(process.env.NV_P7_HTML==='1') await fs.writeFile(path.join(temp,'Notebook','fixture-b.html'),'<html><body><p id=second>Second editor content</p></body></html>');
 await fs.writeFile(path.join(temp,'Notebook','fixture.png'),Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aWQAAAAASUVORK5CYII=','base64'));
 const {pcmWav}=await import('./wav-w4a-fixtures.mjs');
 for(const n of [100000,1000000,5000000]) await fs.writeFile(path.join(temp,'Notebook',`p2-${n}.wav`),pcmWav({frames:n,channels:2}));
@@ -55,6 +56,6 @@ try {
  await call('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/`},sessionId);
  for(let i=0;i<200;i++){const r=await call('Runtime.evaluate',{expression:"location.origin !== 'null' && document.readyState === 'complete'",returnByValue:true},sessionId);if(r.result?.value)break;await new Promise(r=>setTimeout(r,50));}
  const evaluate=async(expression,awaitPromise=false)=>{const r=await call('Runtime.evaluate',{expression,awaitPromise,returnByValue:true},sessionId);if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
- const expression=await fs.readFile(new URL(process.env.NV_P6_INITIAL==='1'?'./p6-initial-case.mjs':process.env.NV_P6_SUBTOOLBAR==='1'?'./p6-subtoolbar-case.mjs':'./p6-dropdown-case.mjs',import.meta.url),'utf8');
- const result=await evaluate(expression,true);console.log('NV_P6_DROPDOWN '+JSON.stringify(result));ws.close();
+ const expression=await fs.readFile(new URL(process.env.NV_P7_HTML==='1'?'./p7-toolbar-html-case.mjs':process.env.NV_P6_INITIAL==='1'?'./p6-initial-case.mjs':process.env.NV_P6_SUBTOOLBAR==='1'?'./p6-subtoolbar-case.mjs':'./p6-dropdown-case.mjs',import.meta.url),'utf8');
+ let result=await evaluate(expression,true);if(process.env.NV_P7_HTML==='1'){const {run}=await import('./p7-toolbar-workspace-interactions.mjs');result=await run({call,evaluate,sessionId});}console.log('NV_P6_DROPDOWN '+JSON.stringify(result));ws.close();
 } finally {browser.kill();await new Promise(resolve=>server.close(resolve));await fs.rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:100})}

@@ -106,3 +106,34 @@ test('uncovered land cover is reported as the default biome', async () => {
   assert.match(summary, /land-cover source has no overlap/);
   assert.match(summary, /projected origin:/);
 });
+
+
+test('persisted geographic terrain exposes a scaled local coordinate frame', async () => {
+  const def = definition(await recipe());
+  const restored = definitionFromVoxelForm(voxelWorldForm(JSON.parse(JSON.stringify(def))), def);
+  const frame = createGeographicTerrain(restored).terrainSampler.coordinateFrame;
+  const [east, north] = restored.geographic.origin;
+  const source = [east + 40, north + 20, 120];
+  const world = frame.projectedToWorld(source);
+  assert.deepEqual(world, [10, 21, -5]);
+  assert.deepEqual(frame.worldToProjected(world), source);
+  assert.equal(frame.verticalDatum, 'unknown');
+  const geo = frame.worldToGeographic(world);
+  const roundtrip = frame.geographicToWorld(geo);
+  assert.ok(roundtrip.every((value, i) => Math.abs(value - world[i]) < 1e-6));
+});
+
+
+test('rejects invalid saved vertical metadata while allowing legacy recipes without it', async () => {
+  const def = definition(await recipe());
+  const legacy = JSON.parse(JSON.stringify(def));
+  delete legacy.geographic.elevation.verticalUnits;
+  delete legacy.geographic.elevation.verticalCrsCode;
+  assert.doesNotThrow(() => validateVoxelWorld(legacy));
+  const badUnits = JSON.parse(JSON.stringify(def));
+  badUnits.geographic.elevation.verticalUnits = 'feet';
+  assert.throws(() => validateVoxelWorld(badUnits), /vertical units/);
+  const badCode = JSON.parse(JSON.stringify(def));
+  badCode.geographic.elevation.verticalCrsCode = -1;
+  assert.throws(() => validateVoxelWorld(badCode), /vertical CRS code/);
+});

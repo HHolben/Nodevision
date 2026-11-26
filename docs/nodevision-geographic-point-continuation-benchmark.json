@@ -1,0 +1,61 @@
+{
+  "createdAt": "2026-11-26T06:39:47.982Z",
+  "node": "v24.21.0",
+  "platform": "linux",
+  "architecture": "x64",
+  "results": [
+    {
+      "name": "geographic",
+      "endpoint": "synchronous synthetic GeoTIFF decode, preparation and terrain chunks",
+      "command": "node scripts/geographic-benchmark.mjs",
+      "durationMs": 1234.764329,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 1
+    },
+    {
+      "name": "pointcloud",
+      "endpoint": "synthetic bounded LAS prefix decoding and CPU buffer construction; excludes file I/O and rendering",
+      "command": "node scripts/point-cloud-benchmark.mjs",
+      "durationMs": 126.57320800000002,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 1
+    },
+    {
+      "name": "pointcloud",
+      "endpoint": "synthetic bounded LAS prefix decoding and CPU buffer construction; excludes file I/O and rendering",
+      "command": "node scripts/point-cloud-benchmark.mjs",
+      "durationMs": 121.36835999999994,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 2
+    },
+    {
+      "name": "geographic",
+      "endpoint": "synchronous synthetic GeoTIFF decode, preparation and terrain chunks",
+      "command": "node scripts/geographic-benchmark.mjs",
+      "durationMs": 1155.5135530000002,
+      "code": 0,
+      "signal": null,
+      "timedOut": false,
+      "overflow": false,
+      "stdout": "",
+      "stderr": "",
+      "iteration": 2
+    }
+  ],
+  "invalidReason": "Child processes reported exit code zero but produced no raw output in the restricted environment; these records are not benchmark measurements."
+}

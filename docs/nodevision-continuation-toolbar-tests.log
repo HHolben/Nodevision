@@ -1,0 +1,262 @@
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/directoryAppearanceLifecycle.test.mjs
+✔ replacing and discarding directory widgets releases only their own listeners (6.469837ms)
+✔ a stale directory read cannot overwrite the newly active widget (2.002857ms)
+✔ a completed save for an old widget does not repaint the newly active widget (2.002054ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.809925
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/directoryAppearanceSelectionRace.test.mjs
+✔ older reads cannot overwrite a later selection of the same directory (15.286259ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28.307503
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/htmlTableStyleToolbar.test.mjs
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs
+[NV-WEB-RESOURCE] origin cell {
+  context: {
+    originCellId: '',
+    originTabId: '',
+    originPanelType: '',
+    originPanelClass: '',
+    originEditorPath: 'Notebook/index.html',
+    targetMode: 'GraphicalEditing',
+    mediaFamily: 'Image',
+    originCell: FakeElement {
+      tagName: 'DIV',
+      children: [Array],
+      parentElement: [FakeElement],
+      dataset: [Object],
+      style: {},
+      attributes: {},
+      listeners: {},
+      classList: [FakeClassList],
+      _className: 'panel-cell active-panel',
+      textContent: '',
+      type: '',
+      value: '',
+      checked: false,
+      isConnected: true
+    }
+  },
+  label: 'cell-1 id= tabs=[] active= size=unknown-size hidden=no display=',
+  description: { panelType: '', cellId: '' },
+  viewport: { width: 0, height: 0 }
+}
+[NV-WEB-RESOURCE] destination cell {
+  label: 'cell-2 id=WebResourceBrowserPanel tabs=[] active= size=unknown-size hidden=no display=',
+  description: { panelType: 'WebResourceBrowserPanel', cellId: '' },
+  viewport: { width: 0, height: 0 },
+  destinationCreated: true,
+  reused: 'split'
+}
+[NV-WEB-RESOURCE] tab state before { tabCountBefore: 0, tabsBefore: [], activeTabBefore: '' }
+[NV-WEB-RESOURCE] tab state after {
+  tabCountAfter: 1,
+  tabsAfter: [ 'WebResourceBrowserPanel' ],
+  activeTabAfter: 'WebResourceBrowserPanel',
+  openedTabId: 'resource-browser',
+  destinationCell: {
+    label: 'cell-2 id=WebResourceBrowserPanel tabs=[WebResourceBrowserPanel] active=WebResourceBrowserPanel size=unknown-size hidden=no display=',
+    description: { panelType: 'WebResourceBrowserPanel', cellId: '' },
+    viewport: { width: 0, height: 0 }
+  },
+  originCell: {
+    label: 'cell-1 id= tabs=[] active= size=unknown-size hidden=no display=',
+    description: { panelType: '', cellId: '' },
+    viewport: { width: 0, height: 0 }
+  }
+}
+[insertMediaExternalSource] Unable to open Web Resource Browser. Error: Workspace tab opener is unavailable.
+    at Object.launchInsertMediaWebResourceBrowser (eval at loadModuleSource (file:///home/henry/Nodevision/ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs:138:10), <anonymous>:255:13)
+    at file:///home/henry/Nodevision/ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs:315:28
+[NV-WEB-RESOURCE] origin cell {
+  context: {
+    originCellId: 'origin-a',
+    originTabId: '',
+    originPanelType: 'GraphicalEditor',
+    originPanelClass: '',
+    originEditorPath: 'Notebook/A.html',
+    targetMode: 'GraphicalEditing',
+    mediaFamily: 'Image',
+    originCell: FakeElement {
+      tagName: 'DIV',
+      children: [],
+      parentElement: [FakeElement],
+      dataset: [Object],
+      style: {},
+      attributes: {},
+      listeners: {},
+      classList: [FakeClassList],
+      _className: 'panel-cell',
+      textContent: '',
+      type: '',
+      value: '',
+      checked: false,
+      isConnected: true
+    }
+  },
+  label: 'cell-1 id=GraphicalEditor tabs=[] active= size=unknown-size hidden=no display=',
+  description: { panelType: 'GraphicalEditor', cellId: 'origin-a' },
+  viewport: { width: 1440, height: 900 }
+}
+[NV-WEB-RESOURCE] destination cell {
+  label: 'cell-2 id=WebResourceBrowserPanel tabs=[] active= size=unknown-size hidden=no display=',
+  description: { panelType: 'WebResourceBrowserPanel', cellId: '' },
+  viewport: { width: 1440, height: 900 },
+  destinationCreated: false,
+  reused: 'existing-browser'
+}
+[NV-WEB-RESOURCE] tab state before { tabCountBefore: 0, tabsBefore: [], activeTabBefore: '' }
+[NV-WEB-RESOURCE] tab state after {
+  tabCountAfter: 1,
+  tabsAfter: [ 'WebResourceBrowserPanel' ],
+  activeTabAfter: 'WebResourceBrowserPanel',
+  openedTabId: 'resource-browser-anchored',
+  destinationCell: {
+    label: 'cell-2 id=WebResourceBrowserPanel tabs=[WebResourceBrowserPanel] active=WebResourceBrowserPanel size=unknown-size hidden=no display=',
+    description: { panelType: 'WebResourceBrowserPanel', cellId: '' },
+    viewport: { width: 1440, height: 900 }
+  },
+  originCell: {
+    label: 'cell-1 id=GraphicalEditor tabs=[] active= size=unknown-size hidden=no display=',
+    description: { panelType: 'GraphicalEditor', cellId: 'origin-a' },
+    viewport: { width: 1440, height: 900 }
+  }
+}
+[insertMediaExternalSource] Unable to open Web Resource Browser. Error: Insert Media origin resolved to WebResourceBrowserPanel; refusing recursive browser split.
+    at Object.launchInsertMediaWebResourceBrowser (eval at loadModuleSource (file:///home/henry/Nodevision/ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs:138:10), <anonymous>:213:13)
+    at file:///home/henry/Nodevision/ApplicationSystem/public/ToolbarJSONfiles/insertMediaExternalSource.test.mjs:452:28
+ok - Insert Media Browse Web click and launcher behavior
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/insertMediaPanelOriginContext.test.mjs
+ok - Insert Media origin capture avoids browser focus and tracks editor identity
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/insertMediaToolbar.test.mjs
+
+TEST ApplicationSystem/public/ToolbarJSONfiles/insertMediaWidgetLifecycle.test.mjs
+✔ a discarded media host does not resume after its module-map request resolves (132.284948ms)
+✔ a live media host initializes its configured family buttons (2.379415ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 143.167614
+
+TEST ApplicationSystem/public/panels/contextualToolbarRegistry.test.mjs
+
+TEST ApplicationSystem/public/panels/panelContentLifecycle.test.mjs
+ok - panel content lifecycle is explicit and idempotent
+
+TEST ApplicationSystem/public/panels/panelTabContextRegression.test.mjs
+ok - active panel tab context switches between FileView and GraphicalEditor toolbar modes
+
+TEST ApplicationSystem/public/panels/panelTabMetadata.test.mjs
+panelTabMetadata tests passed
+
+TEST ApplicationSystem/public/panels/panelTabsLifecycle.test.mjs
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+ok - panel tabs preserve lifecycle, state, canonical references, and close pending mounts
+
+TEST ApplicationSystem/public/panels/panelTabsMove.test.mjs
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+Updating Toolbar state
+ok - panel tabs move live content across panels and preserve state
+
+TEST ApplicationSystem/public/panels/panelZoomCapabilities.test.mjs
+
+TEST ApplicationSystem/public/panels/panelZoomInput.test.mjs
+
+TEST ApplicationSystem/public/panels/savedLayoutModel.test.mjs
+
+TEST ApplicationSystem/public/panels/toolbarBuildersLifecycle.test.mjs
+
+TEST ApplicationSystem/public/panels/toolbarCollapse.test.mjs
+ok - toolbar collapse preserves toolbar DOM state, shared visibility, keyboard restore, and height updates
+
+TEST ApplicationSystem/public/panels/toolbarConditions.test.mjs
+
+TEST ApplicationSystem/public/panels/toolbarDropdownCache.test.mjs
+✔ only requested stale headings rebuild and unavailable menus do not remain stale (5.023148ms)
+✔ opening a dirty menu uses the refreshed context and removes absent menus (1.689824ms)
+✔ closing a visible menu invalidates only its heading for the next open (0.907264ms)
+✔ nested menus open beside their parent and stay inside a small viewport (0.410616ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19.279115
+
+TEST ApplicationSystem/public/panels/toolbarFeedback.test.mjs
+
+TEST ApplicationSystem/public/panels/toolbarFileContext.test.mjs
+✔ resolved paths preserve viewer/editor precedence and refresh on context changes (2.507356ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11.462411
+
+TEST ApplicationSystem/public/panels/toolbarWidgets.test.mjs
+
+TEST ApplicationSystem/public/panels/workspaceAdjacentCell.test.mjs
+ok - workspace adjacent panel placement splits or reuses side cells
+
+TEST ApplicationSystem/public/panels/workspaceCollapse.test.mjs
+Layout: Adding dividers: 2 children in row container
+Layout: Inserted horizontal divider(s) for 2 children
+ok - workspace collapse preserves layout branches, tab state, accessibility, divider behavior, visibility, and serialization
+
+TEST ApplicationSystem/public/panels/worldMapToolbar.test.mjs
+✔ world map command is available only in world editing modes and not for creatures (4.920186ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14.9659
+
+FAILURE COUNT 0

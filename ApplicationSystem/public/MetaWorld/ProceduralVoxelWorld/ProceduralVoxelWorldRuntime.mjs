@@ -66,7 +66,7 @@ export function createProceduralVoxelWorld(THREE, source, colliders, materialOpt
   colliders.push(collider); root.userData.colliderRef = collider;
   const finishChunk=(...args)=>{const entry=finishTerrainChunk(THREE,root,palette,floorOffset,definition,...args);vegetation.attach(entry,args[0]);return entry;};
   const progressiveChunk=cachedChunkBuilder(generator,meshCache,finishChunk,()=>representation.active,()=>appearance.buildStyle);
-  const progressive=infiniteWorld(definition)||definition.geographic?.version===2||!!map||terrainStreaming(definition.streaming).enabled;
+  const progressive=infiniteWorld(definition)||[2,3].includes(definition.geographic?.version)||!!map||terrainStreaming(definition.streaming).enabled;
   const manager = new VoxelChunkManager(generator,definition.chunks.loadRadius,cell=>{
     if(manager.options)return progressiveChunk(cell);
     const start=performance.now(),data=generator.generateChunk(...cell),generated=performance.now();

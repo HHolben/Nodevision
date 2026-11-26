@@ -1,0 +1,212 @@
+{
+  "createdAt": "2026-11-26T11:00:25.885Z",
+  "method": "Individual shell-launched Node processes in order affine, geographic, pointcloud, pointcloud, geographic, affine; no browser or physical presentation.",
+  "runs": [
+    {
+      "name": "affine",
+      "iteration": 1,
+      "raw": {
+        "endpoint": "synthetic affine fit; excludes image I/O, UI and rendering",
+        "cases": [
+          {
+            "count": 10,
+            "durations": [
+              0.11777800000000127,
+              0.05588300000000146,
+              0.05095800000000139,
+              0.03498700000000099,
+              0.03248299999999915,
+              0.03240800000000377,
+              0.031988999999995826,
+              0.04957300000000231,
+              0.03640000000000043,
+              0.034886000000000195
+            ]
+          },
+          {
+            "count": 100,
+            "durations": [
+              0.5203739999999968,
+              1.2031920000000014,
+              0.18227899999999408,
+              0.21295699999999584,
+              0.17586299999999966,
+              0.18531700000000484,
+              0.1652470000000008,
+              0.16246699999999947,
+              0.668689999999998,
+              0.09664200000000278
+            ]
+          },
+          {
+            "count": 1000,
+            "durations": [
+              0.4528930000000031,
+              0.6669759999999982,
+              0.8204609999999946,
+              0.8397350000000046,
+              1.041328,
+              0.6580410000000043,
+              0.3294119999999978,
+              0.5600420000000028,
+              0.5963509999999985,
+              0.8302329999999998
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "affine",
+      "iteration": 2,
+      "raw": {
+        "endpoint": "synthetic affine fit; excludes image I/O, UI and rendering",
+        "cases": [
+          {
+            "count": 10,
+            "durations": [
+              0.07580600000000004,
+              0.04850299999999663,
+              0.047322000000001196,
+              0.10772599999999954,
+              0.03694600000000037,
+              0.03343799999999675,
+              0.03217099999999817,
+              0.03676700000000466,
+              0.032477999999997564,
+              0.035556999999997174
+            ]
+          },
+          {
+            "count": 100,
+            "durations": [
+              0.3354920000000021,
+              0.9760319999999965,
+              0.22528300000000456,
+              0.18647700000000356,
+              0.19534000000000162,
+              0.16732300000000322,
+              0.17639900000000353,
+              0.39129300000000455,
+              0.9628659999999982,
+              0.10732699999999795
+            ]
+          },
+          {
+            "count": 1000,
+            "durations": [
+              0.9841550000000012,
+              0.9475959999999972,
+              0.6197400000000002,
+              0.6627170000000007,
+              0.6252489999999966,
+              0.6490519999999975,
+              0.5445530000000005,
+              0.6905579999999958,
+              0.6759369999999976,
+              0.5765639999999976
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "geographic",
+      "iteration": 1,
+      "raw": {
+        "pixels": 262144,
+        "inputBytes": 1049576,
+        "snapshotBytes": 4138543,
+        "decodeMs": 42.606647000000066,
+        "prepareMs": 20.367705,
+        "chunkAverageMs": 10.046547199999992,
+        "chunkMaxMs": 18.00364400000001
+      }
+    },
+    {
+      "name": "geographic",
+      "iteration": 2,
+      "raw": {
+        "pixels": 262144,
+        "inputBytes": 1049576,
+        "snapshotBytes": 4138543,
+        "decodeMs": 41.381496000000084,
+        "prepareMs": 18.746936000000005,
+        "chunkAverageMs": 7.946218100000027,
+        "chunkMaxMs": 12.132442000000083
+      }
+    },
+    {
+      "name": "pointcloud",
+      "iteration": 1,
+      "raw": {
+        "endpoint": "synthetic bounded LAS prefix decoding and CPU buffer construction; excludes file I/O, GPU upload and rendering",
+        "results": [
+          {
+            "declaredPoints": 10000,
+            "decodedPoints": 10000,
+            "inputBytes": 200000,
+            "outputBytes": 290000,
+            "renderBufferBytes": 240000,
+            "durationMs": 4.397134999999999,
+            "bufferMs": 7.324565
+          },
+          {
+            "declaredPoints": 100000,
+            "decodedPoints": 100000,
+            "inputBytes": 2000000,
+            "outputBytes": 2900000,
+            "renderBufferBytes": 2400000,
+            "durationMs": 3.872989000000004,
+            "bufferMs": 14.648526000000004
+          },
+          {
+            "declaredPoints": 1000000,
+            "decodedPoints": 100000,
+            "inputBytes": 2000000,
+            "outputBytes": 2900000,
+            "renderBufferBytes": 2400000,
+            "durationMs": 3.598160000000007,
+            "bufferMs": 10.118956999999995
+          }
+        ]
+      }
+    },
+    {
+      "name": "pointcloud",
+      "iteration": 2,
+      "raw": {
+        "endpoint": "synthetic bounded LAS prefix decoding and CPU buffer construction; excludes file I/O, GPU upload and rendering",
+        "results": [
+          {
+            "declaredPoints": 10000,
+            "decodedPoints": 10000,
+            "inputBytes": 200000,
+            "outputBytes": 290000,
+            "renderBufferBytes": 240000,
+            "durationMs": 3.322524999999999,
+            "bufferMs": 8.912611000000005
+          },
+          {
+            "declaredPoints": 100000,
+            "decodedPoints": 100000,
+            "inputBytes": 2000000,
+            "outputBytes": 2900000,
+            "renderBufferBytes": 2400000,
+            "durationMs": 6.3145489999999995,
+            "bufferMs": 14.881833000000007
+          },
+          {
+            "declaredPoints": 1000000,
+            "decodedPoints": 100000,
+            "inputBytes": 2000000,
+            "outputBytes": 2900000,
+            "renderBufferBytes": 2400000,
+            "durationMs": 2.8860950000000116,
+            "bufferMs": 10.122562000000002
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -93,19 +93,26 @@ export function createToolbarDropdowns({ prebuiltDropdowns, isDirty, rebuildPreb
 
   function positionToolbarDropdown(dropdown, anchor = dropdown?.parentElement) {
     if (!dropdown || !anchor) return;
-    dropdown.style.left = "0px";
-    dropdown.style.right = "auto";
-    dropdown.style.maxWidth = "calc(100vw - " + (TOOLBAR_DROPDOWN_VIEWPORT_MARGIN * 2) + "px)";
-
+    const margin = TOOLBAR_DROPDOWN_VIEWPORT_MARGIN;
     const anchorRect = anchor.getBoundingClientRect();
-    const dropdownRect = dropdown.getBoundingClientRect();
     const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
-    if (!viewportWidth || dropdownRect.width <= 0) return;
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    const nested = anchor.classList?.contains("toolbar-button--dropdown-item");
+    dropdown.style.position = "fixed";
+    dropdown.style.maxWidth = `calc(100vw - ${margin * 2}px)`;
+    const availableHeight = nested ? viewportHeight - margin * 2 : viewportHeight - anchorRect.bottom - margin;
+    dropdown.style.maxHeight = `${Math.max(0, availableHeight)}px`;
+    dropdown.style.left = `${margin}px`;
+    dropdown.style.top = `${margin}px`;
+    const rect = dropdown.getBoundingClientRect();
+    let left = nested ? anchorRect.right : anchorRect.left;
+    if (nested && left + rect.width > viewportWidth - margin) left = anchorRect.left - rect.width;
+    left = Math.max(margin, Math.min(left, viewportWidth - rect.width - margin));
+    let top = nested ? anchorRect.top : anchorRect.bottom - 1;
+    top = Math.max(margin, Math.min(top, viewportHeight - rect.height - margin));
+    dropdown.style.left = `${Math.round(left)}px`;
+    dropdown.style.top = `${Math.round(top)}px`;
 
-    const minLeft = TOOLBAR_DROPDOWN_VIEWPORT_MARGIN;
-    const maxLeft = Math.max(minLeft, viewportWidth - dropdownRect.width - TOOLBAR_DROPDOWN_VIEWPORT_MARGIN);
-    const clampedViewportLeft = Math.min(Math.max(anchorRect.left, minLeft), maxLeft);
-    dropdown.style.left = Math.round(clampedViewportLeft - anchorRect.left) + "px";
   }
 
   function bindToolbarDropdownPanel(dropdown, anchor) {
@@ -115,6 +122,12 @@ export function createToolbarDropdowns({ prebuiltDropdowns, isDirty, rebuildPreb
     dropdown.__nvToolbarDropdownPanelBound = true;
     dropdown.addEventListener("mouseenter", () => clearToolbarDropdownCloseTimer(dropdown));
     dropdown.addEventListener("mouseleave", () => scheduleToolbarDropdownClose(dropdown, dropdown.__nvToolbarDropdownAnchor || anchor));
+    // Fixed descendants must not remain at stale coordinates when this panel scrolls.
+    dropdown.addEventListener("scroll", () => {
+      Object.values(prebuiltDropdowns).forEach((child) => {
+        if (child !== dropdown && dropdown.contains?.(child)) closeToolbarDropdown(child);
+      });
+    });
   }
 
   function refreshPrebuiltDropdownForAnchor(dropdown, anchor) {
@@ -157,6 +170,13 @@ export function createToolbarDropdowns({ prebuiltDropdowns, isDirty, rebuildPreb
     trigger?.setAttribute?.("aria-expanded", "true");
   }
 
+
+  // A resized viewport invalidates the measured placement of open panels.
+  if (typeof window !== "undefined") {
+    window.addEventListener?.("resize", () => {
+      Object.values(prebuiltDropdowns).forEach(closeToolbarDropdown);
+    });
+  }
 
   // Expose lifecycle operations used by the toolbar builders and cache owner.
   return { clearToolbarDropdownCloseTimer, closeToolbarDropdown, scheduleToolbarDropdownClose, hideUnrelatedDropdowns,

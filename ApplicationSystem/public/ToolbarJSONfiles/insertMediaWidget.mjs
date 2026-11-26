@@ -31,11 +31,13 @@ export async function initToolbarWidget(hostElement) {
   try {
     moduleMap = await loadModuleMapFamilies();
   } catch (err) {
+    if (hostElement.__nvToolbarDiscarded) return;
     console.warn("[insertMediaWidget] ModuleMap.csv load failed:", err);
     detail.textContent = "Failed to load ModuleMap.csv";
     return;
   }
 
+  if (hostElement.__nvToolbarDiscarded) return;
   const currentMode = window.NodevisionState?.currentMode || "";
   const inVirtualWorld = currentMode === "Virtual World Editing" || currentMode === "VR World Editing";
   const virtualWorldModelExts = new Set(["stl", "obj", "scad", "gltf", "glb", "gox"]);
@@ -48,6 +50,7 @@ export async function initToolbarWidget(hostElement) {
   const show = async (family) => {
     const originContext = captureInsertMediaOriginContext({ familyKey: family, mediaFamily: family });
     const bookmark = family === "Image" ? await captureAssetEditorContext(originContext.originCell) : null;
+    if (hostElement.__nvToolbarDiscarded) return;
     detail.innerHTML = "";
     let exts = Array.from(byFamily.get(family) || []);
     if (inVirtualWorld && family === "Model") exts = exts.filter((ext) => virtualWorldModelExts.has(ext));
@@ -102,5 +105,6 @@ export async function initToolbarWidget(hostElement) {
     familyRow.appendChild(b);
   }
   const onlineOrigin = await captureAssetEditorContext(captureInsertMediaOriginContext().originCell);
+  if (hostElement.__nvToolbarDiscarded) return;
   if (supportsOnlineMedia(onlineOrigin)) appendOnlineMediaButton(familyRow, () => ({ cell: onlineOrigin.cell }), message => { detail.textContent = message; });
 }
