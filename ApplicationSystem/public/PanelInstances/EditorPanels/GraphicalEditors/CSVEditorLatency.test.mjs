@@ -28,7 +28,7 @@ let saved;
 globalThis.fetch = async (url, options) => {
   if (url === '/api/save') {
     saved = JSON.parse(options.body);
-    return new Response('{}');
+    return new Response('{"success":true}');
   }
   return new Response('A,B\nC');
 };

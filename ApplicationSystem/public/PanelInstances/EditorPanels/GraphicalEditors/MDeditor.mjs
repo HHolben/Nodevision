@@ -7,6 +7,8 @@ import { setWordCount } from "/StatusBar.mjs";
 import { recordEditedFile } from "/RecentFiles.mjs";
 import { applyMarkdownRenderClass, ensureMarkdownStyles, renderMarkdown } from "/utils/markdownRenderer.mjs";
 import { serializeMarkdownFromRenderedElement } from "./MarkdownRenderedEditorSerialization.mjs";
+import { documentRevision, saveDocumentRevision, sameDocumentPath } from '/utils/documentRevision.mjs';
+import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
 
 function isRenderedEditorFocused(editor) {
   const active = document.activeElement;
@@ -149,6 +151,8 @@ export async function renderEditor(filePath, container) {
 
   const syncRenderedEditorToSource = () => {
     textarea.value = serializeMarkdownFromRenderedElement(preview);
+    if (window.NodevisionState) window.NodevisionState.fileIsDirty = true;
+    updateToolbarState({ fileIsDirty: true });
     recordEditedFile(filePath);
     updateCount();
   };
@@ -162,7 +166,9 @@ export async function renderEditor(filePath, container) {
     const res = await fetch(`/Notebook/${filePath}`);
     if (!res.ok) throw new Error(res.statusText);
 
-    const mdText = await res.text();
+    const bytes = await res.arrayBuffer();
+    let diskRevision = await documentRevision(bytes);
+    const mdText = new TextDecoder().decode(bytes);
     textarea.value = mdText;
     renderPreviewNow();
     updateCount();
@@ -177,11 +183,15 @@ export async function renderEditor(filePath, container) {
 
     window.saveMDFile = async (path = filePath) => {
       const content = window.getEditorMarkdown();
-      await fetch("/api/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: path || filePath, content }),
-      });
+      const target = path || filePath;
+      const nextRevision = await documentRevision(new TextEncoder().encode(content));
+      const result = await saveDocumentRevision({ path: target, sourcePath: filePath, content }, sameDocumentPath(target, filePath) ? diskRevision : null, { onReload: createGraphicalReload(filePath, () => wrapper) });
+      if (result.savedCopy || result.reloaded) return false;
+      if (sameDocumentPath(target, filePath)) diskRevision = nextRevision;
+      if (textarea.value === content && window.__nvMarkdownActivePath === filePath) {
+        if (window.NodevisionState) window.NodevisionState.fileIsDirty = false;
+        updateToolbarState({ fileIsDirty: false });
+      }
       console.log("Saved Markdown file:", path || filePath);
     };
   } catch (err) {

@@ -5,29 +5,25 @@ import { moduleState, TAG_STRING } from "./ModuleState.mjs";
 import { editableJsonToNbt, gzipNbtBuffer, arrayBufferToBase64, tagNameFromId, tagIdFromName } from "./TagIdFromName.mjs";
 import { serializeNBT } from "../../ViewPanels/FileViewers/ViewNBT/serializeNBT.mjs";
 import { markEditorClean, updateDirtyState } from "./ShowCommonVarOverlay.mjs";
+import { saveDocumentRevision, sameDocumentPath } from "/utils/documentRevision.mjs";
 import { setStatus } from "/StatusBar.mjs";
 
 export async function saveNbtCodeFile(path = window.__nvCodeEditorActivePath || window.currentActiveFilePath) {
   if (!moduleState.editorInstance?.getValue) throw new Error("NBT code editor is not ready.");
-  const root = editableJsonToNbt(moduleState.editorInstance.getValue());
+  const editor = moduleState.editorInstance;
+  const session = editor.__nvCodeRevisionSession;
+  if (!session || !sameDocumentPath(session.filePath, path)) throw Error("NBT document revision is unavailable; reopen the editor before saving.");
+  const version = editor.getModel?.()?.getAlternativeVersionId?.();
+  const root = editableJsonToNbt(editor.getValue());
   let buffer = serializeNBT(root);
-  if (moduleState.currentLoadedNbtWasGzip) buffer = await gzipNbtBuffer(buffer);
-  const response = await fetch("/api/save", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      path,
-      content: arrayBufferToBase64(buffer),
-      encoding: "base64",
-      mimeType: "application/x-nbt",
-    }),
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data?.success) {
-    throw new Error(data?.error || data?.message || `Failed to save NBT file (${response.status})`);
-  }
+  if (session.nbtWasGzip) buffer = await gzipNbtBuffer(buffer);
+  const data = await saveDocumentRevision({ path, sourcePath: session.filePath, content: arrayBufferToBase64(buffer), encoding: "base64", mimeType: "application/x-nbt" }, session.diskRevision, { onReload: session.reload });
+  if (data.savedCopy || data.reloaded) return false;
+  if (!/^[a-f0-9]{64}$/.test(data.revision || "")) throw Error("Saved revision is unavailable; reopen the document before saving again.");
+  session.diskRevision = data.revision;
+  if (moduleState.editorInstance !== editor || (version !== undefined && version !== editor.getModel?.()?.getAlternativeVersionId?.())) return false;
   markEditorClean();
-  window.dispatchEvent(new CustomEvent("nodevision-file-saved", { detail: { filePath: path } }));
+  window.dispatchEvent(new CustomEvent("nodevision-file-saved", { detail: { filePath: path, editor } }));
   setStatus("NBT", "Tags saved");
   return true;
 }

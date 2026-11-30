@@ -64,6 +64,7 @@ export function createHtmlEditorCleanup(owner) {
     owner.container.__cleanupHTMLTableDragSelection?.();
     owner.container.__cleanupHTMLCartoonToolbar?.();
     owner.container.__cleanupHTMLCircuits?.();
+    owner.container.__cleanupHTMLMidiScores?.();
     owner.htmlSession.htmlAttentionCleanup?.();
     owner.htmlSession.wysiwyg.removeEventListener("input", owner.htmlSession.handleNativeHtmlInput);
     if (owner.htmlSession.pendingWordCountTimer) {
@@ -91,6 +92,7 @@ export function createHtmlEditorCleanup(owner) {
     owner.container.__cleanupHTMLTableDragSelection = null;
     owner.container.__cleanupHTMLCartoonToolbar = null;
     owner.container.__cleanupHTMLCircuits = null;
+    owner.container.__cleanupHTMLMidiScores = null;
     owner.container.__cleanupHTMLAttention = null;
   };
 }

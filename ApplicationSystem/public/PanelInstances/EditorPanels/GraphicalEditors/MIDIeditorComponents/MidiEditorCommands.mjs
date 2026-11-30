@@ -1,8 +1,9 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorCommands.mjs
 // This module applies note insertion, deletion, duration, and clef commands for one MIDI editor. It uses the canonical document and history transactions while delegating viewport, score, and toolbar updates to the owning editor.
-import { cursorInsertion, resolveInsertionBoundary } from './MidiInsertionCursor.mjs';
+import { resolvedClef } from './MidiClefs.mjs';
+import { cursorInsertion, resolveInsertionBoundary, onsetGroup } from './MidiInsertionCursor.mjs';
 
-const DURATION_VALUES = new Set(["w", "h", "q", "8"]);
+const DURATION_VALUES = new Set(["wd", "w", "hd", "h", "qd", "q", "8d", "8", "16d", "16"]);
 
 // Keep mutable document and selection state owned by the editor instance.
 export function createMidiEditorCommands(context, actions) {
@@ -11,9 +12,12 @@ export function createMidiEditorCommands(context, actions) {
     selectionSnapshot, cursorSnapshotAt, reportMidiEditError, updateStructureView,
     restoreSelection, refreshNoteHighlights, scrollNoteIntoView, syncMidiDirty,
     syncMIDIToolbarState, getSelectedIndices, stopPlayback, incrementalBatchIsPractical,
-    rebuildScoreView, renderSheetMusic, restoreViewportAnchor, updateDurationSystems,
+    rebuildScoreView, renderSheetMusic, restoreViewportAnchor, updateDurationSystems, scrollCaretIntoView,
   } = actions;
   function insertNote(midi = null, duration = "q") {
+    if (!context.trackVisibility.isVisible(context.scoreTrack)) { reportMidiEditError(new Error('Show a track before inserting notes.')); return; }
+    context.keyboardSelection = null;
+    context.entryDuration = DURATION_VALUES.has(duration) ? duration : "q";
     const baseMidi = selection.state.index >= 0 && context.currentNotesData[selection.state.index] && !context.currentNotesData[selection.state.index].rest
       ? context.currentNotesData[selection.state.index].midi
       : context.insertionPitch;
@@ -21,7 +25,6 @@ export function createMidiEditorCommands(context, actions) {
     const nextDuration = DURATION_VALUES.has(duration) ? duration : "q";
 
     const anchor = viewportAnchor();
-    const followEdit = noteIsVisible(selection.state.index);
     let note;
     try {
       const chosen = selection.state.index >= 0 ? {reference: context.currentNotesData[selection.state.index].note, location:null} : cursorInsertion(context.midiDocument, context.insertionCursor);
@@ -33,27 +36,62 @@ export function createMidiEditorCommands(context, actions) {
     updateStructureView(rank, 0, [note], anchor);
     if (context.statusDiv) context.statusDiv.textContent = "Note inserted.";
     context.insertionPitch = nextMidi;
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('nodevision-midi-entry-duration', { detail:nextDuration }));
     restoreSelection({ ids: [], primary: null, anchor: null, cursor:cursorSnapshotAt(rank+1) });
     refreshNoteHighlights();
-    if (followEdit) scrollNoteIntoView(selection.state.index);
+    scrollNoteIntoView(rank, { behavior: 'auto' });
+    scrollCaretIntoView?.();
     syncMidiDirty();
     syncMIDIToolbarState();
   }
 
-  function backspaceNote() {
-    if (selection.state.ids.size || !context.midiDocument) return false;
-    const position = resolveInsertionBoundary(context.midiDocument, context.insertionCursor);
-    if (!position?.left || position.track !== context.scoreTrack) return false;
-    deleteSelectedNotes([position.rank - 1], true);
-    return true;
+  function deleteCrossTrackSelection() {
+    const notes = [...selection.state.ids].map(id => context.midiDocument.noteOrder.byId(id)).filter(Boolean);
+    if (!notes.some(note => note.track !== context.scoreTrack)) return null;
+    if (notes.some(note => !context.trackVisibility.isVisible(note.track))) { reportMidiEditError(Error('Show selected tracks before deleting their notes.')); return false; }
+    const before = selectionSnapshot(), after = { ids: [], primary: null, anchor: null, cursor: before.cursor };
+    try {
+      if (context.playbackState.status !== 'stopped') stopPlayback({ resetIndex:false, rerender:false });
+      context.midiHistory.edit(notes.map(note => ({ note, delete:true })), before, after, { mode:context.combinedLyricMode, activeVerse:context.midiVerseActions?.activeVerse });
+      rebuildScoreView(); restoreSelection(after); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState();
+      if (context.statusDiv) context.statusDiv.textContent = `Deleted ${notes.length} selected notes across tracks.`;
+      return true;
+    } catch (error) { reportMidiEditError(error); return false; }
   }
+  function deleteAtCursor(backward = false) {
+    if (!context.trackVisibility.isVisible(context.scoreTrack) || !context.midiDocument) return false;
+    const crossTrack = deleteCrossTrackSelection();
+    if (crossTrack !== null) return crossTrack;
+    const selected = getSelectedIndices();
+    if (selected.length) return Boolean(deleteSelectedNotes(selected, backward));
+    const position = resolveInsertionBoundary(context.midiDocument, context.insertionCursor);
+    if (!position || position.track !== context.scoreTrack) return false;
+    const group = onsetGroup(context.midiDocument, context.scoreTrack, backward ? position.rank - 1 : position.rank);
+    if (!group) return false;
+    return Boolean(deleteSelectedNotes(Array.from({ length: group.end - group.start }, (_, i) => group.start + i), backward));
+  }
+  function backspaceNote() { return deleteAtCursor(true); }
 
   function insertRest() {
-    reportMidiEditError(new Error("Rest insertion is unavailable because it would move existing MIDI events."));
+    if (!context.trackVisibility.isVisible(context.scoreTrack) || !context.insertionCursor) return;
+    try {
+      const tick = context.insertionCursor.tick + durationTicks(context.entryDuration || 'q');
+      if (context.midiDocument.notes.some(note => note.track === context.scoreTrack && !note.on.deleted && !note.off.deleted && note.on.tick < tick && note.off.tick > context.insertionCursor.tick)) throw Error('A rest cannot be inserted over sounding notes.');
+      const extendsTrack = tick > (context.scoreTrack.endEvent?.tick ?? 0);
+      if (extendsTrack) { context.midiHistory.extendTrackEnd(context.scoreTrack, tick, selectionSnapshot()); syncMidiDirty(); }
+      const rank = context.midiDocument.noteOrder.insertionRank({ track: context.scoreTrack, id: -1, on: { tick, order: -Infinity } });
+      restoreSelection({ ids: [], primary: null, anchor: null, cursor: { ...cursorSnapshotAt(rank), tick } });
+      if (extendsTrack) renderSheetMusic();
+      refreshNoteHighlights(); scrollCaretIntoView?.(); syncMIDIToolbarState();
+      if (context.statusDiv) context.statusDiv.textContent = 'Rest entered; caret advanced without moving notes.';
+    } catch (error) { reportMidiEditError(error); }
   }
 
   function deleteSelectedNotes(indices = getSelectedIndices(), backspace = false) {
+    if (!context.trackVisibility.isVisible(context.scoreTrack)) return;
+    const crossTrack = deleteCrossTrackSelection(); if (crossTrack !== null) return crossTrack;
     if (!indices.length) return;
+    context.keyboardSelection = null;
 
     if (context.playbackState.status !== "stopped") {
       stopPlayback({ resetIndex: false, rerender: false });
@@ -67,9 +105,9 @@ export function createMidiEditorCommands(context, actions) {
     const channel = context.currentNotesData[firstDeleted].note.on.data[0] & 15;
     const left = context.currentNotesData[firstDeleted - 1]?.note;
     const right = context.currentNotesData.find((entry, index) => index >= firstDeleted && !deletedIds.has(entry.note.id))?.note;
-    const afterCursor = { track:context.midiDocument.tracks.indexOf(context.scoreTrack), leftId:left?.id ?? null, rightId:right?.id ?? null, tick:backspace ? (left?.off.tick ?? right?.on.tick ?? 0) : context.currentNotesData[firstDeleted].note.on.tick, channel };
+    const afterCursor = { track:context.midiDocument.tracks.indexOf(context.scoreTrack), leftId:left?.id ?? null, rightId:right?.id ?? null, tick:context.currentNotesData[firstDeleted].note.on.tick, channel };
     const afterSelection = { ids:[], primary:null, anchor:null, cursor:afterCursor };
-    try { context.midiHistory.edit(indices.map(index => ({ note: context.currentNotesData[index].note, delete: true })), beforeSelection, afterSelection); }
+    try { context.midiHistory.edit(indices.map(index => ({ note: context.currentNotesData[index].note, delete: true })), beforeSelection, afterSelection, { mode:context.combinedLyricMode, activeVerse:context.midiVerseActions?.activeVerse }); }
     catch (err) { reportMidiEditError(err); return; }
     const runs = [];
     for (const index of indices) {
@@ -95,9 +133,11 @@ export function createMidiEditorCommands(context, actions) {
   }
 
   function setSelectedDuration(duration) {
+    if (!context.trackVisibility.isVisible(context.scoreTrack)) return;
     if (!DURATION_VALUES.has(duration)) return;
     const indices = getSelectedIndices();
     if (!indices.length) return;
+    if ([...selection.state.ids].some(id => context.midiDocument.noteOrder.byId(id)?.track !== context.scoreTrack)) { reportMidiEditError(Error('Changing duration across tracks is not available yet.')); return; }
     try {
       const changed = context.midiHistory.edit(indices.map(index => ({ note: context.currentNotesData[index].note, duration: durationTicks(duration) })), selectionSnapshot());
       if (!changed) return;
@@ -111,13 +151,13 @@ export function createMidiEditorCommands(context, actions) {
     syncMIDIToolbarState();
   }
 
-  function setClef(nextClef) {
-    const allowed = new Set(["treble", "bass", "alto", "tenor"]);
-    if (!allowed.has(nextClef)) return;
-    context.currentClef = nextClef;
-    renderSheetMusic();
-    syncMIDIToolbarState();
+  function setClef(nextClef, track = context.scoreTrack) {
+    try {
+      if (!context.midiHistory?.setClef(track, nextClef, selectionSnapshot())) return;
+      if (track === context.scoreTrack || context.multitrackLayout) { context.currentClef = resolvedClef(context.scoreTrack); renderSheetMusic(); }
+      context.midiLayers?.refresh(); syncMidiDirty();
+    } catch (error) { reportMidiEditError(error); }
   }
 
-  return { insertNote, backspaceNote, insertRest, deleteSelectedNotes, setSelectedDuration, setClef };
+  return { insertNote, backspaceNote, deleteAtCursor, insertRest, deleteSelectedNotes, setSelectedDuration, setClef };
 }

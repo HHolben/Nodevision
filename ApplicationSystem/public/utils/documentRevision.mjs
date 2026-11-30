@@ -1,0 +1,60 @@
+// Nodevision/ApplicationSystem/public/utils/documentRevision.mjs
+// This module identifies the exact bytes loaded by an editor and submits conditional document saves. It leaves editor state untouched when the server reports a conflict.
+
+// Digest the original response bytes, including byte-order marks and binary data.
+export async function documentRevision(bytes) {
+  if (!globalThis.crypto?.subtle) {
+    const input = new Uint8Array(bytes), chunks = [];
+    for (let index = 0; index < input.length; index += 4096) chunks.push(String.fromCharCode(...input.subarray(index, index + 4096)));
+    const response = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: '.nodevision-revision-probe', revisionBytes: btoa(chunks.join('')) }) });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !/^[a-f0-9]{64}$/.test(result?.revision || '')) throw Error('Document revision checking is unavailable; reconnect before saving.');
+    return result.revision;
+  }
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+}
+
+export function sameDocumentPath(a, b) {
+  const normalize = value => String(value || '').replace(/\\/g, '/').replace(/^\/+/, '').replace(/^Notebook\//i, '');
+  return normalize(a) === normalize(b);
+}
+
+// A rejected conditional write never alters the caller's editor or revision.
+export async function saveDocumentRevision(payload, expectedSha256, { request = fetch, onTooLarge, onReload } = {}) {
+  if (expectedSha256 === undefined) throw Error('The loaded file revision is unavailable; reopen the document before saving.');
+  const response = await request('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, expectedSha256 }) });
+  const result = await response.json().catch(() => null);
+  if (response.status === 413 && onTooLarge) { onTooLarge(result); return { notSaved: true }; }
+  if (!response.ok || !result?.success) {
+    if (result?.code === 'REVISION_CONFLICT' && globalThis.confirm?.('This file changed on disk. Your edits are still open. Save them as a new file?')) {
+      const copyPath = globalThis.prompt?.('Choose a new Notebook path for your unsaved copy:');
+      if (copyPath && !sameDocumentPath(copyPath, payload.path)) {
+        const copy = { ...payload, path: copyPath };
+        delete copy.sourcePath;
+        const saved = await saveDocumentRevision(copy, null, { request, onTooLarge });
+        if (saved.notSaved) return saved;
+        return { success: true, savedCopy: saved.savedCopy || copyPath };
+      }
+    }
+    if (result?.code === 'REVISION_CONFLICT') {
+      const current = await fetch(`/api/fileCodeContent?path=${encodeURIComponent(payload.path)}`, { cache: 'no-store' });
+      const disk = current.status === 404 ? null : await current.json().catch(() => null);
+      if ((current.ok && /^[a-f0-9]{64}$/.test(disk?.revision || '')) || current.status === 404) {
+        if (current.ok && onReload && globalThis.confirm?.('Reload the disk version and discard the unsaved changes in this editor?')) {
+          await onReload(disk);
+          return { reloaded: true };
+        }
+        const question = current.status === 404
+          ? 'The file was deleted. Recreate it with your edits?'
+          : 'Replace the current disk version with your edits? The current version will be backed up.';
+        if (globalThis.confirm?.(question)) return saveDocumentRevision(payload, disk?.revision ?? null, { request, onTooLarge, onReload });
+      }
+    }
+    const message = result?.code === 'REVISION_CONFLICT'
+      ? 'This file changed on disk. Your edits are still open; save a copy or reload after preserving them.'
+      : result?.error || `Save failed (HTTP ${response.status}).`;
+    throw Object.assign(Error(message), { code: result?.code });
+  }
+  return result;
+}

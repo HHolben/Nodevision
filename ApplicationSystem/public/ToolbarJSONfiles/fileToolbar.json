@@ -97,6 +97,13 @@
   },
   {
     "ToolbarCategory": "File",
+    "heading": "Save Score HTML Copy",
+    "callbackKey": "SaveScoreHtmlAs",
+    "modes": ["HTMLediting", "HTML Editing"],
+    "preventAutoSubToolbar": true
+  },
+  {
+    "ToolbarCategory": "File",
     "heading": "Save As Template",
     "hotkeyText": "",
     "callbackKey": "SaveAsTemplate",

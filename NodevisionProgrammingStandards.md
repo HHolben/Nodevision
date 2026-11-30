@@ -102,6 +102,8 @@ The Nodevision root directory contains the following directories:
 6. ServerSettings
 This folder contains private information and settings regarding the Nodevision server. These settings and data are to be kept hidden from all users without admin status.
 
+Notebook documents may also be edited with external applications. Nodevision must coordinate concurrent persistence operations it initiates for the same document. During an active persistence transaction, the Notebook and backup storage roots and participating directories must remain structurally stable; external relocation, replacement, or reorganization of those directories is unsupported. Nodevision should detect such changes where reasonably possible and report a safe, actionable failure. This operating condition does not weaken authentication, authorization, filesystem containment, symbolic-link protections, document or backup integrity, or read privacy.
+
 ### File Commenting Conventions
 
 All Nodevision files under the ApplicationSystem directory (with exception to file types that do not support comments), excluding files of third-party dependencies, must begin with or have at the earliest lines where they may be inserted without disrupting syntax:

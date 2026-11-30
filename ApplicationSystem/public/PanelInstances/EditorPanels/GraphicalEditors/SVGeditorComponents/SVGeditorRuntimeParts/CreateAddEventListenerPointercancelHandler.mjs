@@ -6,6 +6,8 @@ import { clearSvgMarquee } from "./ClearSvgMarquee.mjs";
 
 import { toSvgPoint } from "../svgDom.mjs";
 import { resolveEditorHookSavePath } from "./ParseEditableSvgRoot.mjs";
+import { documentRevision, sameDocumentPath } from '/utils/documentRevision.mjs';
+import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
 
 // Create Add Event Listener Pointercancel Handler operations.
 export function createAddEventListenerPointercancelHandler(owner) {
@@ -69,11 +71,17 @@ export function createSaveWYSIWYGFileHandler(owner) {
   return async path => {
     const targetPath = resolveEditorHookSavePath("SVG Editor", owner.filePath, path);
     const content = owner.svgSession.serializeSvgForSave();
-    if (!await saveSvgRequest({ path: targetPath, sourcePath: owner.filePath, content })) {
+    if (owner.svgSession.diskRevision === undefined) throw Error('SVG source revision is unavailable; reopen the document before saving.');
+    const nextRevision = await documentRevision(new TextEncoder().encode(content));
+    const result = await saveSvgRequest({ path: targetPath, sourcePath: owner.filePath, content, expectedSha256: sameDocumentPath(targetPath, owner.filePath) ? owner.svgSession.diskRevision : null }, { onReload: createGraphicalReload(owner.filePath, () => owner.svgSession.svgRoot) });
+    if (!result) {
       owner.svgSession.markDocumentDirty(true);
       owner.svgSession.setStatus("Save failed: SVG exceeds the request size limit. Download a backup or keep editing.");
       return false;
     }
+    if (result.savedCopy || result.reloaded) return false;
+    if (sameDocumentPath(targetPath, owner.filePath)) owner.svgSession.diskRevision = nextRevision;
+    if (content !== owner.svgSession.serializeSvgForSave()) return false;
     owner.svgSession.markDocumentDirty(false);
     owner.svgSession.setStatus("Saved: " + targetPath);
     return true;

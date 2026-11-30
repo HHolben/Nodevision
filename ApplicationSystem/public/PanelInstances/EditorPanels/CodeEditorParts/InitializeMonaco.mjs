@@ -12,9 +12,10 @@ import { installNbtTagEditorContext, clearNbtTagEditorContext } from "./ApplyNbt
 import { setStatus } from "/StatusBar.mjs";
 import { toggleEditorWordWrap, registerCodeEditorLiveProvider } from "./RegisterCodeEditorLiveProvider.mjs";
 import { showCommonVarOverlay, updateDirtyState } from "./ShowCommonVarOverlay.mjs";
+import { createSourceReload } from './ReloadCodeDocument.mjs';
 import { notifyNbtTagContext } from "./ResolveEditableNbtTag.mjs";
 
-export function initializeMonaco(filePath, content, loadRequestId = moduleState.editorLoadRequestId) {
+export function initializeMonaco(filePath, content, loadRequestId = moduleState.editorLoadRequestId, diskRevision) {
   const perf = createPerformanceOperation("CodeEditor Monaco init", { path: filePath });
   incrementPerformanceCounter("CodeEditor.initializeMonacoCalls");
   const targetContainer = moduleState.editorContainer;
@@ -196,7 +197,10 @@ export function initializeMonaco(filePath, content, loadRequestId = moduleState.
       defaultFontSize: initialFontSize,
       fontSize: initialFontSize,
       dirty: false,
+      diskRevision,
     };
+    session.reload = createSourceReload(session);
+    moduleState.editorInstance.__nvCodeRevisionSession = session;
     targetContainer.__nvCodeEditorSession = session;
     const host = targetContainer.closest(".nv-panel-tab-content") || targetContainer.parentElement;
     if (host) {

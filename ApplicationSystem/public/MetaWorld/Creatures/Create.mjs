@@ -1,3 +1,6 @@
+// Nodevision/ApplicationSystem/public/MetaWorld/Creatures/Create.mjs
+// This module creates validated creature world documents using a conditional absent-destination save so existing Notebook files are preserved.
+
 import {creatureAssembly} from '../Mobs/Registry.mjs';
 import {BUILTIN_HARE,creatureHtml,resourcePath} from './Document.mjs';
 import {invalidateCreatureDiscovery} from './Discovery.mjs';
@@ -7,8 +10,9 @@ export function newCreatureWorld({name='New Creature',speciesId='user-'+crypto.r
 }
 export async function writeNewCreature(path,world,{html}={}){
  const ref=resourcePath(path.startsWith('/')?path:'/Notebook/'+path);if(!ref.startsWith('/Notebook/')||!ref.endsWith('.html'))throw Error('Choose a Notebook .html path');const relative=decodeURIComponent(ref.slice(10));let content=creatureHtml(world,ref);if(html!==undefined){const {injectWorldDefinitionIntoHtml}=await import('../../PanelInstances/ViewPanels/GameViewDependencies/worldSave.mjs');content=injectWorldDefinitionIntoHtml(html,world);}
- let response=await fetch('/api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:relative})});if(!response.ok)throw Error('Cannot create creature: path exists or directory is unavailable');
- response=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:relative,content})});if(!response.ok)throw Error('Creature HTML save failed');invalidateCreatureDiscovery();return {path:relative,world};
+ const response=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:relative,content,expectedSha256:null})});
+ const result=await response.json().catch(()=>null);if(!response.ok||!result?.success)throw Error(result?.code==='REVISION_CONFLICT'?'Cannot create creature: the destination already exists.':result?.error||'Creature HTML save failed');
+ invalidateCreatureDiscovery();return {path:relative,world};
 }
 export async function createCreatureDocument(options={}){
  let path=options.path;if(!path){const {showNewFileOverlay}=await import('../../TemplateSystem/NewDocumentController.mjs');const request=await showNewFileOverlay({title:'New Creature (HTML)',defaultFilename:'Creature.html'});if(!request)return false;const {getCurrentNotebookDirectory}=await import('../../TemplateSystem/TemplateApi.mjs');path=[getCurrentNotebookDirectory(),request.filename].filter(Boolean).join('/');}

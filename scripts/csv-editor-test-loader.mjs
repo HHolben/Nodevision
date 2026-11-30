@@ -10,6 +10,8 @@ const stubs = {
   './CSVRangeInteraction.mjs': 'export function bindCsvRangeInteraction() { return {selectionChanged(){}, invalidate(){}, dispose(){}}; }',
 };
 export async function resolve(specifier, context, next) {
+  if (specifier === '/utils/documentRevision.mjs') return next(new URL('../ApplicationSystem/public/utils/documentRevision.mjs', import.meta.url).href, context);
+  if (specifier === '/utils/reloadGraphicalDocument.mjs') return next(new URL('../ApplicationSystem/public/utils/reloadGraphicalDocument.mjs', import.meta.url).href, context);
   if (Object.hasOwn(stubs, specifier)) {
     return { url: 'data:text/javascript,' + encodeURIComponent(stubs[specifier]), shortCircuit: true };
   }

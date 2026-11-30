@@ -4,7 +4,7 @@ import { createMidiPlaybackTimeline } from './MidiPlaybackTimeline.mjs';
 import { createMidiInstrumentProvider } from './MidiInstrumentProvider.mjs';
 import { createMidiPlaybackChase } from './MidiPlaybackChase.mjs';
 
-export function createMidiPlaybackEngine({ document: getDocument, mixer, sequence = () => 0, rate: getRate = () => 1, onStatus = () => {}, onNotes = () => {}, onError = () => {}, instrumentProvider = null, voiceLimit = 128 }) {
+export function createMidiPlaybackEngine({ document: getDocument, mixer, sequence = () => 0, rate: getRate = () => 1, onStatus = () => {}, onNotes = () => {}, onError = () => {}, instrumentProvider = null, voiceLimit = 128, programOverride = () => null, trackAudible = () => true }) {
   const provider = instrumentProvider || createMidiInstrumentProvider();
   const maxVoices = Math.max(1, Math.min(512, Math.floor(Number(voiceLimit) || 128)));
   let ctx, master, timeline, timer = null, generation = 0, cursor = 0, offset = 0, started = 0, speed = 1, status = 'stopped';
@@ -55,10 +55,10 @@ export function createMidiPlaybackEngine({ document: getDocument, mixer, sequenc
     if (voices.size >= maxVoices) { const oldest = voices.values().next().value; oldest.release(ctx.currentTime, true); voices.delete(oldest); }
   }
   function startVoice(item, program, when, queueNote = true) {
-    const data = item.event.data, channel = data[0] & 15, key = `${channel}:${data[1]}`;
+    const data = item.event.data, channel = data[0] & 15, key = `${item.track}:${channel}:${data[1]}`;
     reserveVoice();
     let voice;
-    voice = provider.start(ctx, channelGain(item.track, channel), { pitch: data[1], velocity: data[2], program, when, onended: () => voices.delete(voice) });
+    voice = provider.start(ctx, channelGain(item.track, channel), { pitch: data[1], velocity: data[2], program: programOverride(item.track) ?? program, when, onended: () => voices.delete(voice) });
     voices.add(voice);
     if (queueNote) { if (!queues.has(key)) queues.set(key, []); queues.get(key).push(voice); }
     return voice;
@@ -79,8 +79,8 @@ export function createMidiPlaybackEngine({ document: getDocument, mixer, sequenc
       }
       return;
     }
-    if (silent || channel === 9 || (type !== 0x90 && type !== 0x80)) return;
-    const key = `${channel}:${data[1]}`;
+    if (silent || channel === 9 || (type !== 0x90 && type !== 0x80) || !trackAudible(item.track)) return;
+    const key = `${item.track}:${channel}:${data[1]}`;
     if (type === 0x90 && data[2]) {
       startVoice(item, state.program, when);
     } else {
@@ -97,7 +97,7 @@ export function createMidiPlaybackEngine({ document: getDocument, mixer, sequenc
     const chase = createMidiPlaybackChase();
     while (cursor < timeline.events.length && timeline.events[cursor].seconds < time) {
       const item = timeline.events[cursor++], channel = item.event.data[0] & 15;
-      chase.observe(item, channels[channel]);
+      if ((item.event.data[0] & 0xe0) !== 0x80 || trackAudible(item.track)) chase.observe(item, channels[channel]);
       apply(item, 0, true);
     }
     for (const { item, program } of chase.held()) startVoice(item, program, ctx.currentTime);

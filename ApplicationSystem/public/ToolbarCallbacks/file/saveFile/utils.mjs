@@ -108,13 +108,13 @@ export function getFileExtension(pathValue = "") {
   return clean.slice(dot + 1).toLowerCase();
 }
 
-export function notifyFileSaved(path) {
+export function notifyFileSaved(path, editor = null) {
   try { recordEditedFile(path); } catch (error) { console.warn("[saveFile] File saved, but recent-files update failed:", error); }
   if (!path || typeof window === "undefined" || typeof window.dispatchEvent !== "function") return false;
 
   try { window.dispatchEvent(
     new CustomEvent("nodevision-file-saved", {
-      detail: { filePath: path },
+      detail: { filePath: path, editor },
     }),
   ); } catch (error) { console.warn("[saveFile] File saved, but completion notification failed:", error); }
   return true;

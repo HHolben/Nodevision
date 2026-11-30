@@ -7,6 +7,7 @@ import { updateToolbarState } from '/panels/createToolbar.mjs';
 import { clampNumber } from './MidiEditorHelpers.mjs';
 import { createMidiEditorRoot, createMidiEditorElements } from './MidiEditorDom.mjs';
 import { createMidiEditorHostContext } from './MidiEditorHostContext.mjs';
+import { createMidiTrackVisibility } from './MidiTrackVisibility.mjs';
 import { initializeMidiEditorPanels } from './MidiEditorPanels.mjs';
 import { loadMidiEditorDocument } from './MidiEditorLoad.mjs';
 
@@ -16,10 +17,10 @@ export function createMidiEditorRenderer(editorState, actions) {
     isActiveInstance, setActiveInstance, backspaceNote, clearNoteSelection,
     clearRenderEventHandlers, deleteSelectedNotes, extractNotesForEditor, getEditorMIDI,
     handleMIDIAction, insertNote, invalidateNoteSystems, melodyCapture,
-    midiCommandsActive, pauseScore, playScore, publishMidiLayers,
+    midiCommandsActive, pauseScore, playScore, publishMidiLayers, installClipboard,
     registerMIDIHotkeys, renderSheetMusic, renderVisibleSystems, reportMidiEditError,
     resetMidiPlaybackEngine, restartScore, saveMIDIFile, scheduleVisibleSystems,
-    selectMidiTrack, selectionSnapshot, setTempo, stopNotePreview,
+    selectMidiTrack, setTrackVisibility, selectionSnapshot, setClef, setTempo, stopNotePreview,
     stopPlayback, syncMIDIToolbarState, syncMidiDirty, synchronizeTracks,
     updateInsertionCursor,
   } = actions;
@@ -45,7 +46,8 @@ export function createMidiEditorRenderer(editorState, actions) {
     editorState.midiDocument = null;
     editorState.midiHistory = null;
     if (editorState.systemScrollFrame !== null) { window.cancelAnimationFrame(editorState.systemScrollFrame); editorState.systemScrollFrame = null; }
-    editorState.scoreLayout = null; editorState.mountedSystems = new Map();
+    editorState.scoreLayout = null; editorState.multitrackLayout = null; editorState.keyboardSelection = null; editorState.mountedSystems = new Map();
+    editorState.trackVisibility = createMidiTrackVisibility();
     editorState.scoreTrack = null; editorState.insertionCursor = null; editorState.cursorElement = null;
     clearNoteSelection();
     editorState.dragState = null;
@@ -67,6 +69,7 @@ export function createMidiEditorRenderer(editorState, actions) {
       setTempo,
       getTempo: () => editorState.playbackTempoBpm,
       insertMidiNote: (midi, duration = 'q') => midiCommandsActive() && insertNote(midi, duration),
+      setEntryDuration: duration => { if (midiCommandsActive() && ['w','h','q','8','16','wd','hd','qd','8d','16d'].includes(duration)) editorState.entryDuration = duration; },
       deleteSelected: () => midiCommandsActive() && deleteSelectedNotes(),
       backspace: () => midiCommandsActive() && backspaceNote(),
       isActive: midiCommandsActive,
@@ -81,6 +84,7 @@ export function createMidiEditorRenderer(editorState, actions) {
 
     const wrapper = createMidiEditorRoot(container);
     editorState.midiRoot = wrapper;
+    installClipboard?.(wrapper);
 
     const hostContext = createMidiEditorHostContext(editorState, { wrapper, generation, midiTools }, {
       isActiveInstance,
@@ -132,7 +136,7 @@ export function createMidiEditorRenderer(editorState, actions) {
       if (window.MIDILayersContext === editorState.midiLayers) { delete window.MIDILayersContext; window.dispatchEvent(new Event('nv-midi-layers-provider-changed')); }
       editorState.mixerPanel?.dispose(); editorState.midiLayers?.dispose();
       editorState.currentMidiBuffer = null; editorState.midiDocument = null; editorState.midiHistory = null; editorState.mixerPanel = null; editorState.midiLayers = null; editorState.trackSelections.clear();
-      editorState.currentNotesData = []; editorState.scoreTrack = null; editorState.scoreLayout = null;
+      editorState.currentNotesData = []; editorState.scoreTrack = null; editorState.scoreLayout = null; editorState.multitrackLayout = null; editorState.keyboardSelection = null;
       editorState.renderedNotes = []; editorState.renderedNoteXs = []; editorState.renderedNoteBoxes = []; editorState.mountedSystems.clear();
       editorState.activeStave = null; editorState.dragState = null; editorState.marqueeState = null;
       clearNoteSelection();
@@ -144,7 +148,7 @@ export function createMidiEditorRenderer(editorState, actions) {
     hostContext.destroy = cleanup;
 
     const initializePanels = () => initializeMidiEditorPanels(editorState, { wrapper, editorArea }, {
-      selectionSnapshot, reportMidiEditError, stopPlayback, syncMidiDirty, syncMIDIToolbarState, selectMidiTrack, synchronizeTracks, publishMidiLayers, resetMidiPlaybackEngine
+      selectionSnapshot, reportMidiEditError, stopPlayback, syncMidiDirty, syncMIDIToolbarState, selectMidiTrack, synchronizeTracks, publishMidiLayers, resetMidiPlaybackEngine, setClef, setTrackVisibility, renderSheetMusic
     });
     const loadResult = await loadMidiEditorDocument(editorState,
       { normalizedPath, loadController, operation, generation, wrapper, container, cleanup },

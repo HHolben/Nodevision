@@ -7,6 +7,7 @@ import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createServerContext } from '../../shared/serverContext.mjs';
+import { createHash } from 'node:crypto';
 
 const BASE_CONTEXT = createServerContext();
 
@@ -110,6 +111,7 @@ export default function createFileCodeContentRouter(ctx = BASE_CONTEXT) {
         encoding: decoded.encoding,
         bom: decoded.bom,
         isBinary: decoded.isBinary,
+        revision: createHash('sha256').update(buffer).digest('hex'),
       });
     } catch (err) {
       if (err?.code === 'ENOENT') {

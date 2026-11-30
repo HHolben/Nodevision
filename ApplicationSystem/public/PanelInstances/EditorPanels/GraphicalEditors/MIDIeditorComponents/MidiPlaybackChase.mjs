@@ -8,7 +8,7 @@ export function createMidiPlaybackChase() {
       if (data[0] >= 0xf0 || channel === 9) return;
       if (type === 0xb0 && data[1] === 64 && data[2] < 64) { sustained.delete(channel); return; }
       if (type !== 0x80 && type !== 0x90) return;
-      const key = `${channel}:${data[1]}`;
+      const key = `${item.track}:${channel}:${data[1]}`;
       if (type === 0x90 && data[2]) {
         if (!pending.has(key)) pending.set(key, []);
         pending.get(key).push({ item, program: channelState.program });

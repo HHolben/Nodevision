@@ -1,0 +1,40 @@
+// Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiVerses.test.mjs
+// This module tests independent same-tick lyric verses, MIDI serialization and history without changing musical notes or unrelated metadata.
+import assert from 'node:assert/strict';
+import { createCarolFixture } from './MidiCarolFixture.mjs';
+import { parseMidiDocument, serializeMidiDocument } from './MidiDocument.mjs';
+import { createMidiHistory } from './MidiHistory.mjs';
+import { lyricsForTrack } from './MidiLyrics.mjs';
+import { versesForTrack } from './MidiVerses.mjs';
+import { createMultiLayout } from './MidiMultiLayout.mjs';
+
+const doc = parseMidiDocument(createCarolFixture()), track = doc.tracks.find(item => doc.noteOrder.count(item)), history = createMidiHistory(doc);
+const beforeNotes = doc.notes.map(note => [note.on.tick, note.off.tick, note.on.data[1]]);
+const verses = [{ id:'1', name:'Verse 1', visible:true }, { id:'second', name:'Verse 2', visible:true }, { id:'third', name:'Verse 3', visible:true }];
+history.setVerses(track, verses);
+const tick = doc.noteOrder.range(track, 0, 1)[0].on.tick;
+history.setLyric(track, lyricsForTrack(track).find(item => item.tick === tick)?.event || null, tick, 'First', null, '1');
+history.setLyric(track, null, tick, 'Deuxième', null, 'second');
+history.setLyric(track, null, tick, 'Third', null, 'third');
+assert.deepEqual(lyricsForTrack(track).filter(item => item.tick === tick).map(item => item.verseId), ['1', 'second', 'third']);
+const layout = createMultiLayout(doc, {isVisible:()=>true}, track, 800);
+assert.ok(layout.staves.find(staff => staff.track === track).height >= 220);
+const bytes = serializeMidiDocument(doc), reopened = parseMidiDocument(bytes), reopenedTrack = reopened.tracks[track.index];
+assert.deepEqual(versesForTrack(reopenedTrack), verses);
+assert.deepEqual(lyricsForTrack(reopenedTrack).filter(item => item.tick === tick).map(item => [item.verseId, item.text]), [['1','First'],['second','Deuxième'],['third','Third']]);
+assert.deepEqual(reopened.notes.map(note => [note.on.tick, note.off.tick, note.on.data[1]]), beforeNotes);
+history.setVerses(track, verses.filter(verse => verse.id !== 'second'), 'second');
+assert.equal(lyricsForTrack(track).some(item => item.verseId === 'second'), false);
+history.undo(); assert.equal(lyricsForTrack(track).find(item => item.verseId === 'second').text, 'Deuxième');
+history.redo(); assert.equal(lyricsForTrack(track).some(item => item.verseId === 'second'), false);
+const unchanged = new Uint8Array(serializeMidiDocument(reopened));
+assert.deepEqual(unchanged, new Uint8Array(bytes));
+const rows = [];
+const { renderLyrics } = await import('./MidiLyricRendering.mjs');
+const layoutRows = { publication:true, start:0, end:track.endEvent.tick + 1, xForTick: value => 100 + value };
+renderLyrics({ setFont(){}, measureText: () => ({width:0}), fillText:(text,x,y) => rows.push({text,x,y}) }, reopenedTrack, layoutRows, 130);
+assert.deepEqual(rows.filter(row => ['First','Deuxième','Third'].includes(row.text)).map(row => row.y), [130,150,170]);
+const hidden = new Set(); hidden.versesFor = () => new Set(['second']);
+const selected = [];
+renderLyrics({ setFont(){}, measureText: () => ({width:0}), fillText:(text,x,y) => selected.push(text) }, reopenedTrack, layoutRows, 130, hidden);
+assert.ok(selected.includes('Deuxième')); assert.ok(!selected.includes('First') && !selected.includes('Third'));

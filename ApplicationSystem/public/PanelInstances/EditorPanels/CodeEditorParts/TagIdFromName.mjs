@@ -2,6 +2,7 @@
 // This module implements tag id from name operations for CodeEditor, preserving the existing document and instance ownership contracts.
 
 import { TAG_STRING, NBT_TAG_NAME_BY_ID, normalizeTagName, NBT_TAG_ID_BY_NAME, TAG_LIST, TAG_COMPOUND, TAG_LONG, TAG_BYTE, TAG_INT, TAG_DOUBLE, TAG_END, TAG_BYTE_ARRAY, TAG_INT_ARRAY, TAG_LONG_ARRAY, TAG_SHORT, TAG_FLOAT, nbtNotebookUrl } from "./ModuleState.mjs";
+import { documentRevision } from "/utils/documentRevision.mjs";
 import { parseNBT } from "../../ViewPanels/FileViewers/ViewNBT/parseNBT.mjs";
 
 export function tagIdFromName(name, fallback = TAG_STRING) {
@@ -133,12 +134,13 @@ export async function fetchNbtForCodeEditor(filePath) {
   const response = await fetch(nbtNotebookUrl(filePath));
   if (!response.ok) throw new Error(`Failed to load NBT file (${response.status})`);
   const blob = await response.blob();
+  const revision = await documentRevision(await blob.arrayBuffer());
   try {
     const ds = new DecompressionStream("gzip");
     const buffer = await new Response(blob.stream().pipeThrough(ds)).arrayBuffer();
-    return { buffer, gzip: true };
+    return { buffer, gzip: true, revision };
   } catch {
-    return { buffer: await blob.arrayBuffer(), gzip: false };
+    return { buffer: await blob.arrayBuffer(), gzip: false, revision };
   }
 }
 
@@ -159,7 +161,7 @@ export function arrayBufferToBase64(buffer) {
 }
 
 export async function loadNbtCodeContent(filePath) {
-  const { buffer, gzip } = await fetchNbtForCodeEditor(filePath);
+  const { buffer, gzip, revision } = await fetchNbtForCodeEditor(filePath);
   const root = parseNBT(buffer);
-  return { content: nbtToEditableJson(root), gzip };
+  return { content: nbtToEditableJson(root), gzip, revision };
 }

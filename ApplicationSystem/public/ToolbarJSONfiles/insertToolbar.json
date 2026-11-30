@@ -2522,6 +2522,7 @@
     "script": "svgTextBoxWidget.mjs",
     "preventAutoSubToolbar": true
   },
+  {"ToolbarCategory":"Insert","parentHeading":"Insert","heading":"Lyrics","callbackKey":"midiInsertLyrics","routeToActivePanel":true,"modes":["MIDIediting"]},
   {
     "ToolbarCategory": "Insert",
     "parentHeading": "Insert",
@@ -2570,6 +2571,18 @@
       "MIDIediting"
     ]
   },
+  {"ToolbarCategory":"Insert","parentHeading":"Note","heading":"Dotted Whole Note","callbackKey":"midiInsertDottedWhole","routeToActivePanel":true,"modes":["MIDIediting"]},
+  {"ToolbarCategory":"Insert","parentHeading":"Note Selected","heading":"Dotted Whole","callbackKey":"midiDurationDottedWhole","routeToActivePanel":true,"modes":["MIDIediting"],"conditions":{"midiSelectedType":"note"}},
+  {"ToolbarCategory":"Insert","parentHeading":"Note","heading":"Dotted Sixteenth Note","callbackKey":"midiInsertDottedSixteenth","routeToActivePanel":true,"modes":["MIDIediting"]},
+  {"ToolbarCategory":"Insert","parentHeading":"Note Selected","heading":"Dotted Sixteenth","callbackKey":"midiDurationDottedSixteenth","routeToActivePanel":true,"modes":["MIDIediting"],"conditions":{"midiSelectedType":"note"}},
+  {"ToolbarCategory":"Insert","parentHeading":"Note","heading":"Sixteenth Note","callbackKey":"midiInsertSixteenth","routeToActivePanel":true,"modes":["MIDIediting"]},
+  {"ToolbarCategory":"Insert","parentHeading":"Note Selected","heading":"Sixteenth","callbackKey":"midiDurationSixteenth","routeToActivePanel":true,"modes":["MIDIediting"],"conditions":{"midiSelectedType":"note"}},
+  {"ToolbarCategory":"Insert","parentHeading":"Note","heading":"Dotted Half Note","callbackKey":"midiInsertDottedHalf","routeToActivePanel":true,"modes":["MIDIediting"]},
+  {"ToolbarCategory":"Insert","parentHeading":"Note Selected","heading":"Dotted Half","callbackKey":"midiDurationDottedHalf","routeToActivePanel":true,"modes":["MIDIediting"],"conditions":{"midiSelectedType":"note"}},
+  {"ToolbarCategory":"Insert","parentHeading":"Note","heading":"Dotted Quarter Note","callbackKey":"midiInsertDottedQuarter","routeToActivePanel":true,"modes":["MIDIediting"]},
+  {"ToolbarCategory":"Insert","parentHeading":"Note Selected","heading":"Dotted Quarter","callbackKey":"midiDurationDottedQuarter","routeToActivePanel":true,"modes":["MIDIediting"],"conditions":{"midiSelectedType":"note"}},
+  {"ToolbarCategory":"Insert","parentHeading":"Note","heading":"Dotted Eighth Note","callbackKey":"midiInsertDottedEighth","routeToActivePanel":true,"modes":["MIDIediting"]},
+  {"ToolbarCategory":"Insert","parentHeading":"Note Selected","heading":"Dotted Eighth","callbackKey":"midiDurationDottedEighth","routeToActivePanel":true,"modes":["MIDIediting"],"conditions":{"midiSelectedType":"note"}},
   {
     "ToolbarCategory": "Insert",
     "heading": "Rest",

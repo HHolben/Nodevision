@@ -19,3 +19,6 @@ first.restoreSelection(snapshot);
 assert.deepEqual(first.getSelectedIndices(), [0, 1, 2]);
 assert.deepEqual(cursor, { rank: 0 });
 assert.equal(first.state.type, 'note');
+
+first.addIndexToSelection(1); assert.deepEqual(first.getSelectedIndices(), [0, 2]);
+first.addIndexToSelection(1); assert.deepEqual(first.getSelectedIndices(), [0, 1, 2]);

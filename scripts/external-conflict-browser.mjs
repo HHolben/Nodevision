@@ -1,0 +1,75 @@
+// Nodevision/scripts/external-conflict-browser.mjs
+// This browser expression exercises HTML and MIDI conflicts and explicit save-copy recovery in an authenticated disposable workspace.
+(async () => {
+ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+ const check = (condition, message) => { if (!condition) throw Error(message); };
+ const form = document.querySelector('#login-form'); form.elements.username.value = 'admin'; form.elements.password.value = 'admin'; form.requestSubmit();
+ for (let i = 0; i < 400 && document.querySelector('#app-shell')?.classList.contains('hidden'); i++) await wait(50);
+ const workspace = await import('/panels/workspace.mjs');
+ const cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'carols.html' });
+ const html = window.__nvActiveHtmlEditorContext?.editorElement; check(html, 'HTML editor missing');
+ html.insertAdjacentHTML('beforeend', '<p>Unsaved HTML</p>'); html.dispatchEvent(new InputEvent('input', { bubbles: true }));
+ document.body.dataset.externalStage = 'html';
+ for (let i = 0; i < 200 && document.body.dataset.externalDone !== 'html'; i++) await wait(50);
+ check(document.body.dataset.externalDone === 'html', 'HTML external write missing');
+ window.confirm = () => false;
+ let htmlConflict = false;
+ try { await window.__nvActiveHtmlEditorContext.save('carols.html'); } catch (error) { htmlConflict = error.code === 'REVISION_CONFLICT'; }
+ check(htmlConflict && html.textContent.includes('Unsaved HTML'), 'HTML conflict did not preserve edits');
+ window.confirm = () => true; window.prompt = () => 'conflict-copy.html';
+ await window.__nvActiveHtmlEditorContext.save('carols.html');
+ check(html.textContent.includes('Unsaved HTML'), 'HTML unsaved content lost');
+ check((await fetch('/Notebook/carols.html?external', { cache: 'no-store' }).then(r => r.text())).includes('External HTML'), 'HTML external data overwritten');
+ const htmlCopy = await fetch('/Notebook/conflict-copy.html?copy', { cache: 'no-store' }).then(r => r.text());
+ check(htmlCopy.includes('Unsaved HTML'), `HTML copy missing: ${htmlCopy.slice(0, 300)}`);
+ let decisions = [false, true]; window.confirm = () => decisions.shift() ?? false;
+ await window.__nvActiveHtmlEditorContext.save('carols.html');
+ let activeHtml = window.__nvActiveHtmlEditorContext?.editorElement;
+ check(activeHtml?.textContent.includes('External HTML') && !activeHtml.textContent.includes('Unsaved HTML'), 'HTML confirmed reload failed');
+ activeHtml.insertAdjacentHTML('beforeend', '<p>Replacement HTML</p>'); activeHtml.dispatchEvent(new InputEvent('input', { bubbles: true }));
+ document.body.dataset.externalStage = 'html2';
+ for (let i = 0; i < 200 && document.body.dataset.externalDone !== 'html2'; i++) await wait(50);
+ check(document.body.dataset.externalDone === 'html2', 'second HTML external write missing');
+ decisions = [false, false, true]; window.confirm = () => decisions.shift() ?? false;
+ await window.__nvActiveHtmlEditorContext.save('carols.html');
+ check((await fetch('/Notebook/carols.html?replaced', { cache: 'no-store' }).then(r => r.text())).includes('Replacement HTML'), 'HTML replacement failed');
+ const updater = await import('/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs');
+ await updater.updateGraphicalEditor('conflict-copy.html', { force: true, host: cell.querySelector('[data-nv-graphical-editor-root]') });
+ check(cell.querySelector('#editor-root')?.textContent.includes('Unsaved HTML'), 'HTML copy did not reopen');
+ const midiCell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'm1c.mid' });
+ const midi = midiCell.querySelector('#midi-editor-root'); check(midi, 'MIDI editor missing');
+ window.NodevisionState.activeActionHandler('midiInsertLyrics');
+ const input = midi.querySelector('[data-midi-lyric-editor]'); check(input, 'MIDI lyric editor missing');
+ input.value = 'Unsaved'; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+ check(midi.textContent.includes('Unsaved'), 'MIDI edit missing');
+ document.body.dataset.externalStage = 'midi';
+ for (let i = 0; i < 200 && document.body.dataset.externalDone !== 'midi'; i++) await wait(50);
+ check(document.body.dataset.externalDone === 'midi', 'MIDI external write missing');
+ window.confirm = () => false;
+ let midiConflict = false;
+ try { await window.saveMIDIFile('m1c.mid'); } catch (error) { midiConflict = error.code === 'REVISION_CONFLICT'; }
+ check(midiConflict && midi.textContent.includes('Unsaved'), 'MIDI conflict did not preserve edits');
+ window.confirm = () => true;
+ window.prompt = () => 'conflict-copy.mid';
+ await window.saveMIDIFile('m1c.mid');
+ check(midi.textContent.includes('Unsaved'), 'MIDI unsaved content lost');
+ check((await fetch('/Notebook/conflict-copy.mid?copy', { cache: 'no-store' })).ok, 'MIDI copy missing');
+ decisions = [false, true]; window.confirm = () => decisions.shift() ?? false;
+ await window.saveMIDIFile('m1c.mid');
+ const reloadedMidi = midiCell.querySelector('#midi-editor-root');
+ check(reloadedMidi && !reloadedMidi.textContent.includes('Unsaved'), 'MIDI confirmed reload failed');
+ reloadedMidi.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+ await wait(200);
+ window.NodevisionState.activeActionHandler('midiInsertLyrics');
+ const replacement = reloadedMidi.querySelector('[data-midi-lyric-editor]');
+ check(replacement, `MIDI reload lyric editor missing: ${JSON.stringify({ mode: window.NodevisionState?.currentMode, active: window.NodevisionMIDITools?.isActive?.(), text: reloadedMidi.textContent.slice(0, 180) })}`);
+ replacement.value = 'Replacement'; replacement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+ document.body.dataset.externalStage = 'midi2';
+ for (let i = 0; i < 200 && document.body.dataset.externalDone !== 'midi2'; i++) await wait(50);
+ check(document.body.dataset.externalDone === 'midi2', 'second MIDI external write missing');
+ decisions = [false, false, true]; window.confirm = () => decisions.shift() ?? false;
+ await window.saveMIDIFile('m1c.mid');
+ const reopened = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'conflict-copy.mid' });
+ check(reopened.querySelector('#midi-editor-root')?.textContent.includes('Unsaved'), 'MIDI copy did not reopen');
+ return { checks: ['HTML conflict and copy', 'MIDI conflict and copy'] };
+})()

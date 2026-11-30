@@ -1,6 +1,8 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorState.mjs
 // This module initializes mutable document, playback, and rendering state for one MIDI editor. Each editor receives independent note arrays, mounted-system caches, and viewport scheduling state.
 
+import { createMidiTrackVisibility } from './MidiTrackVisibility.mjs';
+
 // Allocate independent mutable caches for every editor instance.
 export function createMidiEditorState() {
   return {
@@ -10,6 +12,9 @@ export function createMidiEditorState() {
     renderedNoteBoxes: [],
     activeStave: null,
     scoreLayout: null,
+    multitrackLayout: null,
+    scorePresentation: "timeline",
+    keyboardSelection: null,
     mountedSystems: new Map(),
     systemScrollFrame: null,
     noteScrollFrame: null,
@@ -27,6 +32,8 @@ export function createMidiEditorState() {
     midiLayers: null,
     playbackNoteIds: new Set(),
     trackSelections: new Map(),
+    trackVisibility: createMidiTrackVisibility(),
+    hiddenLyricTracks: new WeakSet(),
     insertionCursor: null,
     cursorElement: null,
     insertionPitch: 60,

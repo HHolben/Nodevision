@@ -4,6 +4,9 @@
 import { resolveEditorHookSavePath, isSvgEditorSavePath } from "./IsSvgEditorSavePath.mjs";
 import { updateToolbarState } from "../../../../../panels/createToolbar.mjs";
 import { activateHtmlPropertiesContext, removeHtmlPropertiesContext } from "/PanelInstances/Common/HtmlProperties/HtmlPropertiesContexts.mjs";
+import { installPublishedMidi, verifyPublishedMidi } from '/ToolbarJSONfiles/installPublishedMidi.mjs';
+import { documentRevision, saveDocumentRevision, sameDocumentPath } from '/utils/documentRevision.mjs';
+import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
 
 // Create Save Html For Path Handler operations.
 export function createSaveHtmlForPathHandler(owner) {
@@ -12,30 +15,26 @@ export function createSaveHtmlForPathHandler(owner) {
     if (isSvgEditorSavePath(targetPath)) {
       throw new Error("HTML/WYSIWYG Editor cannot save HTML content into SVG files.");
     }
+    if (owner.htmlSession.wysiwyg.querySelector('[data-nv-midi-score]') && ![...owner.htmlSession.hidden.children].some(record => record.dataset.script?.includes('nodevision-published-midi'))) {
+      const runtime = await installPublishedMidi(owner.filePath);
+      const record = document.createElement('div'); record.dataset.scriptKey = 'nodevision-published-midi';
+      record.dataset.script = `/* nodevision-published-midi */ import(${JSON.stringify('./' + runtime)});`;
+      owner.htmlSession.hidden.appendChild(record);
+    }
+    if (owner.htmlSession.wysiwyg.querySelector('[data-nv-midi-score]')) {
+      await verifyPublishedMidi([...owner.htmlSession.hidden.children], owner.filePath);
+    }
     const content = owner.htmlSession.getHtmlForSave();
     const savedRevision = owner.htmlSession.htmlEditorContext.revision;
-    const response = await fetch("/api/save", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
+    const nextDiskRevision = await documentRevision(new TextEncoder().encode(content));
+    const saveResult = await saveDocumentRevision({
         path: targetPath,
         sourcePath: owner.filePath,
         content,
         editorKind: "html-wysiwyg"
-      })
-    });
-    let data = null;
-    try {
-      data = await response.json();
-    } catch {
-      data = null;
-    }
-    if (!response.ok || !data?.success) {
-      const detail = data?.error || response.statusText || `HTTP ${response.status}`;
-      throw new Error(detail);
-    }
+      }, sameDocumentPath(targetPath, owner.filePath) ? owner.htmlSession.diskRevision : null, { onReload: createGraphicalReload(owner.filePath, () => owner.htmlSession.wysiwyg) });
+    if (saveResult.savedCopy || saveResult.reloaded) return false;
+    if (sameDocumentPath(targetPath, owner.filePath)) owner.htmlSession.diskRevision = nextDiskRevision;
     if (owner.htmlSession.htmlEditorDisposed || savedRevision !== owner.htmlSession.htmlEditorContext.revision) return;
     owner.htmlSession.wysiwyg.__nvHtmlDirty = false;
     if (window.__nvActiveHtmlEditorContext === owner.htmlSession.htmlEditorContext) {

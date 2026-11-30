@@ -1,4 +1,9 @@
 [
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Score Timeline","callbackKey":"midiScoreTimeline","routeToActivePanel":true,"modes":["MIDIediting"]},
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Wrapped Single-track Score","callbackKey":"midiScoreWrapped","routeToActivePanel":true,"modes":["MIDIediting"]},
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Track","modes":["MIDIediting"],"preventDropdown":true},
+  {"ToolbarCategory":"Edit","parentHeading":"Track","heading":"Track Properties…","callbackKey":"midiTrackProperties","routeToActivePanel":true,"modes":["MIDIediting"]},
+  {"ToolbarCategory":"Edit","parentHeading":"Track","heading":"Change Clef…","callbackKey":"midiTrackClef","routeToActivePanel":true,"modes":["MIDIediting"]},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Edit World Map","callbackKey":"editWorldMap","modes":["Virtual World Editing","VR World Editing"],"conditions":{"worldMapNotCreature":true}},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Footnotes","modes":["HTMLediting"],"preventDropdown":true},
   {"ToolbarCategory":"Edit","parentHeading":"Footnotes","heading":"Edit Footnote","callbackKey":"editFootnote","modes":["HTMLediting"]},

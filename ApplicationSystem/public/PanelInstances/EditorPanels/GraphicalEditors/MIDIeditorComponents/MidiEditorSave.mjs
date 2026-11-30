@@ -1,10 +1,12 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorSave.mjs
 // This module serializes and saves the owning MIDI editor's canonical document. It marks only the saved history revision clean and preserves concurrent edits, failure handling, and saved-file notifications.
-import { serializeMidiDocument } from './MidiDocument.mjs';
+import { parseMidiDocument, serializeMidiDocument } from './MidiDocument.mjs';
 import { notifyFileSaved } from '/ToolbarCallbacks/file/saveFile/utils.mjs';
+import { documentRevision, saveDocumentRevision, sameDocumentPath } from '/utils/documentRevision.mjs';
+import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
 
 // Capture document and revision before awaiting the server so later edits remain dirty.
-export function createMidiEditorSave({ getDocument, getHistory, getFilePath, syncMidiDirty }) {
+export function createMidiEditorSave({ getDocument, getHistory, getFilePath, syncMidiDirty, getDiskRevision, setDiskRevision, getReloadElement }) {
   const getEditorMIDI = () => {
     if (!getDocument()) throw new Error("No MIDI document is loaded.");
     return serializeMidiDocument(getDocument());
@@ -32,30 +34,20 @@ export function createMidiEditorSave({ getDocument, getHistory, getFilePath, syn
     if (!(midiContent instanceof ArrayBuffer)) {
       throw new Error("Failed to save MIDI file: editor content is missing.");
     }
+    // Reject malformed output before making a request that could replace the file.
+    parseMidiDocument(midiContent);
 
     const base64 = arrayBufferToBase64(midiContent);
-    const res = await fetch("/api/save", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const nextDiskRevision = await documentRevision(midiContent);
+    const saveResult = await saveDocumentRevision({
         path: targetPath,
         content: base64,
         encoding: "base64",
         mimeType: "audio/midi",
-      }),
-    });
-
-    const text = await res.text().catch(() => "");
-    let payload = null;
-    try {
-      payload = text ? JSON.parse(text) : null;
-    } catch {
-      payload = text;
-    }
-    if (!res.ok || !payload?.success) {
-      const msg = payload?.error || (typeof payload === "string" && payload.trim() ? payload : null) || `Save failed (${res.status})`;
-      throw new Error(msg);
-    }
+      }, sameDocumentPath(targetPath, getFilePath()) ? getDiskRevision() : null, { onReload: createGraphicalReload(getFilePath(), getReloadElement) });
+    if (saveResult.reloaded) return false;
+    if (saveResult.savedCopy) { if (notify) notifyFileSaved(saveResult.savedCopy); return false; }
+    if (getDocument() === savingDocument && sameDocumentPath(targetPath, getFilePath())) setDiskRevision(nextDiskRevision);
     console.log("Saved MIDI file:", targetPath);
     savingHistory?.markSaved(savingRevision);
     if (getDocument() === savingDocument && getHistory() === savingHistory) syncMidiDirty();

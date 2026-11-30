@@ -19,11 +19,16 @@ export async function readWorldHtml(path) {
 export function stageWorldDraft(path, definition, sourceHtml) {
   drafts.set(normalizeLiveFilePath(path), { definition: structuredClone(definition), sourceHtml });
 }
-export function readWorldDraft(path, sourceHtml) {
-  const key = normalizeLiveFilePath(path), draft = drafts.get(key);
-  if (!draft) return null;
-  if (draft.sourceHtml !== sourceHtml && worldMarkup(draft.sourceHtml) !== worldMarkup(sourceHtml)) { drafts.delete(key); return null; }
-  draft.sourceHtml = sourceHtml;
+// Retain a changed-source draft until the user explicitly chooses whether to restore it.
+export function worldDraftSourceChanged(path, sourceHtml) {
+  const draft = drafts.get(normalizeLiveFilePath(path));
+  return Boolean(draft && draft.sourceHtml !== sourceHtml && worldMarkup(draft.sourceHtml) !== worldMarkup(sourceHtml));
+}
+export function hasWorldDraft(path) { return drafts.has(normalizeLiveFilePath(path)); }
+export function readWorldDraftSource(path) { return drafts.get(normalizeLiveFilePath(path))?.sourceHtml; }
+export function readWorldDraft(path, sourceHtml, { allowSourceChange = false } = {}) {
+  const draft = drafts.get(normalizeLiveFilePath(path));
+  if (!draft || (worldDraftSourceChanged(path, sourceHtml) && !allowSourceChange)) return null;
   return structuredClone(draft.definition);
 }
 export function clearWorldDraft(path) { drafts.delete(normalizeLiveFilePath(path)); }

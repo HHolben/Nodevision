@@ -1,6 +1,8 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/svgFetch.mjs
 // This module loads SVG source text from Nodevision notebook paths. This module normalizes notebook-relative paths so editor sessions can be opened from both API content endpoints and static Notebook URLs. This module validates fetched content so the SVG editor only receives SVG markup.
 
+import { documentRevision } from '/utils/documentRevision.mjs';
+
 function normalizeNotebookPath(filePath) {
   if (!filePath) return "";
 
@@ -47,7 +49,7 @@ function looksLikeSvgText(text) {
   return /<svg[\s>]/i.test(String(text || ""));
 }
 
-export async function fetchSvgText(filePath) {
+export async function fetchSvgText(filePath, { onRevision } = {}) {
   const raw = String(filePath || "").trim().replace(/\\/g, "/");
   const rawNoHashQuery = raw.replace(/[?#].*$/, "");
   const rawPathname = /^https?:\/\//i.test(rawNoHashQuery)
@@ -83,6 +85,8 @@ export async function fetchSvgText(filePath) {
       if (typeof payload?.content === "string") {
         const content = payload.content;
         if (!content.trim() || looksLikeSvgText(content)) {
+          if (onRevision && !/^[a-f0-9]{64}$/.test(payload.revision || '')) throw Error('SVG source revision is unavailable');
+          onRevision?.(payload.revision);
           return content;
         }
       }
@@ -101,8 +105,10 @@ export async function fetchSvgText(filePath) {
       lastReason = `Notebook fetch failed (${notebookRes.status})`;
       continue;
     }
-    const text = await notebookRes.text();
+    const bytes = await notebookRes.arrayBuffer();
+    const text = new TextDecoder().decode(bytes);
     if (!text.trim() || looksLikeSvgText(text)) {
+      if (onRevision) onRevision(await documentRevision(bytes));
       return text;
     }
     lastReason = "Notebook response did not contain SVG markup";

@@ -74,3 +74,32 @@ test('configured voice limit releases the oldest voice during chords and preview
   await engine.play();assert.equal(engine.status().activeVoices,1);assert.ok(Number.isFinite(Context.last.oscillators[0].stopped));
   const release=engine.preview(72,0);assert.equal(engine.status().activeVoices,1);release();engine.dispose();delete globalThis.AudioContext;
 });
+test('track gain and instrument overrides remain independent on a shared channel', async () => {
+  globalThis.AudioContext = Context;
+  const e = (id, tick, order, data) => ({ id, tick, order, data });
+  const tracks = [
+    { index: 0, events: [e(1, 0, 0, [192, 0]), e(2, 0, 1, [144, 60, 90]), e(3, 96, 2, [128, 60, 0])] },
+    { index: 1, events: [e(4, 0, 0, [144, 60, 80]), e(5, 96, 1, [128, 60, 0])] },
+  ];
+  const doc = { format: 1, division: 96, tracks, notes: [] }, starts = [], releases = [];
+  const provider = { prepare: async () => {}, start: (ctx, gain, options) => { starts.push({ gain, ...options }); return { release: time => releases.push(time) }; } };
+  const engine = createMidiPlaybackEngine({ document: () => doc, mixer: { gain: track => track === 0 ? 0 : 1, subscribe: () => () => {} }, instrumentProvider: provider, programOverride: track => track === 1 ? 42 : null });
+  await engine.play();
+  assert.equal(starts.length, 2); assert.equal(starts[0].gain.destination.gain.value, 0); assert.equal(starts[1].gain.destination.gain.value, 1);
+  assert.equal(starts[0].program, 0); assert.equal(starts[1].program, 42); assert.equal(starts[0].pitch, starts[1].pitch);
+  Context.last.currentTime = .45; await new Promise(resolve => setTimeout(resolve, 35));
+  assert.equal(releases.length, 2); engine.dispose(); delete globalThis.AudioContext;
+});
+test('inaudible tracks do not consume voices or silence selected tracks sharing a channel', async () => {
+  globalThis.AudioContext = Context;
+  const event = (id,tick,order,data) => ({id,tick,order,data});
+  const tracks = [
+    {index:0,events:[event(1,0,0,[255,81,3,7,161,32]),event(2,0,1,[144,60,90]),event(3,96,2,[128,60,0])]},
+    {index:1,events:[event(4,0,0,[144,64,70]),event(5,96,1,[128,64,0])]},
+  ];
+  const doc={format:1,division:96,tracks,notes:[]}, starts=[];
+  const provider={prepare:async()=>{},start:(ctx,gain,options)=>{starts.push(options);return {release(){}};}};
+  const engine=createMidiPlaybackEngine({document:()=>doc,mixer:{gain:()=>1,subscribe:()=>()=>{}},instrumentProvider:provider,trackAudible:track=>track===1,programOverride:track=>track===1?42:null,voiceLimit:1});
+  await engine.play();assert.equal(starts.length,1);assert.equal(starts[0].pitch,64);assert.equal(starts[0].program,42);assert.equal(starts[0].when,0);
+  Context.last.currentTime=.25;assert.equal(engine.status().tick,48);engine.dispose();delete globalThis.AudioContext;
+});

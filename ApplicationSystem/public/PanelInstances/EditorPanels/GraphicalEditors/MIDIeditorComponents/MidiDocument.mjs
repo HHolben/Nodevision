@@ -106,11 +106,12 @@ export function editMidiNotes(doc, changes) {
   for (const change of changes) {
     const note = change.note;
     if (!note || !doc.tracks.includes(note.track) || !doc.noteSet.has(note) || note.on.deleted || note.off.deleted) throw new Error('Note is no longer editable');
-    if (change.duration !== undefined && (doc.division & 0x8000)) throw new Error('Duration editing is unavailable for SMPTE time division');
+    if ((change.duration !== undefined || change.tick !== undefined) && (doc.division & 0x8000)) throw new Error('Duration editing is unavailable for SMPTE time division');
     if (change.pitch !== undefined && (!Number.isInteger(change.pitch) || change.pitch < 0 || change.pitch > 127)) throw new Error('Invalid note pitch');
     if (change.duration !== undefined && (!Number.isSafeInteger(change.duration) || change.duration < 1)) throw new Error('Invalid note duration');
+    if (change.tick !== undefined && (!Number.isSafeInteger(change.tick) || change.tick < 0)) throw new Error('Invalid note position');
     const end = note.track.endEvent;
-    if (change.duration !== undefined && end && note.on.tick + change.duration > end.tick) throw new Error('Duration would extend beyond the end of the track');
+    if ((change.duration !== undefined || change.tick !== undefined) && end && (change.tick ?? note.on.tick) + (change.duration ?? note.off.tick - note.on.tick) > end.tick) throw new Error('Duration would extend beyond the end of the track');
   }
   // The overlay holds the complete proposed group while excluding its old
   // intervals from the canonical index. This permits simultaneous swaps.
@@ -119,15 +120,15 @@ export function editMidiNotes(doc, changes) {
   for (const change of changes) {
     if (change.delete) continue;
     const note = change.note;
-    overlay.add(note, { start: note.on.tick, end: note.on.tick + (change.duration ?? (note.off.tick - note.on.tick)), pitch: change.pitch ?? note.on.data[1], deleted: false });
+    overlay.add(note, { start: change.tick ?? note.on.tick, end: (change.tick ?? note.on.tick) + (change.duration ?? (note.off.tick - note.on.tick)), pitch: change.pitch ?? note.on.data[1], deleted: false });
   }
   for (const change of changes) {
-    if (change.delete || (change.pitch === undefined && change.duration === undefined)) continue;
+    if (change.delete || (change.pitch === undefined && change.duration === undefined && change.tick === undefined)) continue;
     const note = change.note, pitch = change.pitch ?? note.on.data[1];
-    const end = note.on.tick + (change.duration ?? (note.off.tick - note.on.tick));
+    const start = change.tick ?? note.on.tick, end = start + (change.duration ?? (note.off.tick - note.on.tick));
     const channel = note.on.data[0] & 15;
-    if (doc.noteIndex.query(note.track, channel, pitch, note.on.tick, end).some(other => !changedNotes.has(other)) ||
-        overlay.query(note.track, channel, pitch, note.on.tick, end).some(other => other !== note)) {
+    if (doc.noteIndex.query(note.track, channel, pitch, start, end).some(other => !changedNotes.has(other)) ||
+        overlay.query(note.track, channel, pitch, start, end).some(other => other !== note)) {
       throw new Error('Overlapping notes of the same pitch and channel cannot be edited safely.');
     }
   }
@@ -135,8 +136,10 @@ export function editMidiNotes(doc, changes) {
   for (const change of changes) {
     const { note } = change;
     undo.push({ note, pitch: note.on.data[1], offPitch: note.off.data[1], offTick: note.off.tick, deleted: !!note.on.deleted });
+    const duration = change.duration ?? note.off.tick - note.on.tick;
     if (change.pitch !== undefined) note.on.data[1] = note.off.data[1] = change.pitch;
-    if (change.duration !== undefined) note.off.tick = note.on.tick + change.duration;
+    if (change.tick !== undefined) note.on.tick = change.tick;
+    if (change.duration !== undefined || change.tick !== undefined) note.off.tick = note.on.tick + duration;
     if (change.delete) note.on.deleted = note.off.deleted = true;
     note.track.modified = doc.modified = true;
   }
@@ -161,7 +164,9 @@ export function insertMidiNote(doc, reference, pitch, duration, location = null)
   if (!Number.isInteger(channel) || channel < 0 || channel > 15) throw new Error('Invalid insertion channel');
   const endEvent = track.endEvent;
   if (empty && !endEvent) throw new Error('Cannot insert a first note without an end-of-track event');
-  const extendEnd = endEvent && end > endEvent.tick && (empty || (doc.initiallyEmpty && start === endEvent.tick));
+  // Extend only a genuinely final track marker; preserve every unrelated event.
+  const extendEnd = endEvent && end > endEvent.tick && (empty || start >= endEvent.tick) &&
+    !track.events.some(event => event !== endEvent && !event.deleted && event.tick > endEvent.tick);
   if (endEvent && end > endEvent.tick && !extendEnd) throw new Error('Inserted note would extend beyond the end of the track');
   const onStatus = empty ? 0x90 | channel : reference.on.data[0], offStatus = empty ? 0x80 | channel : reference.off.data[0];
   if (doc.noteIndex.query(track, onStatus & 15, pitch, start, end).length) throw new Error('Inserted note would overlap the same pitch and channel.');

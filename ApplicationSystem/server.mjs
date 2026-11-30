@@ -19,6 +19,7 @@ import { createServerContext, ensureServerDirectories } from './shared/serverCon
 import { createPhpProxyOptions } from "./server/phpProxy.mjs";
 import { loadRoutes } from "./server/dynamicRoutes.mjs";
 import { identityMiddleware, requireAuthentication } from "./server/middleware/authIdentity.mjs";
+import { notebookSaveGuard } from "./server/middleware/notebookSaveGuard.mjs";
 import { registerAuthRoutes } from "./server/routes/authRoutes.mjs";
 
 import { registerNotebookRoutes } from "./server/routes/notebookRoutes.mjs";
@@ -36,6 +37,8 @@ import { registerBrokerRoutes } from "./server/routes/brokerRoutes.mjs";
 import { createDesktopOpenState, registerDesktopOpenRoutes } from "./Desktop/DesktopOpenHandler.mjs";
 import { registerTerrainRoutes } from "./server/routes/terrainRoutes.mjs";
 import { registerResourcePathRoutes } from "./server/routes/resourcePathRoutes.mjs";
+import { registerHtmlScoreCopyRoutes } from "./server/routes/htmlScoreCopyRoutes.mjs";
+import { registerPublishedMidiRoutes } from "./server/routes/publishedMidiRoutes.mjs";
 import { registerSectionalMapRoutes } from "./server/routes/sectionalMapRoutes.mjs";
 import { registerSpeechRoutes } from "./server/routes/speechRoutes.mjs";
 import { registerHandwritingOcrTrainingRoutes } from "./server/routes/handwritingOcrTrainingRoutes.mjs";
@@ -109,6 +112,7 @@ export default async function createApp(runtimeConfig = {}) {
   registerPhoneImportRoutes(app, ctx);
 
 
+  app.use('/api/save', notebookSaveGuard(NOTEBOOK_DIR));
   await loadRoutes(app, ctx);
   perf.mark("dynamic-routes");
 
@@ -167,6 +171,8 @@ export default async function createApp(runtimeConfig = {}) {
   registerWorldRoutes(app, ctx);
   registerTerrainRoutes(app, ctx);
   registerResourcePathRoutes(app, ctx);
+  registerPublishedMidiRoutes(app, ctx);
+  registerHtmlScoreCopyRoutes(app, ctx);
   registerSectionalMapRoutes(app, ctx);
   registerSpeechRoutes(app, ctx);
   perf.mark("static-and-registered-routes");

@@ -60,7 +60,7 @@ export async function loadSvgEditorDocument(scope) {
   scope.svgSession.loadError = null;
   if (scope.filePath) {
     try {
-      scope.svgSession.svgText = await fetchSvgText(scope.filePath);
+      scope.svgSession.svgText = await fetchSvgText(scope.filePath, { onRevision: revision => { scope.svgSession.diskRevision = revision; } });
       if (!scope.svgSession.isCurrentRender()) return {
         value: void 0
       };

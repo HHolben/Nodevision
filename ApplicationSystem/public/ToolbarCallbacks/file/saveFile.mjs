@@ -6,6 +6,7 @@ import {
   markdownEditorPath, readEditorSaveContext, refuseMismatchedEditorSave,
 } from "./saveFile/EditorContext.mjs";
 import { saveSvgEditor } from "./saveFile/SvgSave.mjs";
+import { saveSourceDocument } from './saveFile/SaveSourceDocument.mjs';
 import {
   notifyFileSaved,
   resolveFilePath,
@@ -91,7 +92,7 @@ export default async function saveFile(options = {}) {
         });
         return false;
       }
-      await window.saveCodeFile(filePath);
+      if (await window.saveCodeFile(filePath) === false) return false;
       return notifyFileSaved(filePath);
     }
     if (!options?.graphicalEditor && window.monacoEditor && typeof window.monacoEditor.getValue === "function") {
@@ -103,28 +104,30 @@ export default async function saveFile(options = {}) {
         });
         return false;
       }
-      const content = window.monacoEditor.getValue();
-      await saveViaApi({
+      const editor = window.monacoEditor;
+      const content = editor.getValue();
+      const unchanged = await saveSourceDocument(editor, {
         path: filePath,
         sourcePath: monacoPath || filePath,
         content,
         encoding: window.currentFileEncoding || "utf8",
         bom: Boolean(window.currentFileBom),
       });
-      return notifyFileSaved(filePath);
+      if (!unchanged || window.monacoEditor !== editor) return false;
+      return notifyFileSaved(filePath, editor);
     }
     if (mode === "CSVediting" && window.__nvCsvEditor) {
       const editor = window.__nvCsvEditor;
       if (refuseMismatchedEditorSave("CSV Editor", editor.filePath, filePath)) return false;
-      const content = editor.serializeDelimitedRows(editor.getRows(), editor.delimiter);
-      await saveViaApi({ path: filePath, sourcePath: editor.filePath, content });
+      if (typeof window.saveWYSIWYGFile !== 'function') throw Error('CSV revision-aware save is unavailable; reopen the document.');
+      if (await window.saveWYSIWYGFile(filePath) === false) return false;
       return notifyFileSaved(filePath);
     }
     if (typeof window.getEditorMarkdown === "function" && (!options?.graphicalEditor || mode === "MDediting" || sameSavePath(markdownEditorPath(), filePath))) {
       const editorPath = markdownEditorPath();
       if (refuseMismatchedEditorSave("Markdown Editor", editorPath, filePath)) return false;
-      const content = window.getEditorMarkdown();
-      await saveViaApi({ path: filePath, sourcePath: editorPath || filePath, content });
+      if (typeof window.saveMDFile !== 'function') throw Error('Markdown revision-aware save is unavailable; reopen the document.');
+      if (await window.saveMDFile(filePath) === false) return false;
       return notifyFileSaved(filePath);
     }
     if (context.inSvgEditor) return await saveSvgEditor(context);
@@ -151,7 +154,8 @@ export default async function saveFile(options = {}) {
 
     // 2) Editor-specific save hooks (guarded by mode/context).
     if (inMidiEditor && typeof window.saveMIDIFile === "function") {
-      await window.saveMIDIFile(filePath, { notify: false });
+      const saved = await window.saveMIDIFile(filePath, { notify: false });
+      if (saved === false) return false;
       return notifyFileSaved(filePath);
     }
     if (inKMLEditor && typeof window.currentSaveKML === "function") {
@@ -161,7 +165,7 @@ export default async function saveFile(options = {}) {
     if ((inMarkdownEditor || inGraphicalEditor) && typeof window.saveMDFile === "function") {
       const editorPath = markdownEditorPath();
       if (refuseMismatchedEditorSave("Markdown Editor", editorPath, filePath)) return false;
-      await window.saveMDFile(filePath);
+      if (await window.saveMDFile(filePath) === false) return false;
       return notifyFileSaved(filePath);
     }
     if ((inWysiwygEditor || inGraphicalEditor) && (activeHtmlContext?.save || typeof window.saveWYSIWYGFile === "function")) {

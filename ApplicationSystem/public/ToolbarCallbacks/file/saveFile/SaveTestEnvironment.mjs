@@ -26,6 +26,7 @@ export function editor(t, mode = '', path = 'page.html') {
     if (url === '/api/save') writes.push(JSON.parse(options.body));
     return Response.json({
       success: true,
+      revision: 'b'.repeat(64),
       entries: []
     });
   };

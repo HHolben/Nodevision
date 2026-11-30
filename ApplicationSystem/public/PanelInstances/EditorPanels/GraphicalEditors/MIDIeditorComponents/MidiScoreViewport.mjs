@@ -8,11 +8,12 @@ export function createMidiScoreViewport(context, actions) {
   function noteIsVisible(index) {
     const box = context.renderedNoteBoxes[index];
     if (!box || !context.editorAreaDiv || !context.rendererDiv) return false;
-    const top = context.rendererDiv.offsetTop + box.y;
+    const staff = context.multitrackLayout?.staves.find(item => item.track === context.scoreTrack);
+    const top = context.rendererDiv.offsetTop + box.y + (staff?.top || 0);
     return top + box.h >= context.editorAreaDiv.scrollTop && top <= context.editorAreaDiv.scrollTop + context.editorAreaDiv.clientHeight;
   }
   function viewportAnchor() {
-    if (!context.scoreLayout || !context.editorAreaDiv || !context.rendererDiv || !context.currentNotesData.length) return null;
+    if (context.multitrackLayout || !context.scoreLayout || !context.editorAreaDiv || !context.rendererDiv || !context.currentNotesData.length) return null;
     const scrollTop = context.editorAreaDiv.scrollTop, rendererTop = context.rendererDiv.offsetTop, height = context.editorAreaDiv.clientHeight;
     const top = Math.max(0, scrollTop - rendererTop);
     const row = visibleSystemRange(context.scoreLayout, top, 0, 0).first;
@@ -47,6 +48,7 @@ export function createMidiScoreViewport(context, actions) {
       context.currentNotesData.splice(at + i, 0, ...entries);
     }
     scoreProfileEnd("notationEntries", entriesStart);
+    if (context.multitrackLayout) { if (!deferRender) actions.renderSheetMusic(); return; }
     const change = updateScoreLayoutStructure(context.scoreLayout, context.currentNotesData, context.scoreFormatWidth, at, removed, inserted.length);
     const oldNotes = context.renderedNotes, oldXs = context.renderedNoteXs, oldBoxes = context.renderedNoteBoxes;
     context.renderedNotes = []; context.renderedNoteXs = []; context.renderedNoteBoxes = [];
@@ -73,6 +75,7 @@ export function createMidiScoreViewport(context, actions) {
     if (!deferRender) renderVisibleSystems(viewport);
   }
   function updateDurationSystems(indices) {
+    if (context.multitrackLayout) { actions.renderSheetMusic(); return; }
     if (!context.scoreLayout || !indices.length) return;
     const profileStart = scoreProfileStart();
     const scrollTop = context.editorAreaDiv.scrollTop, rendererTop = context.rendererDiv.offsetTop, height = context.editorAreaDiv.clientHeight;
@@ -104,6 +107,12 @@ export function createMidiScoreViewport(context, actions) {
 
   function scrollNoteIntoView(index, { behavior = "smooth" } = {}) {
     if (!context.editorAreaDiv || !context.rendererDiv || index < 0) return;
+    if (context.multitrackLayout) {
+      const staff = context.multitrackLayout.staves.find(item => item.track === context.scoreTrack);
+      const note = context.currentNotesData[index]?.note;
+      if (staff && note) context.editorAreaDiv.scrollTo({ left: Math.max(0, context.multitrackLayout.xForTick(note.on.tick) - context.editorAreaDiv.clientWidth / 2), top: Math.max(0, staff.top - 20), behavior });
+      return;
+    }
     const row = context.scoreLayout && systemForNote(context.scoreLayout, index);
     if (row == null || row < 0) return;
 

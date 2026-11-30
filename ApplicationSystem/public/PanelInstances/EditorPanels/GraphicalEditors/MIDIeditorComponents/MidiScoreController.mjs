@@ -2,13 +2,16 @@
 // This module coordinates one MIDI editor's score formatting, note highlights, and pointer-rendering lifecycle. It retains the owning editor's virtualized systems and delegates selection and viewport updates to its collaborators.
 import { VexFlow as VF } from '/lib/vexflow/build/esm/entry/vexflow.js';
 import { measureMidiActivation } from '/panels/midiActivationProfile.mjs';
+import { midiToStaffPosition, staffPositionToMidi } from './MidiClefs.mjs';
+import { renderMultiScore } from './MidiMultiRenderer.mjs';
+import { installMultiPointer } from './MidiMultiPointer.mjs';
 import { createScoreLayout } from './MidiScoreLayout.mjs';
 import { midiToVexKey, rectangleIntersects } from './MidiEditorHelpers.mjs';
 import { installMidiScorePointerHandlers } from './MidiScorePointer.mjs';
 
 // Bind score operations to one editor's state; collaborators are resolved when rendering occurs.
 export function createMidiScoreController(state, { getSelection, updateInsertionCursor, renderVisibleSystems,
-  scoreProfileStart, scoreProfileEnd, getPointerActions }) {
+  scoreProfileStart, scoreProfileEnd, getPointerActions, notationDuration, selectMidiTrack }) {
   function clearRenderEventHandlers() {
     if (!state.rendererDiv) return;
     state.rendererDiv.onpointerdown = null;
@@ -25,8 +28,14 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
       if (state.dragState) {
         for (const index of state.dragState.indices) {
           const note = state.currentNotesData[index], start = state.dragState.startMidis.get(index);
-          const group = state.renderedNotes[index]?.getSVGElement?.();
-          if (group && note && Number.isFinite(start)) group.style.transform = `translateY(${(start - note.midi) * 6}px)`;
+          const groups = (state.renderedNoteVisuals?.[index] || [state.renderedNotes[index]]).map(item => item?.getSVGElement?.()).filter(Boolean);
+          if (groups.length && note && Number.isFinite(start)) {
+            const staff = state.mountedSystems.get(0);
+            const offset = state.multitrackLayout && staff
+              ? (midiToStaffPosition(state.currentClef, start) - midiToStaffPosition(state.currentClef, note.midi)) * (staff.staffBottom - staff.staffTop) / 8
+              : (start - note.midi) * 6;
+            for (const group of groups) group.style.transform = `translate(${(state.dragState.deltaTick || 0) * (state.multitrackLayout?.pixelsPerTick || 0)}px, ${offset}px)`;
+          }
         }
       }
       if (state.pendingDragMidi !== null && state.statusDiv) {
@@ -52,16 +61,20 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
   // VexFlow retains a group for each note. Highlight that group without formatting
   // and rebuilding every staff on each playback timer callback.
   function updatePlaybackHighlight(index) {
-    const group = state.renderedNotes[index]?.getSVGElement?.();
-    if (!group) return;
+    const groups = (state.renderedNoteVisuals?.[index] || [state.renderedNotes[index]]).map(item => item?.getSVGElement?.()).filter(Boolean);
+    if (!groups.length) return;
     const filter = isIndexPlaying(index)
       ? "brightness(0) saturate(100%) invert(34%) sepia(92%) saturate(1720%) hue-rotate(190deg) brightness(92%)"
       : (isIndexSelected(index) ? "brightness(0) saturate(100%) invert(55%) sepia(100%) saturate(2086%) hue-rotate(359deg) brightness(102%)" : "");
-    if (group.style.filter !== filter) group.style.filter = filter;
+    for (const group of groups) if (group.style.filter !== filter) group.style.filter = filter;
   }
   function refreshNoteHighlights() {
     updateInsertionCursor();
     for (const index of mountedNoteIndices()) updatePlaybackHighlight(index);
+    for (const {id, visual} of state.renderedOtherVisuals || []) {
+      const group = visual?.getSVGElement?.();
+      if (group) group.style.filter = getSelection().state.ids.has(id) ? 'brightness(0) saturate(100%) invert(55%) sepia(100%) saturate(2086%) hue-rotate(359deg) brightness(102%)' : '';
+    }
   }
 
 
@@ -69,6 +82,7 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
     for (const mounted of state.mountedSystems.values()) yield* mounted.indices;
   }
   function indicesInsideRect(rect) {
+    if (state.renderedNoteHitBoxes?.length) return [...new Set(state.renderedNoteHitBoxes.filter(item => rectangleIntersects(rect, item.box)).map(item => item.index))];
     const selected = [];
     for (const i of mountedNoteIndices()) {
       const box = state.renderedNoteBoxes[i];
@@ -79,24 +93,27 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
 
 
 
-  function makeVexNote(entry, index) {
+  function makeVexNote(entry, index, clef = state.currentClef || "treble") {
     if (entry?.rest) {
       const restNote = new VF.StaveNote({
-        clef: state.currentClef || "treble",
-        keys: ["b/4"],
-        duration: String(entry.duration || "q") + "r",
+        clef,
+        keys: [midiToVexKey(staffPositionToMidi(clef, 4))],
+        duration: String(entry.duration || "q").replace("d", "") + "r",
       });
+      if (String(entry.duration).endsWith("d")) VF.Dot.buildAndAttach([restNote], { all: true });
       return restNote;
     }
 
     const key = midiToVexKey(Number.isFinite(entry?.midi) ? entry.midi : 60);
     const style = null;
     const staveNote = new VF.StaveNote({
-      clef: state.currentClef || "treble",
+      clef,
       keys: [key],
-      duration: entry?.duration || "q",
+      autoStem: true,
+      duration: (entry?.duration || "q").replace("d", ""),
     });
 
+    if (String(entry?.duration).endsWith("d")) VF.Dot.buildAndAttach([staveNote], { all: true });
     if (key.includes("#")) {
       const accidental = new VF.Accidental("#");
       if (style && typeof accidental.setStyle === "function") accidental.setStyle(style);
@@ -119,10 +136,17 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
       state.cursorElement = null;
       state.rendererDiv.style.position = "relative";
       state.rendererDiv.style.width = "100%";
-      state.renderedNotes = []; state.renderedNoteXs = []; state.renderedNoteBoxes = [];
+      state.renderedNotes = []; state.renderedNoteXs = []; state.renderedNoteBoxes = []; state.renderedNoteHitBoxes = []; state.renderedNoteVisuals = []; state.renderedOtherVisuals = []; state.renderedAllHitBoxes = [];
       state.mountedSystems = new Map(); state.activeStave = null;
       state.scoreWidth = Math.max(360, hostWidth - 24);
       state.scoreStaveWidth = Math.max(320, state.scoreWidth - 30);
+      state.multitrackLayout = null;
+      if (state.midiDocument && (state.midiDocument.tracks.length > 1 || state.scorePresentation !== 'wrapped')) {
+        renderMultiScore(state, makeVexNote, notationDuration, VF, makeVexNote, true);
+        const pointerActions = getPointerActions();
+        clearRenderEventHandlers(); installMidiScorePointerHandlers(state, pointerActions);
+        installMultiPointer(state, selectMidiTrack, pointerActions.midiCommandsActive, pointerActions); refreshNoteHighlights(); return;
+      }
       const nextFormatWidth = Math.max(180, state.scoreStaveWidth - 78);
       if (!state.scoreLayout || nextFormatWidth !== state.scoreFormatWidth) {
         const layoutStart = scoreProfileStart();

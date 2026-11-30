@@ -3,6 +3,7 @@
 
 import { createDefaultHtmlWorld } from "../../public/MetaWorld/DefaultHtmlWorld.mjs";
 import fsPromises from "node:fs/promises";
+import { createHash } from "node:crypto";
 import * as cheerio from "cheerio";
 import { parseWorldJson } from "./worldJson.mjs";
 
@@ -25,17 +26,20 @@ export function registerWorldRoutes(app, ctx) {
         .replace(/^Notebook\//, "");
 
       const filePath = validateAndNormalizePath(worldPath, NOTEBOOK_DIR);
-      const fileContent = await fsPromises.readFile(filePath, "utf8");
+      // The revision and parsed definition must refer to the same document bytes.
+      const bytes = await fsPromises.readFile(filePath);
+      const revision = createHash("sha256").update(bytes).digest("hex");
+      const fileContent = bytes.toString("utf8");
       const $ = cheerio.load(fileContent);
       const canonical = $('script#nodevision-metaworld');
       if (canonical.length > 1) return res.status(400).json({error:'Ambiguous nodevision-metaworld blocks'});
       const worldScript = canonical.length ? canonical.first().html() : $('script[data-nodevision-meta-world], script[type="application/json"]').first().html();
       if (!worldScript) {
         if (!/\.html?$/i.test(worldPath)) return res.status(400).json({ error: "No world definition found in file" });
-        return res.json({ worldDefinition: createDefaultHtmlWorld(worldPath) });
+        return res.json({ worldDefinition: createDefaultHtmlWorld(worldPath), revision });
       }
 
-      res.json({ worldDefinition: parseWorldJson(worldScript) });
+      res.json({ worldDefinition: parseWorldJson(worldScript), revision });
     } catch (error) {
       res.status(500).json({ error: "Error loading world", details: error?.message || "Unknown error" });
     }

@@ -7,6 +7,7 @@ import { hasLiveEditorForPath } from "./OpenCodeEditor.mjs";
 import { incrementPerformanceCounter } from "/PerformanceDiagnostics.mjs";
 import { setBusyOperation } from "../../../EditorAttentionState.mjs";
 import { loadNbtCodeContent } from "./TagIdFromName.mjs";
+import { createNbtReload } from "./ReloadNbtDocument.mjs";
 import { initializeMonaco } from "./InitializeMonaco.mjs";
 import { clearNbtTagEditorContext } from "./ApplyNbtTagEditorPatch.mjs";
 import { setStatus } from "/StatusBar.mjs";
@@ -85,7 +86,9 @@ export async function updateEditorPanel(filePath) {
       moduleState.currentLoadedNbtWasGzip = nbtData.gzip;
       window.currentFileEncoding = moduleState.currentLoadedEncoding;
       window.currentFileBom = moduleState.currentLoadedBom;
-      initializeMonaco(filePath, nbtData.content, loadRequestId);
+      initializeMonaco(filePath, nbtData.content, loadRequestId, nbtData.revision);
+      const session = moduleState.editorInstance?.__nvCodeRevisionSession;
+      if (session?.filePath === filePath) session.reload = createNbtReload(session);
       return;
     }
 
@@ -106,7 +109,7 @@ export async function updateEditorPanel(filePath) {
     moduleState.currentLoadedIsBinary = Boolean(data.isBinary);
     window.currentFileEncoding = moduleState.currentLoadedEncoding;
     window.currentFileBom = moduleState.currentLoadedBom;
-    initializeMonaco(filePath, data.content, loadRequestId);
+    initializeMonaco(filePath, data.content, loadRequestId, data.revision);
   } catch (err) {
     if (!isLatestEditorLoad(loadRequestId, filePath)) {
       setBusyOperation(null);

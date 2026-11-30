@@ -1,0 +1,24 @@
+// Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlMidiScoreEditing.mjs
+// This file connects score properties to the owning HTML editor transaction and explicitly upgrades an older publication bootstrap when configuration requires a newer runtime.
+import { installPublishedMidi, verifyPublishedMidi } from '/ToolbarJSONfiles/installPublishedMidi.mjs';
+
+export function createScoreConfigEditor(scope) {
+  return async (element, value) => {
+    const root = scope.htmlSession.wysiwyg, hidden = scope.htmlSession.hidden;
+    const records = [...hidden.children].filter(record => record.dataset.script?.includes('nodevision-published-midi'));
+    if (records.length > 1) throw Error('Multiple score runtimes require manual resolution before configuring this document.');
+    if (records.length) await verifyPublishedMidi(records, scope.filePath);
+    const runtime = await installPublishedMidi(scope.filePath);
+    const script = `/* nodevision-published-midi */ import(${JSON.stringify('./' + runtime)});`;
+    if (!root.contains(element) || !root.__nvHtmlTransactions) throw Error('This score is no longer in the active editor.');
+    if (records.length && records[0].dataset.script !== script && !window.confirm('Score configuration requires updating this document to the current score runtime. Its previous runtime file will be retained. Continue?')) return false;
+    root.__nvHtmlTransactions.run('Score properties', () => element.setAttribute('data-nv-midi-config', value));
+    if (!records.length || records[0].dataset.script !== script) {
+      const record = records[0] || document.createElement('div');
+      record.dataset.scriptKey = 'nodevision-published-midi'; record.dataset.script = script;
+      if (!records.length) hidden.append(record);
+      scope.htmlSession.ownedTools?.markDirty?.();
+    }
+    return true;
+  };
+}

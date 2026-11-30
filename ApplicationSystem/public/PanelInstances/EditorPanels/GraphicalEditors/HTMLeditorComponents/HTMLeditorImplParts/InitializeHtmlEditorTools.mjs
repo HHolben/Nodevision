@@ -7,6 +7,8 @@ import { installLinkedResourcePresentation } from '/ResourceDrop/LinkedResourceP
 import { installHtmlFootnotes } from "/References/HtmlFootnotes.mjs";
 import { setStatus } from "/StatusBar.mjs";
 import { installIframeEditing } from '/Media/IframeEditing.mjs';
+import { installHtmlMidiScores } from '../HtmlMidiScores.mjs';
+import { createScoreConfigEditor } from '../HtmlMidiScoreEditing.mjs';
 import { handleTableArrowKeyNavigation } from "/ToolbarCallbacks/insert/tableTools.mjs";
 import { createCleanupHTMLTableToolbarHandler, createHtmlNativeInputHandler, createHtmlSaveSerialization } from "./CreateCleanupHTMLTableToolbarHandler.mjs";
 import { installCartoonEditingBehavior } from "/ToolbarCallbacks/insert/cartoonTools.mjs";
@@ -61,6 +63,7 @@ export async function initializeHtmlEditorTools(scope) {
     sourcePath: scope.filePath,
     onPresentationChange: () => markHtmlEditorDirty(scope.htmlSession.wysiwyg, scope.filePath)
   });
+  scope.container.__cleanupHTMLMidiScores = installHtmlMidiScores(scope.htmlSession.wysiwyg, { sourcePath: scope.filePath, editConfig: createScoreConfigEditor(scope) });
   Object.assign(window.HTMLWysiwygTools || {}, {
     cropSelectedImage: scope.htmlSession.imageTools.cropSelectedImage,
     toggleSelectedImageInlineEditor: scope.htmlSession.imageTools.toggleSelectedImageInlineEditor,
@@ -110,7 +113,10 @@ export async function initializeHtmlEditorTools(scope) {
       }
     });
   } catch (err) {
-    scope.htmlSession.wrapper.innerHTML = `<div style="color:red;padding:12px">Failed to load file: ${err.message}</div>`;
+    const message = document.createElement("div");
+    message.style.cssText = "color:red;padding:12px";
+    message.textContent = `Failed to load file: ${err.message}`;
+    scope.htmlSession.wrapper.replaceChildren(message);
     console.error(err);
     setWordCount(0);
   }

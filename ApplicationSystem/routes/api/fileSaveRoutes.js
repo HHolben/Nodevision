@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/routes/api/fileSaveRoutes.js
 // This file defines notebook file save and filesystem manipulation routes so that the Nodevision client can create, update, move, and delete notebook content.
 import {mapPath,mapRevision,saveTerrainMap} from './fileSaveRoutes/terrainMapSave.mjs';
+import { createSaveHandler } from './fileSaveRoutes/saveHandler.mjs';
 
 import { syncAttributionFileOperation } from '../../AssetDownloads/AttributionFileOperations.mjs';
 import express from 'express';
@@ -14,10 +15,6 @@ import {
   loadNotebookBackupSettings,
   saveNotebookBackupSettings,
 } from "./fileSaveRoutes/notebookBackups.js";
-import { guardedWrite } from "./fileSaveRoutes/conditionalWrite.mjs";
-import { validateSvgSavePayload } from "./fileSaveRoutes/svgSaveGuard.js";
-import { validateSaveSourcePath } from "./fileSaveRoutes/saveSourceGuard.js";
-import { validateHtmlWysiwygSavePayload } from "./fileSaveRoutes/htmlWysiwygSaveGuard.js";
 import { rejectIfLanWriteDenied } from "./lanCooperationRoutes.js";
 import { remapDirectoryAppearancePath } from "../../server/graph/DirectoryAppearanceStore.mjs";
 
@@ -42,85 +39,7 @@ export default function createFileSaveRouter(ctx = BASE_CONTEXT) {
   router.get('/terrain-map/revision',async(req,res)=>{try{res.json({revision:await mapRevision(await mapPath(NOTEBOOK_ROOT,req.query.path))});}catch(e){res.status(400).json({error:e.message});}});
   router.post('/terrain-map/save',async(req,res)=>{if(await rejectIfLanWriteDenied(req,res,ctx))return;try{res.json(await saveTerrainMap({root:NOTEBOOK_ROOT,payload:req.body,beforeReplace:filePath=>backupNotebookFileBeforeSave({notebookRoot:NOTEBOOK_ROOT,userSettingsRoot:USER_SETTINGS_ROOT,filePath,relativePath:req.body.path})}));}catch(e){res.status(409).json({error:e.message});}});
 
-  router.post('/save', async (req, res) => {
-    if (await rejectIfLanWriteDenied(req, res, ctx)) return;
-
-    const {
-      path: relativePath,
-      content,
-      encoding = 'utf8',
-      mimeType,
-      bom = false,
-      sourcePath,
-      editorKind
-    } = req.body;
-
-    if (!relativePath) {
-      return res.status(400).json({ error: "File path is required" });
-    }
-    if (content === undefined) {
-      return res.status(400).json({ error: "File content is required" });
-    }
-
-    const sourceValidation = validateSaveSourcePath({ relativePath, sourcePath });
-    if (!sourceValidation.ok) {
-      return res.status(409).json({
-        error: sourceValidation.error,
-        code: sourceValidation.code,
-        sourcePath: sourceValidation.sourcePath,
-        targetPath: sourceValidation.targetPath,
-      });
-    }
-
-    const svgValidation = validateSvgSavePayload({ relativePath, content, encoding });
-    if (!svgValidation.ok) {
-      return res.status(400).json({
-        error: svgValidation.error,
-        code: svgValidation.code,
-      });
-    }
-
-    const filePath = resolveNotebookPath({ notebookRoot: NOTEBOOK_ROOT, relativePath });
-
-    try {
-      await fs.mkdir(path.dirname(filePath), { recursive: true });
-      const htmlValidation = await validateHtmlWysiwygSavePayload({
-        relativePath,
-        filePath,
-        content,
-        encoding,
-        editorKind,
-      });
-      if (!htmlValidation.ok) {
-        return res.status(409).json({
-          error: htmlValidation.error,
-          code: htmlValidation.code,
-        });
-      }
-      const backup = await backupNotebookFileBeforeSave({
-        notebookRoot: NOTEBOOK_ROOT,
-        userSettingsRoot: USER_SETTINGS_ROOT,
-        filePath,
-        relativePath,
-      });
-      await guardedWrite({ filePath, content, encoding, mimeType, bom, logPath: relativePath }, req.body.expectedSha256);
-
-      res.json({
-        success: true,
-        path: relativePath,
-        backupCreated: Boolean(backup.backupPath),
-        backupFolder: backup.backupPath ? backup.backupFolder : null,
-        backupPath: backup.backupRelativePath || null,
-      });
-    } catch (err) {
-      if (err?.code === "REVISION_CONFLICT") return res.status(409).json({error:err.message,code:err.code});
-      if (err?.code === "UNSUPPORTED_ENCODING") {
-        return res.status(400).json({ error: err.message });
-      }
-      console.error("Error saving file:", err);
-      res.status(500).json({ error: "Error saving file" });
-    }
-  });
+  router.post('/save', createSaveHandler(ctx));
 
   router.get('/notebook-backup-settings', async (req, res) => {
     try {

@@ -1,5 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor.mjs
 // This module composes a separate graphical MIDI editor instance for each host. It connects canonical documents, score interaction, playback, and workspace lifecycle without sharing document state.
+import { createMidiLyricEditor } from './MIDIeditorComponents/MidiLyricEditor.mjs';
+import { createMidiClipboard, installMidiClipboard } from './MIDIeditorComponents/MidiClipboard.mjs';
 
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { createMidiMelodyCapture } from "./MIDIeditorComponents/MidiMelodyCapture.mjs";
@@ -53,7 +55,7 @@ function createMidiEditorInstance() {
     refreshNoteHighlights, mountedNoteIndices, indicesInsideRect, makeVexNote, renderSheetMusic } = createMidiScoreController(editorState, {
     getSelection: () => selection, updateInsertionCursor: (...args) => updateInsertionCursor(...args),
     renderVisibleSystems: (...args) => renderVisibleSystems(...args), scoreProfileStart, scoreProfileEnd,
-    getPointerActions: () => scorePointerActions,
+    getPointerActions: () => scorePointerActions, notationDuration, selectMidiTrack: (...args) => selectMidiTrack(...args),
   });
 
   // Bind selection, cursor and virtualized score controllers to this instance.
@@ -62,7 +64,7 @@ function createMidiEditorInstance() {
   const { getSelectedIndices, selectionSnapshot, restoreSelection, updateSelectionType,
     clearNoteSelection, selectSingleIndex, addIndexToSelection, selectRangeToIndex, setSelectionFromIndices } = selection;
 
-  const { cursorSnapshotAt, updateInsertionCursor, moveInsertionCursor, placeInsertionCursor } = createMidiEditorCursor(editorState, {
+  const { cursorSnapshotAt, updateInsertionCursor, moveInsertionCursor, jumpInsertionCursor, placeInsertionCursor, scrollCaretIntoView } = createMidiEditorCursor(editorState, {
     isActive: () => activeMidiInstance === instanceToken,
     setActiveCursor: value => { activeMidiCursor = value; },
     selection, scrollNoteIntoView: (...args) => scrollNoteIntoView(...args),
@@ -70,7 +72,7 @@ function createMidiEditorInstance() {
   });
 
   const { renderVisibleSystems, invalidateNoteSystems } = createMidiScoreSystems(editorState, {
-    scoreProfileStart, scoreProfileEnd, makeVexNote, updatePlaybackHighlight, updateInsertionCursor
+    scoreProfileStart, scoreProfileEnd, makeVexNote, updatePlaybackHighlight, updateInsertionCursor, renderSheetMusic: (...args) => renderSheetMusic(...args)
   });
 
   function midiCommandsActive() {
@@ -79,7 +81,7 @@ function createMidiEditorInstance() {
 
   const { noteIsVisible, viewportAnchor, restoreViewportAnchor, incrementalBatchIsPractical, updateStructureView,
     updateDurationSystems, scheduleVisibleSystems, scrollNoteIntoView } = createMidiScoreViewport(editorState, {
-    scoreProfileStart, scoreProfileEnd, notationDuration, updateSelectionType, renderVisibleSystems,
+    scoreProfileStart, scoreProfileEnd, notationDuration, updateSelectionType, renderVisibleSystems, renderSheetMusic: (...args) => renderSheetMusic(...args),
   });
 
   const scorePointerActions = {
@@ -88,7 +90,8 @@ function createMidiEditorInstance() {
     isIndexSelected, selectSingleIndex, updateSelectionType, cursorSnapshotAt,
     previewNoteEntry, getSelectedIndices, setSelectionFromIndices, indicesInsideRect,
     updateInsertionCursor, scheduleDragRender, selectionSnapshot, syncMidiDirty,
-    reportMidiEditError, invalidateNoteSystems, selection,
+    reportMidiEditError, invalidateNoteSystems, selection, restoreSelection,
+    rebuildAfterDrag: () => { const saved = selectionSnapshot(); rebuildScoreView(); restoreSelection(saved); renderSheetMusic(); },
   };
 
   // Bind editing, transport and workspace operations after their dependencies exist.
@@ -96,21 +99,25 @@ function createMidiEditorInstance() {
     isActive: () => activeMidiInstance === instanceToken, getSelectedIndices, updatePlaybackHighlight, syncMIDIToolbarState, reportMidiEditError,
   });
 
-  const { insertNote, backspaceNote, insertRest, deleteSelectedNotes, setSelectedDuration, setClef } = createMidiEditorCommands(editorState, {
+  const { insertNote, backspaceNote, deleteAtCursor, insertRest, deleteSelectedNotes, setSelectedDuration, setClef } = createMidiEditorCommands(editorState, {
     selection, viewportAnchor, noteIsVisible, durationTicks,
     selectionSnapshot, cursorSnapshotAt, reportMidiEditError, updateStructureView,
     restoreSelection, refreshNoteHighlights, scrollNoteIntoView, syncMidiDirty,
     syncMIDIToolbarState, getSelectedIndices, stopPlayback, incrementalBatchIsPractical,
-    rebuildScoreView, renderSheetMusic, restoreViewportAnchor, updateDurationSystems,
+    rebuildScoreView, renderSheetMusic, restoreViewportAnchor, updateDurationSystems, scrollCaretIntoView,
   });
 
-  const { publishMidiLayers, openMidiLayers, selectMidiTrack, synchronizeTracks } = createMidiEditorTracks(editorState, {
+  const { publishMidiLayers, openMidiLayers, selectMidiTrack, setTrackVisibility, refreshTrackVisibility, synchronizeTracks } = createMidiEditorTracks(editorState, {
     isActive: () => activeMidiInstance === instanceToken, reportMidiEditError, stopPlayback, selectionSnapshot,
     rebuildScoreView, restoreSelection, renderSheetMusic, syncMIDIToolbarState, resetMidiPlaybackEngine, syncMidiDirty,
   });
 
+  const lyricEditor = createMidiLyricEditor(editorState, { isActive:midiCommandsActive, getSelectedIndices,
+    selectionSnapshot, syncMidiDirty, syncMIDIToolbarState, renderSheetMusic, reportMidiEditError });
+  editorState.midiLyricEditor = lyricEditor;
   const handleMIDIAction = createMidiToolbarAction({ midiCommandsActive, openMidiLayers, getMixerPanel: () => editorState.mixerPanel,
-    insertNote, insertRest, setSelectedDuration, setClef, melodyCapture });
+    insertNote, insertRest, setSelectedDuration, setClef, getTrack: () => editorState.scoreTrack, melodyCapture,
+    setScorePresentation: value => { editorState.scorePresentation = value; renderSheetMusic(); }, openLyrics:lyricEditor.open });
 
   function syncMIDIToolbarState(extraState = {}) {
     if (activeMidiInstance !== instanceToken) return;
@@ -136,16 +143,20 @@ function createMidiEditorInstance() {
   const { getEditorMIDI, saveMIDIFile } = createMidiEditorSave({
     getDocument: () => editorState.midiDocument, getHistory: () => editorState.midiHistory,
     getFilePath: () => editorState.currentFilePath, syncMidiDirty,
+    getDiskRevision: () => editorState.midiDiskRevision, setDiskRevision: value => { editorState.midiDiskRevision = value; },
+    getReloadElement: () => editorState.midiRoot,
   });
 
+  const clipboard = createMidiClipboard(editorState, { isActive: midiCommandsActive, getSelectedIndices, selectionSnapshot,
+    deleteSelectedNotes, rebuildScoreView, renderSheetMusic, restoreSelection, syncMidiDirty, syncMIDIToolbarState, reportMidiEditError, stopPlayback });
   const { registerMIDIHotkeys } = createMidiEditorKeyboard(editorState, {
     isActive: () => activeMidiInstance === instanceToken,
     stopPlayback, viewportAnchor, syncMidiDirty, syncMIDIToolbarState,
-    synchronizeTracks, notationDuration, restoreSelection, invalidateNoteSystems,
+    synchronizeTracks, selectMidiTrack, refreshTrackVisibility, notationDuration, restoreSelection, invalidateNoteSystems,
     updateDurationSystems, refreshNoteHighlights, incrementalBatchIsPractical, updateStructureView,
     rebuildScoreView, renderSheetMusic, restoreViewportAnchor, reportMidiEditError,
-    saveMIDIFile, getSelectedIndices, deleteSelectedNotes, backspaceNote,
-    moveInsertionCursor,
+    saveMIDIFile, getSelectedIndices, deleteSelectedNotes, backspaceNote, deleteAtCursor,
+    moveInsertionCursor, jumpInsertionCursor,
   });
 
   const { renderEditor } = createMidiEditorRenderer(editorState, {
@@ -154,10 +165,11 @@ function createMidiEditorInstance() {
     backspaceNote, clearNoteSelection, clearRenderEventHandlers, deleteSelectedNotes,
     extractNotesForEditor, getEditorMIDI, handleMIDIAction, insertNote,
     invalidateNoteSystems, melodyCapture, midiCommandsActive, pauseScore,
+    installClipboard: root => installMidiClipboard(root, clipboard),
     playScore, publishMidiLayers, registerMIDIHotkeys, renderSheetMusic,
     renderVisibleSystems, reportMidiEditError, resetMidiPlaybackEngine, restartScore,
     saveMIDIFile, scheduleVisibleSystems, selectMidiTrack, selectionSnapshot,
-    setTempo, stopNotePreview, stopPlayback, syncMIDIToolbarState,
+    setClef, setTrackVisibility, setTempo, stopNotePreview, stopPlayback, syncMIDIToolbarState,
     syncMidiDirty, synchronizeTracks, updateInsertionCursor,
   });
 

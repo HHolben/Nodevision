@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/ToolbarJSONfiles/insertMediaWidget.mjs
-// Populates the Insert → Media subtoolbar using ModuleMap families and delegates to family-specific renderers.
+// This file populates the Insert → Media subtoolbar using ModuleMap families and delegates to family-specific renderers.
 import { openIframeInsertion } from './insertMediaIframe.mjs';
+import { openMidiScoreInsertion } from './insertMediaMidiScore.mjs';
 import { captureAssetEditorContext } from '/AssetDownloads/AssetEditorContext.mjs';
 import { appendOnlineMediaButton, supportsOnlineMedia } from './insertMediaOnline.mjs';
 import { loadModuleMapFamilies } from "./insertMediaCommon.mjs";
@@ -98,6 +99,11 @@ export async function initToolbarWidget(hostElement) {
     const iframeButton = button('Insert iframe');
     iframeButton.addEventListener('click', () => openIframeInsertion().catch(error => { detail.textContent = error.message; }));
     familyRow.append(iframeButton);
+  }
+  if (currentMode === 'HTMLediting') {
+    const scoreButton = button('Insert MIDI Score');
+    scoreButton.addEventListener('click', () => openMidiScoreInsertion().catch(error => { detail.textContent = error.message; }));
+    familyRow.append(scoreButton);
   }
   for (const fam of families) {
     const b = button(`Insert ${fam}`);

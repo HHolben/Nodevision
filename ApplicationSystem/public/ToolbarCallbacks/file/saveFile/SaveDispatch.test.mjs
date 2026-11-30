@@ -71,12 +71,16 @@ test('Code Editing hook precedes Monaco and rejects mismatched buffers', async t
   assert.equal(await saveFile(), true);
   assert.equal(await saveFile('other.js'), false);
   assert.deepEqual(state.calls, ['code.js']);
+  window.saveCodeFile = async () => false;
+  assert.equal(await saveFile(), false);
+  assert.deepEqual(state.saved, ['code.js']);
 });
 test('Monaco fallback preserves encoding and BOM', async t => {
   const state = editor(t, '', 'code.txt');
   window.__nvCodeEditorActivePath = 'code.txt';
   window.monacoEditor = {
-    getValue: () => 'α'
+    getValue: () => 'α',
+    __nvCodeRevisionSession: { filePath: 'code.txt', diskRevision: 'a'.repeat(64) }
   };
   window.currentFileEncoding = 'utf16le';
   window.currentFileBom = true;
@@ -86,7 +90,8 @@ test('Monaco fallback preserves encoding and BOM', async t => {
     sourcePath: 'code.txt',
     content: 'α',
     encoding: 'utf16le',
-    bom: true
+    bom: true,
+    expectedSha256: 'a'.repeat(64)
   }]);
 });
 test('graphical save skips stale Monaco and serializes CSV', async t => {
@@ -102,10 +107,11 @@ test('graphical save skips stale Monaco and serializes CSV', async t => {
     getRows: () => [['a', 'b']],
     serializeDelimitedRows: (rows, delimiter) => rows[0].join(delimiter)
   };
+  window.saveWYSIWYGFile = async () => { state.calls.push('csv revision-aware save'); return true; };
   assert.equal(await saveFile({
     graphicalEditor: true
   }), true);
-  assert.equal(state.writes[0].content, 'a;b');
+  assert.deepEqual(state.calls, ['csv revision-aware save']);
   assert.equal(await saveFile({
     graphicalEditor: true,
     path: 'other.csv'
@@ -115,13 +121,10 @@ test('Markdown source stays associated with its own file', async t => {
   const state = editor(t, 'MDediting', 'note.md');
   window.__nvMarkdownActivePath = 'note.md';
   window.getEditorMarkdown = () => '# Keep';
+  window.saveMDFile = async path => { state.calls.push(path); return true; };
   assert.equal(await saveFile(), true);
   assert.equal(await saveFile('other.md'), false);
-  assert.deepEqual(state.writes, [{
-    path: 'note.md',
-    sourcePath: 'note.md',
-    content: '# Keep'
-  }]);
+  assert.deepEqual(state.calls, ['note.md']);
 });
 test('owning HTML context precedes stale global markup and guards SVG paths', async t => {
   const state = editor(t, 'HTMLediting');

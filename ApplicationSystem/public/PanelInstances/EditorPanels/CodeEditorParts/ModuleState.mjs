@@ -32,7 +32,7 @@ export const moduleState = {
 
 export function handleCodeEditorFileSaved(evt) {
   const savedPath = evt?.detail?.filePath;
-  if (!savedPath || savedPath !== window.__nvCodeEditorActivePath) return;
+  if (!savedPath || savedPath !== window.__nvCodeEditorActivePath || evt?.detail?.editor !== moduleState.editorInstance) return;
   markEditorClean();
 }
 

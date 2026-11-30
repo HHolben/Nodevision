@@ -11,6 +11,7 @@ import { applyFontFamilyToWysiwygSelection, removeFontFamilyFromWysiwygSelection
 import { applyFontReferenceToWysiwygSelection, removeTextStylesFromWysiwygSelection, readTextStyleSelection, collectDocumentFonts } from "./RemoveTextStylesFromWysiwygSelection.mjs";
 import { selectTextStyleTargetForCurrentSelection, applyTextStylesToWysiwygSelection } from "./ApplyTextStylesInFragment.mjs";
 import { readHtmlDocumentMetadata, applyHtmlDocumentMetadata } from "./MarkHtmlEditorNativeInputDirty.mjs";
+import { documentRevision } from '/utils/documentRevision.mjs';
 
 // Load Html Editor Document operations.
 export async function loadHtmlEditorDocument(scope) {
@@ -19,7 +20,9 @@ export async function loadHtmlEditorDocument(scope) {
     cache: 'no-cache'
   });
   if (!scope.htmlSession.res.ok) throw new Error(scope.htmlSession.res.statusText);
-  scope.htmlSession.htmlText = await scope.htmlSession.res.text();
+  const sourceBytes = await scope.htmlSession.res.arrayBuffer();
+  scope.htmlSession.diskRevision = await documentRevision(sourceBytes);
+  scope.htmlSession.htmlText = new TextDecoder().decode(sourceBytes);
   if (!scope.htmlSession.isCurrentRender()) {
     scope.htmlSession.wysiwyg.__nvProgrammaticHistory?.dispose();
     scope.htmlSession.wysiwyg.__nvProgrammaticHistory = null;
@@ -53,6 +56,7 @@ export async function loadHtmlEditorDocument(scope) {
       scope.htmlSession.wysiwyg.focus();
       return true;
     },
+    hasPublishedMidiRuntime: () => Array.from(scope.htmlSession.hidden.children).some(el => String(el.dataset.script || '').includes('nodevision-published-midi')),
     appendScriptForSave: (scriptText, key = "") => {
       const script = String(scriptText || "");
       if (!script.trim()) return false;

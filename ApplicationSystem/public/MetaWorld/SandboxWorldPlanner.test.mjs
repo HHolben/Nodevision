@@ -26,12 +26,14 @@ test('authored worlds including edited defaults and empty worlds are preserved',
     assert.equal(planSandboxWorld(world,'page.html',()=>{throw Error('replaced authored world');}).definition,world);
   }
 });
-test('HTML-owned unsaved drafts retain seed and invalidate on source changes',()=>{
+test('HTML-owned drafts retain seed and require explicit restoration after source changes',()=>{
   const world=planSandboxWorld(null,'page.html',()=>42).definition;
   stageWorldDraft('/Notebook/page.html',world,'<h1>original</h1>');
   assert.deepEqual(readWorldDraft('page.html','<h1>original</h1>'),world);
   assert.deepEqual(readWorldDraft('page.html','<h1>external prose edit</h1>'),world);
-  assert.equal(readWorldDraft('page.html','<script id="nodevision-metaworld">{"objects":[]}</script>'),null);
+  const changed = '<script id="nodevision-metaworld">{"objects":[]}</script>';
+  assert.equal(readWorldDraft('page.html',changed),null);
+  assert.deepEqual(readWorldDraft('page.html',changed,{allowSourceChange:true}),world);
   clearWorldDraft('page.html');
 });
 test('Play denies authoring before creative override; Build and ordinary rules remain unchanged',()=>{

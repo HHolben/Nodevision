@@ -1,16 +1,27 @@
+// Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/worldLoading.mjs
+// This file loads a world definition from the server and builds its scene objects. The loader registers live MetaWorld layer data for side panels.
+import { isLiquidMaterialDefinition, ensureWorldObjectPhysicsMaterial, readResolvedPhysicsMaterialId, applyPhysicsMaterialToMesh, attachPhysicsMaterialToCollider, makeObjectColliderRef } from './WorldPhysicsMaterials.mjs';
+import { createWorldDocumentSession, bindWorldDocumentSession, markWorldDocumentChanged } from './WorldDocumentSession.mjs';
+import { worldSnapshotFor, readMatchingWorldSnapshot } from './WorldLoadSnapshot.mjs';
+import { ensureMetaWorldRuntime, ensureObjectFileGeometryApplier, ensureStlLoader, ensureImagePlaneTextureApplier } from './WorldResourceLoaders.mjs';
+import { finiteNumberArray, expandVoxelPatternDefinitions } from './WorldVoxelExpansion.mjs';
+import { normalizeWorldPath } from './WorldDocumentPath.mjs';
+import { createWorldMeshMaterial } from './WorldMeshMaterial.mjs';
+import { SOUND_OBJECT_DEFAULT_VOLUME, SOUND_OBJECT_DEFAULT_RANGE, normalizeSoundObjectVolume, normalizeSoundObjectRange, attachSoundObjectRuntime, createSoundObjectMesh, disposeSoundObjectRuntime } from './WorldSoundRuntime.mjs';
+export { normalizeWorldPath } from './WorldDocumentPath.mjs';
+export { disposeSoundObjectRuntime } from './WorldSoundRuntime.mjs';
+import { loadStlWorld } from './WorldStlLoading.mjs';
 import {disposeWildlife} from '../../../MetaWorld/WorldMap/Population.mjs';
 import {installWorldMapAuthoring} from '../../../MetaWorld/WorldMap/Bridge.mjs';
 import {installAnatomyEditor} from '/MetaWorld/Creatures/AnatomyEditor.mjs';
 import {speciesById as creatureSpeciesById} from '/MetaWorld/Mobs/Registry.mjs';
 import {installCreaturePreview} from '/MetaWorld/Creatures/Preview.mjs';
-import {readWorldHtml,readWorldDraft} from '/MetaWorld/WorldDocumentDrafts.mjs';
+import {readWorldHtml,readWorldDraft,worldDraftSourceChanged} from '/MetaWorld/WorldDocumentDrafts.mjs';
 import {startCreatureSession,captureCreatureSession} from '/MetaWorld/Creatures/Session.mjs';
 import {validateCreatureWorld,extractCreatureWorld} from '/MetaWorld/Creatures/Document.mjs';
 import {prepareCreatureWorld,builtInWorld,restoreCreatureMetadata} from '/MetaWorld/Creatures/WorldIntegration.mjs';
 import {createMob} from '/MetaWorld/Mobs/Runtime.mjs';
 import {installMobAuthoring} from '/MetaWorld/Mobs/Authoring.mjs';
-// Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/worldLoading.mjs
-// This file loads a world definition from the server and builds its scene objects. The loader registers live MetaWorld layer data for side panels.
 import {installEducationalWorldBridge} from '/Education/WorldLinks.mjs';
 import { installWorldResourceDrops } from '/ResourceDrop/WorldResourceDrops.mjs';
 import {installConstructionEditing} from '../../../MetaWorld/ConstructionEditing/Session.mjs';
@@ -44,11 +55,7 @@ import { createTerrainSurfaceColliderRef } from "./TerrainTool/terrainSurfaceMes
 import {
   DEFAULT_WORLD_GAS_MATERIAL_FILE,
   DEFAULT_WORLD_GAS_MATERIAL_ID,
-  DEFAULT_WORLD_OBJECT_MATERIAL_ID,
-  applyDefaultWorldObjectPhysicsMaterial,
-  materialFileForWorldObjectMaterial,
   readWorldObjectMatterState,
-  readWorldObjectPhysicsMaterialId,
 } from "/MetaWorld/Materials/WorldObjectMaterialDefaults.mjs";
 import {
   clearActiveMetaWorldLayerBridge,
@@ -64,28 +71,6 @@ import {
   normalizeExpressionLayer,
 } from "/MetaWorld/Expressions/ExpressionLayerObjects.mjs";
 
-export function normalizeWorldPath(filePath) {
-  if (!filePath) return "";
-  const normalized = filePath.replace(/\\/g, "/");
-  const notebookMarker = "/Notebook/";
-  const idx = normalized.indexOf(notebookMarker);
-  if (idx !== -1) return normalized.slice(idx + notebookMarker.length);
-  const withoutLeading = normalized.replace(/^\/+/, "");
-  if (withoutLeading.startsWith("./")) {
-    return withoutLeading.slice(2);
-  }
-  if (withoutLeading.startsWith("Notebook/")) {
-    return withoutLeading.slice("Notebook/".length);
-  }
-  return withoutLeading;
-}
-
-let objectFileGeometryApplier = null;
-let objectFileGeometryLoaderPromise = null;
-let imagePlaneTextureApplier = null;
-let imagePlaneLoaderPromise = null;
-let stlLoaderPromise = null;
-let metaWorldRuntimePromise = null;
 
 const IFRAME_HOST_PAGE_SOURCE = "nodevision://host-page";
 const IFRAME_HOST_PAGE_KIND = "host-page";
@@ -120,55 +105,6 @@ function readEmbeddingHostPageUrl() {
   }
   if (window.location?.href) candidates.push(window.location.href);
   return candidates.map((value) => String(value || "").trim()).find(Boolean) || "about:blank";
-}
-
-async function ensureMetaWorldRuntime() {
-  if (!metaWorldRuntimePromise) {
-    metaWorldRuntimePromise = import("/MetaWorld/MetaWorldRuntime.mjs");
-  }
-  return metaWorldRuntimePromise;
-}
-
-async function ensureObjectFileGeometryApplier() {
-  if (objectFileGeometryApplier) return objectFileGeometryApplier;
-  if (!objectFileGeometryLoaderPromise) {
-    objectFileGeometryLoaderPromise = import("./objectFileLoader.mjs")
-      .then((mod) => {
-        objectFileGeometryApplier = mod.applyObjectFileGeometry;
-        return objectFileGeometryApplier;
-      })
-      .catch((err) => {
-        console.warn("Object file geometry loader failed to load:", err);
-        objectFileGeometryLoaderPromise = null;
-        objectFileGeometryApplier = null;
-        return null;
-      });
-  }
-  return objectFileGeometryLoaderPromise;
-}
-
-async function ensureStlLoader() {
-  if (stlLoaderPromise) return stlLoaderPromise;
-  stlLoaderPromise = import("/lib/three/STLLoader.js").then((mod) => new mod.STLLoader());
-  return stlLoaderPromise;
-}
-
-async function ensureImagePlaneTextureApplier() {
-  if (imagePlaneTextureApplier) return imagePlaneTextureApplier;
-  if (!imagePlaneLoaderPromise) {
-    imagePlaneLoaderPromise = import("./imagePlaneLoader.mjs")
-      .then((mod) => {
-        imagePlaneTextureApplier = mod.applyImagePlaneTexture;
-        return imagePlaneTextureApplier;
-      })
-      .catch((err) => {
-        console.warn("Image plane loader failed to load:", err);
-        imagePlaneLoaderPromise = null;
-        imagePlaneTextureApplier = null;
-        return null;
-      });
-  }
-  return imagePlaneLoaderPromise;
 }
 
 function disposeCurrentMetaWorld(ctx = window.VRWorldContext) {
@@ -236,6 +172,7 @@ function markMetaWorldLayersDirty(worldData) {
   if (!worldData.metadata || typeof worldData.metadata !== "object") worldData.metadata = {};
   worldData.metadata.visibilityDirty = true;
   worldData.metadata.layersDirty = true;
+  markWorldDocumentChanged(worldData);
 }
 
 function updateStateWorldVisibility(state, objectId, visible) {
@@ -266,185 +203,6 @@ const FLYING_CARPET_TYPE = "flying-carpet";
 const FLYING_CARPET_DEFAULT_SIZE = [2, 0.08, 2];
 const FLYING_CARPET_DEFAULT_COLOR = "#6f63d9";
 const FLYING_CARPET_DEFAULT_EMISSIVE = "#24205f";
-const SOUND_OBJECT_DEFAULT_VOLUME = 0.8;
-const SOUND_OBJECT_DEFAULT_RANGE = 14;
-const VOXEL_PATTERN_TYPE = "voxel-pattern";
-
-function round3(n) {
-  return Math.round(Number(n) * 1000) / 1000;
-}
-
-function cloneJson(value) {
-  return JSON.parse(JSON.stringify(value));
-}
-
-function finiteNumberArray(value, length) {
-  if (!Array.isArray(value) || value.length < length) return null;
-  const numbers = value.slice(0, length).map(Number);
-  return numbers.every(Number.isFinite) ? numbers : null;
-}
-
-function isVoxelPatternDefinition(def) {
-  const type = String(def?.type || "").trim().toLowerCase();
-  return type === VOXEL_PATTERN_TYPE || Boolean(def?.voxelPattern && typeof def.voxelPattern === "object");
-}
-
-function readPatternCount(value, fallback = 1) {
-  const number = Number(value);
-  return Number.isFinite(number) ? Math.max(1, Math.floor(number)) : fallback;
-}
-
-function readVoxelPatternCounts(pattern = {}) {
-  const arraySource = Array.isArray(pattern.counts)
-    ? pattern.counts
-    : Array.isArray(pattern.dimensions)
-      ? pattern.dimensions
-      : Array.isArray(pattern.size)
-        ? pattern.size
-        : null;
-  if (arraySource && arraySource.length >= 3) {
-    return [
-      readPatternCount(arraySource[0]),
-      readPatternCount(arraySource[1]),
-      readPatternCount(arraySource[2])
-    ];
-  }
-  if (arraySource && arraySource.length >= 2) {
-    return [readPatternCount(arraySource[0]), 1, readPatternCount(arraySource[1])];
-  }
-  const base = Number(pattern.base);
-  const shape = String(pattern.shape || "").trim().toLowerCase();
-  if (shape === "square" && Number.isFinite(base) && base > 0) {
-    const count = readPatternCount(base);
-    return [count, 1, count];
-  }
-  if (shape === "cube" && Number.isFinite(base) && base > 0) {
-    const count = readPatternCount(base);
-    return [count, count, count];
-  }
-  return [
-    readPatternCount(pattern.x ?? pattern.width ?? pattern.columns ?? pattern.countX),
-    readPatternCount(pattern.y ?? pattern.height ?? pattern.layers ?? pattern.countY),
-    readPatternCount(pattern.z ?? pattern.depth ?? pattern.rows ?? pattern.countZ)
-  ];
-}
-
-function readVoxelTemplateStep(template = {}) {
-  const size = finiteNumberArray(template.size, 3);
-  if (size && size.every((value) => value > 0)) return size.map((value) => round3(Math.abs(value)));
-  const voxel = template.voxelPlacer && typeof template.voxelPlacer === "object" ? template.voxelPlacer : {};
-  const voxelSize = Number(template.voxelSize ?? voxel.size);
-  const safeSize = Number.isFinite(voxelSize) && voxelSize > 0 ? round3(Math.abs(voxelSize)) : 1;
-  return [safeSize, safeSize, safeSize];
-}
-
-function readVoxelPatternStep(pattern = {}, template = {}) {
-  const fallback = readVoxelTemplateStep(template);
-  const source = pattern.step ?? pattern.spacing ?? pattern.cellSize ?? pattern.unit;
-  if (Array.isArray(source) && source.length >= 3) {
-    const step = source.slice(0, 3).map(Number);
-    return step.every((value) => Number.isFinite(value) && value > 0) ? step.map(round3) : fallback;
-  }
-  if (Array.isArray(source) && source.length >= 2) {
-    const x = Number(source[0]);
-    const z = Number(source[1]);
-    if (Number.isFinite(x) && x > 0 && Number.isFinite(z) && z > 0) return [round3(x), fallback[1], round3(z)];
-  }
-  const scalar = Number(source);
-  if (Number.isFinite(scalar) && scalar > 0) {
-    const unit = round3(scalar);
-    return [unit, unit, unit];
-  }
-  return fallback;
-}
-
-function buildVoxelPatternTemplate(def = {}) {
-  const rawTemplate = def.voxel && typeof def.voxel === "object"
-    ? def.voxel
-    : def.template && typeof def.template === "object"
-      ? def.template
-      : null;
-  const template = rawTemplate ? cloneJson(rawTemplate) : cloneJson(def);
-  delete template.pattern;
-  delete template.voxelPattern;
-  delete template.voxel;
-  delete template.template;
-  delete template.position;
-  delete template.id;
-  delete template.tag;
-  delete template.name;
-  if (!template.type || String(template.type).toLowerCase() === VOXEL_PATTERN_TYPE) template.type = "box";
-  template.isVoxel = true;
-  template.voxel = true;
-  return template;
-}
-
-function inheritVoxelPatternField(clone, def, key) {
-  if (clone[key] === undefined && def[key] !== undefined) clone[key] = cloneJson(def[key]);
-}
-
-function expandVoxelPatternDefinition(def, index) {
-  if (def?.type === "physical-path") return [validatePath(def)];
-  if (def?.type === "procedural-voxel-world") return [validateVoxelWorld(def)];
-  if (!isVoxelPatternDefinition(def)) return [def];
-  const pattern = def.pattern && typeof def.pattern === "object" ? def.pattern : (def.voxelPattern || {});
-  const rawTemplate = def.voxel && typeof def.voxel === "object"
-    ? def.voxel
-    : def.template && typeof def.template === "object"
-      ? def.template
-      : null;
-  const rawTemplatePosition = rawTemplate?.position;
-  const template = buildVoxelPatternTemplate(def);
-  [
-    "color",
-    "isSolid",
-    "collider",
-    "collidable",
-    "breakable",
-    "physicsMaterialId",
-    "physicsMaterialFile",
-    "materialName",
-    "MatterState",
-    "matterState",
-    "voxelSize",
-    "voxelPlacer",
-    "hidden",
-    "visible"
-  ].forEach((key) => inheritVoxelPatternField(template, def, key));
-  const counts = readVoxelPatternCounts(pattern);
-  const step = readVoxelPatternStep(pattern, template);
-  const basePosition = finiteNumberArray(def.position, 3) || finiteNumberArray(rawTemplatePosition, 3) || [0, 0, 0];
-  const patternId = [def.id, def.tag, def.name]
-    .find((value) => typeof value === "string" && value.trim()) || "voxel-pattern-" + index;
-  const expanded = [];
-  for (let y = 0; y < counts[1]; y += 1) {
-    for (let z = 0; z < counts[2]; z += 1) {
-      for (let x = 0; x < counts[0]; x += 1) {
-        const clone = cloneJson(template);
-        clone.id = patternId + "-" + x + "-" + y + "-" + z;
-        clone.position = [
-          round3(basePosition[0] + x * step[0]),
-          round3(basePosition[1] + y * step[1]),
-          round3(basePosition[2] + z * step[2])
-        ];
-        if (!Array.isArray(clone.size) || clone.size.length < 3) clone.size = step.slice();
-        clone.voxelPatternInstance = { source: patternId, cell: [x, y, z] };
-        expanded.push(clone);
-      }
-    }
-  }
-  return expanded;
-}
-
-function expandVoxelPatternDefinitions(defs = []) {
-  const expanded = [];
-  for (let index = 0; index < defs.length; index += 1) {
-    expanded.push(...expandVoxelPatternDefinition(defs[index], index));
-  }
-  return expanded;
-}
-
-
 function ensurePrimitiveSize(def) {
   const type = String(def?.type || "box").toLowerCase();
   if (Array.isArray(def.size) && def.size.length > 0) return def.size;
@@ -454,234 +212,6 @@ function ensurePrimitiveSize(def) {
   else if (type === "torus") def.size = [1, 0.25];
   else if (type === "cone" || type === "pyramid") def.size = [0.5, 1];
   return def.size;
-}
-
-function createWorldMeshMaterial(THREE, materialOpts = null, fallbackColor = "#888") {
-  const opts = materialOpts || { color: fallbackColor };
-  if (opts.isLiquid === true) {
-    return new THREE.MeshBasicMaterial({
-      color: opts.color || fallbackColor || "#2f83b7",
-      transparent: true,
-      opacity: Number.isFinite(opts.opacity) ? opts.opacity : 0.48,
-      depthWrite: false,
-      side: opts.side || THREE.DoubleSide,
-      toneMapped: false
-    });
-  }
-  return new THREE.MeshStandardMaterial(opts);
-}
-
-function clampSoundNumber(value, min, max, fallback) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(min, Math.min(max, n));
-}
-
-function normalizeSoundObjectVolume(value, fallback = SOUND_OBJECT_DEFAULT_VOLUME) {
-  return clampSoundNumber(value, 0, 1, fallback);
-}
-
-function normalizeSoundObjectRange(value, fallback = SOUND_OBJECT_DEFAULT_RANGE) {
-  return clampSoundNumber(value, 0, 10000, fallback);
-}
-
-function readSoundObjectSource(def = {}) {
-  return String(def.audioDataUrl || def.soundDataUrl || def.dataUrl || def.audioFile || def.soundFile || def.audioSrc || def.src || def.audioAssetPath || "").trim();
-}
-
-function isSoundObjectDefinition(def) {
-  const type = String(def?.type || "").toLowerCase();
-  return type === "sound-object" || type === "sound" || (type === "asset" && String(def?.assetType || "").toLowerCase() === "audio");
-}
-
-function isAbsoluteMediaSource(value) {
-  const text = String(value || "").trim();
-  return text.startsWith("data:") || text.startsWith("blob:") || /^https?:/i.test(text) || text.startsWith("/");
-}
-
-function notebookMediaUrl(path) {
-  const normalized = normalizeWorldPath(String(path || ""));
-  const segments = normalized.split("/").filter(Boolean).map((segment) => encodeURIComponent(segment));
-  return segments.length ? "/Notebook/" + segments.join("/") : "";
-}
-
-function dirnameNotebookPath(path = "") {
-  const normalized = normalizeWorldPath(String(path || ""));
-  const parts = normalized.split("/").filter(Boolean);
-  parts.pop();
-  return parts.join("/");
-}
-
-function joinNotebookRelativePath(basePath = "", relativePath = "") {
-  const stack = dirnameNotebookPath(basePath).split("/").filter(Boolean);
-  String(relativePath || "").split("/").forEach((part) => {
-    if (!part || part === ".") return;
-    if (part === "..") stack.pop();
-    else stack.push(part);
-  });
-  return stack.join("/");
-}
-
-function resolveSoundObjectUrl(def = {}, baseWorldPath = "") {
-  const inline = String(def.audioDataUrl || def.soundDataUrl || def.dataUrl || "").trim();
-  if (inline) return inline;
-  const linked = String(def.audioLinkedPath || def.linkedPath || def.audioFile || def.soundFile || "").trim();
-  const source = linked || String(def.audioSrc || def.src || def.audioAssetPath || "").trim();
-  if (!source) return "";
-  if (isAbsoluteMediaSource(source)) return source;
-  const notebookPath = source.startsWith("./") || source.startsWith("../")
-    ? joinNotebookRelativePath(baseWorldPath || window.VRWorldContext?.currentWorldPath || window.selectedFilePath || "", source)
-    : normalizeWorldPath(source);
-  return notebookMediaUrl(notebookPath);
-}
-
-function soundDefinitionFromMesh(mesh) {
-  const data = mesh?.userData || {};
-  const sound = data.soundObject && typeof data.soundObject === "object" ? data.soundObject : {};
-  return {
-    ...sound,
-    src: data.soundSource || sound.src || data.audioAssetPath || "",
-    audioFile: data.soundFile || sound.audioFile || "",
-    audioDataUrl: data.soundDataUrl || sound.audioDataUrl || "",
-    audioLinkedPath: data.soundLinkedPath || sound.audioLinkedPath || sound.linkedPath || "",
-    volume: data.soundVolume ?? sound.volume,
-    range: data.soundRange ?? sound.range,
-    loop: data.soundLoop !== false && sound.loop !== false
-  };
-}
-
-const blockedSoundRuntimes = new Set();
-let soundUnlockHandlersInstalled = false;
-
-function flushBlockedSoundRuntimes() {
-  Array.from(blockedSoundRuntimes).forEach((runtime) => {
-    blockedSoundRuntimes.delete(runtime);
-    if (runtime) runtime.playBlocked = false;
-    tryPlaySoundRuntime(runtime);
-  });
-}
-
-function ensureSoundUnlockHandlers() {
-  if (soundUnlockHandlersInstalled || typeof document === "undefined") return;
-  soundUnlockHandlersInstalled = true;
-  document.addEventListener("pointerdown", flushBlockedSoundRuntimes, true);
-  document.addEventListener("keydown", flushBlockedSoundRuntimes, true);
-}
-
-function tryPlaySoundRuntime(runtime) {
-  if (!runtime?.audio || runtime.disposed || runtime.completed || !runtime.audible || runtime.playPromise || runtime.playBlocked) return;
-  const result = runtime.audio.play?.();
-  if (!result || typeof result.then !== "function") return;
-  runtime.playPromise = result
-    .then(()=>{if(runtime.disposed||!runtime.audible)runtime.audio.pause();})
-    .catch(() => {
-      if(runtime.disposed || !runtime.audible)return;
-      runtime.playBlocked = true;
-      blockedSoundRuntimes.add(runtime);
-      ensureSoundUnlockHandlers();
-    })
-    .finally(() => {
-      runtime.playPromise = null;
-    });
-}
-
-export function disposeSoundObjectRuntime(target) {
-  const runtime = target?.audio ? target : target?.userData?.soundRuntime;
-  if (!runtime) return;
-  runtime.disposed=true;runtime.audible=false;
-  blockedSoundRuntimes.delete(runtime);
-  try {
-    runtime.audio?.pause?.();
-    if (runtime.audio) runtime.audio.src = "";
-    runtime.audio?.load?.();
-  } catch (err) {
-    console.warn("Sound Object cleanup failed:", err);
-  }
-  if (target?.userData?.soundRuntime === runtime) delete target.userData.soundRuntime;
-}
-
-function updateSoundObjectRuntime(mesh, listenerPosition = null) {
-  const runtime = mesh?.userData?.soundRuntime;
-  if (!runtime?.audio) return;
-  const sound = soundDefinitionFromMesh(mesh);
-  runtime.baseVolume = normalizeSoundObjectVolume(sound.volume);
-  runtime.range = normalizeSoundObjectRange(sound.range);
-  let visible = mesh.userData?.soundEnabled !== false;
-  for(let parent=mesh;parent;parent=parent.parent)if(parent.visible===false)visible=false;
-  let attenuation = visible ? 1 : 0;
-  if (listenerPosition?.distanceTo) {
-    const position=mesh.getWorldPosition ? mesh.getWorldPosition(mesh.position.clone()) : mesh.position;
-    const distance = listenerPosition.distanceTo(position);
-    attenuation = runtime.range > 0 ? Math.max(0, 1 - distance / runtime.range) : (distance <= 0.001 ? 1 : 0);
-  }
-  if(!visible)attenuation=0;
-  runtime.audible=visible && attenuation>0;
-  runtime.audio.loop = sound.loop !== false;
-  runtime.audio.volume = Math.max(0, Math.min(1, runtime.baseVolume * attenuation));
-  if(!runtime.audible){blockedSoundRuntimes.delete(runtime);runtime.playBlocked=false;runtime.completed=false;runtime.audio.pause();}
-  else if (runtime.audio.paused && runtime.sourceUrl) tryPlaySoundRuntime(runtime);
-}
-
-function attachSoundObjectRuntime(mesh, def = {}, baseWorldPath = "") {
-  if (!mesh?.userData) return null;
-  const sourceUrl = resolveSoundObjectUrl(def, baseWorldPath);
-  const existing = mesh.userData.soundRuntime;
-  if (existing && existing.sourceUrl !== sourceUrl) disposeSoundObjectRuntime(mesh);
-  if (!sourceUrl || typeof Audio === "undefined") return null;
-  if (mesh.userData.soundRuntime) {
-    updateSoundObjectRuntime(mesh, window.VRWorldContext?.controls?.getObject?.().position || window.VRWorldContext?.camera?.position || null);
-    return mesh.userData.soundRuntime;
-  }
-  const audio = new Audio(sourceUrl);
-  audio.loop = def.loop !== false;
-  audio.preload = "auto";
-  audio.volume = 0;
-  const runtime = { audio, sourceUrl, target: mesh, baseVolume: normalizeSoundObjectVolume(def.volume), range: normalizeSoundObjectRange(def.range), playPromise: null, playBlocked: false };
-  audio.addEventListener('ended',()=>{runtime.completed=true;});
-  mesh.userData.soundRuntime = runtime;
-  mesh.userData.updateSoundObjectRuntime = (listenerPosition) => updateSoundObjectRuntime(mesh, listenerPosition);
-  mesh.userData.syncSoundObjectRuntime = () => attachSoundObjectRuntime(mesh, soundDefinitionFromMesh(mesh), baseWorldPath);
-  updateSoundObjectRuntime(mesh, window.VRWorldContext?.controls?.getObject?.().position || window.VRWorldContext?.camera?.position || null);
-  return runtime;
-}
-
-function attachSoundObjectDefinitionToMesh(mesh, def = {}, baseWorldPath = "") {
-  if (!mesh?.userData) return false;
-  const source = readSoundObjectSource(def);
-  const volume = normalizeSoundObjectVolume(def.volume ?? def.soundVolume);
-  const range = normalizeSoundObjectRange(def.range ?? def.soundRange);
-  const linked = String(def.audioLinkedPath || def.linkedPath || def.audioFile || def.soundFile || "").trim();
-  const inline = String(def.audioDataUrl || def.soundDataUrl || def.dataUrl || "").trim();
-  mesh.userData.nvType = "sound-object";
-  mesh.userData.audioAssetPath = source;
-  mesh.userData.soundSource = source;
-  mesh.userData.soundFile = linked;
-  mesh.userData.soundLinkedPath = linked;
-  mesh.userData.soundDataUrl = inline;
-  mesh.userData.soundVolume = volume;
-  mesh.userData.soundRange = range;
-  mesh.userData.soundLoop = def.loop !== false;
-  mesh.userData.soundObject = {
-    src: source,
-    audioFile: linked,
-    audioDataUrl: inline,
-    audioLinkedPath: linked,
-    volume,
-    range,
-    loop: def.loop !== false
-  };
-  attachSoundObjectRuntime(mesh, { ...mesh.userData.soundObject }, baseWorldPath);
-  return Boolean(source);
-}
-
-function createSoundObjectMesh(THREE, def = {}, baseWorldPath = "") {
-  const size = Array.isArray(def.size) && Number.isFinite(Number(def.size[0])) ? Math.max(0.08, Number(def.size[0])) : 0.25;
-  const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(size, 24, 16),
-    createWorldMeshMaterial(THREE, { color: def.color || "#44aaff", emissive: def.emissive || "#113355", emissiveIntensity: Number.isFinite(def.emissiveIntensity) ? def.emissiveIntensity : 0.35 })
-  );
-  attachSoundObjectDefinitionToMesh(mesh, def, baseWorldPath);
-  return mesh;
 }
 
 function createPrimitiveWorldMesh(THREE, def, materialOpts = null) {
@@ -764,63 +294,6 @@ function createFlyingCarpetWorldMesh(THREE, def = {}) {
     riderSurfaceOffset: Number.isFinite(Number(carpet.riderSurfaceOffset)) ? Math.max(0, Number(carpet.riderSurfaceOffset)) : 0.03
   };
   return mesh;
-}
-
-function readMaterialName(def = {}) {
-  const material = def?.material;
-  if (typeof material === "string") return material.trim().toLowerCase();
-  if (material && typeof material === "object") {
-    const candidate = material.type || material.kind || material.name || material.materialType;
-    if (typeof candidate === "string") return candidate.trim().toLowerCase();
-  }
-  const direct = def?.materialType || def?.materialKind || def?.materialName;
-  return typeof direct === "string" ? direct.trim().toLowerCase() : "";
-}
-
-function isLiquidMaterialDefinition(def = {}) {
-  return readWorldObjectMatterState(def, def?.isWater === true || readMaterialName(def) === "water" ? "liquid" : "") === "liquid";
-}
-
-function shouldUseDefaultPhysicsMaterial(def = {}) {
-  return !isLiquidMaterialDefinition(def)
-    && (def?.isSolid === true || def?.collidable === true || def?.collider === true);
-}
-
-function ensureWorldObjectPhysicsMaterial(def = {}) {
-  if (shouldUseDefaultPhysicsMaterial(def)) applyDefaultWorldObjectPhysicsMaterial(def);
-  return readWorldObjectPhysicsMaterialId(def, isLiquidMaterialDefinition(def) ? "water" : "");
-}
-
-function readResolvedPhysicsMaterialId(def = {}) {
-  if (isLiquidMaterialDefinition(def)) return readWorldObjectPhysicsMaterialId(def, "water");
-  if (shouldUseDefaultPhysicsMaterial(def)) {
-    return readWorldObjectPhysicsMaterialId(def, DEFAULT_WORLD_OBJECT_MATERIAL_ID);
-  }
-  return readWorldObjectPhysicsMaterialId(def, "");
-}
-
-function applyPhysicsMaterialToMesh(mesh, materialId) {
-  if (!mesh?.userData || !materialId) return;
-  mesh.userData.physicsMaterialId = materialId;
-  mesh.userData.physicsMaterialFile = materialFileForWorldObjectMaterial(materialId);
-}
-
-function attachPhysicsMaterialToCollider(colliderRef, materialId) {
-  if (colliderRef && materialId) colliderRef.materialId = materialId;
-  return colliderRef;
-}
-
-function makeObjectColliderRef(THREE, mesh, def, shape) {
-  if (!THREE || !mesh || isLiquidMaterialDefinition(def)) return null;
-  if (def?.isSolid !== true && def?.collidable !== true) return null;
-  const materialId = readResolvedPhysicsMaterialId(def);
-  if (shape === "sphere") {
-    const center = new THREE.Vector3(...def.position);
-    const radius = (Array.isArray(def.size) && Number.isFinite(def.size[0]) ? def.size[0] : 0.5) * Math.max(Math.abs(mesh.scale.x),Math.abs(mesh.scale.y),Math.abs(mesh.scale.z));
-    return attachPhysicsMaterialToCollider({ type: "sphere", center, radius }, materialId);
-  }
-  mesh.updateWorldMatrix?.(true, false);
-  return attachPhysicsMaterialToCollider({ type: "box", box: new THREE.Box3().setFromObject(mesh) }, materialId);
 }
 
 function attachObjectFileDefinitionToMesh(mesh, def = {}) {
@@ -2479,120 +1952,6 @@ export async function mountMetaWorldPanel({ panel, filePath, state, document: me
   return wrapped;
 }
 
-async function loadStlWorld(filePath, state, THREE) {
-  const ctx = window.VRWorldContext || {};
-  const { scene, objects, colliders, lights, movementState, ground, consolePanels } = ctx;
-  disposeCurrentMetaWorld(ctx);
-  if (ctx.panel) ctx.panel.classList.remove("gameview-metaworld-active");
-  if (ctx.canvas) ctx.canvas.style.display = "block";
-  if (ctx.metaWorldHost?.parentNode) ctx.metaWorldHost.parentNode.removeChild(ctx.metaWorldHost);
-  ctx.metaWorldHost = null;
-  if (!scene || !movementState || !ground) return;
-  ground.visible = true;
-  movementState.objectGroundOnly = false;
-  if (!ground.parent) scene.add(ground);
-
-  objects?.forEach((obj) => {
-    obj?.userData?.modelRuntime?.dispose();
-    obj?.userData?.textRuntime?.dispose();
-    obj?.userData?.archeryTargetRuntime?.dispose();
-    obj?.userData?.mobRuntime?.dispose();
-    obj?.userData?.constructionRuntime?.dispose();
-    obj?.userData?.pathRuntime?.dispose();
-    obj?.userData?.terrainRuntime?.dispose();
-    obj?.userData?.proceduralVoxelRuntime?.dispose();
-    disposeSoundObjectRuntime(obj);
-    disposeIframeObjectRuntime(obj);
-    scene.remove(obj);
-  });
-  if (objects) objects.length = 0;
-  if (colliders) colliders.length = 0;
-  if (lights) {
-    lights.forEach((light) => scene.remove(light));
-    lights.length = 0;
-  }
-
-  movementState.worldMode = "3d";
-  movementState.worldRules = {
-    allowFly: true,
-    allowRoll: false,
-    allowPitch: false,
-    allowPlace: true,
-    allowBreak: true,
-    allowInspect: true,
-    allowToolUse: true,
-    allowSave: true
-  };
-  movementState.stlEdit = true;
-  movementState.stlVertices = [];
-  movementState.stlNeedsMarkerRefresh = true;
-
-  ground.material.color?.set("#ffffff");
-  ground.material.needsUpdate = true;
-  if (!scene.__nvGridHelper) {
-    const grid = new THREE.GridHelper(100, 100, 0x999999, 0xcccccc);
-    grid.position.y = 0.001;
-    scene.add(grid);
-    scene.__nvGridHelper = grid;
-  } else {
-    scene.__nvGridHelper.visible = true;
-  }
-  const envDef = {
-    skyColor: "#ffffff",
-    floorColor: "#ffffff",
-    backgroundMode: "color",
-    backgroundImage: "",
-    dayNightCycle: {
-      enabled: false,
-      durationSeconds: 120,
-      periods: [
-        { time: 0, brightness: 1 }
-      ]
-    }
-  };
-  consolePanels?.applyEnvironmentDefinition?.(envDef);
-  if (movementState.environment) Object.assign(movementState.environment, envDef);
-
-  const normalized = normalizeWorldPath(filePath);
-  const url = "/Notebook/" + encodeURI(normalized);
-  let geometry = null;
-  try {
-    const res = await fetch(url, { cache: "no-store" });
-    const buffer = await res.arrayBuffer();
-    const loader = await ensureStlLoader();
-    geometry = loader.parse(buffer);
-  } catch (err) {
-    console.error("Failed to load STL geometry:", err);
-    return;
-  }
-  if (!geometry) return;
-  geometry.computeBoundingBox?.();
-  geometry.computeVertexNormals?.();
-  const mesh = new THREE.Mesh(
-    geometry,
-    new THREE.MeshStandardMaterial({ color: "#999999", metalness: 0.1, roughness: 0.5 })
-  );
-  mesh.userData.nvType = "object-file";
-  mesh.userData.objectFilePath = normalized;
-  scene.add(mesh);
-  objects?.push(mesh);
-
-  const pos = geometry.getAttribute("position");
-  if (pos?.count) {
-    for (let i = 0; i < pos.count; i++) {
-      movementState.stlVertices.push({
-        x: pos.getX(i),
-        y: pos.getY(i),
-        z: pos.getZ(i)
-      });
-    }
-    if (movementState.stlVertices.length > 500) {
-      movementState.stlNeedsMarkerRefresh = false;
-    }
-  }
-  if (state) state.currentWorldDefinition = null;
-  if (ctx) ctx.currentWorldDefinition = null;
-}
 
 
 export async function loadWorldFromFile(filePath, state, THREE, options = {}) {
@@ -2601,6 +1960,10 @@ export async function loadWorldFromFile(filePath, state, THREE, options = {}) {
   try {
     if (!filePath) return;
     if(!confirmWorldSessionReplacement(filePath))return false;
+    const persistenceGeneration = state._nvWorldPersistenceGeneration = (state._nvWorldPersistenceGeneration || 0) + 1;
+    state.worldDocumentSession?.dispose();
+    const documentSession = state.worldDocumentSession = createWorldDocumentSession(filePath, () => state.disposed);
+    state.worldPersistence = null;
     captureCreatureSession(window.VRWorldContext);
     window.VRWorldContext?.creaturePreview?.dispose();window.VRWorldContext?.anatomyEditor?.dispose();window.VRWorldContext?.behaviorEditor?.dispose();window.VRWorldContext?.worldMapEditor?.dispose();if(window.VRWorldContext)disposeWildlife(window.VRWorldContext);
     window.VRWorldContext?.cancelConstructionCapture?.();window.VRWorldContext?.captureCommandAbort?.abort();
@@ -2627,7 +1990,8 @@ export async function loadWorldFromFile(filePath, state, THREE, options = {}) {
 
     // Special path: directly edit an STL file instead of an HTML world.
     if (ext === "stl") {
-      await loadStlWorld(filePath, state, THREE);
+      const revision = await loadStlWorld(filePath, state, THREE, { disposeCurrentMetaWorld, disposeSoundObjectRuntime, disposeIframeObjectRuntime, normalizeWorldPath, ensureStlLoader });
+      if (revision && state._nvWorldPersistenceGeneration === persistenceGeneration && !state.disposed && state.currentWorldPath === filePath && window.VRWorldContext === ctx) state.worldPersistence = { path: filePath, revision, kind: "stl" };
       return;
     }
 
@@ -2654,9 +2018,12 @@ export async function loadWorldFromFile(filePath, state, THREE, options = {}) {
     }
 
     const data = await res.json();
+    let persistenceSnapshot = options.worldDefinition ? worldSnapshotFor(options.worldDefinition)
+      : await readMatchingWorldSnapshot(filePath, data?.revision);
     let worldData = data?.worldDefinition || null;
     let creatureSourceHtml=null,creatureDraftRestored=false;
-    if(worldData?.metadata?.creature){creatureSourceHtml=await readWorldHtml(filePath);extractCreatureWorld(creatureSourceHtml);const draft=readWorldDraft(filePath,creatureSourceHtml);if(draft){worldData=draft;creatureDraftRestored=true;}}
+    if(worldData?.metadata?.creature){creatureSourceHtml=await readWorldHtml(filePath);extractCreatureWorld(creatureSourceHtml);const changedDraft=worldDraftSourceChanged(filePath,creatureSourceHtml);const allowSourceChange=changedDraft&&confirm('The creature file changed since this draft was created. Restore the older draft without overwriting the current file?');const draft=readWorldDraft(filePath,creatureSourceHtml,{allowSourceChange});if(draft){worldData=draft;creatureDraftRestored=true;}}
+    if (creatureDraftRestored) persistenceSnapshot = { path: filePath, sourceHtml: creatureSourceHtml, unverifiedDraft: true };
     if (worldData) await prepareCreatureWorld(worldData,filePath);
     if (worldData?.worldType === "NodevisionMetaWorld") {
       worldData = convertMetaWorldToLegacyWorld(worldData);
@@ -3766,6 +3133,8 @@ export async function loadWorldFromFile(filePath, state, THREE, options = {}) {
     }
 
     window.VRWorldContext?.temporalController?.forceSample?.();
+    bindWorldDocumentSession(worldData, documentSession);
+    if (persistenceSnapshot?.unverifiedDraft) documentSession.changed();
     registerMetaWorldLayerBridge({ state, filePath, worldData, layerEntries, THREE, scene, objects, colliders, portals, spawnPoints, waterVolumes, camera });
     notifyMetaWorldLayersChanged({ reason: "worldLoaded" });
 
@@ -3862,6 +3231,7 @@ export async function loadWorldFromFile(filePath, state, THREE, options = {}) {
     });
     if (worldData.metadata?.creature) {const target=new THREE.Vector3(...worldData.objects[0].position).add(new THREE.Vector3(0,.25,0));camera.lookAt(target);}
     if (worldData.metadata?.creature) {installCreaturePreview(window.VRWorldContext);installAnatomyEditor(window.VRWorldContext);startCreatureSession(window.VRWorldContext,filePath,creatureSourceHtml,creatureDraftRestored);}
+    if (state._nvWorldPersistenceGeneration === persistenceGeneration && !state.disposed && state.currentWorldPath === filePath && window.VRWorldContext === ctx) state.worldPersistence = persistenceSnapshot;
     if (window.VRWorldContext) window.VRWorldContext.worldLoadComplete = true;
   } catch (err) {
     console.error("Failed to load world:", err);

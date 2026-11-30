@@ -12,6 +12,8 @@ import { createCsvHistory } from "./CSVHistory.mjs";
 
 import { createCsvWaveformSession } from "/PanelInstances/Common/Waveform/ScientificCsv/CsvWaveformSession.mjs";
 import { installCsvGridZoom } from "./CSVGridZoom.mjs";
+import { documentRevision, saveDocumentRevision, sameDocumentPath } from '/utils/documentRevision.mjs';
+import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
 
 export async function renderEditor(filePath, container) {
   if (!container) throw new Error("Container required");
@@ -150,7 +152,9 @@ export async function renderEditor(filePath, container) {
   try {
     const response = await fetch(`/Notebook/${filePath}`);
     if (!response.ok) throw new Error(response.statusText);
-    const text = await response.text(); if (disposed) return;
+    const sourceBytes = await response.arrayBuffer();
+    let diskRevision = await documentRevision(sourceBytes);
+    const text = new TextDecoder().decode(sourceBytes); if (disposed) return;
     csvRows = parseDelimitedText(text, activeDelimiter); render();
     const openWaveform = document.createElement("button"); openWaveform.type = "button"; openWaveform.textContent = "Open loaded CSV as waveform…";
     openWaveform.onclick = () => { disposeWaveform?.(); disposeWaveform = createCsvWaveformSession({ host: wrapper, table: tableWrapper, text, filePath }); };
@@ -166,9 +170,12 @@ export async function renderEditor(filePath, container) {
       },
     };
     window.saveWYSIWYGFile = async path => {
-      const response = await fetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: path || filePath, sourcePath: filePath, content: window.getEditorHTML() }) });
-      if (!response.ok) throw new Error(response.statusText);
+      const target = path || filePath, content = serializeDelimitedRows(csvRows, activeDelimiter);
+      const nextRevision = await documentRevision(new TextEncoder().encode(content));
+      const result = await saveDocumentRevision({ path: target, sourcePath: filePath, content }, sameDocumentPath(target, filePath) ? diskRevision : null, { onReload: createGraphicalReload(filePath, () => wrapper) });
+      if (result.savedCopy || result.reloaded) return false;
+      if (sameDocumentPath(target, filePath)) diskRevision = nextRevision;
+      if (disposed || content !== serializeDelimitedRows(csvRows, activeDelimiter)) return;
       if (window.NodevisionState) window.NodevisionState.fileIsDirty = false;
       updateToolbarState({ fileIsDirty: false });
     };

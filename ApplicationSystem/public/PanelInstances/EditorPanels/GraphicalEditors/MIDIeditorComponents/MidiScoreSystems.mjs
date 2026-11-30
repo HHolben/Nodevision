@@ -9,6 +9,13 @@ export function createMidiScoreSystems(context, actions) {
   const { scoreProfileStart, scoreProfileEnd, makeVexNote, updatePlaybackHighlight, updateInsertionCursor } = actions;
   function renderVisibleSystems(viewport = null) {
     if (!context.scoreLayout || !context.rendererDiv || !context.editorAreaDiv) return;
+    if (context.multitrackLayout) {
+      const layout = context.multitrackLayout, left = context.editorAreaDiv.scrollLeft, width = context.editorAreaDiv.clientWidth;
+      const margin = Math.min(200, width / 4);
+      if ((layout.renderLeft > 0 && left < layout.renderLeft + margin) ||
+          (layout.renderRight < layout.width && left + width > layout.renderRight - margin)) actions.renderSheetMusic();
+      return;
+    }
     const renderStart = scoreProfileStart();
     const geometryStart = scoreProfileStart();
     const viewportTop = Math.max(0, viewport ? viewport.scrollTop - viewport.rendererTop : context.editorAreaDiv.scrollTop - context.rendererDiv.offsetTop);
@@ -71,6 +78,7 @@ export function createMidiScoreSystems(context, actions) {
     scoreProfileEnd("mountVisible", renderStart);
   }
   function invalidateNoteSystems(indices) {
+    if (context.multitrackLayout) { actions.renderSheetMusic(); return; }
     const rows = new Set(indices.map(index => systemForNote(context.scoreLayout, index)));
     for (const row of rows) {
       const mounted = context.mountedSystems.get(row);

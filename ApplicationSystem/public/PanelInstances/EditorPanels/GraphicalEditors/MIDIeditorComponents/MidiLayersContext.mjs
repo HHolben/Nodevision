@@ -1,5 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiLayersContext.mjs
 // This module adapts canonical MIDI tracks to Nodevision's shared Layers panel surface. It exposes channel-specific instrument controls and delegates all track operations to the owning MIDI editor instance.
+import { appendMidiVerseLayers } from './MidiVerseLayers.mjs';
+import { CLEF_OPTIONS, CLEFS, trackClef } from './MidiClefs.mjs';
 import { createLayerWrapper, createLayerRow } from '../../../Common/Layers/LayerPanelElements.mjs';
 import { MIDI_INSTRUMENTS, instrumentForProgram } from './MidiInstruments.mjs';
 import { mixerChannelInfo, mixerTrackInfo } from './MidiMixerTracks.mjs';
@@ -13,12 +15,27 @@ export function createMidiLayersContext(doc, actions) {
       const info = mixerTrackInfo(doc, track), wrapper = createLayerWrapper({ active: actions.active() === track });
       wrapper.dataset.midiLayerTrack = String(track.index);
       const controls = createLayerRow({ name: `Track ${track.index + 1}${info.name ? ` — ${info.name}` : ''}`,
+        visible: actions.visible(track), onToggleVisible: () => actions.setVisible(track, !actions.visible(track)),
         onSelect: () => actions.select(track), onRename: () => actions.rename(track),
         onDelete: () => actions.remove(track), deleteDisabled: doc.tracks.length === 1 });
-      controls.expandBtn.remove(); controls.visBtn.remove(); controls.upBtn.remove(); controls.downBtn.remove();
-      controls.row.style.gridTemplateColumns = '1fr auto auto';
+      controls.expandBtn.remove(); controls.upBtn.remove(); controls.downBtn.remove();
+      controls.row.style.gridTemplateColumns = '52px 1fr auto auto';
       controls.nameBtn.ondblclick = () => actions.rename(track);
       wrapper.append(controls.row);
+      const clef = document.createElement('select');
+      clef.setAttribute('aria-label', `Track ${track.index + 1} clef`);
+      clef.dataset.midiLayerClef = String(track.index);
+      for (const id of CLEF_OPTIONS) clef.add(new Option(id === 'auto' ? 'Automatic' : CLEFS[id].name, id));
+      clef.value = trackClef(track); clef.onchange = () => actions.setClef(track, clef.value);
+      wrapper.append(clef);
+      if (actions.lyricsVisible && actions.setLyricsVisible) {
+        const label=document.createElement('label'), checkbox=document.createElement('input');
+        checkbox.type='checkbox'; checkbox.checked=actions.lyricsVisible(track);
+        checkbox.dataset.midiLyricsVisibility=String(track.index); checkbox.setAttribute('aria-label',`Track ${track.index+1} lyrics visible`);
+        checkbox.onchange=()=>actions.setLyricsVisible(track,checkbox.checked);
+        label.append(checkbox,document.createTextNode(' Lyrics')); wrapper.append(label);
+      }
+      if (actions.activeVerse) appendMidiVerseLayers(wrapper, track, actions);
       for (const channel of info.channels) {
         const state = mixerChannelInfo(doc, track, channel), label = document.createElement('label');
         label.style.cssText = 'display:flex;gap:4px;align-items:center;padding:3px 5px;font:12px sans-serif';

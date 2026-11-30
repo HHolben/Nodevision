@@ -49,8 +49,10 @@ export function createMidiEditorSelection({ getDocument, getTrack, getNotes, get
   function addIndexToSelection(index) {
     const id = getNotes()[index]?.note.id;
     if (id === undefined) return;
-    state.ids.add(id); state.primary = id;
-    if (state.anchor === null) state.anchor = id;
+    if (state.ids.has(id)) {
+      state.ids.delete(id); state.primary = [...state.ids].at(-1) ?? null;
+      if (state.anchor === id) state.anchor = state.primary;
+    } else { state.ids.add(id); state.primary = id; if (state.anchor === null) state.anchor = id; }
     updateSelectionType();
   }
   function selectRangeToIndex(index) {

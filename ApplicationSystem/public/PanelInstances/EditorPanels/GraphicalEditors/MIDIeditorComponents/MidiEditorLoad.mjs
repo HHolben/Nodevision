@@ -2,14 +2,18 @@
 // This module loads and initializes a MIDI editor document with cancellation and stale-host checks. It delegates canonical parsing, panel construction, score rendering, and cleanup to the owning editor without sharing document state.
 import { fetchMidiFile } from '/utils/midiFileLoading.mjs';
 import { toNotebookAssetUrl } from '/utils/notebookPath.mjs';
+import { documentRevision } from '/utils/documentRevision.mjs';
 
 // Reject late responses before they can update a replaced or closed host.
 export async function loadMidiEditorDocument(context, { normalizedPath, loadController, operation, generation, wrapper, container, cleanup }, actions) {
   const { extractNotesForEditor, initializePanels, renderSheetMusic, syncMIDIToolbarState } = actions;
   try {
-    const buffer = await fetchMidiFile(toNotebookAssetUrl(normalizedPath), { signal: loadController.signal, operation });
+    let sourceBytes;
+    const buffer = await fetchMidiFile(toNotebookAssetUrl(normalizedPath), { signal: loadController.signal, operation, onSourceBytes: bytes => { sourceBytes = bytes; } });
+    const diskRevision = await documentRevision(sourceBytes);
     if (generation !== context.midiRenderGeneration || context.midiRoot !== wrapper || !container.isConnected || !container.contains(wrapper)) { cleanup(); return "stale"; }
     context.currentMidiBuffer = buffer;
+    context.midiDiskRevision = diskRevision;
     try {
       operation?.record("parse-start");
       context.currentNotesData = extractNotesForEditor(context.currentMidiBuffer);
@@ -18,7 +22,7 @@ export async function loadMidiEditorDocument(context, { normalizedPath, loadCont
       renderSheetMusic();
       operation?.record("score-mounted");
       syncMIDIToolbarState();
-      context.statusDiv.textContent = context.currentNotesData.length
+      context.statusDiv.textContent = context.rendererDiv.hidden ? 'No musical tracks are visible. Show or select a track in Layers to edit its score.' : context.currentNotesData.length
         ? "Click staff space for the green cursor; use Left/Right to move it and Backspace to delete before it. Select notes to Delete or drag their pitch."
         : "Empty score. Use Insert → Note or the MIDI keyboard to add the first note.";
     } catch (parseErr) {

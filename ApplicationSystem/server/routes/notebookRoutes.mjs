@@ -5,16 +5,19 @@ import path from "node:path";
 import fsPromises from "node:fs/promises";
 
 import { validateAndNormalizePath } from "../pathUtils.mjs";
+import { requireLanViewPermission } from "../../routes/api/lanCooperationRoutes.js";
 
 export function registerNotebookRoutes(app, ctx) {
   const NOTEBOOK_DIR = ctx.notebookDir;
+  const authenticate = (req, res, next) => req.identity ? next() : res.status(401).json({ error: "Authentication required." });
+  const authorize = requireLanViewPermission(ctx);
 
-  app.get("/api/topLevelNodes", async (req, res) => {
+  app.get("/api/topLevelNodes", authenticate, authorize, async (req, res) => {
     const entries = await fsPromises.readdir(NOTEBOOK_DIR);
     res.json(entries);
   });
 
-  app.get("/api/list-directory", async (req, res) => {
+  app.get("/api/list-directory", authenticate, authorize, async (req, res) => {
     try {
       const relPath = req.query.path || "";
       const fullPath = validateAndNormalizePath(relPath, NOTEBOOK_DIR);
@@ -30,7 +33,7 @@ export function registerNotebookRoutes(app, ctx) {
     }
   });
 
-  app.get("/api/list-links", async (req, res) => {
+  app.get("/api/list-links", authenticate, authorize, async (req, res) => {
     try {
       const relPath = req.query.path || "";
       const dirFull = validateAndNormalizePath(relPath, NOTEBOOK_DIR);

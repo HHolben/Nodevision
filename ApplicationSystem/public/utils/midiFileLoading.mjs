@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/public/utils/midiFileLoading.mjs
+// This module retrieves MIDI bytes, validates their format, and shares in-flight requests among consumers. It exposes the original response bytes for revision checks while preserving empty-file initialization.
 import { createEmptyMidiBytes } from './midiEmptyDocument.mjs';
 // Shared binary retrieval and conservative format diagnostics for MIDI consumers.
 export function inspectMidiBytes(buffer) {
@@ -56,10 +58,10 @@ async function readMidiFile(url, { signal, operation } = {}) {
   if (buffer.byteLength === 0 && response.status === 200 && (!metadata.contentLength || Number(metadata.contentLength) === 0)) {
     if (/^\s*(?:text\/html|application\/(?:json|problem\+json))\b/i.test(metadata.contentType)) throw new Error('The server returned an HTML or JSON response instead of MIDI data.');
     operation?.record('empty-file-initialized');
-    return createEmptyMidiBytes();
+    return { buffer: createEmptyMidiBytes(), source: buffer };
   }
   validateMidiHeader(buffer);
-  return buffer;
+  return { buffer, source: buffer };
 }
 
 // Only in-flight requests are shared. No completed response survives to mask
@@ -71,7 +73,7 @@ const pendingMidiFiles = new Map();
 export function invalidatePendingMidiFiles() { pendingMidiFiles.clear(); }
 globalThis.window?.addEventListener?.('nodevision-file-saved', invalidatePendingMidiFiles);
 
-export function fetchMidiFile(url, { signal, operation, force = false } = {}) {
+export function fetchMidiFile(url, { signal, operation, force = false, onSourceBytes } = {}) {
   if (signal?.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
   const key = new URL(String(url), globalThis.location?.href || 'http://localhost/').href;
   let entry = !force && pendingMidiFiles.get(key);
@@ -101,7 +103,7 @@ export function fetchMidiFile(url, { signal, operation, force = false } = {}) {
     };
     const abort = () => { if (finish()) reject(new DOMException('Aborted', 'AbortError')); };
     signal?.addEventListener('abort', abort, { once: true });
-    entry.promise.then(buffer => { if (finish()) resolve(buffer.slice(0)); }, error => { if (finish()) reject(error); });
+    entry.promise.then(result => { if (finish()) { try { onSourceBytes?.(result.source.slice(0)); resolve(result.buffer.slice(0)); } catch (error) { reject(error); } } }, error => { if (finish()) reject(error); });
     if (signal?.aborted) abort();
   });
 }

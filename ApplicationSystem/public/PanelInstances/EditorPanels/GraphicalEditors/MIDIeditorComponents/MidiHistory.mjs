@@ -1,7 +1,14 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiHistory.mjs
 // This module records reversible MIDI document transactions and tracks saved revisions. It validates note and program event preconditions before replay so unrelated edits are not silently overwritten.
+import { insertClipboardLyrics } from './MidiLyricClipboard.mjs';
+import { prepareCombinedLyrics } from './MidiCombinedEdit.mjs';
+import { prepareLyricChange } from './MidiLyrics.mjs';
+import { prepareMelismaChange, preserveMelismaOnLyricChange } from './MidiMelisma.mjs';
+import { prepareVerseLyricChange, prepareVerseDefinitions } from './MidiVerses.mjs';
+import { insertMidiPassage } from './MidiPaste.mjs';
 import { MidiIntervalIndex } from './MidiIntervalIndex.mjs';
 import { editMidiNotes, insertMidiNote } from './MidiDocument.mjs';
+import { prepareClefChange, prepareVisibilityChange } from './MidiNotationMetadata.mjs';
 import { prepareInitialProgramChange } from './MidiPrograms.mjs';
 import { prepareAddTrack, prepareDeleteTrack, prepareRenameTrack } from './MidiTrackTransactions.mjs';
 
@@ -50,7 +57,7 @@ export function createMidiHistory(doc, limit = 100) {
     if (profile) profile.push({ stage: 'historyValidation', ms: performance.now() - validationStart });
     for (const state of target) {
       const n = state.note;
-      n.on.data[1] = state.pitch; n.off.data[1] = state.offPitch; n.off.tick = state.offTick;
+      n.on.data[1] = state.pitch; n.off.data[1] = state.offPitch; n.on.tick = state.onTick; n.off.tick = state.offTick;
       n.on.deleted = state.onDeleted; n.off.deleted = state.offDeleted;
       n.track.modified = true;
     }
@@ -75,6 +82,20 @@ export function createMidiHistory(doc, limit = 100) {
       const entry = record([], [], selection, selection, [], []); entry.trackChange = change;
       return change.track;
     },
+    extendTrackEnd(track, target, selection = null) {
+      const event = track?.endEvent, before = event?.tick;
+      if (!doc.tracks.includes(track) || !event || !Number.isSafeInteger(target) || target <= before || track.events.some(item => item !== event && !item.deleted && item.tick > before)) throw Error('Cannot safely extend the track end.');
+      return this.trackChange({ kind: 'trackEnd', track, apply(forward) {
+        const expected = forward ? before : target, next = forward ? target : before;
+        if (event.tick !== expected || (!forward && track.events.some(item => item !== event && !item.deleted && item.tick > next))) throw Error('Track end no longer matches MIDI history.');
+        event.tick = next; track.modified = true;
+      } }, selection);
+    },
+    setLyric(track, event, tick, text, selection = null, verseId = '1') { return this.trackChange(preserveMelismaOnLyricChange(track, prepareVerseLyricChange(doc, track, prepareLyricChange(doc,track,event,tick,text), verseId)),selection); },
+    setMelisma(track, event, end, selection = null) { return this.trackChange(prepareMelismaChange(doc, track, event, end), selection); },
+    setVerses(track, verses, deletedId = null, selection = null) { return this.trackChange(prepareVerseDefinitions(doc, track, verses, deletedId), selection); },
+    setClef(track, clef, selection = null) { return this.trackChange(prepareClefChange(doc, track, clef), selection); },
+    setVisibility(track, visible, selection = null) { return this.trackChange(prepareVisibilityChange(doc, track, visible), selection); },
     addTrack(channel, selection = null) { return this.trackChange(prepareAddTrack(doc, channel), selection); },
     deleteTrack(track, selection = null) { return this.trackChange(prepareDeleteTrack(doc, track), selection); },
     renameTrack(track, name, selection = null) { return this.trackChange(prepareRenameTrack(doc, track, name), selection); },
@@ -86,15 +107,40 @@ export function createMidiHistory(doc, limit = 100) {
       entry.program = change;
       return true;
     },
-    edit(changes, selectionBefore = null, selectionAfter = selectionBefore) {
-      changes = changes.filter(c => c.delete || (c.pitch !== undefined && c.pitch !== c.note.on.data[1]) || (c.duration !== undefined && c.note.on.tick + c.duration !== c.note.off.tick));
+    edit(changes, selectionBefore = null, selectionAfter = selectionBefore, lyricOptions = null) {
+      changes = changes.filter(c => c.delete || (c.pitch !== undefined && c.pitch !== c.note.on.data[1]) || (c.duration !== undefined && c.note.on.tick + c.duration !== c.note.off.tick) || (c.tick !== undefined && c.tick !== c.note.on.tick));
       if (!changes.length) return false;
+      const lyrics = lyricOptions && prepareCombinedLyrics(doc, changes, lyricOptions.mode, lyricOptions.activeVerse);
+      lyrics?.validate(true);
       const before = changes.map(c => snapshot(c.note));
       const beforeConstraints = constraints(before);
       editMidiNotes(doc, changes);
       const after = changes.map(c => snapshot(c.note));
       if (before.every((s, i) => matchesState(s, after[i]))) return false;
-      record(before, after, selectionBefore, selectionAfter, beforeConstraints, constraints(after)); return true;
+      lyrics?.apply(true);
+      const entry = record(before, after, selectionBefore, selectionAfter, beforeConstraints, constraints(after)); entry.lyrics = lyrics; return true;
+    },
+    pasteTracks(groups, tick, selectionBefore = null, lyricPlan = null) {
+      if (!Array.isArray(groups) || !groups.length) throw Error('Empty MIDI passage.');
+      const identities = new Set();
+      for (const group of groups) {
+        const key = `${doc.tracks.indexOf(group.track)}:${group.channel}`;
+        if (identities.has(key)) throw Error('Duplicate MIDI paste destination.');
+        identities.add(key); insertMidiPassage(doc,group.track,group.channel,tick,group.notes,true);
+      }
+      const inserted = groups.flatMap(group => insertMidiPassage(doc,group.track,group.channel,tick,group.notes));
+      const after = inserted.map(snapshot), before = after.map(state => ({ ...state, onDeleted:true, offDeleted:true }));
+      const selected = { ids:inserted.map(note=>note.id), primary:inserted.at(-1).id, anchor:inserted[0].id, cursor:selectionBefore?.cursor };
+      const entry = record(before,after,selectionBefore,selected,constraints(before),constraints(after));
+      if (lyricPlan?.events.length) entry.lyrics = insertClipboardLyrics(doc, lyricPlan.track, lyricPlan.events);
+      return inserted;
+    },
+    paste(track, channel, tick, notes, selectionBefore = null, selectionAfter = null) {
+      const inserted = insertMidiPassage(doc, track, channel, tick, notes);
+      const after = inserted.map(snapshot), before = after.map(state => ({ ...state, onDeleted: true, offDeleted: true }));
+      const selected = selectionAfter?.(inserted) ?? { ids: inserted.map(note => note.id), primary: inserted.at(-1).id, anchor: inserted[0].id };
+      record(before, after, selectionBefore, selected, constraints(before), constraints(after));
+      return inserted;
     },
     insert(reference, pitch, duration, selectionBefore = null, location = null, selectionAfter = null) {
       const track = location?.track || reference?.track || doc.tracks[0];
@@ -107,18 +153,22 @@ export function createMidiHistory(doc, limit = 100) {
     },
     undo() {
       const entry = undoStack.at(-1); if (!entry) return null;
+      entry.lyrics?.validate(false);
       if (entry.trackChange) entry.trackChange.apply(false);
       else if (entry.program) entry.program.apply(entry.program.after, entry.program.before);
       else restore(entry.after, entry.before, entry.beforeConstraints, entry.end && { ...entry.end, expected: entry.end.after, target: entry.end.before });
+      entry.lyrics?.apply(false);
       lastReplay = { from: entry.after, to: entry.before, kind: entry.trackChange?.kind || (entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
       undoStack.pop(); redoStack.push(entry); revision = entry.previous; doc.modified = revision !== 0;
       return entry.selectionBefore;
     },
     redo() {
       const entry = redoStack.at(-1); if (!entry) return null;
+      entry.lyrics?.validate(true);
       if (entry.trackChange) entry.trackChange.apply(true);
       else if (entry.program) entry.program.apply(entry.program.before, entry.program.after);
       else restore(entry.before, entry.after, entry.afterConstraints, entry.end && { ...entry.end, expected: entry.end.before, target: entry.end.after });
+      entry.lyrics?.apply(true);
       lastReplay = { from: entry.before, to: entry.after, kind: entry.trackChange?.kind || (entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
       redoStack.pop(); undoStack.push(entry); revision = entry.next; doc.modified = true;
       return entry.selectionAfter;
@@ -126,5 +176,5 @@ export function createMidiHistory(doc, limit = 100) {
   };
 }
 function matchesState(a, b) {
-  return a.pitch === b.pitch && a.offPitch === b.offPitch && a.offTick === b.offTick && a.onDeleted === b.onDeleted && a.offDeleted === b.offDeleted;
+  return a.pitch === b.pitch && a.offPitch === b.offPitch && a.onTick === b.onTick && a.offTick === b.offTick && a.onDeleted === b.onDeleted && a.offDeleted === b.offDeleted;
 }

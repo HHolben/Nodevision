@@ -75,6 +75,12 @@ test('legacy SVG hook refuses HTML destinations', async t => {
 });
 
 // Editor-specific hooks and the final text fallback remain available.
+test('MIDI copy recovery does not announce the original as saved', async t => {
+  const state = editor(t, 'MIDIediting', 'score.mid');
+  window.saveMIDIFile = async () => false;
+  assert.equal(await saveFile(), false);
+  assert.deepEqual(state.saved, []);
+});
 for (const [mode, hook, path] of [['MIDIediting', 'saveMIDIFile', 'score.mid'], ['KMLeditorMode', 'currentSaveKML', 'map.kml']]) {
   test(`${mode} uses its native save hook`, async t => {
     const state = editor(t, mode, path);
