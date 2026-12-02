@@ -9,7 +9,7 @@ export function createMidiScoreViewport(context, actions) {
     const box = context.renderedNoteBoxes[index];
     if (!box || !context.editorAreaDiv || !context.rendererDiv) return false;
     const staff = context.multitrackLayout?.staves.find(item => item.track === context.scoreTrack);
-    const top = context.rendererDiv.offsetTop + box.y + (staff?.top || 0);
+    const top = context.rendererDiv.offsetTop + box.y + (context.wrappedLayout ? 0 : staff?.top || 0);
     return top + box.h >= context.editorAreaDiv.scrollTop && top <= context.editorAreaDiv.scrollTop + context.editorAreaDiv.clientHeight;
   }
   function viewportAnchor() {
@@ -107,6 +107,15 @@ export function createMidiScoreViewport(context, actions) {
 
   function scrollNoteIntoView(index, { behavior = "smooth" } = {}) {
     if (!context.editorAreaDiv || !context.rendererDiv || index < 0) return;
+    if (context.wrappedLayout) {
+      const layout = context.wrappedLayout, note = context.currentNotesData[index]?.note;
+      const row = note ? layout.systemForTick(note.on.tick) : -1, staff = layout.staves.find(item => item.track === context.scoreTrack);
+      if (row < 0 || !staff) return;
+      const top = context.rendererDiv.offsetTop + layout.systems[row].top + staff.top * layout.zoom;
+      if (top < context.editorAreaDiv.scrollTop || top + 120 * layout.zoom > context.editorAreaDiv.scrollTop + context.editorAreaDiv.clientHeight)
+        context.editorAreaDiv.scrollTo({ top: Math.max(0, top - 20), behavior });
+      return;
+    }
     if (context.multitrackLayout) {
       const staff = context.multitrackLayout.staves.find(item => item.track === context.scoreTrack);
       const note = context.currentNotesData[index]?.note;

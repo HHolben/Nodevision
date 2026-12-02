@@ -5,7 +5,14 @@ export function installElectronHtmlHistory(webContents) {
   for (const direction of ['undo', 'redo']) {
     webContents[direction] = async () => {
       if (webContents.isDestroyed()) return;
-      const handled = await webContents.executeJavaScript(`Boolean(window.__nvDispatchHtmlHistory?.(${JSON.stringify(direction)}))`).catch(() => true);
+      const handled = await webContents.executeJavaScript(`(() => {
+        const context = window.__nvActiveHtmlEditorContext;
+        if (window.NodevisionState?.currentMode === 'HTMLediting' && context?.ownsRevisionSave && context.history) {
+          try { context.history[${JSON.stringify(direction)}](); } catch (error) { console.warn('HTML history refused:', error); }
+          return true;
+        }
+        return Boolean(window.__nvDispatchHtmlHistory?.(${JSON.stringify(direction)}));
+      })()`).catch(() => true);
       if (!handled && !webContents.isDestroyed()) original[direction]();
     };
   }

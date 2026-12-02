@@ -10,7 +10,7 @@ import { registerPublishedMidiRoutes } from './publishedMidiRoutes.mjs';
 test('published runtime carries the application license and has stable hashable content', async () => {
   let handler;
   registerPublishedMidiRoutes({ get: (_path, callback) => { handler = callback; } }, { publicDir: fileURLToPath(new URL('../../public/', import.meta.url)) });
-  const response = () => ({ status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; }, type() { return this; }, send(body) { this.body = body; return this; } });
+  const response = () => ({ headers:{}, setHeader(name,value){this.headers[name]=value;}, status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; }, type() { return this; }, send(body) { this.body = body; return this; } });
   const denied = response(); await handler({}, denied);
   assert.equal(denied.code, 401);
   const first = response(); await handler({ identity: {} }, first);
@@ -19,6 +19,9 @@ test('published runtime carries the application license and has stable hashable 
   const vexflowLicense = await readFile(new URL('../../public/lib/vexflow/LICENSE', import.meta.url), 'utf8');
   assert.ok(first.body.startsWith(`/*\n${license}`));
   assert.ok(first.body.includes(vexflowLicense));
+  assert.ok(first.body.includes('Nodevision:notation:1:rest:'));
+  assert.ok(first.body.includes('Nodevision:notation:1:silence:'));
+  assert.equal(first.headers['X-Nodevision-Published-Midi-SHA256'],createHash('sha256').update(first.body).digest('hex'));
   const second = response(); await handler({ identity: {} }, second);
   assert.equal(createHash('sha256').update(first.body).digest('hex'), createHash('sha256').update(second.body).digest('hex'));
 });

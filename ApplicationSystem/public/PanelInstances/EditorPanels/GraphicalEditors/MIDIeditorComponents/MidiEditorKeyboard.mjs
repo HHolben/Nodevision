@@ -42,6 +42,7 @@ export function createMidiEditorKeyboard(context, actions) {
           const anchor = viewportAnchor();
           const selection = redo ? context.midiHistory.redo() : context.midiHistory.undo();
           const replay = context.midiHistory.lastReplay;
+          if (replay?.kind === 'rests' || replay?.kind === 'sequentialInsert') { rebuildScoreView(); restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'program' || replay?.kind === 'name') { context.mixerPanel?.refreshStructure(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'verses') { renderSheetMusic(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'lyric' || replay?.kind === 'melisma') { renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }

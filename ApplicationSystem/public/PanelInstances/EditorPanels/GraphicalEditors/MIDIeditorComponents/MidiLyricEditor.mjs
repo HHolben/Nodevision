@@ -12,17 +12,28 @@ export function createMidiLyricEditor(state, actions) {
     return [...new Set(order.range(track,0,count).map(note=>note.on.tick))];
   }
   function place() {
-    const staff=state.multitrackLayout?.staves.find(item=>item.track===track);
+    let staff=state.multitrackLayout?.staves.find(item=>item.track===track);
     if (!staff || !state.rendererDiv || !state.midiDocument.tracks.includes(track)) { close(); return; }
+    let wrapped=state.wrappedLayout, system=wrapped?.systems[wrapped.systemForTick(tick)];
+    if (wrapped && !system) { close(); return; }
+    if (system && state.editorAreaDiv) {
+      const top=state.rendererDiv.offsetTop+system.top+staff.top*wrapped.zoom;
+      if (top<state.editorAreaDiv.scrollTop || top+120*wrapped.zoom>state.editorAreaDiv.scrollTop+state.editorAreaDiv.clientHeight) {
+        state.editorAreaDiv.scrollTop=Math.max(0,top-20); actions.renderSheetMusic();
+        wrapped=state.wrappedLayout; system=wrapped?.systems[wrapped.systemForTick(tick)]; staff=wrapped?.staves.find(item=>item.track===track);
+        if (!system || !staff) { close(); return; }
+      }
+    }
+    const zoom=wrapped?.zoom || 1, x=(system || state.multitrackLayout).xForTick(tick)*zoom, top=(system?.top || 0)+staff.top*zoom;
     event=lyricsForTrack(track).find(item=>item.tick===tick && item.verseId===verseId)?.event || null;
     const entry=event ? lyricsForTrack(track).find(item=>item.event===event) : null;
     input=document.createElement('input'); input.type='text'; input.value=entry?.text ?? '';
     input.dataset.midiLyricEditor=''; input.setAttribute('aria-label',`${versesForTrack(track).find(verse => verse.id === verseId)?.name || 'Verse 1'} lyric at tick ${tick}`);
     input.title='Space: next note; hyphen: next syllable; Tab: skip; Enter: finish; Escape: cancel; Alt+Space or Alt+Hyphen: literal character';
-    input.style.cssText=`position:absolute;z-index:10;left:${Math.max(0,state.multitrackLayout.xForTick(tick)-55)}px;top:${staff.top+(staff.lyricY ?? 130)-20+Math.max(0,visibleLyricVerses(track,state.hiddenLyricTracks).findIndex(verse=>verse.id===verseId))*LYRIC_ROW_HEIGHT}px;width:110px;font:14px sans-serif;`;
+    input.style.cssText=`position:absolute;z-index:10;left:${Math.max(0,x-55)}px;top:${top+((staff.lyricY ?? 130)-20+Math.max(0,visibleLyricVerses(track,state.hiddenLyricTracks).findIndex(verse=>verse.id===verseId))*LYRIC_ROW_HEIGHT)*zoom}px;width:110px;font:14px sans-serif;`;
     extendButton=document.createElement('button'); extendButton.type='button'; extendButton.textContent='Extend syllable…';
     extendButton.title='Choose the last note onset for this lyric extension, or remove the extension.';
-    extendButton.style.cssText=`position:absolute;z-index:10;left:${Math.max(0,state.multitrackLayout.xForTick(tick)-55)}px;top:${staff.top+(staff.lyricY ?? 130)+Math.max(0,visibleLyricVerses(track,state.hiddenLyricTracks).findIndex(verse=>verse.id===verseId))*LYRIC_ROW_HEIGHT}px;`;
+    extendButton.style.cssText=`position:absolute;z-index:10;left:${Math.max(0,x-55)}px;top:${top+((staff.lyricY ?? 130)+Math.max(0,visibleLyricVerses(track,state.hiddenLyricTracks).findIndex(verse=>verse.id===verseId))*LYRIC_ROW_HEIGHT)*zoom}px;`;
     extendButton.onclick=editExtension; state.rendererDiv.append(extendButton);
     input.addEventListener('keydown',onKey); state.rendererDiv.append(input); input.focus(); input.select();
   }

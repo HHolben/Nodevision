@@ -1,7 +1,7 @@
-import { installUnsupportedResourceDrops } from '/ResourceDrop/EditorResourceDrops.mjs';
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs
 // This module implements update Graphical Editor behavior for the GraphicalEditor feature. Its dependencies and instance state are supplied explicitly so other editor instances remain independent.
 
+import { installUnsupportedResourceDrops } from '/ResourceDrop/EditorResourceDrops.mjs';
 import { getGraphicalEditorHost } from "./GetGraphicalEditorHost.mjs";
 import { cleanupGraphicalEditorAttention } from "./CleanupGraphicalEditorAttention.mjs";
 import { GraphicalEditorModuleState, resolveEditorModule, shouldShowWordCount } from "./LoadModuleMap.mjs";
@@ -14,12 +14,19 @@ import { getSnapshot as getEditorAttentionSnapshot, setBusyOperation, setEditorC
 export async function updateGraphicalEditor(filePath, {
   force = false,
   host = null,
-  selectFile = true
+  selectFile = true,
+  allowDirtyHtmlReplacement = false
 } = {}) {
   const editorDiv = getGraphicalEditorHost(host);
   if (!editorDiv) {
     console.error("Graphical editor element not found.");
     return;
+  }
+  const replacing = !filePath || force || filePath !== editorDiv.dataset.nvGraphicalEditorPath || !editorDiv.childElementCount;
+  const html = editorDiv.__nvHtmlEditorContext;
+  if (replacing && html?.ownsRevisionSave) {
+    if (html.isSaving) throw new Error('Wait for the HTML save to finish before replacing the document.');
+    if (html.isDirty && !allowDirtyHtmlReplacement) throw new Error('Save or explicitly discard the HTML changes before replacing the document.');
   }
   if (!filePath) {
     cleanupGraphicalEditorAttention(GraphicalEditorModuleState.lastEditedPath || window.currentActiveFilePath || null);

@@ -13,6 +13,7 @@ import {
 import { resolveNotebookResourceDirectory, toNotebookRelativeResourcePath } from "../../ResourcePaths/ResourcePathValidation.mjs";
 import { getResources, listResourceRegistry, resolveResourceFile } from "../../Resources/ResourceRegistry.mjs";
 import { saveResourceTypeSources } from "../../Resources/ResourceSettingsStore.mjs";
+import { applySvgDocumentPolicy } from '../middleware/svgDocumentPolicy.mjs';
 
 function authenticated(req, res) {
   if (req.identity) return true;
@@ -65,6 +66,7 @@ export function registerResourcePathRoutes(app, ctx) {
     if (!authenticated(req, res)) return;
     try {
       const resolved = await resolveResourceFile(ctx, req.query || {});
+      applySvgDocumentPolicy(res, resolved.absolutePath);
       return res.sendFile(resolved.absolutePath);
     } catch (err) {
       return routeError(res, err, /not found|not a file|disabled/i.test(err?.message) ? 404 : 400);

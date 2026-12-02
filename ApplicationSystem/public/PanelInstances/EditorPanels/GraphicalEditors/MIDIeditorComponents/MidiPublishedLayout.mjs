@@ -3,7 +3,8 @@
 import { midiToStaffPosition } from './MidiClefs.mjs';
 import { lyricsForTrack } from './MidiLyrics.mjs';
 import { visibleLyricVerses, LYRIC_ROW_HEIGHT } from './MidiLyricRendering.mjs';
-import { createMeasureBoundary, createMultiLayout, MULTI_LEFT } from './MidiMultiLayout.mjs';
+import { createMultiLayout } from './MidiMultiLayout.mjs';
+import { createMeasureSystems } from './MidiMeasureSystems.mjs';
 
 // A system always owns whole measures; an unusually wide measure may overflow.
 export function createPublishedLayout(doc, visibility, width, hiddenLyrics = null) {
@@ -23,26 +24,6 @@ export function createPublishedLayout(doc, visibility, width, hiddenLyrics = nul
     const height = Math.max(noteHeight, lyricHeight);
     const result = { ...staff, top, height }; top += height; return result;
   });
-  const boundary = createMeasureBoundary(doc), systems = [];
-  const usable = Math.max(1, availableWidth - MULTI_LEFT - 60);
-  let start = 0;
-  while (start < timeline.timelineEnd) {
-    let end = start;
-    while (end < timeline.timelineEnd) {
-      const next = Math.min(timeline.timelineEnd, boundary(end, true));
-      if (!(next > end)) throw new Error('Invalid measure boundaries in MIDI score.');
-      if (end > start && (next - start) * timeline.pixelsPerTick > usable) break;
-      end = next;
-    }
-    const systemWidth = Math.max(availableWidth, MULTI_LEFT + (end - start) * timeline.pixelsPerTick + 60);
-    const systemStart = start;
-    const system = { start, end, publication: true, width: systemWidth, height: top, staves,
-      pixelsPerTick: timeline.pixelsPerTick, renderLeft: MULTI_LEFT, renderRight: MULTI_LEFT + (end - start) * timeline.pixelsPerTick,
-      xForTick: tick => MULTI_LEFT + (tick - systemStart) * timeline.pixelsPerTick,
-      tickForX: x => systemStart + (x - MULTI_LEFT) / timeline.pixelsPerTick };
-    systems.push(system);
-    if (systems.length > 10000) throw new Error('This score has too many systems to publish.');
-    start = end;
-  }
+  const systems = createMeasureSystems(doc, timeline, availableWidth, staves, top);
   return { ...timeline, systems, availableWidth };
 }

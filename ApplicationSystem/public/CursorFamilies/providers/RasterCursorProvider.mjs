@@ -4,6 +4,8 @@ import { notifyContextualCursorFamilyChanged } from "../ContextualCursorFamilyRe
 
 const TOOL_TO_DRAW_TOOL = {
   "rectangle-select": "rectselect",
+  "ellipse-select": "ellipseselect",
+  "lasso-select": "lassoselect",
   "brush-draw": "brush",
   "eraser": "eraser",
   "fill": "fill",
@@ -23,6 +25,8 @@ export function createCursorFamilyProvider() {
     getTools() {
       return [
         { id: "rectangle-select", label: "Rectangle Select", glyph: "RECT", description: "Select a rectangular raster region." },
+        { id: "ellipse-select", label: "Ellipse Select", glyph: "OVAL", description: "Select an elliptical raster region." },
+        { id: "lasso-select", label: "Lasso Select", glyph: "LASSO", description: "Draw a freeform raster selection." },
         { id: "brush-draw", label: "Brush", glyph: "DRAW", kind: "drawing" },
         { id: "eraser", label: "Eraser", glyph: "ERASE", kind: "drawing" },
         { id: "fill", label: "Fill", glyph: "FILL", kind: "drawing" },

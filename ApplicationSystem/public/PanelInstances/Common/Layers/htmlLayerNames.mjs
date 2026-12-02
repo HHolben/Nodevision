@@ -1,6 +1,15 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/Common/Layers/htmlLayerNames.mjs
 // This module names HTML layers with human-readable labels while preserving ordinary document structure and avoiding Nodevision-specific element metadata.
 
+import { htmlEmbeddedPlaceholderKind } from '../../EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlEmbeddedProjection.mjs';
+
+function frameEmbeddedKind(element) {
+  for (let parent = element; parent; parent = parent.parentElement) {
+    if (parent.__nvFrameReadOnlyLayers) return htmlEmbeddedPlaceholderKind(element);
+  }
+  return null;
+}
+
 export const HTML_LAYER_TAGS = new Set([
   "SECTION", "ARTICLE", "ASIDE", "MAIN", "HEADER", "FOOTER", "NAV", "DIV",
   "FIGURE", "FIGCAPTION", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "UL",
@@ -76,11 +85,13 @@ function typeLabel(el) {
 export function isHtmlLayerElement(el) {
   if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
   if (el.closest?.("[data-nv-layer-ignore]")) return false;
-  return Boolean(el.id || HTML_LAYER_TAGS.has(el.tagName));
+  return Boolean(frameEmbeddedKind(el) || el.id || HTML_LAYER_TAGS.has(el.tagName));
 }
 
 export function htmlLayerDisplayName(el, index = 0) {
   if (!el) return "Element " + (index + 1);
+  const embedded = frameEmbeddedKind(el);
+  if (embedded) return `Embedded ${embedded} (inactive)`;
   const explicit = cleanText(el.getAttribute?.("data-layer-name") || el.getAttribute?.("aria-label") || el.getAttribute?.("title"));
   const label = associatedLabelText(el) || ownTextLabel(el) || cleanText(el.getAttribute?.("placeholder"));
   const idLabel = humanizeToken(el.id || "");

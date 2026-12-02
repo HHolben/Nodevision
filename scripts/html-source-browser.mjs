@@ -31,6 +31,9 @@ try {
   ok(!window.__authoredScriptExecuted, 'authored scripts stay inert in editor');
   ok(!document.querySelector('base'), 'authored base does not retarget application URLs');
   const root = context.getEditorElement();
+  ok(!root.querySelector('object, embed'), 'embedded documents use inert editing placeholders');
+  ok(root.textContent.includes('Embedded object content is inactive'), 'embedded-document placeholder is visible');
+  ok(root.textContent.includes('Embedded embed content is inactive'), 'embedded-media placeholder is visible');
   root.querySelector('#editable').firstChild.textContent = 'changed ';
   const expected = sourceFixture.replace('alpha ', 'changed ');
   ok(documentSignature(context.getHTML()) === documentSignature(expected), 'one text edit retains all unrelated source semantics');
@@ -41,8 +44,35 @@ try {
   await auditResources(context, renderEditor, ok);
   await checkHtmlTransactions({ context, container, renderEditor, ok });
   cleanup?.();
+  let frameDiskContent = sourceFixture;
+  const previousFetch = window.fetch;
+  window.fetch = async (url, options = {}) => {
+    if (String(url) === '/Notebook/source.html') return new Response(frameDiskContent);
+    if (String(url) === '/api/save') frameDiskContent = JSON.parse(options.body).content;
+    return previousFetch(url, options);
+  };
+  const cleanupFrame = await renderEditor('source.html', container, { editingSurface: 'isolated-basic' });
+  const frame = container.querySelector('iframe[title="Isolated HTML editing surface"]');
+  ok(frame?.getAttribute('sandbox') === 'allow-same-origin', 'basic editor uses a no-script frame');
+  const frameRoot = frame.contentDocument.querySelector('#wysiwyg');
+  ok(frameRoot && !container.querySelector('#wysiwyg'), 'authored body is in the editing frame');
+  ok(!frameRoot.querySelector('object, embed'), 'frame editor retains inactive embedded placeholders');
+  ok(!window.__authoredScriptExecuted, 'authored content did not execute in parent');
+  container.__nvHtmlEditorContext.setText(frameRoot.querySelector('#editable').firstChild, 'frame edit ');
+  container.__nvHtmlEditorContext.setTitle(frameRoot.querySelector('#editable'), 'frame title');
+  const count = saves.length;
+  const { default: saveFile } = await import('/ToolbarCallbacks/file/saveFile.mjs');
+  ok(await saveFile({ graphicalEditor: true, path: 'source.html' }), 'normal toolbar dispatch saves the active frame session');
+  ok(saves.length === count + 1, 'frame editor saves once through revision-aware routing');
+  const frameExpected = sourceFixture.replace('alpha ', 'frame edit ').replace('id="editable"', 'id="editable" title="frame title"');
+  ok(documentSignature(saves.at(-1).content) === documentSignature(frameExpected), 'frame save preserves unrelated source');
+  cleanupFrame?.();
+  ok(!frame.isConnected, 'frame editor disposal removes the frame');
+  const cleanupReopened = await renderEditor('source.html', container, { editingSurface: 'isolated-basic' });
+  ok(documentSignature(container.__nvHtmlEditorContext.getHTML()) === documentSignature(frameDiskContent), 'saved frame document reopens with the committed content');
+  cleanupReopened?.();
   ok(!errors.length, errors.join('\n'));
-  output.textContent = 'PASS: HTML source preservation, active save, selection, transactions, and retained editors';
+  output.textContent = 'PASS: HTML source preservation, transactions, and basic editing-frame save';
 } catch (error) {
   output.textContent = 'FAIL: ' + error.stack;
 }

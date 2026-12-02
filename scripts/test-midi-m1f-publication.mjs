@@ -7,6 +7,7 @@ import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const artifacts=process.env.NV_MIDI_PUBLICATION_ARTIFACT_DIR || path.join(repo,'docs/artifacts/m1f');
 const temp=await fs.mkdtemp('/tmp/nv-midi-app-');
 process.env.NODEVISION_ROOT=temp;
 const notes=(count)=>{const e=[];for(let i=0;i<count;i++)e.push(i?24:0,144,60+i%12,75,24,128,60+i%12,25);e.push(0x8f,0,255,47,0);return e};
@@ -44,7 +45,7 @@ try {
   console.log('NV_MIDI_RESULT '+JSON.stringify(res.result.value));
   const savedMidi=await fs.readFile(path.join(temp,'Notebook','carol.mid'));
   if(createHash('sha256').update(savedMidi).digest('hex')!==createHash('sha256').update(arrangementBytes).digest('hex'))throw Error('MIDI source changed during publication');
-  const dest=path.join(repo,'docs/artifacts/m1f/Notebook');await fs.cp(path.join(temp,'Notebook'),dest,{recursive:true});await fs.rm(path.join(dest,'older.html'),{force:true});await fs.rm(path.join(dest,'NodevisionDependencies',`score-${oldHash}.mjs`),{force:true});
+  const dest=path.join(artifacts,'Notebook');await fs.mkdir(artifacts,{recursive:true});await fs.cp(path.join(temp,'Notebook'),dest,{recursive:true});await fs.rm(path.join(dest,'older.html'),{force:true});await fs.rm(path.join(dest,'NodevisionDependencies',`score-${oldHash}.mjs`),{force:true});
   const relocated=path.join(temp,'relocated');await fs.cp(path.join(temp,'Notebook'),relocated,{recursive:true});
   const staticServer=http.createServer(async(req,res)=>{try {const pathname=new URL(req.url,'http://localhost').pathname;const file=path.resolve(relocated,'.'+decodeURIComponent(pathname));if(!file.startsWith(relocated+path.sep))throw Error('invalid path');const data=await fs.readFile(file);res.setHeader('Content-Type',file.endsWith('.mjs')?'text/javascript':file.endsWith('.html')?'text/html':'application/octet-stream');res.end(data);}catch{res.writeHead(404);res.end('missing');}});
   await new Promise(resolve=>staticServer.listen(0,'127.0.0.1',resolve));
@@ -52,8 +53,8 @@ try {
    await call('Page.navigate',{url:`http://127.0.0.1:${staticServer.address().port}/carols.html`},sessionId);
    const result=await call('Runtime.evaluate',{expression:`(async()=>{for(let i=0;i<200;i++){const w=[...document.querySelectorAll('[data-nv-midi-score]')];if(w.length===2&&w.every(x=>x.shadowRoot?.querySelector('svg')))return w.map(x=>({source:x.dataset.nvMidiScore,status:x.shadowRoot.querySelector('[role=status]').textContent,systems:x.shadowRoot.querySelectorAll('.nv-published-score-system').length}));await new Promise(r=>setTimeout(r,50));}return [];})()`,awaitPromise:true,returnByValue:true},sessionId);
    if(result.result.value.length!==2||result.result.value.some(item=>item.source!=='carol.mid'||item.status))throw Error('Relocated score rendering failed');console.log('NV_M1F_STANDALONE '+JSON.stringify(result.result.value));
-   const letter=await call('Page.printToPDF',{printBackground:true},sessionId);await fs.writeFile(path.join(repo,'docs/artifacts/m1f/letter.pdf'),Buffer.from(letter.data,'base64'));
-   const a4=await call('Page.printToPDF',{printBackground:true,paperWidth:8.2677165,paperHeight:11.6929134},sessionId);await fs.writeFile(path.join(repo,'docs/artifacts/m1f/a4.pdf'),Buffer.from(a4.data,'base64'));
+   const letter=await call('Page.printToPDF',{printBackground:true},sessionId);await fs.writeFile(path.join(artifacts,'letter.pdf'),Buffer.from(letter.data,'base64'));
+   const a4=await call('Page.printToPDF',{printBackground:true,paperWidth:8.2677165,paperHeight:11.6929134},sessionId);await fs.writeFile(path.join(artifacts,'a4.pdf'),Buffer.from(a4.data,'base64'));
   } finally {staticServer.closeAllConnections();await new Promise(resolve=>staticServer.close(resolve));}
   ws.close();
  } catch(error) {

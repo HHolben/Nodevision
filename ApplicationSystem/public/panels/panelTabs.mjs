@@ -10,6 +10,7 @@ import {
   registerPanelContentLifecycle,
 } from "./panelContentLifecycle.mjs";
 import { applyPanelTabContext } from "./panelTabContext.mjs";
+import { tabLooksDirty } from "./panelTabsDirty.mjs";
 import {
   buildPanelTabMetadata,
   normalizeTabOrientation,
@@ -333,20 +334,6 @@ export async function openPanelTabInCell(cell, descriptor, mountContent) {
   return tab;
 }
 
-function tabLooksDirty(tab, state = null) {
-  if(tab.contentElement?.querySelector?.("[data-nv-map-editor]")?.__nvMapApi?.isDirty())return true;
-  if (tab.contentElement?.querySelector?.("[data-nv-gox]")?.__nvGoxApi?.isDirty()) return true;
-  if (tab.contentElement?.querySelector?.('[data-nv-graphical-editor-root]')?.__nvMidiEditorContext?.isDirty?.()) return true;
-  const isEditor = /editor/i.test(tab.panelType || "") || /editor/i.test(tab.panelClass || "");
-  if (!isEditor) return false;
-  const session = tab.contentElement?.__nvCodeEditorSession;
-  if (session?.dirty) return true;
-  const svgContext = tab.contentElement?.__nvSvgEditorContext;
-  if (svgContext?.isDirty?.() || svgContext?.dirty) return true;
-  const active = !state || tab.tabId === state.activeTabId;
-  return active && Boolean(window.__nvCodeEditorDirty || window.NodevisionState?.fileIsDirty);
-}
-
 function destroyTab(state, tab, options = {}) {
   if(!options.force&&tab.contentElement?.__nvBeforeClose?.()===false)return false;
   const index = state.tabs.indexOf(tab);
@@ -369,7 +356,8 @@ export function closePanelTab(cell, tabId, options = {}) {
   const state = ensurePanelTabs(cell);
   const tab = tabById(state, tabId || state.activeTabId);
   if (!tab) return false;
-  if (!options.force && tabLooksDirty(tab, state) && window.__nvGuardEditorSwitch) {
+  if (!options.force && tabLooksDirty(tab, state)) {
+    if (typeof window.__nvGuardEditorSwitch !== 'function') return false;
     if (tab.tabId !== state.activeTabId) activatePanelTab(cell, tab.tabId, { announce: false });
     window.__nvGuardEditorSwitch(tab.resourcePath || "", () => destroyTab(state, tab, options));
     return false;

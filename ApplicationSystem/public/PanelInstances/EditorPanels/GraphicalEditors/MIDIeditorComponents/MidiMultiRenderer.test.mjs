@@ -9,6 +9,25 @@ import { createMidiHistory } from './MidiHistory.mjs';
 import { renderMultiScore } from './MidiMultiRenderer.mjs';
 import { staffAtY, measureMarks } from './MidiMultiLayout.mjs';
 import { installMultiPointer } from './MidiMultiPointer.mjs';
+import { prepareRestChange } from './MidiRests.mjs';
+
+test('production multistaff renderer exposes authored rest hit targets on their own track', () => {
+ const old=globalThis.document, ctx={setFont(){},fillText(){},setFillStyle(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}};
+ globalThis.document={createElement:()=>({dataset:{},style:{},appendChild(){}})};
+ class Renderer { static Backends={SVG:1}; resize(){} getContext(){return ctx;} }
+ class Stave { addClef(){return this;} setContext(){return this;} draw(){} getYForLine(n){return 35+n*10;} }
+ class TickContext { addTickable(){return this;} preFormat(){return this;} setX(){return this;} }
+ const vf={Renderer,Stave,TickContext,ModifierContext:class {}};
+ try {
+  const doc=parseMidiDocument(createThreeTrackFixture()), track=doc.tracks[2], history=createMidiHistory(doc);
+  const end=track.endEvent.tick, change=prepareRestChange(doc,[{track,tick:end,duration:'8d'}]); history.trackChange(change);
+  const state={midiDocument:doc,trackVisibility:createMidiTrackVisibility(),scoreTrack:track,scoreWidth:1200,currentNotesData:doc.noteOrder.range(track,0,doc.noteOrder.count(track)).map(note=>({note,midi:note.on.data[1],duration:'q'})),rendererDiv:{style:{},appendChild(){}},renderedNotes:[],renderedNoteXs:[],renderedNoteBoxes:[],renderedRestHitBoxes:[],renderedAllHitBoxes:[],mountedSystems:new Map()};
+  const make=()=>({setStave(){return this;},addToModifierContext(){},setContext(){return this;},drawWithStyle(){},getAbsoluteX(){return 0;},getBoundingBox(){return {x:200,y:50,w:12,h:12};}});
+  renderMultiScore(state,make,()=> 'q',vf,make);
+  assert.equal(state.renderedRestHitBoxes[0].rest,change.rests[0]);
+  assert.ok(state.renderedAllHitBoxes.some(item=>item.id===change.rests[0].id));
+ } finally { globalThis.document=old; }
+});
 
 test('production renderer creates three clef-specific staves sharing tick positions', () => {
  const old=globalThis.document, hosts=[], text=[], drawn=[];
@@ -108,11 +127,14 @@ test('score controller mounts the production multistaff path and updates visible
  try {
   const doc=parseMidiDocument(createThreeTrackFixture()), track=doc.tracks[2], children=[];
   const root={clientWidth:700,focus(){}};
-  const renderer={parentElement:{clientWidth:700},style:{},appendChild(el){children.push(el);},getBoundingClientRect(){return {left:0,top:0};},set innerHTML(value){children.length=0;}};
-  const state={midiDocument:doc,midiRoot:root,rendererDiv:renderer,trackVisibility:createMidiTrackVisibility(),scoreTrack:track,currentClef:'bass',currentNotesData:doc.noteOrder.range(track,0,4).map(note=>({note,midi:note.on.data[1],duration:'q'})),playbackState:{status:'stopped'},playbackNoteIds:new Set(),systemScrollFrame:null,scoreLayout:null,statusDiv:{}};
+  const area={clientWidth:700,scrollLeft:0};
+  const style=new Proxy({}, {set(target,key,value){if(key==='width'&&value==='100%')area.scrollLeft=0;target[key]=value;return true;}});
+  const renderer={parentElement:{clientWidth:700},style,appendChild(el){children.push(el);},getBoundingClientRect(){return {left:0,top:0};},set innerHTML(value){children.length=0;}};
+  const state={midiDocument:doc,midiRoot:root,rendererDiv:renderer,editorAreaDiv:area,trackVisibility:createMidiTrackVisibility(),scoreTrack:track,currentClef:'bass',currentNotesData:doc.noteOrder.range(track,0,4).map(note=>({note,midi:note.on.data[1],duration:'q'})),playbackState:{status:'stopped'},playbackNoteIds:new Set(),systemScrollFrame:null,scoreLayout:null,statusDiv:{}};
   const controller=createMidiScoreController(state,{getSelection:()=>({state:{ids:new Set()}}),updateInsertionCursor(){},renderVisibleSystems(){},scoreProfileStart:()=>null,scoreProfileEnd(){},getPointerActions:()=>({midiCommandsActive:()=>true}),notationDuration:()=> 'q',selectMidiTrack(){}});
   controller.renderSheetMusic(); assert.equal(state.statusDiv.innerHTML,undefined); assert.ok(state.renderedNoteBoxes[0]); assert.equal(children.length,3); assert.equal(state.multitrackLayout.staves.length,3); assert.equal(typeof renderer.onpointerdown,'function');
   assert.deepEqual(children.map(host=>host.dataset.midiStaffTrack),['0','1','2']);
+  area.scrollLeft=900;controller.renderSheetMusic();assert.equal(area.scrollLeft,900);assert.equal(state.multitrackLayout.renderLeft,200);
   createMidiHistory(doc).setVisibility(doc.tracks[0],false); controller.renderSheetMusic(); assert.equal(children.length,2); assert.deepEqual(children.map(host=>host.dataset.midiStaffTrack),['1','2']);
  } finally {globalThis.document=oldDoc;globalThis.window=oldWindow;VexFlow.Renderer=OldRenderer;console.warn=oldWarn;}
 });

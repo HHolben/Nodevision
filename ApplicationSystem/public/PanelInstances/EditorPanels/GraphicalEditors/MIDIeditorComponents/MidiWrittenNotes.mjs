@@ -2,10 +2,11 @@
 // This module derives written segments and same-duration chord groups without modifying the MIDI events they represent.
 import { createMeasureBoundary } from './MidiMultiLayout.mjs';
 import { RHYTHMS, interpretDuration } from './MidiRhythm.mjs';
-export function writtenSegments(doc, note, boundary = createMeasureBoundary(doc)) {
+export function writtenSegments(doc, note, boundary = createMeasureBoundary(doc), range = null) {
   const result = [], division = doc.division;
-  let tick = note.on.tick, limit = note.off.tick, guard = 0;
-  while (tick < limit && guard++ < 10000) {
+  let tick = range ? Math.max(note.on.tick, boundary(Math.max(note.on.tick, range.start))) : note.on.tick;
+  const limit = note.off.tick, rangeEnd = range?.end ?? Infinity; let guard = 0;
+  while (tick < limit && tick < rangeEnd && guard++ < 10000) {
     const end = Math.min(limit, boundary(tick, true));
     if (!(end > tick)) break;
     while (tick < end && guard++ < 10000) {
@@ -16,11 +17,12 @@ export function writtenSegments(doc, note, boundary = createMeasureBoundary(doc)
       result.push({ note, tick, end:next, duration:value[0], approximate:false }); tick = next;
     }
   }
-  return result.map((segment,index) => ({ ...segment, tieBefore:index > 0, tieAfter:index < result.length - 1 }));
+  if (tick < limit && tick < rangeEnd) throw new Error('A sustained note requires too many notation segments to render.');
+  return result.map(segment => ({ ...segment, tieBefore:segment.tick > note.on.tick, tieAfter:segment.end < limit }));
 }
-export function writtenGroups(doc, notes) {
+export function writtenGroups(doc, notes, range = null) {
   const groups = new Map(), boundary = createMeasureBoundary(doc);
-  for (const note of notes) for (const segment of writtenSegments(doc,note,boundary)) {
+  for (const note of notes) for (const segment of writtenSegments(doc,note,boundary,range)) {
     const key = `${segment.tick}:${segment.end}:${segment.duration}`;
     if (!groups.has(key)) groups.set(key,[]);
     let group = groups.get(key).find(items => !items.some(item => item.note.on.data[1] === note.on.data[1]));

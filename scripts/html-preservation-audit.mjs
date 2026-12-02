@@ -61,4 +61,13 @@ export async function auditPreservation(context, ok) {
   ok(!window.__sourceScriptRan, 'scripts, event handlers and iframe script execution stay inert');
   ok(root.querySelector('a').getAttribute('href') === 'about:blank', 'javascript links are inert while editing');
   ok(documentSignature(context.getHTML()) === documentSignature(inert), 'inert substitutions restore original authored source');
+  const embedded = '<!doctype html><html><head></head><body><p id="text">before</p>' +
+    '<object data="nested.html" onload="window.__sourceScriptRan=true"><span data-widget="yes">fallback</span><script>window.__sourceScriptRan=true</script></object>' +
+    '<embed src="nested.svg" type="image/svg+xml" data-widget="config"></body></html>';
+  context.setHTML(embedded);
+  ok(!root.querySelector('object, embed'), 'embedded documents do not enter the live editing representation');
+  context.transactions.run('Edit nearby text', () => { root.querySelector('#text').textContent = 'after'; });
+  ok(documentSignature(context.getHTML()) === documentSignature(embedded.replace('before', 'after')), 'embedded subtrees survive an unrelated text edit');
+  context.setHTML(embedded);
+  ok(documentSignature(context.getHTML()) === documentSignature(embedded), 'reopening restores embedded content unchanged');
 }

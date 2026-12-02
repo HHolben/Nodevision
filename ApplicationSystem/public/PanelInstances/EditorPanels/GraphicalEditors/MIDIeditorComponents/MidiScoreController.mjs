@@ -8,6 +8,8 @@ import { installMultiPointer } from './MidiMultiPointer.mjs';
 import { createScoreLayout } from './MidiScoreLayout.mjs';
 import { midiToVexKey, rectangleIntersects } from './MidiEditorHelpers.mjs';
 import { installMidiScorePointerHandlers } from './MidiScorePointer.mjs';
+import { createInteractiveSystems } from './MidiInteractiveSystems.mjs';
+import { installInteractivePointer } from './MidiInteractivePointer.mjs';
 
 // Bind score operations to one editor's state; collaborators are resolved when rendering occurs.
 export function createMidiScoreController(state, { getSelection, updateInsertionCursor, renderVisibleSystems,
@@ -30,11 +32,13 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
           const note = state.currentNotesData[index], start = state.dragState.startMidis.get(index);
           const groups = (state.renderedNoteVisuals?.[index] || [state.renderedNotes[index]]).map(item => item?.getSVGElement?.()).filter(Boolean);
           if (groups.length && note && Number.isFinite(start)) {
-            const staff = state.mountedSystems.get(0);
+            const staff = state.mountedSystems.get(state.activeWrappedRow ?? 0);
             const offset = state.multitrackLayout && staff
               ? (midiToStaffPosition(state.currentClef, start) - midiToStaffPosition(state.currentClef, note.midi)) * (staff.staffBottom - staff.staffTop) / 8
               : (start - note.midi) * 6;
-            for (const group of groups) group.style.transform = `translate(${(state.dragState.deltaTick || 0) * (state.multitrackLayout?.pixelsPerTick || 0)}px, ${offset}px)`;
+            const system = state.wrappedLayout?.systems[state.activeWrappedRow], tick = note.note?.on.tick ?? 0;
+            const deltaX = system ? system.xForTick(tick + (state.dragState.deltaTick || 0)) - system.xForTick(tick) : (state.dragState.deltaTick || 0) * (state.multitrackLayout?.pixelsPerTick || 0);
+            for (const group of groups) group.style.transform = `translate(${deltaX}px, ${offset}px)`;
           }
         }
       }
@@ -75,6 +79,10 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
       const group = visual?.getSVGElement?.();
       if (group) group.style.filter = getSelection().state.ids.has(id) ? 'brightness(0) saturate(100%) invert(55%) sepia(100%) saturate(2086%) hue-rotate(359deg) brightness(102%)' : '';
     }
+    for (const {rest, visual} of state.renderedRestHitBoxes || []) {
+      const group = visual?.getSVGElement?.();
+      if (group) group.style.filter = getSelection().state.ids.has(rest.id) ? 'brightness(0) saturate(100%) invert(55%) sepia(100%) saturate(2086%) hue-rotate(359deg) brightness(102%)' : '';
+    }
   }
 
 
@@ -104,7 +112,7 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
       return restNote;
     }
 
-    const key = midiToVexKey(Number.isFinite(entry?.midi) ? entry.midi : 60);
+    const key = entry?.spelling || midiToVexKey(Number.isFinite(entry?.midi) ? entry.midi : 60);
     const style = null;
     const staveNote = new VF.StaveNote({
       clef,
@@ -114,8 +122,8 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
     });
 
     if (String(entry?.duration).endsWith("d")) VF.Dot.buildAndAttach([staveNote], { all: true });
-    if (key.includes("#")) {
-      const accidental = new VF.Accidental("#");
+    if (entry?.accidental || !entry?.spelling && key.includes("#")) {
+      const accidental = new VF.Accidental(entry?.accidental || "#");
       if (style && typeof accidental.setStyle === "function") accidental.setStyle(style);
       staveNote.addModifier(accidental, 0);
     }
@@ -131,22 +139,39 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
 
     try {
       const hostWidth = state.rendererDiv.parentElement?.clientWidth || state.midiRoot.clientWidth || 800;
+      const oldLayout = state.wrappedLayout, oldTop = Math.max(0, (state.editorAreaDiv?.scrollTop || 0) - (state.rendererDiv.offsetTop || 0));
+      const oldRow = oldLayout?.systemForY(oldTop), anchor = oldRow >= 0 ? { tick: oldLayout.systems[oldRow].start, offset: oldTop - oldLayout.systems[oldRow].top } : null;
       if (state.systemScrollFrame !== null) { window.cancelAnimationFrame(state.systemScrollFrame); state.systemScrollFrame = null; }
       state.rendererDiv.innerHTML = "";
       state.cursorElement = null;
       state.rendererDiv.style.position = "relative";
-      state.rendererDiv.style.width = "100%";
-      state.renderedNotes = []; state.renderedNoteXs = []; state.renderedNoteBoxes = []; state.renderedNoteHitBoxes = []; state.renderedNoteVisuals = []; state.renderedOtherVisuals = []; state.renderedAllHitBoxes = [];
+      state.renderedNotes = []; state.renderedNoteXs = []; state.renderedNoteBoxes = []; state.renderedNoteHitBoxes = []; state.renderedRestHitBoxes = []; state.renderedNoteVisuals = []; state.renderedOtherVisuals = []; state.renderedAllHitBoxes = [];
       state.mountedSystems = new Map(); state.activeStave = null;
       state.scoreWidth = Math.max(360, hostWidth - 24);
       state.scoreStaveWidth = Math.max(320, state.scoreWidth - 30);
-      state.multitrackLayout = null;
+      state.multitrackLayout = null; state.wrappedLayout = null; state.wrappedRange = null; state.activeWrappedRow = null;
+      if (state.midiDocument && state.scorePresentation === 'systems') {
+        const layout = createInteractiveSystems(state.midiDocument, state.trackVisibility, state.scoreTrack, state.scoreWidth, state.hiddenLyricTracks, state.scoreZoom);
+        state.wrappedLayout = layout; state.multitrackLayout = layout;
+        const rank = tick => state.midiDocument.noteOrder.insertionRank({ track: state.scoreTrack, id: -1, on: { tick, order: -Infinity } });
+        state.scoreLayout = { systems: layout.systems.map(system => ({ start: rank(system.start), end: rank(system.end) })), height: layout.height };
+        state.rendererDiv.style.width = `${layout.width}px`; state.rendererDiv.style.height = `${layout.height}px`;
+        if (anchor && layout.systems.length) {
+          const row = layout.systemForTick(Math.min(anchor.tick, Math.max(0, layout.timelineEnd - 0.001)));
+          if (row >= 0) state.editorAreaDiv.scrollTop = state.rendererDiv.offsetTop + layout.systems[row].top + Math.min(anchor.offset, layout.systemHeight - 1);
+        }
+        const pointerActions = getPointerActions();
+        clearRenderEventHandlers(); installMidiScorePointerHandlers(state, pointerActions);
+        installInteractivePointer(state, selectMidiTrack, pointerActions.midiCommandsActive, pointerActions);
+        renderVisibleSystems(); return;
+      }
       if (state.midiDocument && (state.midiDocument.tracks.length > 1 || state.scorePresentation !== 'wrapped')) {
         renderMultiScore(state, makeVexNote, notationDuration, VF, makeVexNote, true);
         const pointerActions = getPointerActions();
         clearRenderEventHandlers(); installMidiScorePointerHandlers(state, pointerActions);
         installMultiPointer(state, selectMidiTrack, pointerActions.midiCommandsActive, pointerActions); refreshNoteHighlights(); return;
       }
+      state.rendererDiv.style.width = "100%";
       const nextFormatWidth = Math.max(180, state.scoreStaveWidth - 78);
       if (!state.scoreLayout || nextFormatWidth !== state.scoreFormatWidth) {
         const layoutStart = scoreProfileStart();

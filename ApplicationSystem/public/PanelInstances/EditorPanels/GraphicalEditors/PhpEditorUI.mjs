@@ -1,6 +1,6 @@
-import { installPhpResourceDrops } from '/ResourceDrop/EditorResourceDrops.mjs';
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/PhpEditorUI.mjs
 // This module assembles PHP editor panes and coordinates their preview, zoom, command and runtime lifecycles.
+import { installPhpResourceDrops } from '/ResourceDrop/EditorResourceDrops.mjs';
 import { installPhpIframeObjects } from '/Media/PhpIframeObjects.mjs';
 import { createStyleTagOnce, highlightPHP } from './PhpEditorPresentation.mjs';
 import { installPhpEditorZoom } from './PhpEditorZoom.mjs';
@@ -8,6 +8,7 @@ import { mountDashboardWidgets } from './PhpEditorDashboard.mjs';
 import { createPreviewRenderer } from './PhpEditorPreview.mjs';
 import { installPhpEditorCommands } from './PhpEditorCommands.mjs';
 import { startPhpEditorRuntime } from './PhpEditorRuntime.mjs';
+import { restrictDocumentFrame } from '../../ViewPanels/FileViewers/UntrustedDocumentFrame.mjs';
 
 export function setupEditorUI(state, container, options = {}) {
   createStyleTagOnce();
@@ -59,6 +60,7 @@ export function setupEditorUI(state, container, options = {}) {
   previewTitle.className = "nv-php-preview-title";
   previewWrap.appendChild(previewTitle);
   const previewIframe = document.createElement("iframe");
+  restrictDocumentFrame(previewIframe);
   previewIframe.className = "nv-php-preview";
   previewWrap.appendChild(previewIframe);
   const releaseZoom = installPhpEditorZoom(container, input, highlight, previewWrap, previewIframe);

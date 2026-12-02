@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiIntervalIndex.mjs
+// This module maintains track, channel and pitch interval indexes for canonical MIDI notes and synchronizes them with the document's ordered note index when events change.
 import { MidiNoteOrder } from './MidiNoteOrder.mjs';
 // AVL interval trees keyed by (start tick, note ID), partitioned by track,
 // channel and pitch. maxEnd prunes subtrees that cannot intersect a query.
@@ -60,6 +62,12 @@ export class MidiIntervalIndex {
   query(track, channel, pitch, start, end) {
     if (!(start < end)) return [];
     const result = []; visit(this.tracks.get(track)?.get(channel * 128 + pitch), start, end, result); return result;
+  }
+  queryTrack(track, start, end) {
+    if (!(start < end)) return [];
+    const result = [];
+    for (const root of this.tracks.get(track)?.values() || []) visit(root, start, end, result);
+    return result;
   }
 }
 

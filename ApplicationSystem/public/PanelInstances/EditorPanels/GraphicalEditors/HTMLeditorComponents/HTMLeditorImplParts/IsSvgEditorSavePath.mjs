@@ -6,6 +6,7 @@ import { mountHtmlEditorShell } from "./MountHtmlEditorShell.mjs";
 import { connectHtmlEditorInput } from "./ConnectHtmlEditorInput.mjs";
 import { initializeHtmlEditorTools } from "./InitializeHtmlEditorTools.mjs";
 import { createHtmlEditorCleanup } from "./CreateSetEditorHtmlForPathHandler.mjs";
+import { mountBasicHtmlFrameEditor } from '../HtmlBasicFrameEditor.mjs';
 
 // Is Svg Editor Save Path operations.
 export function isSvgEditorSavePath(pathValue) {
@@ -31,6 +32,11 @@ export function resolveEditorHookSavePath(editorLabel, editorPath, requestedPath
 // --------------------------------------------------
 
 export async function renderEditor(filePath, container, options = {}) {
+  if (options.editingSurface === 'isolated-basic') {
+    const basic = mountBasicHtmlFrameEditor(filePath, container);
+    await basic.ready;
+    return () => basic.dispose();
+  }
   const htmlSession = {};
   mountHtmlEditorShell({
     get container() {
@@ -69,7 +75,7 @@ export async function renderEditor(filePath, container, options = {}) {
     }
   });
   if (stageResult46) return stageResult46.value;
-  return createHtmlEditorCleanup({
+  const cleanup = createHtmlEditorCleanup({
     get container() {
       return container;
     },
@@ -77,4 +83,25 @@ export async function renderEditor(filePath, container, options = {}) {
       return htmlSession;
     }
   });
+  let basic = null, disposed = false;
+  const notice = container.ownerDocument.createElement('div');
+  const button = container.ownerDocument.createElement('button');
+  const message = container.ownerDocument.createElement('span');
+  button.type = 'button'; button.textContent = 'Open isolated basic editor';
+  message.textContent = ' Legacy editor uses the application document; the isolated editor currently supports basic text editing only.';
+  notice.append(button, message);
+  htmlSession.wrapper.prepend(notice);
+  const switchSurface = () => {
+    if (disposed || basic) return;
+    if (htmlSession.wysiwyg.__nvHtmlDirty) { message.textContent = ' Save your changes before switching editors.'; return; }
+    button.disabled = true;
+    cleanup();
+    basic = mountBasicHtmlFrameEditor(filePath, container);
+  };
+  button.addEventListener('click', switchSurface);
+  return () => {
+    if (disposed) return;
+    disposed = true; button.removeEventListener('click', switchSurface);
+    if (basic) basic.dispose(); else cleanup();
+  };
 }

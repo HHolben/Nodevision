@@ -43,9 +43,11 @@ export async function setupPanel(panel, instanceVars = {}) {
   const octaveUp = button("Oct +");
   const duration = document.createElement("select");
   duration.innerHTML = "<option value='w'>Whole</option><option value='h'>Half</option><option value='q' selected>Quarter</option><option value='8'>Eighth</option><option value='16'>Sixteenth</option><option value='wd'>Dotted whole</option><option value='hd'>Dotted half</option><option value='qd'>Dotted quarter</option><option value='8d'>Dotted eighth</option><option value='16d'>Dotted sixteenth</option>";
+  const mixed = document.createElement('option'); mixed.value = ''; mixed.textContent = 'Mixed or unsupported'; mixed.disabled = true; duration.prepend(mixed);
   duration.addEventListener("change", () => { state.duration = duration.value; window.NodevisionMIDITools?.setEntryDuration?.(state.duration); });
-  const updateDuration = event => { if ([...duration.options].some(option => option.value === event.detail)) { state.duration = event.detail; duration.value = event.detail; } };
+  const updateDuration = event => { if ([...duration.options].some(option => option.value === event.detail)) { if (event.detail) state.duration = event.detail; duration.value = event.detail; } };
   window.addEventListener('nodevision-midi-entry-duration', updateDuration);
+  updateDuration({ detail:window.NodevisionMIDITools?.getEntryDuration?.() ?? 'q' });
 
   const insertLabel = document.createElement("label");
   insertLabel.style.cssText = "display:flex;align-items:center;gap:4px;font:12px sans-serif;";
@@ -55,7 +57,9 @@ export async function setupPanel(panel, instanceVars = {}) {
   insertToggle.addEventListener("change", () => { state.insertOnPress = insertToggle.checked; });
   insertLabel.append(insertToggle, document.createTextNode("Insert"));
 
-  header.append(octaveDown, octaveUp, duration, insertLabel);
+  const rest = button('Rest'); rest.dataset.midiCommand = 'rest';
+  rest.addEventListener('click', () => { if (state.insertOnPress) window.NodevisionMIDITools?.insertRest?.(); });
+  header.append(octaveDown, octaveUp, duration, insertLabel, rest);
   const backspace = button('Backspace'), deleteNotes = button('Delete');
   backspace.dataset.midiCommand = 'backspace'; deleteNotes.dataset.midiCommand = 'delete';
   backspace.style.marginLeft = 'auto';

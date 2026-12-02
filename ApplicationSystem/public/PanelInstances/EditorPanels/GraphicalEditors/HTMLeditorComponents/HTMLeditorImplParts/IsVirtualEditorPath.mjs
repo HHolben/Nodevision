@@ -3,10 +3,11 @@
 
 import { normalizePath, stripQueryAndHash, normalizeNotebookPathInput, dirname, resolveRelativePath } from "./MakeLayoutCanvasResizable.mjs";
 import { NOTEBOOK_PREFIX } from "./EnsureHTMLLayoutStyles.mjs";
-import { getRelativeNotebookReference } from "/utils/notebookPath.mjs";
+import { getRelativeNotebookReference, splitNotebookReferenceSuffix } from "/utils/notebookPath.mjs";
 import { buildImageContextFromElement } from "./BuildImageContextFromElement.mjs";
 import { mimeTypeFromImageFilename } from "./GetNotebookPathFromSourceInput.mjs";
 import { htmlSourceProvenanceFor } from "/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlPresentation.mjs";
+import { resolveImageSrcset } from '../HtmlImageReferences.mjs';
 
 // Is Virtual Editor Path operations.
 export function isVirtualEditorPath(filePath = "") {
@@ -81,7 +82,7 @@ export async function resolveEditorImageDisplay(imageEl, editorFilePath) {
   if (!originalSrc) return null;
   const context = buildImageContextFromElement(imageEl, editorFilePath);
   if (context.linkedNotebookPath) {
-    const displaySrc = encodeNotebookUrl(context.linkedNotebookPath);
+    const displaySrc = encodeNotebookUrl(context.linkedNotebookPath) + splitNotebookReferenceSuffix(originalSrc).suffix;
     if (displaySrc && displaySrc !== originalSrc) {
       return {
         displaySrc,
@@ -117,6 +118,7 @@ export async function hydrateEditorImage(imageEl, editorFilePath) {
   if (!(imageEl instanceof HTMLImageElement)) return;
   const provenance = htmlSourceProvenanceFor(imageEl),
     source = imageEl.getAttribute("src");
+  hydrateEditorSrcset(imageEl, editorFilePath);
   const displayInfo = await resolveEditorImageDisplay(imageEl, editorFilePath);
   if (!displayInfo?.displaySrc) return;
   if (!provenance || !imageEl.isConnected || imageEl.getAttribute("src") !== source) {
@@ -126,9 +128,19 @@ export async function hydrateEditorImage(imageEl, editorFilePath) {
   if (provenance) provenance.resolveAttribute(imageEl, "src", displayInfo.displaySrc);
 }
 
+function hydrateEditorSrcset(element, editorFilePath) {
+  if (isVirtualEditorPath(editorFilePath)) return;
+  const provenance = htmlSourceProvenanceFor(element);
+  const source = provenance?.sourceAttribute(element, 'srcset');
+  if (source === null || source === undefined) return;
+  const display = resolveImageSrcset(source, editorFilePath);
+  if (display !== element.getAttribute('srcset')) provenance.resolveAttribute(element, 'srcset', display);
+}
+
 export async function hydrateEditorImages(root, editorFilePath) {
   if (!root) return;
   const images = Array.from(root.querySelectorAll("img"));
+  for (const source of root.querySelectorAll('picture source[srcset]')) hydrateEditorSrcset(source, editorFilePath);
   for (const image of images) {
     try {
       await hydrateEditorImage(image, editorFilePath);

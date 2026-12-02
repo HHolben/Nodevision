@@ -5,25 +5,42 @@ import { createPropertiesSurface } from './PropertiesSurface.mjs';
 import { activeHtmlPropertiesContext, htmlPropertiesContexts, subscribeHtmlPropertiesContext } from './HtmlPropertiesContexts.mjs';
 import { prepareHtmlCssDocument, discoverHtmlProperties } from './HtmlCssDocument.mjs';
 import { beginPropertiesEdit } from './PropertiesEdit.mjs';
+import { renderFrameProperties } from './FrameProperties.mjs';
 
 export function mountHtmlProperties(host) {
   const ui = createPropertiesSurface(host);
-  let context = null, element = null, targets = [], edit = null, last = null, unsubscribe = null, serial = 0, disposed = false, busy = false, restoring = false;
+  let context = null, element = null, targets = [], edit = null, last = null, unsubscribe = null, serial = 0, disposed = false, busy = false, restoring = false, frameEditable = false;
   const associations = mountHtmlAssociations(host, () => context, () => element);
   const message = text => { ui.status.textContent = text; };
   function cancel() { const current = edit; edit = null; if (current) { restoring = true; try { current.cancel(); } finally { restoring = false; element = context?.selection.getElement(); } } }
   function controls() {
     const chosen = ui.destination.value !== '' && element && element !== context?.editorElement;
     for (const name of ['preview', 'apply', 'save']) ui.buttons[name].disabled = !chosen || busy;
+    if (context?.isolatedProperties) {
+      ui.buttons.preview.disabled = true;
+      ui.buttons.apply.disabled = !chosen || !frameEditable || busy;
+    }
     ui.buttons.cancel.disabled = !edit || busy;
-    const history = ui.destination.value === 'inline' ? context?.editorElement.__nvProgrammaticHistory : null;
-    ui.buttons.undo.disabled = busy || (history?.owned ? !history.canUndo() : !last?.changed);
-    ui.buttons.redo.disabled = busy || (history?.owned ? !history.canRedo() : !last?.changed);
+    const history = context?.isolatedProperties ? context.history : ui.destination.value === 'inline' ? context?.editorElement.__nvProgrammaticHistory : null;
+    ui.buttons.undo.disabled = busy || (context?.isolatedProperties || history?.owned ? !history?.canUndo() : !last?.changed);
+    ui.buttons.redo.disabled = busy || (context?.isolatedProperties || history?.owned ? !history?.canRedo() : !last?.changed);
     ui.property.disabled = ui.destination.disabled = ui.value.disabled = busy;
   }
   async function refresh() {
     associations.refresh();
     const token = ++serial, owner = context, selected = element;
+    if (owner?.isolatedProperties) {
+      frameEditable = false;
+      ui.destinations([], true); controls();
+      if (!selected || selected === owner.editorElement) {
+        ui.identity.textContent = 'Select an HTML element in the isolated editor.';
+        ui.effective.textContent = ui.authored.textContent = ui.value.value = '';
+        message('Select an HTML element.'); return;
+      }
+      try { frameEditable = renderFrameProperties(ui, owner, selected); }
+      catch (error) { message(error.message); }
+      controls(); return;
+    }
     ui.identity.textContent = owner && selected ? `${owner.filePath} · ${selected.localName}${selected.id ? '#' + selected.id : ''}${[...selected.classList].map(c => '.' + c).join('')}` : 'Select an HTML element in a graphical editor.';
     ui.destinations([]); targets = []; controls();
     if (!owner || !selected || selected === owner.editorElement) { ui.effective.textContent = ''; ui.authored.textContent = ''; ui.value.value = ''; message('Select an HTML element.'); return; }
@@ -52,6 +69,7 @@ export function mountHtmlProperties(host) {
     unsubscribe?.(); unsubscribe = null;
     try { cancel(); } catch (error) { message(error.message); }
     context = owner; element = owner?.selection.getElement() || null; last = null;
+    ui.setMode(Boolean(owner?.isolatedProperties));
     unsubscribe = owner?.selection.subscribe(selectionChanged); void refresh();
   }
   const offOwner = subscribeHtmlPropertiesContext(bind);
@@ -59,10 +77,29 @@ export function mountHtmlProperties(host) {
   window.addEventListener('nv-html-properties-history-blocked', blockMessage);
   async function invoke(name) {
     if (busy || disposed) return;
+    const invocationOwner = context;
     busy = true; controls();
     try {
       if (name === 'cancel') { cancel(); await refresh(); return; }
       if (name === 'refresh') { cancel(); await refresh(); return; }
+      if (context?.isolatedProperties) {
+        const owner = context;
+        if (name === 'undo' || name === 'redo') {
+          owner.history[name](); element = owner.selection.getElement(); await refresh();
+          if (!disposed && owner === context) message(`Document ${name} completed.`); return;
+        }
+        if (name === 'save') {
+          const result = await owner.save();
+          if (!disposed && owner === context) message(result?.success ? 'Document saved.' : 'Document was not saved.'); return;
+        }
+        if (name !== 'apply' || !element || !frameEditable) throw new Error('This isolated property operation is unavailable.');
+        const property = ui.property.value || 'title';
+        if (['font-weight', 'text-align'].includes(property)) owner.setStyle(element, property, ui.value.value.trim().toLowerCase());
+        else if (['src', 'srcset'].includes(property) && owner.setImageAttribute) await owner.setImageAttribute(element, property, ui.value.value || null);
+        else owner.setAttribute(element, property, ui.value.value || null);
+        await refresh();
+        if (!disposed && owner === context) message('Canonical property applied. Save the document when ready.'); return;
+      }
       if (name === 'undo' || name === 'redo') { restoring = true; try { if (ui.destination.value === 'inline' && context?.editorElement.__nvProgrammaticHistory?.owned) context.editorElement.__nvProgrammaticHistory[name](); else last?.undo(name); } finally { restoring = false; element = context?.selection.getElement(); } message('Properties ' + name + ' completed.'); return; }
       const owner = context, selected = element, token = serial, target = ui.destination.value === 'inline' ? null : targets[Number(ui.destination.value)];
       if (!owner || !selected || !ui.destination.value) throw new Error('Choose an element and destination');
@@ -86,11 +123,12 @@ export function mountHtmlProperties(host) {
         ui.destination.value = destination; ui.destination.dispatchEvent(new Event('change'));
         message(operation.changed ? `Applied to ${target?.entry?.path || owner.filePath}; save this destination when ready.` : 'No authored change.');
       } else message('Preview active. Apply or cancel before typing or saving.');
-    } catch (error) { try { cancel(); } catch {} message(error.message); }
+    } catch (error) { if (!disposed && context === invocationOwner) { try { cancel(); } catch {} message(error.message); } }
     finally { busy = false; controls(); }
   }
   ui.destination.addEventListener('change', () => {
     try { cancel(); } catch (error) { message(error.message); }
+    if (context?.isolatedProperties) { controls(); return; }
     const target = targets[Number(ui.destination.value)];
     ui.value.value = ui.destination.value === 'inline' ? element?.style.getPropertyValue(ui.property.value) || '' : target?.declaration?.value || '';
     ui.picker.setValue(ui.value.value); controls();

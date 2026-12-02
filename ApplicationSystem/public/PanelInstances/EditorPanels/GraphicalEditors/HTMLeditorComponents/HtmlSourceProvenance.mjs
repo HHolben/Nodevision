@@ -1,7 +1,9 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlSourceProvenance.mjs
 // This module distinguishes authored attributes from editor presentation and records reversible resource resolution using private per-document identities that survive body history snapshots but never reach saved source.
 
-const chromeAttribute = 'data-nv-chrome-' + crypto.randomUUID();
+import { randomId } from '../../../../utils/randomId.mjs';
+
+const chromeAttribute = 'data-nv-chrome-' + randomId();
 export const htmlEditorChromeRemovalSelector = `[${chromeAttribute}="remove"]`;
 export const isHtmlEditorChrome = element => element.hasAttribute(chromeAttribute);
 export function markHtmlEditorChrome(element, mode = 'remove') {
@@ -9,8 +11,8 @@ export function markHtmlEditorChrome(element, mode = 'remove') {
   return element;
 }
 
-export function createHtmlSourceProvenance(root) {
-  const key = 'data-nv-origin-' + crypto.randomUUID();
+export function createHtmlSourceProvenance(root, { isPrivateAttribute = () => false } = {}) {
+  const key = 'data-nv-origin-' + randomId();
   const records = new Map();
   let nextId = 0;
   const record = element => records.get(element.getAttribute(key));
@@ -75,7 +77,7 @@ export function createHtmlSourceProvenance(root) {
   }
   return {
     capture, clean,
-    isPrivateAttribute: name => name === key || name === chromeAttribute,
+    isPrivateAttribute: name => name === key || name === chromeAttribute || isPrivateAttribute(name),
     historyAttribute(element, name, value) {
       const entry = record(element), resource = entry?.resources.get(name);
       if (resource && value === resource.resolved) return resource.authored;

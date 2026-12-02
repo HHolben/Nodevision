@@ -2,7 +2,8 @@
 // This module binds pointer selection, marquee selection, and pitch dragging to one MIDI score renderer. It delegates document transactions and selection updates to the owning editor and preserves its per-instance pointer state.
 import { midiFromStaffDrag } from './MidiClefs.mjs';
 import { STAFF_GAP } from './MidiScoreLayout.mjs';
-import { makeMarqueeElement, updateMarqueeElement, midiFromY, midiToVexKey } from './MidiEditorHelpers.mjs';
+import { makeMarqueeElement, updateMarqueeElement, midiFromY, midiToVexKey, rectangleIntersects } from './MidiEditorHelpers.mjs';
+import { resolveRest } from './MidiInferredRests.mjs';
 
 // Install handlers on the current score host after its visible systems are mounted.
 export function installMidiScorePointerHandlers(state, actions) {
@@ -22,6 +23,16 @@ export function installMidiScorePointerHandlers(state, actions) {
     const localX = event.clientX - svgRect.left;
     const localY = event.clientY - svgRect.top;
     let idx = -1;
+
+    const hitRest = (state.renderedRestHitBoxes || []).find(({box}) => localX >= box.x-3 && localX <= box.x+box.w+3 && localY >= box.y-3 && localY <= box.y+box.h+3);
+    if (hitRest) {
+      selection.selectRest(hitRest.rest, event.ctrlKey || event.metaKey, event.shiftKey);
+      const tick = hitRest.rest.tick + hitRest.rest.ticks;
+      const rank = state.midiDocument.noteOrder.insertionRank({track:state.scoreTrack,id:-1,on:{tick,order:-Infinity}});
+      state.insertionCursor = {...cursorSnapshotAt(rank),tick};
+      state.dragState = null; state.marqueeState = null;
+      refreshNoteHighlights(); syncMIDIToolbarState(); return;
+    }
 
     let nearestHead = Infinity;
     for (const item of state.renderedNoteHitBoxes || []) {
@@ -44,9 +55,11 @@ export function installMidiScorePointerHandlers(state, actions) {
     // Geometry hit boxes select notes; empty staff space belongs to insertion boundaries.
 
     // Note hit-testing has priority so dragging notes near the clef still works.
-    if (idx < 0 && localX <= 72) {
-      const row = Math.floor(localY / STAFF_GAP), mounted = state.mountedSystems.get(row);
-      if (!mounted || localY < row * STAFF_GAP + mounted.staffTop - 20 || localY > row * STAFF_GAP + mounted.staffBottom + 30) return;
+    if (idx < 0 && localX <= 72 * (state.wrappedLayout?.zoom || 1)) {
+      const row = state.wrappedLayout ? state.wrappedLayout.systemForY(localY) : Math.floor(localY / STAFF_GAP), mounted = state.mountedSystems.get(row);
+      const zoom = state.wrappedLayout?.zoom || 1;
+      const top = state.wrappedLayout ? (state.wrappedLayout.systems[row]?.top || 0) + (mounted?.staff?.top || 0) * zoom : row * STAFF_GAP;
+      if (!mounted || localY < top + (mounted.staffTop - 20) * zoom || localY > top + (mounted.staffBottom + 30) * zoom) return;
       clearNoteSelection();
       selection.state.type = "cleff";
       state.dragState = null;
@@ -85,8 +98,10 @@ export function installMidiScorePointerHandlers(state, actions) {
     state.insertionPitch = selected?.midi ?? state.insertionPitch;
     state.insertionCursor = cursorSnapshotAt(idx + 1);
     previewNoteEntry(selected);
-    const crossTrack = [...selection.state.ids].some(id => state.midiDocument.noteOrder.byId(id)?.track !== state.scoreTrack);
+    const containsRest=[...selection.state.ids].some(id=>resolveRest(state.midiDocument,id));
+    const crossTrack = [...selection.state.ids].some(id => (state.midiDocument.noteOrder.byId(id) || resolveRest(state.midiDocument,id))?.track !== state.scoreTrack);
     if (!event.shiftKey && !additiveSelection && selected && !selected.rest && Number.isFinite(selected.midi)) {
+      if (containsRest) { reportMidiEditError(Error('Move notes separately from selected rests.')); refreshNoteHighlights(); syncMIDIToolbarState(); return; }
       const dragIndices = getSelectedIndices().filter((noteIndex) => {
         const note = state.currentNotesData[noteIndex];
         return note && !note.rest && Number.isFinite(note.midi);
@@ -115,6 +130,10 @@ export function installMidiScorePointerHandlers(state, actions) {
       const localY = event.clientY - svgRect.top;
       const rect = updateMarqueeElement(state.marqueeState, localX, localY);
       setSelectionFromIndices(indicesInsideRect(rect));
+      if (!state.multitrackLayout) {
+        const ids=[...selection.state.ids,...(state.renderedRestHitBoxes || []).filter(item=>rectangleIntersects(rect,item.box)).map(item=>item.rest.id)];
+        if (ids.length) selection.restoreSelection({ids,primary:ids.at(-1),anchor:ids[0]});
+      }
       updateInsertionCursor();
       return;
     }
@@ -123,23 +142,26 @@ export function installMidiScorePointerHandlers(state, actions) {
     let changed = false;
     if (state.multitrackLayout?.pixelsPerTick > 0 && Number.isFinite(event.clientX) && Number.isFinite(state.dragState.startX)) {
       const quantum = Math.max(1, Math.round(state.midiDocument.division / 4));
-      const earliest = state.dragState.crossNotes ? Math.min(...state.dragState.crossNotes.map(note => note.on.tick)) : Math.min(...state.dragState.indices.map(i => state.currentNotesData[i].note.on.tick));
-      const delta = Math.max(-earliest, Math.round((event.clientX - state.dragState.startX) / state.multitrackLayout.pixelsPerTick / quantum) * quantum);
+      let earliest = Infinity;
+      for (const note of state.dragState.crossNotes || state.dragState.indices.map(i => state.currentNotesData[i].note)) earliest = Math.min(earliest, note.on.tick);
+      const system = state.wrappedLayout?.systems[state.activeWrappedRow], left = state.rendererDiv.getBoundingClientRect().left;
+      const deltaTicks = system ? system.tickForX((event.clientX - left) / state.wrappedLayout.zoom) - system.tickForX((state.dragState.startX - left) / state.wrappedLayout.zoom) : (event.clientX - state.dragState.startX) / state.multitrackLayout.pixelsPerTick;
+      const delta = Math.max(-earliest, Math.round(deltaTicks / quantum) * quantum);
       if (delta !== state.dragState.deltaTick) { state.dragState.deltaTick = delta; changed = true; }
     }
     let lastMidi = null;
     if (state.dragState.crossNotes) {
-      const staff=state.mountedSystems.get(0), start=state.dragState.anchorMidi;
-      const pitch=staff ? midiFromStaffDrag(state.currentClef,start,event.clientY-state.dragState.startY,(staff.staffBottom-staff.staffTop)/8) : midiFromY(start,event.clientY-state.dragState.startY);
+      const staff=state.mountedSystems.get(state.activeWrappedRow ?? 0), start=state.dragState.anchorMidi;
+      const pitch=staff ? midiFromStaffDrag(state.currentClef,start,event.clientY-state.dragState.startY,(staff.staffBottom-staff.staffTop)*(state.wrappedLayout?.zoom || 1)/8) : midiFromY(start,event.clientY-state.dragState.startY);
       const delta=pitch-start; if (delta !== state.dragState.deltaPitch) { state.dragState.deltaPitch=delta; changed=true; }
     }
     for (const noteIndex of state.dragState.indices || []) {
       const note = state.currentNotesData[noteIndex];
       const startMidi = state.dragState.startMidis?.get(noteIndex);
       if (!note || note.rest || !Number.isFinite(startMidi)) continue;
-      const deltaY = event.clientY - state.dragState.startY, staff = state.mountedSystems.get(0);
+      const deltaY = event.clientY - state.dragState.startY, staff = state.mountedSystems.get(state.activeWrappedRow ?? 0);
       const newMidi = state.dragState.crossNotes ? startMidi + state.dragState.deltaPitch : state.multitrackLayout && staff
-        ? midiFromStaffDrag(state.currentClef, startMidi, deltaY, (staff.staffBottom - staff.staffTop) / 8)
+        ? midiFromStaffDrag(state.currentClef, startMidi, deltaY, (staff.staffBottom - staff.staffTop) * (state.wrappedLayout?.zoom || 1) / 8)
         : midiFromY(startMidi, deltaY);
       if (newMidi !== note.midi) {
         note.midi = newMidi;

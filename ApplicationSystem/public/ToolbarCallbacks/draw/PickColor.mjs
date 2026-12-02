@@ -30,6 +30,8 @@ export function PickColor() {
         <button id="draw-tool-rectangle" type="button" class="nv-compact ${currentTool === "rectangle" ? "nv-active" : ""}">Rectangle</button>
         <button id="draw-tool-circle" type="button" class="nv-compact ${currentTool === "circle" ? "nv-active" : ""}">Circle</button>
         <button id="draw-tool-rectselect" type="button" class="nv-compact ${currentTool === "rectselect" ? "nv-active" : ""}">Rect Select</button>
+        <button id="draw-tool-ellipseselect" type="button" class="nv-compact ${currentTool === "ellipseselect" ? "nv-active" : ""}">Ellipse Select</button>
+        <button id="draw-tool-lassoselect" type="button" class="nv-compact ${currentTool === "lassoselect" ? "nv-active" : ""}">Lasso Select</button>
       </div>
       <input id="draw-color-input" type="color" value="${currentColor}" />
       <span id="draw-color-hex" class="nv-mono" style="min-width:70px;">${currentColor}</span>
@@ -60,6 +62,8 @@ export function PickColor() {
   const rectangleBtn = subToolbar.querySelector("#draw-tool-rectangle");
   const circleBtn = subToolbar.querySelector("#draw-tool-circle");
   const rectSelectBtn = subToolbar.querySelector("#draw-tool-rectselect");
+  const ellipseSelectBtn = subToolbar.querySelector("#draw-tool-ellipseselect");
+  const lassoSelectBtn = subToolbar.querySelector("#draw-tool-lassoselect");
   if (!colorInput || !colorHex || !preview || !alphaInput || !alphaValue || !brushSizeInput || !brushSizeValue || !brushBtn || !eraserBtn || !fillBtn || !eyedropperBtn || !lineBtn || !rectangleBtn || !circleBtn || !rectSelectBtn) return;
 
   const updateColor = (color) => {
@@ -79,6 +83,8 @@ export function PickColor() {
       "rectangle",
       "circle",
       "rectselect",
+      "ellipseselect",
+      "lassoselect",
     ];
     const normalizedTool = allowedTools.includes(tool) ? tool : "brush";
     window.NodevisionState.drawTool = normalizedTool;
@@ -92,6 +98,8 @@ export function PickColor() {
     if (rectSelectBtn) {
       rectSelectBtn.classList.toggle("nv-active", normalizedTool === "rectselect");
     }
+    ellipseSelectBtn?.classList.toggle("nv-active", normalizedTool === "ellipseselect");
+    lassoSelectBtn?.classList.toggle("nv-active", normalizedTool === "lassoselect");
     if (window.rasterCanvas) {
       window.rasterCanvas.style.cursor =
         normalizedTool === "fill"
@@ -134,6 +142,8 @@ export function PickColor() {
   if (rectSelectBtn) {
     rectSelectBtn.addEventListener("click", () => setTool("rectselect"));
   }
+  ellipseSelectBtn?.addEventListener("click", () => setTool("ellipseselect"));
+  lassoSelectBtn?.addEventListener("click", () => setTool("lassoselect"));
 }
 
 export default PickColor;

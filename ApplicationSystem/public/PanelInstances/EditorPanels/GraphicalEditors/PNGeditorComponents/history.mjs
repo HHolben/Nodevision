@@ -4,11 +4,19 @@
 //This file is used to manage the user's 'do' and 'undo' operations.
 
 export class History {
-  constructor(ctx, limit = 30) {
+  constructor(ctx, limit = 30, byteLimit = 256 * 1024 * 1024) {
     this.ctx = ctx;
     this.undoStack = [];
     this.redoStack = [];
     this.limit = limit;
+    this.byteLimit = byteLimit;
+  }
+
+  trim(stack) {
+    let bytes = stack.reduce((total, snapshot) => total + snapshot.data.data.byteLength, 0);
+    while (stack.length > 1 && (stack.length > this.limit || bytes > this.byteLimit)) {
+      bytes -= stack.shift().data.data.byteLength;
+    }
   }
 
   capture(canvas) {
@@ -37,7 +45,7 @@ export class History {
   push(canvas) {
     const snapshot = this.capture(canvas);
     this.undoStack.push(snapshot);
-    if (this.undoStack.length > this.limit) this.undoStack.shift();
+    this.trim(this.undoStack);
     this.redoStack = [];
   }
 
@@ -45,6 +53,7 @@ export class History {
     if (this.undoStack.length === 0) return null;
     const current = this.capture(canvas);
     this.redoStack.push(current);
+    this.trim(this.redoStack);
     const snapshot = this.undoStack.pop();
     this.restore(snapshot, canvas);
     return snapshot;
@@ -54,6 +63,7 @@ export class History {
     if (this.redoStack.length === 0) return null;
     const current = this.capture(canvas);
     this.undoStack.push(current);
+    this.trim(this.undoStack);
     const snapshot = this.redoStack.pop();
     this.restore(snapshot, canvas);
     return snapshot;

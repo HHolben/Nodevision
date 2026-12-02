@@ -2,21 +2,30 @@
 // This module preserves the parsed HTML document shell and inert source nodes while projecting editable head and body content into the graphical editor and serializing ordinary HTML again.
 
 import { createHtmlSourceProvenance } from './HtmlSourceProvenance.mjs';
+import { createHtmlEmbeddedProjection } from './HtmlEmbeddedProjection.mjs';
+import { createHtmlCanonicalDocument } from './HtmlCanonicalDocument.mjs';
+import { randomId } from '../../../../utils/randomId.mjs';
 // Script records retain the existing hidden-script editing contract; comments keep position.
-export function createHtmlSourceDocument({ head, body, hidden }) {
+export function createHtmlSourceDocument({ head, body, hidden, canonical: ownCanonical = false }) {
   const owner = body.ownerDocument;
   const parser = new owner.defaultView.DOMParser();
-  const prefix = `nv-source-${owner.defaultView.crypto.randomUUID()}:`;
+  const serializer = new owner.defaultView.XMLSerializer();
+  const prefix = `nv-source-${randomId(owner.defaultView.crypto)}:`;
   let sourceDocument;
+  let canonical;
   let originalContent = '';
   let nextId = 0;
   const retained = new Map();
-  const provenance = createHtmlSourceProvenance(body);
+  const embedded = createHtmlEmbeddedProjection(owner);
+  const provenance = createHtmlSourceProvenance(body, { isPrivateAttribute: embedded.isPrivateAttribute });
   body.__nvSourceProvenance = provenance;
 
-  function projectChildren(source, target) {
-    for (const child of source.childNodes) {
+  function projectChildren(source, target, canonicalSource = source) {
+    if (canonical && source.childNodes.length !== canonicalSource.childNodes.length) throw new Error('The HTML projection differs from its canonical source.');
+    for (let index = 0; index < source.childNodes.length; index++) {
+      const child = source.childNodes[index];
       const clone = child.cloneNode(true);
+      canonical?.bindTree(canonicalSource.childNodes[index], clone);
       protect(clone);
       if (clone.__nvSourceReplacement) target.append(clone.__nvSourceReplacement);
       else target.append(clone);
@@ -27,6 +36,13 @@ export function createHtmlSourceDocument({ head, body, hidden }) {
     if (node.nodeType !== 1) return;
     // Templates are already inert, including their scripts and nested templates.
     if (node.localName === 'template') return;
+    const placeholder = embedded.project(node);
+    if (placeholder) {
+      canonical?.associateReplacement(node, placeholder);
+      if (node.parentNode) node.replaceWith(placeholder);
+      else node.__nvSourceReplacement = placeholder;
+      return;
+    }
     // Educational JSON-LD is inert document data and participates in ordinary body history.
     if(node.matches('script[type="application/ld+json"][data-nv-education]'))return;
     if (['script', 'base', 'meta'].includes(node.localName)) {
@@ -39,6 +55,7 @@ export function createHtmlSourceDocument({ head, body, hidden }) {
         hidden.append(record);
       }
       const marker = owner.createComment(id);
+      canonical?.associateReplacement(node, marker);
       if (node.parentNode) node.replaceWith(marker);
       else node.__nvSourceReplacement = marker;
       return;
@@ -50,13 +67,19 @@ export function createHtmlSourceDocument({ head, body, hidden }) {
     const walker = owner.createTreeWalker(target, 128 /* SHOW_COMMENT */);
     const markers = [];
     while (walker.nextNode()) {
+      if (walker.currentNode.data.startsWith(prefix) && !retained.has(walker.currentNode.data)) {
+        throw new Error('The HTML source association is stale or invalid.');
+      }
       if (retained.has(walker.currentNode.data)) markers.push(walker.currentNode);
     }
     for (const marker of markers) {
       const original = retained.get(marker.data).cloneNode(true);
       if (original.localName === 'script') {
         const record = records.get(marker.data);
-        if (!record) { marker.remove(); continue; }
+        if (!record) {
+          if (ownCanonical) throw new Error('The HTML script source association is missing.');
+          marker.remove(); continue;
+        }
         original.textContent = record.dataset.script;
       }
       marker.replaceWith(original);
@@ -64,21 +87,26 @@ export function createHtmlSourceDocument({ head, body, hidden }) {
   }
 
   // Loading is shared by initial render and setEditorHTML; reject non-HTML source explicitly.
-  function load(content) {
+  function load(content, prepared = null) {
     const text = String(content ?? '');
     if (/<\?(?:php\b|=|xml\b)/i.test(text)) {
       throw new Error('PHP and XML source must be edited in the source editor; graphical HTML cannot preserve their syntax.');
     }
     const parsed = parser.parseFromString(text, 'text/html');
+    if (canonical && canonical !== prepared?.canonical) canonical.dispose();
     sourceDocument = parsed;
-    originalContent = text;
+    if (ownCanonical) canonical = prepared?.canonical || createHtmlCanonicalDocument(parsed, serializeDocument, randomId(owner.defaultView.crypto));
+    canonical?.resetProjection?.();
+    originalContent = prepared?.originalContent ?? text;
     retained.clear();
+    embedded.reset();
     head.replaceChildren();
     body.replaceChildren();
     hidden.replaceChildren();
     const headStage = owner.createElement('div'), bodyStage = owner.createElement('div');
-    projectChildren(parsed.head, headStage);
-    projectChildren(parsed.body, bodyStage);
+    canonical?.associateNode(prepared?.body || parsed.body, body);
+    projectChildren(parsed.head, headStage, prepared?.head || parsed.head);
+    projectChildren(parsed.body, bodyStage, prepared?.body || parsed.body);
     provenance.capture(headStage, bodyStage);
     for (const element of [...headStage.querySelectorAll('*'), ...bodyStage.querySelectorAll('*')]) {
       for (const attribute of [...element.attributes]) {
@@ -95,6 +123,11 @@ export function createHtmlSourceDocument({ head, body, hidden }) {
     return parsed;
   }
 
+  function serializeDocument(document) {
+    return [...document.childNodes].map(node => node.nodeType === 1
+      ? node.outerHTML : serializer.serializeToString(node)).join('');
+  }
+
   // Serialize detached clones only; author scripts never enter the live application document.
   function serialize(bodyClone, { supportHeadHtml = '' } = {}) {
     // Copy the shell without cloning the entire original body just to discard it.
@@ -107,7 +140,13 @@ export function createHtmlSourceDocument({ head, body, hidden }) {
     }
     result.head.replaceChildren(...provenance.clean(head.cloneNode(true)).childNodes);
     result.body.replaceChildren(...bodyClone.childNodes);
-    const records = new Map([...hidden.children].map(record => [record.dataset.sourceId, record]));
+    embedded.restore(result);
+    const records = new Map();
+    for (const record of hidden.children) {
+      const id = record.dataset.sourceId;
+      if (ownCanonical && id && records.has(id)) throw new Error('The HTML script source association is duplicated.');
+      if (id) records.set(id, record);
+    }
     restore(result.head, records);
     restore(result.body, records);
     for (const record of hidden.children) {
@@ -126,13 +165,13 @@ export function createHtmlSourceDocument({ head, body, hidden }) {
       template.innerHTML = supportHeadHtml;
       result.head.append(template.content);
     }
-    const serializer = new owner.defaultView.XMLSerializer();
-    return [...result.childNodes].map(node => node.nodeType === 1
-      ? node.outerHTML : serializer.serializeToString(node)).join('');
+    return serializeDocument(result);
   }
 
   return {
     load, serialize, provenance,
+    get canonical() { return canonical; },
+    dispose() { canonical?.dispose(); embedded.dispose(); provenance.dispose(); retained.clear(); },
     styleSources: () => ({ base: sourceDocument.querySelector('base[href]')?.getAttribute('href') || '',
       elements: [...head.querySelectorAll('style, link[rel~="stylesheet"]'), ...body.querySelectorAll('style, link[rel~="stylesheet"]')] }),
     has: selector => Boolean(sourceDocument.querySelector(selector)),

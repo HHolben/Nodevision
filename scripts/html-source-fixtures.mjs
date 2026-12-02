@@ -15,6 +15,8 @@ export const sourceFixture = `<!--before--><!DOCTYPE HTML PUBLIC "-//W3C//DTD HT
 <section id="nested"><span>one</span> <span>two</span><script type="application/ld+json">{"text":"<value>"}</script><!--nested comment--></section>
 <pre>  first\n    second &lt;third&gt;\n</pre><textarea name="raw">line one\n  line two</textarea>
 <template id="card"><style>.inside { color: red; }</style><div> template <script type="module" src="./inert.js"></script><!--inert--></div></template>
+<object id="embedded-document" data="./embedded.html" type="text/html" onload="window.__authoredScriptExecuted = true"><span data-widget="retained">fallback</span><script>window.__authoredScriptExecuted = true;</script></object>
+<embed id="embedded-media" src="./media.svg" type="image/svg+xml" data-widget="preserved">
 <script>window.__authoredScriptExecuted = true; /* < & > */</script>
 </body></html><!--after-->`;
 

@@ -20,6 +20,8 @@ import { createMidiEditorRenderer } from "./MIDIeditorComponents/MidiEditorRende
 import { createMidiEditorDocument } from "./MIDIeditorComponents/MidiEditorDocument.mjs";
 import { createMidiEditorTracks } from "./MIDIeditorComponents/MidiEditorTracks.mjs";
 import { createMidiEditorState } from "./MIDIeditorComponents/MidiEditorState.mjs";
+import { RHYTHMS } from "./MIDIeditorComponents/MidiRhythm.mjs";
+import { resolveRest } from "./MIDIeditorComponents/MidiInferredRests.mjs";
 
 // The workspace may keep several MIDI tabs alive at once. Each instance owns
 // its document, history, rendering, and callbacks; only the foreground instance
@@ -72,7 +74,7 @@ function createMidiEditorInstance() {
   });
 
   const { renderVisibleSystems, invalidateNoteSystems } = createMidiScoreSystems(editorState, {
-    scoreProfileStart, scoreProfileEnd, makeVexNote, updatePlaybackHighlight, updateInsertionCursor, renderSheetMusic: (...args) => renderSheetMusic(...args)
+    scoreProfileStart, scoreProfileEnd, makeVexNote, notationDuration, updatePlaybackHighlight, updateInsertionCursor, refreshNoteHighlights, renderSheetMusic: (...args) => renderSheetMusic(...args)
   });
 
   function midiCommandsActive() {
@@ -119,11 +121,17 @@ function createMidiEditorInstance() {
     insertNote, insertRest, setSelectedDuration, setClef, getTrack: () => editorState.scoreTrack, melodyCapture,
     setScorePresentation: value => { editorState.scorePresentation = value; renderSheetMusic(); }, openLyrics:lyricEditor.open });
 
+  function selectionDuration() {
+    const events = [...selection.state.ids].map(id => editorState.midiDocument?.noteOrder.byId(id) || resolveRest(editorState.midiDocument,id)).filter(Boolean);
+    const durations = new Set(events.map(event => event.event || event.inferred ? event.duration : RHYTHMS.find(([, beats]) => beats * editorState.midiDocument.division === event.off.tick - event.on.tick)?.[0] ?? ''));
+    return events.length ? (durations.size === 1 ? [...durations][0] : '') : (editorState.entryDuration || 'q');
+  }
   function syncMIDIToolbarState(extraState = {}) {
     if (activeMidiInstance !== instanceToken) return;
     const profileStart = scoreProfileStart();
     updateSelectionType();
     const selected = selection.state.index >= 0 ? editorState.currentNotesData[selection.state.index] : null;
+    window.dispatchEvent(new CustomEvent('nodevision-midi-entry-duration', { detail:selectionDuration() }));
     const selectedType = selection.state.type || (selected ? (selected.rest ? "rest" : "note") : null);
     const next = {
       ...extraState,
@@ -131,7 +139,7 @@ function createMidiEditorInstance() {
       activeActionHandler: handleMIDIAction,
       midiHasSelection: Boolean(selectedType),
       midiSelectedType: selectedType,
-      midiSelectionCount: getSelectedIndices().length,
+      midiSelectionCount: selection.state.ids.size,
       midiTempoBpm: editorState.playbackTempoBpm,
     };
     const current = window.NodevisionState;
@@ -163,14 +171,14 @@ function createMidiEditorInstance() {
     isActiveInstance: () => activeMidiInstance === instanceToken,
     setActiveInstance: value => activateMidiInstance(value ? instanceToken : null),
     backspaceNote, clearNoteSelection, clearRenderEventHandlers, deleteSelectedNotes,
-    extractNotesForEditor, getEditorMIDI, handleMIDIAction, insertNote,
+    extractNotesForEditor, getEditorMIDI, handleMIDIAction, insertNote, insertRest, setSelectedDuration, selectionDuration,
     invalidateNoteSystems, melodyCapture, midiCommandsActive, pauseScore,
     installClipboard: root => installMidiClipboard(root, clipboard),
     playScore, publishMidiLayers, registerMIDIHotkeys, renderSheetMusic,
     renderVisibleSystems, reportMidiEditError, resetMidiPlaybackEngine, restartScore,
     saveMIDIFile, scheduleVisibleSystems, selectMidiTrack, selectionSnapshot,
     setClef, setTrackVisibility, setTempo, stopNotePreview, stopPlayback, syncMIDIToolbarState,
-    syncMidiDirty, synchronizeTracks, updateInsertionCursor,
+    syncMidiDirty, synchronizeTracks, updateInsertionCursor, cursorSnapshotAt, refreshNoteHighlights, scrollCaretIntoView, scrollNoteIntoView,
   });
 
   return { renderEditor };

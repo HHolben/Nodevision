@@ -118,7 +118,7 @@ export const FORM_ELEMENT_DEFINITIONS = Object.freeze({
     events: FORM_EVENTS,
     render({ id, uniqueId }) {
       const fieldId = uniqueId("form-field");
-      return '<form id="' + id + '"><fieldset><legend>Form</legend><label for="' + fieldId + '">Field</label> <input id="' + fieldId + '" name="field" type="text"> <button type="submit">Submit</button></fieldset></form>';
+      return '<form id="' + id + '" method="post"><fieldset><legend>Form</legend><label for="' + fieldId + '">Field</label> <input id="' + fieldId + '" name="field" type="text"> <button type="submit">Submit</button></fieldset></form>';
     },
   }),
 });

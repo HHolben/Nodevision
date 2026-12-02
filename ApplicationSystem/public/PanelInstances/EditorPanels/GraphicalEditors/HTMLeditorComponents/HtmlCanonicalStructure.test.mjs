@@ -1,0 +1,50 @@
+// Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlCanonicalStructure.test.mjs
+// This module tests structural identities, retained subtrees, cross-parent movement and rollback with the real parser.
+
+import assert from 'node:assert/strict';
+import { createConfinedHtmlCanonical } from './HtmlConfinedCanonical.mjs';
+
+const source = '<!DOCTYPE html PUBLIC "test" "relative.dtd"><html><head></head><body><div id="a"><object data="child.html"><script>keep()</script><template><embed src="movie.bin"></template></object></div><section id="b"><p>end</p></section></body></html>';
+const model = createConfinedHtmlCanonical(source, 'structural-session'), canonical = model.canonical;
+const [first, second] = model.body.childNodes;
+const object = first.childNodes[0], script = object.childNodes[0], template = object.childNodes[1];
+const firstId = canonical.idForNode(first), secondId = canonical.idForNode(second), objectId = canonical.idForNode(object);
+const scriptId = canonical.idForNode(script), templateId = canonical.idForNode(template.content.childNodes[0]);
+const before = canonical.placement(objectId), token = canonical.prepareStructure({ type: 'delete', id: objectId });
+assert.ok(token.retainedBytes > 1000);
+assert.throws(() => canonical.transact({ type: 'detach', token, expected: before }, () => { throw Error('failed projection'); }), /failed projection/);
+assert.equal(canonical.assertNode(objectId), true);
+canonical.transact({ type: 'detach', token, expected: before }, () => {});
+for (const id of [objectId, scriptId, templateId]) assert.throws(() => canonical.assertNode(id), /stale/);
+assert.doesNotMatch(canonical.html(), /child.html/);
+canonical.transact({ type: 'attach', token, ...before }, () => {});
+for (const id of [objectId, scriptId, templateId]) assert.equal(canonical.assertNode(id), true);
+assert.match(canonical.html(), /<object data="child.html"><script>keep\(\)<\/script><template><embed src="movie.bin"><\/template><\/object>/);
+const copy = canonical.prepareStructure({ type: 'duplicate', id: objectId });
+assert.notEqual(copy.id, objectId);
+assert.throws(() => canonical.assertNode(copy.id), /stale/);
+canonical.transact({ type: 'attach', token: copy, parentId: firstId, beforeId: null }, () => {});
+const duplicate = first.childNodes[1];
+assert.notEqual(canonical.idForNode(duplicate.childNodes[0]), scriptId);
+assert.notEqual(canonical.idForNode(duplicate.childNodes[1].content.childNodes[0]), templateId);
+assert.equal((canonical.html().match(/child.html/g) || []).length, 2);
+const duplicatePosition = canonical.placement(copy.id);
+canonical.transact({ type: 'detach', token: copy, expected: duplicatePosition }, () => {});
+assert.throws(() => canonical.assertNode(copy.id), /stale/);
+const movedFrom = canonical.placement(objectId);
+canonical.transact({ type: 'move', id: objectId, expected: movedFrom, parentId: secondId, beforeId: null }, () => {});
+assert.equal(canonical.idForNode(second.childNodes[1]), objectId);
+assert.equal(canonical.idForNode(second.childNodes[1].childNodes[0]), scriptId);
+assert.throws(() => canonical.transact({ type: 'move', id: secondId, expected: canonical.placement(secondId), parentId: objectId, beforeId: null }, () => {}), /cannot accept|descendant/);
+assert.throws(() => canonical.transact({ type: 'move', id: objectId, expected: movedFrom, parentId: firstId, beforeId: null }, () => {}), /preimage/);
+const inserted = canonical.prepareStructure({ type: 'insert-element', name: 'div' });
+canonical.transact({ type: 'attach', token: inserted, parentId: firstId, beforeId: null }, () => {});
+assert.throws(() => canonical.transact({ type: 'move', id: firstId, expected: canonical.placement(firstId), parentId: inserted.id, beforeId: null }, () => {}), /descendant/);
+const text = canonical.prepareStructure({ type: 'insert-text', value: '<not markup>' });
+canonical.transact({ type: 'attach', token: text, parentId: inserted.id, beforeId: null }, () => {});
+assert.match(canonical.html(), /&lt;not markup&gt;/);
+assert.ok(canonical.html().startsWith('<!DOCTYPE html PUBLIC "test" "relative.dtd">'));
+const other = createConfinedHtmlCanonical(source, 'other-session');
+assert.throws(() => other.canonical.transact({ type: 'attach', token: copy, parentId: secondId, beforeId: null }, () => {}), /another document/);
+assert.throws(() => canonical.prepareStructure({ type: 'insert-element', name: 'script' }), /Unsupported/);
+model.dispose(); other.dispose();

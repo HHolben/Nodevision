@@ -1,0 +1,187 @@
+{
+  "node": "v24.21.0",
+  "platform": "linux",
+  "arch": "x64",
+  "results": [
+    {
+      "tracks": 1,
+      "measures": 8,
+      "bytes": 392,
+      "notes": 30,
+      "systems": 8,
+      "parseMs": 1.3,
+      "layoutMs": 6.06,
+      "editMs": [
+        2.45,
+        0.68,
+        0.44
+      ],
+      "reflowMs": 3.1,
+      "saveReopenMs": 1.02,
+      "reopenedNotes": 30,
+      "heapUsedMiB": 5.1
+    },
+    {
+      "tracks": 1,
+      "measures": 32,
+      "bytes": 1180,
+      "notes": 123,
+      "systems": 30,
+      "parseMs": 1.66,
+      "layoutMs": 3.8,
+      "editMs": [
+        0.58,
+        0.84,
+        0.41
+      ],
+      "reflowMs": 4.79,
+      "saveReopenMs": 3.59,
+      "reopenedNotes": 123,
+      "heapUsedMiB": 5.9
+    },
+    {
+      "tracks": 1,
+      "measures": 128,
+      "bytes": 4176,
+      "notes": 492,
+      "systems": 126,
+      "parseMs": 2.81,
+      "layoutMs": 14.2,
+      "editMs": [
+        0.23,
+        0.28,
+        0.12
+      ],
+      "reflowMs": 10.89,
+      "saveReopenMs": 9.52,
+      "reopenedNotes": 492,
+      "heapUsedMiB": 8.5
+    },
+    {
+      "tracks": 1,
+      "measures": 512,
+      "bytes": 16065,
+      "notes": 1958,
+      "systems": 510,
+      "parseMs": 16.7,
+      "layoutMs": 33.27,
+      "editMs": [
+        0.42,
+        0.13,
+        0.09
+      ],
+      "reflowMs": 26.51,
+      "saveReopenMs": 20.38,
+      "reopenedNotes": 1958,
+      "heapUsedMiB": 22.8
+    },
+    {
+      "tracks": 1,
+      "measures": 1024,
+      "bytes": 31910,
+      "notes": 3911,
+      "systems": 1022,
+      "parseMs": 25.45,
+      "layoutMs": 60.57,
+      "editMs": [
+        0.15,
+        0.06,
+        0.05
+      ],
+      "reflowMs": 45.27,
+      "saveReopenMs": 37.4,
+      "reopenedNotes": 3911,
+      "heapUsedMiB": 36
+    },
+    {
+      "tracks": 3,
+      "measures": 8,
+      "bytes": 954,
+      "notes": 86,
+      "systems": 8,
+      "parseMs": 0.32,
+      "layoutMs": 1.28,
+      "editMs": [
+        0.13,
+        0.04,
+        0.03
+      ],
+      "reflowMs": 1.17,
+      "saveReopenMs": 0.76,
+      "reopenedNotes": 86,
+      "heapUsedMiB": 37.8
+    },
+    {
+      "tracks": 3,
+      "measures": 32,
+      "bytes": 2934,
+      "notes": 326,
+      "systems": 30,
+      "parseMs": 1.48,
+      "layoutMs": 6.4,
+      "editMs": [
+        0.19,
+        0.09,
+        0.06
+      ],
+      "reflowMs": 3.75,
+      "saveReopenMs": 2.26,
+      "reopenedNotes": 326,
+      "heapUsedMiB": 43.2
+    },
+    {
+      "tracks": 3,
+      "measures": 128,
+      "bytes": 10735,
+      "notes": 1287,
+      "systems": 126,
+      "parseMs": 5.76,
+      "layoutMs": 12.83,
+      "editMs": [
+        0.11,
+        0.07,
+        0.04
+      ],
+      "reflowMs": 20.64,
+      "saveReopenMs": 5.62,
+      "reopenedNotes": 1287,
+      "heapUsedMiB": 43.6
+    },
+    {
+      "tracks": 3,
+      "measures": 512,
+      "bytes": 41939,
+      "notes": 5134,
+      "systems": 510,
+      "parseMs": 19.18,
+      "layoutMs": 46.42,
+      "editMs": [
+        0.15,
+        0.05,
+        0.04
+      ],
+      "reflowMs": 43.9,
+      "saveReopenMs": 24.99,
+      "reopenedNotes": 5134,
+      "heapUsedMiB": 61.6
+    },
+    {
+      "tracks": 3,
+      "measures": 1024,
+      "bytes": 83581,
+      "notes": 10267,
+      "systems": 1022,
+      "parseMs": 49.98,
+      "layoutMs": 214.43,
+      "editMs": [
+        0.51,
+        0.5,
+        0.31
+      ],
+      "reflowMs": 184.22,
+      "saveReopenMs": 66.95,
+      "reopenedNotes": 10267,
+      "heapUsedMiB": 119
+    }
+  ]
+}

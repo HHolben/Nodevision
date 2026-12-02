@@ -36,9 +36,9 @@ test('deleting the last note retains explicit track and channel rather than choo
  const cursor=insertionBoundary(d,track,0,7),{reference,location}=cursorInsertion(d,cursor);
  const n=h.insert(reference,65,96,null,location);assert.equal(n.track,track);assert.equal(n.on.data[0],151);assert.equal(d.noteOrder.count(d.tracks[1]),1);
 });
-test('overlapping and mixed-channel boundaries are rejected; SMPTE insertion stays unavailable',()=>{
+test('overlapping boundaries are rejected, adjacent channels are accepted, and SMPTE insertion stays unavailable',()=>{
  const d=make(),track=d.tracks[0],notes=d.noteOrder.range(track,0,3);
  notes[0].off.tick=120;assert.throws(()=>cursorInsertion(d,insertionBoundary(d,track,1)),/overlapping/);
- notes[0].off.tick=96;notes[1].on.data[0]=152;assert.throws(()=>cursorInsertion(d,insertionBoundary(d,track,1)),/channel/);
+ notes[0].off.tick=96;notes[1].on.data[0]=152;assert.equal(cursorInsertion(d,insertionBoundary(d,track,1)).location.channel,7);
  const smpte=make(0xe728);assert.throws(()=>createMidiHistory(smpte).insert(smpte.notes[0],70,96),/SMPTE/);
 });

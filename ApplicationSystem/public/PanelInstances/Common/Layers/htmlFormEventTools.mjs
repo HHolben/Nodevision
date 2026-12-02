@@ -55,7 +55,7 @@ function capitalize(value) {
 export function jsIdentifierFromText(value = "", fallback = "handler") {
   const words = String(value || "").match(/[A-Za-z0-9_$]+/g) || [];
   const base = words.map((word, index) => {
-    const clean = word.replace(/^[^A-Za-z_$]+/, "").replace(/[^A-Za-z0-9_$]/g, "");
+    const clean = word.replace(/[^A-Za-z0-9_$]/g, "");
     if (!clean) return "";
     return index === 0 ? clean.charAt(0).toLowerCase() + clean.slice(1) : capitalize(clean);
   }).join("");

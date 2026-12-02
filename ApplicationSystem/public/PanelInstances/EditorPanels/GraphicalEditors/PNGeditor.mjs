@@ -1,10 +1,12 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/PNGeditor.mjs
 // This file defines browser-side PNGeditor logic for the Nodevision UI. It renders interface components and handles user interactions.
 import { registerRememberedPanelTool } from "../../../CursorFamilies/RememberedPanelTool.mjs";
+import { activeToolPanel } from "../../../CursorFamilies/PanelActiveTool.mjs";
 import { registerPanelZoomCapabilities } from "../../../panels/panelZoomCapabilities.mjs";
 import { installRasterEditorAnalysis } from "./PNGeditorComponents/analysisTools.mjs";
 import { createRasterAssetPlacement } from "./PNGeditorComponents/assetPlacement.mjs";
 import { History } from "./PNGeditorComponents/history.mjs";
+import { installRasterSelection, isRasterSelectionTool } from "./PNGeditorComponents/RasterSelectionController.mjs";
 import {
   bresenhamLine,
   hexToRGBA,
@@ -103,6 +105,7 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   let displayZoom = null;
   let analysisTools = null;
   let assetPlacement = null;
+  let rasterSelection = null;
   const ctx = canvas.getContext("2d", { alpha: true });
   const history = new History(ctx);
   const canvasArea = document.createElement("div");
@@ -284,12 +287,13 @@ export async function renderRasterEditor(filePath, container, options = {}) {
     state.displayWidth = displayW;
     state.displayHeight = displayH;
     refreshSelectionOverlay();
+    rasterSelection?.refresh();
     updateRulers();
   };
 
   let lastLayoutEvent = null;
   const canCropSelection = () =>
-    state.selectionPhase === "committed" &&
+    !!rasterSelection?.bounds() || state.selectionPhase === "committed" &&
     !!state.selectionRect &&
     state.selectionRect.width > 0 &&
     state.selectionRect.height > 0;
@@ -385,6 +389,7 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   }
 
   function resetSelectionState() {
+    rasterSelection?.reset();
     state.selectionRect = null;
     state.selectionActive = false;
     state.selectionAnchor = null;
@@ -817,6 +822,7 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   }
 
   function performUndo() {
+    if (rasterSelection?.cancel()) return true;
     if (assetPlacement?.hasPendingAssetPlacement()) assetPlacement.cancelAssetPlacement();
     const snapshot = history.undo(canvas);
     if (!snapshot) {
@@ -829,6 +835,7 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   }
 
   function performRedo() {
+    if (rasterSelection?.cancel()) return true;
     const snapshot = history.redo(canvas);
     if (!snapshot) {
       updateRasterStatus("Nothing to redo");
@@ -1012,16 +1019,16 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   }
 
   function cropToSelectionRect() {
+    rasterSelection?.commit();
+    const selectedBounds = rasterSelection?.bounds();
     if (
-      state.selectionPhase !== "committed" ||
-      !state.selectionRect ||
-      state.selectionRect.width <= 0 ||
-      state.selectionRect.height <= 0
+      !selectedBounds && (state.selectionPhase !== "committed" || !state.selectionRect ||
+      state.selectionRect.width <= 0 || state.selectionRect.height <= 0)
     ) {
       updateRasterStatus("Define and commit a selection before cropping.");
       return;
     }
-    const { x, y, width, height } = state.selectionRect;
+    const { x, y, width, height } = selectedBounds || state.selectionRect;
     history.push(canvas);
     const snapshot = document.createElement("canvas");
     snapshot.width = width;
@@ -1361,34 +1368,6 @@ export async function renderRasterEditor(filePath, container, options = {}) {
     resetSelectionState();
   }
 
-  function startRectSelection(pos) {
-    if (!pos) return;
-    state.selectionPhase = "defining";
-    state.selectionAnchor = pos;
-    state.selectionCurrent = pos;
-    const initial = createSelectionBounds(pos, pos);
-    if (!initial) return;
-    setSelectionRect(initial);
-  }
-
-  function updateRectSelection(pos) {
-    if (!state.selectionAnchor) return;
-    state.selectionCurrent = pos;
-    const rect = createSelectionBounds(state.selectionAnchor, pos);
-    if (!rect) return;
-    setSelectionRect(rect);
-  }
-
-  function finalizeRectSelection(pos) {
-    if (!state.selectionAnchor) return;
-    state.selectionCurrent = pos;
-    const rect = createSelectionBounds(state.selectionAnchor, pos);
-    if (!rect) return;
-    setSelectionRect(rect);
-    state.selectionAnchor = null;
-    state.selectionCurrent = null;
-  }
-
   const releaseActiveTool = registerRememberedPanelTool(container,{currentMode:editorMode,filePath,key:"drawTool",fallback:"brush"});
   const handleToolChange = () => {
     refreshSelectionOverlay();
@@ -1485,14 +1464,6 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   };
 
   const onMove = (e) => {
-    if (
-      state.selectionAnchor &&
-      window.NodevisionState?.drawTool === "rectselect"
-    ) {
-      const pos = inBounds(getPos(e));
-      updateRectSelection(pos);
-      return;
-    }
     if (!state.drawing) {
       if (["line", "rectangle", "circle"].includes(window.NodevisionState?.drawTool)) {
         clearShapePreview();
@@ -1520,8 +1491,7 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   canvas.addEventListener("mousedown", (e) => {
     const selectedTool = window.NodevisionState?.drawTool || "brush";
     const startPos = inBounds(getPos(e));
-    if (selectedTool === "rectselect") {
-      startRectSelection(startPos);
+    if (isRasterSelectionTool(selectedTool)) {
       return;
     }
     history.push(canvas);
@@ -1556,11 +1526,6 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   window.addEventListener("mousemove", onMove);
   const onMouseUp = (e) => {
     const selectedTool = window.NodevisionState?.drawTool || "brush";
-    if (state.selectionActive && selectedTool === "rectselect") {
-      const endPos = inBounds(getPos(e));
-      finalizeRectSelection(endPos);
-      return;
-    }
     if (!state.drawing) return;
     analysisTools?.refresh();
     if (
@@ -1607,6 +1572,10 @@ export async function renderRasterEditor(filePath, container, options = {}) {
 
   // Global Integration
   window.rasterCanvas = canvas;
+  rasterSelection = installRasterSelection({ wrapper, container:canvasContainer, canvas, history,
+    onChange: () => { notifyLayoutChanged(); analysisTools?.refresh(); }, onUndo:performUndo, onRedo:performRedo,
+    isAvailable: () => !assetPlacement?.hasPendingAssetPlacement(), isOwner: () => { const panel=activeToolPanel(); return !panel || panel===container || panel.contains(container); } });
+  rasterSelection.refresh();
   const unregisterZoom = registerPanelZoomCapabilities(container, { getState: () => ({ zoom: state.displayWidth / state.logicalWidth }), geometric(command) {
     displayZoom = command.action === "reset" ? 1 : Math.max(.05, Math.min(32, (command.zoom ?? (displayZoom ?? state.displayWidth / state.logicalWidth) * (command.factor || 1))));
     if (command.action === "fit") displayZoom = null;
@@ -1619,6 +1588,9 @@ export async function renderRasterEditor(filePath, container, options = {}) {
     filePath,
     getCanvas: () => canvas,
     getContext: () => ctx,
+    prepareSave: () => rasterSelection?.commit(),
+    getJpegBackground: () => rasterSelection?.jpegBackground() || '#ffffff',
+    getSelectionBounds: () => rasterSelection?.bounds() || null,
     getCanvasSize: () => ({ width: state.logicalWidth, height: state.logicalHeight }),
     undo: performUndo,
     redo: performRedo,
@@ -1643,6 +1615,8 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   return {
     api: editorApi,
     destroy: () => {
+      rasterSelection?.dispose();
+      rasterSelection = null;
       assetPlacement.cancelAssetPlacement();
       delete container.__nvRasterEditorApi;
       releaseActiveTool();

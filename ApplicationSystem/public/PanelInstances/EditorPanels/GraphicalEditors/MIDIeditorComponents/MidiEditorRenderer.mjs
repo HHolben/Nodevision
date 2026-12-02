@@ -10,6 +10,7 @@ import { createMidiEditorHostContext } from './MidiEditorHostContext.mjs';
 import { createMidiTrackVisibility } from './MidiTrackVisibility.mjs';
 import { initializeMidiEditorPanels } from './MidiEditorPanels.mjs';
 import { loadMidiEditorDocument } from './MidiEditorLoad.mjs';
+import { installMeasureNavigation } from './MidiMeasureNavigation.mjs';
 
 // Mount and dispose a specific generation without allowing stale loads to replace a newer host.
 export function createMidiEditorRenderer(editorState, actions) {
@@ -17,12 +18,12 @@ export function createMidiEditorRenderer(editorState, actions) {
     isActiveInstance, setActiveInstance, backspaceNote, clearNoteSelection,
     clearRenderEventHandlers, deleteSelectedNotes, extractNotesForEditor, getEditorMIDI,
     handleMIDIAction, insertNote, invalidateNoteSystems, melodyCapture,
-    midiCommandsActive, pauseScore, playScore, publishMidiLayers, installClipboard,
+    midiCommandsActive, pauseScore, playScore, publishMidiLayers, installClipboard, insertRest, setSelectedDuration, selectionDuration,
     registerMIDIHotkeys, renderSheetMusic, renderVisibleSystems, reportMidiEditError,
     resetMidiPlaybackEngine, restartScore, saveMIDIFile, scheduleVisibleSystems,
     selectMidiTrack, setTrackVisibility, selectionSnapshot, setClef, setTempo, stopNotePreview,
     stopPlayback, syncMIDIToolbarState, syncMidiDirty, synchronizeTracks,
-    updateInsertionCursor,
+    updateInsertionCursor, cursorSnapshotAt, refreshNoteHighlights, scrollCaretIntoView, scrollNoteIntoView,
   } = actions;
   async function renderEditor(filePath, container) {
     const foreground = !window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(container);
@@ -46,7 +47,7 @@ export function createMidiEditorRenderer(editorState, actions) {
     editorState.midiDocument = null;
     editorState.midiHistory = null;
     if (editorState.systemScrollFrame !== null) { window.cancelAnimationFrame(editorState.systemScrollFrame); editorState.systemScrollFrame = null; }
-    editorState.scoreLayout = null; editorState.multitrackLayout = null; editorState.keyboardSelection = null; editorState.mountedSystems = new Map();
+    editorState.scoreLayout = null; editorState.multitrackLayout = null; editorState.wrappedLayout = null; editorState.keyboardSelection = null; editorState.mountedSystems = new Map();
     editorState.trackVisibility = createMidiTrackVisibility();
     editorState.scoreTrack = null; editorState.insertionCursor = null; editorState.cursorElement = null;
     clearNoteSelection();
@@ -69,7 +70,9 @@ export function createMidiEditorRenderer(editorState, actions) {
       setTempo,
       getTempo: () => editorState.playbackTempoBpm,
       insertMidiNote: (midi, duration = 'q') => midiCommandsActive() && insertNote(midi, duration),
-      setEntryDuration: duration => { if (midiCommandsActive() && ['w','h','q','8','16','wd','hd','qd','8d','16d'].includes(duration)) editorState.entryDuration = duration; },
+      setEntryDuration: duration => { if (midiCommandsActive()) { setSelectedDuration(duration); syncMIDIToolbarState(); } },
+      getEntryDuration: () => midiCommandsActive() ? selectionDuration() : 'q',
+      insertRest: () => midiCommandsActive() && insertRest(),
       deleteSelected: () => midiCommandsActive() && deleteSelectedNotes(),
       backspace: () => midiCommandsActive() && backspaceNote(),
       isActive: midiCommandsActive,
@@ -95,6 +98,7 @@ export function createMidiEditorRenderer(editorState, actions) {
     });
     container.__nvMidiEditorContext = hostContext;
 
+    installMeasureNavigation(wrapper, editorState, { clearNoteSelection, cursorSnapshotAt, refreshNoteHighlights, updateInsertionCursor, scrollCaretIntoView, scrollNoteIntoView, renderSheetMusic });
     const elements = createMidiEditorElements(wrapper, scheduleVisibleSystems);
     const editorArea = elements.editorArea;
     editorState.editorAreaDiv = editorArea; editorState.rendererDiv = elements.rendererDiv; editorState.statusDiv = elements.statusDiv;
@@ -103,8 +107,10 @@ export function createMidiEditorRenderer(editorState, actions) {
     // GraphicalEditor invokes the returned cleanup when this host is replaced.
     const operation = beginMidiLoad("editor");
     const loadController = new AbortController();
+    let resizeObserver = null;
     const cleanup = () => {
       loadController.abort();
+      resizeObserver?.disconnect();
       if (editorState.midiRoot !== wrapper || generation !== editorState.midiRenderGeneration) return;
       if (container.__nvMidiEditorContext === hostContext) delete container.__nvMidiEditorContext;
       if (isActiveInstance()) setActiveInstance(false);
@@ -181,6 +187,7 @@ export function createMidiEditorRenderer(editorState, actions) {
       else if (editorState.editorAreaDiv.clientHeight !== editorState.lastViewportHeight) renderVisibleSystems();
     };
     window.addEventListener("resize", editorState.resizeHandler);
+    if (typeof ResizeObserver === 'function') { resizeObserver = new ResizeObserver(editorState.resizeHandler); resizeObserver.observe(editorArea); }
     return cleanup;
   }
 

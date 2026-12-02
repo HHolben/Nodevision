@@ -58,6 +58,8 @@ export function createHtmlEditorCleanup(owner) {
     owner.container.__cleanupHTMLTypingDiagnostics?.();
     owner.container.__cleanupHTMLTextWrapping?.();
     owner.container.__cleanupHTMLActiveContext?.();
+    // Also release retained authored subtrees if initialization failed before context publication.
+    owner.htmlSession.sourceDocument?.dispose();
     owner.container.__cleanupHTMLPoetry?.();
     owner.container.__cleanupHTMLTableToolbar?.();
     owner.container.__cleanupHTMLTableDividerResizing?.();

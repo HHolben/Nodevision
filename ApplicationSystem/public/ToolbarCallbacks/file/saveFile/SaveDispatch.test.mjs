@@ -151,3 +151,23 @@ test('owning HTML context precedes stale global markup and guards SVG paths', as
   }), false);
 });
 
+test('revision-owning HTML session handles normal save and blocks stale or mismatched writers', async t => {
+  const state = editor(t, 'HTMLediting');
+  let dirty = false;
+  const context = { kind: 'html', filePath: 'page.html', ownsRevisionSave: true,
+    get isDirty() { return dirty; },
+    getHTML() { throw Error('Generic serializer must not run'); },
+    async save(path) { state.calls.push(path); return { success: true }; } };
+  window.__nvActiveHtmlEditorContext = context;
+  window.getEditorHTML = () => { throw Error('Stale legacy editor'); };
+  assert.equal(await saveFile({ graphicalEditor: true }), true);
+  assert.deepEqual(state.calls, ['page.html']);
+  assert.equal(await saveFile({ graphicalEditor: true, path: 'other.html' }), false);
+  dirty = true;
+  assert.equal(await saveFile({ graphicalEditor: true }), false);
+  assert.deepEqual(state.saved, ['page.html']);
+  context.save = async () => { throw Error('Save failed'); };
+  assert.equal(await saveFile({ graphicalEditor: true }), false);
+  assert.deepEqual(state.writes, []);
+});
+

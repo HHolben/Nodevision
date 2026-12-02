@@ -3,12 +3,15 @@
 import { VexFlow as VF } from '/lib/vexflow/build/esm/entry/vexflow.js';
 import { visibleSystemRange, systemForNote, STAFF_GAP, STAFF_TOP } from './MidiScoreLayout.mjs';
 import { vexBoundingBoxToObject } from './MidiEditorHelpers.mjs';
+import { wrappedRowItems } from './MidiWrappedRests.mjs';
+import { renderInteractiveSystems } from './MidiInteractiveSystemRenderer.mjs';
 
 // Mount visible systems and reuse the editor-owned cache for unchanged rows.
 export function createMidiScoreSystems(context, actions) {
   const { scoreProfileStart, scoreProfileEnd, makeVexNote, updatePlaybackHighlight, updateInsertionCursor } = actions;
   function renderVisibleSystems(viewport = null) {
     if (!context.scoreLayout || !context.rendererDiv || !context.editorAreaDiv) return;
+    if (context.wrappedLayout) { renderInteractiveSystems(context, actions, viewport); return; }
     if (context.multitrackLayout) {
       const layout = context.multitrackLayout, left = context.editorAreaDiv.scrollLeft, width = context.editorAreaDiv.clientWidth;
       const margin = Math.min(200, width / 4);
@@ -26,6 +29,7 @@ export function createMidiScoreSystems(context, actions) {
     for (const [rowIndex, mounted] of context.mountedSystems) {
       if (rowIndex >= first && rowIndex <= end) continue;
       mounted.host.remove();
+      context.renderedRestHitBoxes = (context.renderedRestHitBoxes || []).filter(item=>item.row!==rowIndex);
       for (const index of mounted.indices) { delete context.renderedNotes[index]; delete context.renderedNoteXs[index]; delete context.renderedNoteBoxes[index]; }
       context.mountedSystems.delete(rowIndex);
     }
@@ -47,8 +51,11 @@ export function createMidiScoreSystems(context, actions) {
       if (!context.activeStave) context.activeStave = stave;
       const indices = [];
       for (let i = row.start; i < row.end; i += 1) indices.push(i);
-      const notes = indices.map(index => {
-        const note = makeVexNote(context.currentNotesData[index], index); context.renderedNotes[index] = note; return note;
+      const items=wrappedRowItems(context.midiDocument,context.scoreTrack,context.currentNotesData,row,rowIndex===context.scoreLayout.systems.length-1);
+      const notes = items.map(item => {
+        const note = item.rest ? makeVexNote({rest:true,duration:item.rest.duration},-1) : makeVexNote(context.currentNotesData[item.index],item.index);
+        if (item.index!==undefined) context.renderedNotes[item.index]=note;
+        return note;
       });
       if (notes.length) {
         const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).setStrict(false).addTickables(notes);
@@ -60,9 +67,13 @@ export function createMidiScoreSystems(context, actions) {
         scoreProfileEnd("svgDraw", drawStart);
         const hitBoxStart = scoreProfileStart();
         for (let j = 0; j < notes.length; j += 1) {
-          const index = indices[j], box = vexBoundingBoxToObject(notes[j].getBoundingBox?.());
-          context.renderedNoteXs[index] = Number(notes[j].getAbsoluteX?.() || 0);
-          context.renderedNoteBoxes[index] = box && { ...box, y: box.y + rowIndex * STAFF_GAP };
+          const item=items[j], box = vexBoundingBoxToObject(notes[j].getBoundingBox?.());
+          const translated=box && {...box,y:box.y+rowIndex*STAFF_GAP};
+          if (item.rest && translated) {
+            const element=notes[j].getSVGElement?.(); element?.setAttribute('data-midi-rest-id',String(item.rest.id)); element?.setAttribute('data-midi-rest-tick',String(item.rest.tick)); element?.setAttribute('data-midi-rest-track',String(context.scoreTrack.index)); element?.setAttribute('data-midi-rest-duration',item.rest.duration);
+            (context.renderedRestHitBoxes ||= []).push({rest:item.rest,box:translated,visual:notes[j],row:rowIndex});
+          }
+          if (item.index!==undefined) { context.renderedNoteXs[item.index] = Number(notes[j].getAbsoluteX?.() || 0); context.renderedNoteBoxes[item.index] = translated; }
         }
         scoreProfileEnd("hitBoxes", hitBoxStart, { notes: notes.length });
       }
@@ -72,18 +83,21 @@ export function createMidiScoreSystems(context, actions) {
     }
     const highlightStart = scoreProfileStart();
     for (const index of newlyMounted) updatePlaybackHighlight(index);
+    actions.refreshNoteHighlights?.();
     updatePlaybackHighlight(context.playbackState.activeIndex);
     scoreProfileEnd("highlight", highlightStart, { notes: newlyMounted.length });
     updateInsertionCursor();
     scoreProfileEnd("mountVisible", renderStart);
   }
   function invalidateNoteSystems(indices) {
+    if (context.wrappedLayout) { context.wrappedRange = null; renderVisibleSystems(); return; }
     if (context.multitrackLayout) { actions.renderSheetMusic(); return; }
     const rows = new Set(indices.map(index => systemForNote(context.scoreLayout, index)));
     for (const row of rows) {
       const mounted = context.mountedSystems.get(row);
       if (!mounted) continue;
       mounted.host.remove();
+      context.renderedRestHitBoxes = (context.renderedRestHitBoxes || []).filter(item=>item.row!==row);
       for (const index of mounted.indices) { delete context.renderedNotes[index]; delete context.renderedNoteXs[index]; delete context.renderedNoteBoxes[index]; }
       context.mountedSystems.delete(row);
     }

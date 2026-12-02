@@ -123,3 +123,111 @@ Session III validation checkpoint: the direct shell-launched MetaWorld sweep pas
 ### Session III — geographic recrop authoring preservation
 
 A recrop investigation found that changing a terrain's projected origin also moves its local World Map coordinate system. `WorldMap/Regeneration.mjs`, wired into `VoxelWorldAuthoringBridge.mjs`, now rebases saved brush points, wildlife exclusion centers and imagery control points to preserve their world positions, recomputing affine registration. It rejects stale concurrent World Map data, geographic frame changes and horizontal-scale changes when spatial map content exists instead of silently moving it. Focused tests use both direct definitions and two synthetic NAD83 crop recipes with world-data validation/serialization. This is a change to the existing regeneration path, not browser certification; other authoring data outside these World Map fields remains outside its scope. Next: rerun voxel authoring, World Map, geographic and standards regressions; verify real UI manually when the workspace restriction is lifted.
+
+## Device Management System provisional milestones
+
+See [DMS-1 architecture](device-management-architecture.md) for scope, investigation, decisions and limitations. Boundaries remain provisional; no later milestone is implemented by DMS-1.
+
+- DMS-1 — Taxonomy, descriptors, and architectural foundations.
+- DMS-2 — Device registry and adapter registration.
+- DMS-3 — Input and output device discovery.
+- DMS-4 — Capability-level permission management.
+- DMS-5 — Graphical Device Manager.
+- DMS-6 — Device sessions, resource ownership, and lifecycle management.
+- DMS-7 — Operational channel interfaces.
+- DMS-8 — Data acquisition and input streams.
+- DMS-9 — Data transmission and output streams.
+- DMS-10 — Device configuration and command interfaces.
+- DMS-11 — Simulated devices, interoperability, and security verification.
+- WAV-REC — WAV recording through the Device Management System.
+- WAV-OUT — WAV playback and external signal generation.
+- DMS-12 — Advanced hardware adapters.
+- DMS-13 — Optional native hardware bridge.
+- DMS-14 — Hardware automation, signal routing, and feedback loops.
+
+Deferred: graphical virtual instrument library, user-created virtual instruments, virtual instrument designer, reusable instrument control panels, graphical device wiring, composite virtual instruments, laboratory and physical-system simulation, and virtual world interactions with physical devices.
+
+### DMS-1.1 — Foundation completion
+
+DMS-1.1 completes the DMS-1 contract phase: runtime snapshots and stale-update checks, serializable software-defined device definitions and instance references, and permission request/decision data contracts are implemented and covered by hardware-free tests. DMS-1 is complete as an architectural foundation, subject to the verification and limitations in [the architecture document](device-management-architecture.md). No operational discovery, device registry, adapter, permission enforcement, hardware compatibility certification, or WAV recording is implied. DMS-2 should integrate the contracts with registration and identity/lifecycle handling; bidirectional I/O and user-created virtual instruments remain planned.
+
+### DMS-2 — Registry and adapter infrastructure
+
+DMS-2 implements an application-owned registry factory with trusted provider/adapter handles, mapped legacy identities, defensive read snapshots, descriptor/state consistency, declarative queries, lifecycle events and hardware-free software-device support. See [the architecture](device-management-architecture.md) for the trust boundary and composite limitations. The application does not yet create or expose a shared service at startup; production discovery, hardware I/O, permission enforcement, device sessions and UI remain future milestones. DMS-3 should build explicit discovery and browser-permission integration on this foundation without treating registry membership as authorization.
+
+### DMS-3 — Input and output discovery
+
+The passive browser provider, reconciliation and device-change monitoring are implemented and hardware-free tested. DMS-4.1 deliberately disables singleton inventory/discovery access until trusted principal integration; the end-to-end workspace workflow is therefore unavailable. Browser acceptance remains **incomplete**: Chromium failed `setsockopt: Operation not permitted` and loopback socket creation returned EPERM in this environment. See [DMS architecture and manual acceptance procedure](device-management-architecture.md). No capture, device chooser, output, production permission enforcement, or device control is implemented. DMS-4 must establish authenticated consumer and operation-level permissions before interactive discovery or device operations.
+
+### DMS-4 — Permission management and enforcement
+
+**Partial:** an application-owned in-memory manager, opaque trusted principal/session handles, scoped grants, constraints, revocation/expiry, mock operation gates and trusted interactive media helpers are implemented and hardware-free tested. The startup singleton does not expose trusted administration to an authenticated application UI; principal lifecycle integration, authorization of passive inventory access for untrusted contexts, platform/browser acceptance, and real session enforcement remain open. DMS-3 browser acceptance remains incomplete, and singleton discovery access is disabled pending trusted integration. The unsafe legacy `/api/upload-arduino` shell endpoint is disabled and the identified serial/Arduino routes now require a server identity, but authenticated legacy routes still bypass DMS permissions. See [architecture and hardware audit](device-management-architecture.md).
+
+### DMS-4.1 — Workspace authority and security integration
+
+**Partial:** the singleton now denies unbound inventory/discovery and exposes only provider support; a principal-bound discovery and inventory facade is implemented and tested through the trusted service factory. Same-origin user content and the public panel lifecycle do not establish a trustworthy workspace boundary, so no privileged singleton administration or interactive authority has been exposed. Actual editor principal issuance, permission approval and interactive media integration remain open. Hardware guards now reject cross-origin browser requests and non-JSON writes; the obsolete shell upload stays disabled. A sketch guard rejects symlink/traversal paths before Arduino Flash verify/upload, subject to a documented filesystem race. In-memory tests exercise the actual mounted Arduino and serial router factories, but full application/browser/server acceptance remains outstanding under the recorded EPERM blockers. See [architecture](device-management-architecture.md).
+
+### DMS-4.2 — Application trust boundaries and execution isolation
+
+**Partial; browser security acceptance incomplete.** HTML/PHP File View and PHP editor preview now set an opaque-origin sandbox before document navigation. This removes HTML viewer DOM-backed Layers and changes zoom, while resource and published MIDI compatibility need browser verification. The HTML editor's same-realm document projection, unsandboxed SVG viewer and direct same-origin Notebook navigation remain unresolved; no trusted singleton authority, principal lifecycle, approval UI, interactive media authorization or restored workspace discovery is claimed. DMS-3 and DMS-4 remain partial and DMS-5 must not expose unverified privileged operations. See [threat model, compatibility, hardware findings, and browser acceptance](application-trust-boundaries.md).
+
+### DMS-4.3 — Executable content and compatibility preservation
+
+**Partial; security acceptance incomplete.** SVG File View sets a no-script same-origin sandbox before loading, retaining the existing Layers, selection and zoom integration in code. Primary Notebook SVG responses, the resource-file alias and login-background SVG add a no-script CSP sandbox; browser behavior and compatibility are unverified. The legacy standalone unauthenticated oscilloscope entry point now exits disabled, so the old Scope page requires an authenticated replacement. The graphical HTML and SVG editors still project user markup into the trusted DOM, direct Notebook HTML remains same-origin, and other servers/aliases require review. The [application trust inventory and staged editor migration](application-trust-boundaries.md) preserve these as blocking work, with a local browser acceptance checklist and fixture helper. DMS-3 and DMS-4 remain partial; DMS-5 must not expose privileged functionality. The SVG regression sweep had three failures in untouched pencil/shape-recognition tests; 67 of 70 files passed.
+
+### DMS-4.4 — Graphical HTML editor isolation
+
+**Partial.** Initial-load `object` and `embed` subtrees are kept as detached copies and represented by non-editable placeholders; detached save output restores those subtrees. Deleting or duplicating a placeholder deletes or duplicates the corresponding content; editing its internal properties or fallback is unavailable in the canvas. This is not a comprehensive sanitizer, canonical model, non-executing frame, or browser security acceptance. See [the implementation and remaining migration](application-trust-boundaries.md). DMS discovery and trusted administration remain fail-closed.
+
+Remaining phases: **DMS-4.5** graphical SVG editor isolation; **DMS-4.6** secure document serving and resource access; **DMS-4.7** viewer and publication compatibility restoration; **DMS-4.8** actual browser security acceptance; **DMS-4.9** trusted workspace authority and DMS integration. Complete the outstanding HTML editor boundary under DMS-4.4 alongside these milestones; none authorizes exposing privileged DMS operations before application-wide verification.
+
+### DMS-4.4b — Basic non-executing HTML editing frame
+
+**Partial; browser acceptance outstanding.** The production HTML editor now offers an explicitly selected no-script same-origin basic frame mode, with retained-source load/serialization, frame-local selection, its own revision-checked Save button and navigation/disposal invalidation. The default legacy surface is visibly identified and cannot be switched away from while dirty. The frame mode does not yet migrate Layers, Properties, application history, geometry, widgets, live preview or normal toolbar Save, and does not provide a fully independent canonical model. DOM-double tests are not browser isolation evidence. See [the frame architecture, compatibility and manual acceptance](application-trust-boundaries.md). DMS-4.4, DMS-3 and DMS-4 remain partial; privileged DMS integration and DMS-5 remain blocked.
+
+### DMS-4.4c — HTML document ownership and editor integration
+
+This historical status is superseded by DMS-4.4c.1 below.
+
+**Partial; browser acceptance outstanding.** The isolated frame session now commits a serialized save snapshot on native input and narrow trusted text and title operations, detects unsynchronized projection changes, tracks dirty/revision state, and routes normal toolbar Save to the active revision-checked session. It still relies on the existing retained-source projection; an independent canonical tree, document replacement, general editing transactions, Layers, Properties and application history remain open. Full document serialization on each input needs browser performance testing. The legacy editor remains the default. See [the feature matrix and acceptance instructions](application-trust-boundaries.md). DMS-4.4, DMS-4, DMS-3 and privileged DMS integration remain incomplete.
+
+### DMS-4.4c.1 — extended canonical document ownership
+
+**Partial; browser acceptance outstanding.** The opt-in basic frame now retains its parsed authored document as the save authority after frame initialization. It associates existing canonical nodes with frame nodes and placeholders through private per-load identities, supports atomic text and element-title transactions, restricts native editing to verifiable single-node input, keeps bounded undo/redo for those operations, and exposes committed-source recovery after frame loss. The shared Layers panel provides a read-only subset of projected elements and selection. Save remains revision-checked. An inactive dirty HTML tab and a stale global dirty flag no longer bypass the relevant close/switch guards. DOM doubles and source-integration doubles are not browser acceptance. See [the before/after matrix and exact remaining dependencies](application-trust-boundaries.md#dms-44c1-canonical-ownership-increment-and-remaining-migration).
+
+Next: establish resource-confined initialization before a frame exists, canonical structural operations and a safe projection rebuild; integrate replacement and retained-subtree identities, then migrate Layers and Properties and extend native editing, history and selection. Verify Save As, publication and actual browser behavior. Paste, composition, paragraph breaks and multi-node edits are presently unsupported in the isolated basic mode. The default legacy editor, direct HTML serving and graphical SVG editor remain trust-boundary gaps. DMS-4.4c.1, DMS-4.4c and DMS-4.4 are not complete, and privileged DMS integration remains blocked.
+
+### DMS-4.4c.2 — independent initialization and limited sibling reorder
+
+**Partial; browser acceptance outstanding.** The opt-in editor initializes a parse5 canonical tree before creating its frame, retains exact doctype source and resource references, and provides recovery if frame construction fails. The frame has an intended restrictive resource CSP, but browser DOMParser and actual network confinement are unverified. The shared Layers panel can reorder existing siblings, including retained object/embed placeholders, through checked canonical transactions and bounded history; explicit rebuilding restores a corrupted projection from committed canonical content. Insertion, deletion, duplication, cross-parent movement, general attributes/styles, Properties, paste/composition, full frame/document replacement and exact structural caret restoration remain open. Save after frame navigation is permitted only when no uncommitted projection changes are detected. The default legacy editor and direct Notebook HTML remain boundary gaps; privileged DMS integration stays fail-closed. See [the current matrix and remaining work](application-trust-boundaries.md#dms-44c2-confined-initialization-and-limited-structural-editing).
+
+### DMS-4.4c.3 — structural transactions and limited shared-panel integration
+
+**Partial; browser acceptance NOT_RUN.** Canonical insertion, deletion, duplication and compatible cross-parent movement now use checked identity, rollback, current-frame rebuilding and estimated bounded subtree history; explicit controls in the existing Layers panel route through these transactions. The shared Properties panel inspects authored attributes and supports title, aria-label and alt; single-node plain-text paste and intentional empty-body saving are supported. Real-parser round trips cover retained active content, references, carriage returns and HTML initial-newline rules. Frame/document replacement, arbitrary fragments, CSS/general attributes, broad input, complete Layers/Properties migration and actual browser acceptance remain open. Browser DOMParser projection can load resources before frame CSP applies, so resource confinement remains a security blocker; the legacy editor remains default and DMS authority remains fail-closed. The 106-file Node sweep passed 105; one socket-dependent test was blocked by EPERM. See [implementation, matrix, audit and next increment](application-trust-boundaries.md#dms-44c3-structural-transactions-and-limited-panel-integration).
+
+Next DMS-4.4c.4: establish a controlled canonical-to-projection path that addresses browser resource loading and custom elements, verify rollback and network behavior, then implement safe frame/document replacement and extend canonical attributes/CSS and the shared panels. Keep all incomplete DMS-4.4c and DMS-4.4 acceptance requirements open.
+
+**DMS-4.4c update: partial, browser-unverified.** Properties now applies a restricted `font-weight`/`text-align` allowlist through canonical transactions and shared undo/redo, retaining existing inline CSS and rejecting ineffective writes. The [current matrix and verification](application-trust-boundaries.md#dms-44c-narrow-inline-style-increment) records exact scope, regression constraints and browser acceptance instructions. The controlled projection/resource boundary, replacement lifecycle, broad editing and browser acceptance remain open; DMS-4.4c and DMS-4.4 are not complete. Next: address controlled projection and browser network verification before expanding the style surface or moving to DMS-4.4d.
+
+### DMS-4.4c.4 — controlled canonical projection and frame recovery
+
+**Partial; browser acceptance NOT_RUN.** The production opt-in editor constructs restricted nodes directly from canonical parse5 data and no longer uses browser DOMParser for its projection. Resource-bearing, custom and foreign-namespace content is held as inert placeholders; canonical authored source is retained. User-initiated frame replacement preserves committed edits and history, rejects uncommitted mutations and pending saves, and clears frame selection. Atomic document replacement, initialization-failure recovery, broad visual compatibility and real-browser network/script/registry evidence remain open. Focused tests passed; the broader 152-file run has the same two Deno and seven sandbox persistence failures. See [the feature matrix, evidence and local acceptance procedure](application-trust-boundaries.md#dms-44c4-controlled-projection-and-frame-recovery). Next: complete safe document replacement and verify the controlled boundary in a permitted browser before expanding the editing surface. DMS-4.4c.4, DMS-4.4c and DMS-4.4 remain incomplete; privileged DMS authority remains disabled.
+
+## Resource Management Service follow-up
+
+The HTML image restoration implements a shared, scoped passive-image delivery slice and a reusable bounded delivery primitive. It does not implement a general RMS or authorize isolated documents to use DMS. See [the resource management architecture](resource-management-architecture.md) for the existing infrastructure, security boundaries, current limits and proposed contracts.
+
+- RMS-1 — Inventory and reconcile registry, authored references, file-serving authorization, providers, viewer dispatch, widget hosting and publication contracts.
+- RMS-2 — Extract common authorized resolution, scoped delivery, dependency budgets and presentation-session lifecycle from the image slice; preserve workspace and symlink protections.
+- RMS-3 — Add validated audio and video delivery, including streaming, without requesting input-device permission for stored media.
+- RMS-4 — Register and integrate trusted structured renderers for representative MIDI, waveform and 3D/point-cloud resources, including dependency and integrity checks.
+- RMS-5 — Design and verify a restricted trusted-component host and capability protocol; require separate DMS authorization only for actual live device operations.
+- RMS-6 — Migrate and browser-verify remaining resource, world and publication flows before retiring duplicate paths.
+
+### Resource compatibility audit follow-up
+
+See [the HTML resource matrix](html-resource-compatibility.md) for implementation status and browser evidence. Production-authenticated image capabilities and scoped Notebook audio/video streaming now work in File View. The viewer now hosts current-runtime MIDI scores in a trusted parent component after exact runtime verification; untrusted frame messages provide only bounded layout coordinates. Older runtime identities and isolated-editor widgets remain open compatibility work. The isolated editor still preserves audio, video and widget source as inactive content. Verify other codecs, seeking, model dependencies, CSV/chart/point-cloud/world embedding and exported publication in later RMS phases; none is implied by the image or WAV/WebM fixture.
+
+### MIDI M2.2 continuation
+
+M2.2 implementation and the requested production browser, regression, publication and representative print checks are complete for the supported synchronous PPQN path. See the [M2.2 results](midi-m2-2-checklist.md) and [M2.1 reconciliation](midi-m2-1-punch-list.md) for measured behavior and the limits that remain: broader notation and accessibility review, subjective listening, older isolated runtime compatibility, approximate Format 2/SMPTE preview, and simplified viewer playback. Preserve publication integrity and HTML/RMS/DMS isolation in subsequent work. Do not treat these limitations as completed acceptance.

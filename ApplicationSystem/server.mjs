@@ -18,11 +18,14 @@ import { createServerContext, ensureServerDirectories } from './shared/serverCon
 
 import { createPhpProxyOptions } from "./server/phpProxy.mjs";
 import { loadRoutes } from "./server/dynamicRoutes.mjs";
+import { arduinoSketchGuard, arduinoLibraryNameGuard } from "./server/middleware/arduinoSketchGuard.mjs";
+import { installHardwareEndpointGuards } from "./server/middleware/hardwareEndpointGuard.mjs";
 import { identityMiddleware, requireAuthentication } from "./server/middleware/authIdentity.mjs";
 import { notebookSaveGuard } from "./server/middleware/notebookSaveGuard.mjs";
 import { registerAuthRoutes } from "./server/routes/authRoutes.mjs";
 
 import { registerNotebookRoutes } from "./server/routes/notebookRoutes.mjs";
+import { applySvgDocumentPolicy } from "./server/middleware/svgDocumentPolicy.mjs";
 import { registerGraphExtras } from "./server/routes/graphExtras.mjs";
 import { registerGamepadRoutes } from "./server/routes/gamepadRoutes.mjs";
 import { registerSoundSettingsRoutes } from "./server/routes/soundSettingsRoutes.mjs";
@@ -38,6 +41,9 @@ import { createDesktopOpenState, registerDesktopOpenRoutes } from "./Desktop/Des
 import { registerTerrainRoutes } from "./server/routes/terrainRoutes.mjs";
 import { registerResourcePathRoutes } from "./server/routes/resourcePathRoutes.mjs";
 import { registerHtmlScoreCopyRoutes } from "./server/routes/htmlScoreCopyRoutes.mjs";
+import { registerHtmlImageTicketRoutes } from "./server/routes/htmlImageTickets.mjs";
+import { registerHtmlImagePreviews } from "./server/routes/htmlImagePreviews.mjs";
+import { registerDocumentMediaTickets } from "./server/routes/documentMediaTickets.mjs";
 import { registerPublishedMidiRoutes } from "./server/routes/publishedMidiRoutes.mjs";
 import { registerSectionalMapRoutes } from "./server/routes/sectionalMapRoutes.mjs";
 import { registerSpeechRoutes } from "./server/routes/speechRoutes.mjs";
@@ -101,7 +107,12 @@ export default async function createApp(runtimeConfig = {}) {
   });
 
   app.use(identityMiddleware(AuthService));
+  const serveHtmlImagePreview = registerHtmlImagePreviews(app, ctx);
   registerAuthRoutes(app, AuthService);
+  // Capability reads authenticate their issuing session internally; register before
+  // generic /api routers that require a cookie on every incoming request.
+  registerHtmlImageTicketRoutes(app, ctx, AuthService);
+  registerDocumentMediaTickets(app, ctx, AuthService);
   registerPeerRoutes(app, ctx);
   registerSyncPanelRoutes(app, ctx);
   registerBrokerRoutes(app, ctx);
@@ -112,6 +123,9 @@ export default async function createApp(runtimeConfig = {}) {
   registerPhoneImportRoutes(app, ctx);
 
 
+  installHardwareEndpointGuards(app);
+  app.use(['/api/arduino-flash/verify', '/api/arduino-flash/upload'], arduinoSketchGuard(NOTEBOOK_DIR));
+  app.use('/api/arduino-flash/libraries/install', arduinoLibraryNameGuard);
   app.use('/api/save', notebookSaveGuard(NOTEBOOK_DIR));
   await loadRoutes(app, ctx);
   perf.mark("dynamic-routes");
@@ -158,7 +172,7 @@ export default async function createApp(runtimeConfig = {}) {
   app.use('/vendor/babel', express.static(path.join(PUBLIC_DIR, 'vendor/babel')));
   app.use('/vendor/react', express.static(path.join(PUBLIC_DIR, 'vendor/react')));
   app.use('/UserSettings', express.static(USER_SETTINGS_DIR));
-  app.use('/Notebook', requireAuthentication, requireLanViewPermission(ctx), express.static(NOTEBOOK_DIR));
+  app.use('/Notebook', requireAuthentication, requireLanViewPermission(ctx), serveHtmlImagePreview, express.static(NOTEBOOK_DIR, { setHeaders: applySvgDocumentPolicy }));
   app.use(favicon(path.join(PUBLIC_DIR, 'favicon.ico')));
 
   registerNotebookRoutes(app, ctx);

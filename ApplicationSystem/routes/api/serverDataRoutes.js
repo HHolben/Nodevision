@@ -10,6 +10,7 @@ import { createServerContext } from "../../shared/serverContext.mjs";
 import { validateSvgSavePayload } from "./fileSaveRoutes/svgSaveGuard.js";
 import { validateSaveSourcePath } from "./fileSaveRoutes/saveSourceGuard.js";
 import { isWithin } from "./fileSaveRoutes/paths.js";
+import { applySvgDocumentPolicy } from '../../server/middleware/svgDocumentPolicy.mjs';
 import {
   NOTEBOOK_BACKUP_DIRNAME,
   backupRelativePathForNotebookPath,
@@ -79,6 +80,7 @@ async function sendLoginBackgroundSvg(ctx, res) {
   }
 
   setNoCache(res);
+  applySvgDocumentPolicy(res, resolved.path);
   return res.sendFile(resolved.path);
 }
 
@@ -93,6 +95,7 @@ export default function createServerDataRoutes(ctx = BASE_CONTEXT) {
     const resolved = await resolveLoginBackgroundSvg(ctx);
     setNoCache(res);
     if (!resolved.path) return res.status(404).end();
+    applySvgDocumentPolicy(res, resolved.path);
     return res.status(200).end();
   });
 

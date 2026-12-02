@@ -32,12 +32,13 @@ export function createNvGetGraphicalEditorFileSwitchTargetHandler(owner) {
           currentMode: host.__nvGraphicalEditorMode || "GraphicalEditing"
         });
       },
-      async switchTo(nextPath) {
+      async switchTo(nextPath, { allowDirtyHtmlReplacement = false } = {}) {
         if (!isCurrent()) throw new Error("The original editor is no longer available.");
         await updateGraphicalEditor(nextPath, {
           force: true,
           host,
-          selectFile: false
+          selectFile: false,
+          allowDirtyHtmlReplacement
         });
         const cell = host.closest(".panel-cell");
         const content = host.closest(".nv-panel-tab-content");

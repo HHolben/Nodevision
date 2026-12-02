@@ -1,5 +1,6 @@
 // Nodevision/ApplicationSystem/public/References/ReferenceModel.mjs
 // This module defines document-local reference identities and ordinary HTML constructors independently of editor panels, leaving annotation kinds available for later scholarly reference phases.
+import { randomId } from '../utils/randomId.mjs';
 export const MISSING_NOTE_TEXT = 'Footnote content is missing. Restore the original note or enter its contents here.';
 export const NOTE = 'data-nv-note-id';
 export const KIND = 'data-nv-note-kind';
@@ -7,7 +8,7 @@ export const REF = 'data-nv-reference';
 export const DEFINITIONS = 'li[data-nv-note-kind="footnote"],li[role="doc-footnote"],#footnotes-list > li,.nv-footnotes > ol > li';
 export const ANCHORS = 'a[data-nv-reference="footnote"],a[role="doc-noteref"]:not([data-nv-reference]),sup > a[href^="#footnote-"],sup > a[href^="#temp-note-"],sup > a[href^="#fn-"]';
 export const STRUCTURE = `${DEFINITIONS},${ANCHORS},[data-nv-notes="footnote"],[data-nv-note-returns],[data-nv-note-orphans]`;
-export function identity(prefix = 'note') { return `${prefix}-${crypto.randomUUID()}`; }
+export function identity(prefix = 'note') { return `${prefix}-${randomId()}`; }
 export function setAttribute(element, name, value) {
   if (element.getAttribute(name) !== String(value)) element.setAttribute(name, String(value));
 }

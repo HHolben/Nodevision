@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nodevision isolated frame probe</title>
+<p>Run only inside the Nodevision HTML File View of a disposable test workspace.</p>
+<button id="probe">Test parent access</button>
+<pre id="result">Not tested</pre>
+<script>
+document.querySelector('#probe').addEventListener('click', () => {
+  const results = [];
+  for (const [name, read] of [
+    ['parent DOM', () => parent.document.body],
+    ['panel API', () => parent.NodevisionPanelContentLifecycle],
+    ['application globals', () => parent.NodevisionState]
+  ]) {
+    try { read(); results.push(name + ': accessible (FAIL)'); }
+    catch { results.push(name + ': denied (expected)'); }
+  }
+  document.querySelector('#result').textContent = results.join('\n');
+});
+</script>

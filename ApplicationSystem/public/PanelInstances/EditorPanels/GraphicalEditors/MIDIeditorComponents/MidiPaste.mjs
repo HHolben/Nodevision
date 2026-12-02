@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiPaste.mjs
 // This module validates and inserts an atomic single-track clipboard passage while preserving MIDI timing and velocity.
 import { MidiIntervalIndex, observeInsertedMidiNote } from './MidiIntervalIndex.mjs';
+import { liveRests } from './MidiRests.mjs';
 export function insertMidiPassage(doc, track, channel, start, notes, validateOnly = false) {
   if (!doc.tracks.includes(track) || !track.endEvent || doc.division & 0x8000 || !Number.isInteger(channel) || channel < 0 || channel > 15 || !Number.isSafeInteger(start) || start < 0 || !Array.isArray(notes) || !notes.length || notes.length > 10000) throw Error('Invalid MIDI paste destination.');
   const overlay = new MidiIntervalIndex(), proposed = [];
@@ -9,6 +10,7 @@ export function insertMidiPassage(doc, track, channel, start, notes, validateOnl
   for (const item of notes) {
     const tick = start + item.offset, end = tick + item.duration;
     if (!Number.isSafeInteger(item.offset) || item.offset < 0 || !Number.isSafeInteger(item.duration) || item.duration < 1 || !Number.isSafeInteger(end) || end > track.endEvent.tick || !Number.isInteger(item.pitch) || item.pitch < 0 || item.pitch > 127 || !Number.isInteger(item.velocity) || item.velocity < 1 || item.velocity > 127) throw Error('Invalid passage or paste exceeds track end.');
+    if (liveRests(doc,track).some(rest => rest.tick < end && rest.tick + rest.ticks > tick)) throw Error('Paste overlaps an authored rest.');
     if (unmatched.some(event => (event.data[0] & 15) === channel && event.data[1] === item.pitch)) throw Error('Paste conflicts with unmatched MIDI note events.');
     const note = { id: doc.nextId + proposed.length * 2, track, on: { tick, data: [0x90 | channel,item.pitch,item.velocity] }, off: { tick: end, data: [0x80 | channel,item.pitch,0] } };
     if (doc.noteIndex.query(track,channel,item.pitch,tick,end).length || overlay.query(track,channel,item.pitch,tick,end).length) throw Error('Paste overlaps a note of the same pitch and channel.');

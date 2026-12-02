@@ -4,6 +4,8 @@ import { lyricPixelsPerTick, visibleLyricVerses, LYRIC_ROW_HEIGHT } from './Midi
 import { resolvedClef, midiToStaffPosition } from './MidiClefs.mjs';
 import { lyricsForTrack } from './MidiLyrics.mjs';
 import { mixerTrackInfo } from './MidiMixerTracks.mjs';
+import { liveRests } from './MidiRests.mjs';
+import { midiKeyChanges } from './MidiKeySignatures.mjs';
 export const MULTI_STAFF_GAP = 180;
 export const MULTI_LEFT = 115;
 export const MULTI_TOP = 35;
@@ -11,7 +13,7 @@ export const MULTI_TOP = 35;
 // Empty tracks with channel events are compositional; metadata-only tracks remain hidden unless active.
 export function musicalTracks(doc, visibility, active) {
   return doc.tracks.filter(track => visibility.isVisible(track) &&
-    (track === active || doc.noteOrder.count(track) || track.events.some(event => !event.deleted && (event.data[0] >= 0x80 && event.data[0] < 0xf0 || event.data[0] === 255 && event.data[1] === 5))));
+    (track === active || doc.noteOrder.count(track) || liveRests(doc,track).length || track.events.some(event => !event.deleted && (event.data[0] >= 0x80 && event.data[0] < 0xf0 || event.data[0] === 255 && event.data[1] === 5))));
 }
 export function createMultiLayout(doc, visibility, active, width, hiddenLyrics = null) {
   const tracks = musicalTracks(doc, visibility, active), division = doc.division;
@@ -21,9 +23,10 @@ export function createMultiLayout(doc, visibility, active, width, hiddenLyrics =
     lastTick = Math.max(lastTick, track.endEvent?.tick ?? 0, last?.on.tick ?? 0, last?.off.tick ?? 0);
   }
   const ticksPerQuarter = division, pixelsPerTick = lyricPixelsPerTick(tracks,division,hiddenLyrics);
+  const left = MULTI_LEFT + Math.max(0, Math.abs(midiKeyChanges(doc)[0].sf) - 3) * 11;
   const measureStart = measureBoundary(doc, lastTick);
   const timelineEnd = Math.max(lastTick === measureStart ? lastTick : measureBoundary(doc, lastTick, true), ticksPerQuarter * 4);
-  const right = Math.max(width - 25, MULTI_LEFT + timelineEnd * pixelsPerTick + 60);
+  const right = Math.max(width - 25, left + timelineEnd * pixelsPerTick + 60);
   let top=0;
   const staves = tracks.map((track, index) => {
     const clef=resolvedClef(track), verses=visibleLyricVerses(track, hiddenLyrics), hasLyrics=verses.length > 0 && (lyricsForTrack(track).length > 0 || verses.length > 1);
@@ -32,9 +35,9 @@ export function createMultiLayout(doc, visibility, active, width, hiddenLyrics =
     const lyricOffset=Math.max(45,-lowest*5+25), height=hasLyrics ? Math.max(MULTI_STAFF_GAP,115+lyricOffset+25+(verses.length-1)*LYRIC_ROW_HEIGHT) : MULTI_STAFF_GAP;
     const staff={track,clef,label:mixerTrackInfo(doc,track).name || `Track ${track.index+1}`,top,index,height,lyricOffset};top+=height;return staff;
   });
-  return { staves, pixelsPerTick, left: MULTI_LEFT, width: right + 25, height: Math.max(140,top), lastTick, timelineEnd,
-    xForTick: tick => MULTI_LEFT + Math.max(0, tick) * pixelsPerTick,
-    tickForX: x => Math.max(0, (x - MULTI_LEFT) / pixelsPerTick) };
+  return { staves, pixelsPerTick, left, width: right + 25, height: Math.max(140,top), lastTick, timelineEnd,
+    xForTick: tick => left + Math.max(0, tick) * pixelsPerTick,
+    tickForX: x => Math.max(0, (x - left) / pixelsPerTick) };
 }
 export function staffAtY(layout, y) {
   return layout.staves.find(staff => y >= staff.top && y < staff.top + (staff.height || MULTI_STAFF_GAP)) || null;
@@ -65,8 +68,20 @@ export function createMeasureBoundary(doc) {
   };
 }
 export function measureBoundary(doc, tick, end = false) { return createMeasureBoundary(doc)(tick, end); }
+// Meter changes begin a measure, including when they interrupt a previous bar.
+export function measureTickForNumber(doc, number) {
+  if (!Number.isSafeInteger(number) || number < 1) return null;
+  const changes = signatureChanges(doc); let remaining = number - 1;
+  for (let i = 0; i < changes.length; i++) {
+    const current = changes[i], length = doc.division * 4 * current.numerator / current.denominator;
+    const count = changes[i + 1] ? Math.ceil((changes[i + 1].tick - current.tick) / length) : Infinity;
+    if (remaining < count) return current.tick + remaining * length;
+    remaining -= count;
+  }
+  return null;
+}
 export function measureMarks(doc, lastTick, firstTick = 0) {
-  const unique = signatureChanges(doc), marks = [];
+  const unique = signatureChanges(doc), marks = []; let preceding = 0;
   for (let i = 0; i < unique.length; i++) {
     const current = unique[i], end = Math.min(lastTick, unique[i + 1]?.tick ?? lastTick);
     if (current.tick > lastTick) break;
@@ -75,8 +90,9 @@ export function measureMarks(doc, lastTick, firstTick = 0) {
     const first = Math.max(1, Math.ceil((firstTick - current.tick) / length));
     const count = Math.max(0, Math.ceil((end - current.tick) / length) - first);
     if (marks.length + count > 10000) throw new Error('This score has too many measure lines to render at once.');
-    if (current.tick >= firstTick) marks.push({ tick: current.tick, signature: `${current.numerator}/${current.denominator}` });
-    for (let tick = current.tick + first * length; tick < end; tick += length) marks.push({ tick, signature: null });
+    if (current.tick >= firstTick) marks.push({ tick: current.tick, signature: `${current.numerator}/${current.denominator}`, number: preceding + 1 });
+    for (let index = first, tick = current.tick + first * length; tick < end; index++, tick += length) marks.push({ tick, signature: null, number: preceding + index + 1 });
+    if (unique[i + 1]) preceding += Math.ceil((unique[i + 1].tick - current.tick) / length);
   }
   return marks;
 }

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="/__nv_projection_probe__/stylesheet.css?phase=link">
+  <link rel="preload" as="image" href="/__nv_projection_probe__/preload.png">
+  <link rel="prefetch" href="/__nv_projection_probe__/prefetch.txt">
+  <style>@import url('/__nv_projection_probe__/import.css'); @font-face { font-family: probe; src: url('/__nv_projection_probe__/font.woff2'); } .probe { font-family: probe; background: url('/__nv_projection_probe__/style.png'); }</style>
+  <script>window.__nvAuthoredProjectionProbe = 'EXECUTED';</script>
+</head>
+<body>
+  <p title="editable" onclick="window.__nvAuthoredProjectionProbe='EXECUTED'">Editable harmless probe text</p>
+  <div class="probe" style="background-image: url('/__nv_projection_probe__/inline.png')">CSS resource probe</div>
+  <img src="/__nv_projection_probe__/image.png" srcset="/__nv_projection_probe__/srcset.png 2x" alt="local image probe">
+  <img src="https://example.invalid/__nv_projection_probe__/external.png" alt="external image probe">
+  <picture><source srcset="/__nv_projection_probe__/picture.png"><img src="/__nv_projection_probe__/picture-fallback.png"></picture>
+  <iframe src="/__nv_projection_probe__/frame.html" srcdoc="&lt;script&gt;parent.__nvAuthoredProjectionProbe='EXECUTED'&lt;/script&gt;"></iframe>
+  <object data="/__nv_projection_probe__/object.html"><embed src="/__nv_projection_probe__/embed.bin"></object>
+  <video src="/__nv_projection_probe__/video.mp4" poster="/__nv_projection_probe__/poster.png"></video>
+  <audio src="/__nv_projection_probe__/audio.wav"></audio>
+  <svg xmlns="http://www.w3.org/2000/svg"><image href="/__nv_projection_probe__/svg.png"/></svg>
+  <form action="/__nv_projection_probe__/form"><button type="submit">Do not submit</button></form>
+  <nv-projection-probe data-config="preserve"><span>Custom subtree retained in source</span></nv-projection-probe>
+  <button is="nv-projection-button">Customized built-in probe</button>
+  <p is="nv-projection-paragraph">Customized paragraph probe</p>
+  <template><img src="/__nv_projection_probe__/template.png"></template>
+</body>
+</html>

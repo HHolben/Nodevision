@@ -36,6 +36,8 @@ export default async function saveFile(options = {}) {
     if (typeof gox.save !== "function" || (requestedPath && !sameSavePath(requestedPath, gox.filePath))) return false;
     return gox.save();
   }
+  const owningHtmlContext = window.activeCell?.__nvHtmlEditorContext || document.activeElement?.closest?.('.panel-cell')?.__nvHtmlEditorContext || window.__nvActiveHtmlEditorContext;
+  if (owningHtmlContext?.ownsRevisionSave && requestedPath && !sameSavePath(requestedPath, owningHtmlContext.filePath)) return false;
   const activeHtmlContext = activeHtmlEditorContext(requestedPath);
   const filePath = resolveFilePath(requestedPath || activeHtmlContext?.filePath);
   if (!filePath) {
@@ -58,6 +60,14 @@ export default async function saveFile(options = {}) {
       inWysiwygEditor, inMidiEditor, inKMLEditor, fileExt, canSaveRasterCanvas,
     } = context;
     await finishInlineImageSave();
+
+    // A revision-owning HTML session must save its own snapshot before generic serializers run.
+    if (activeHtmlContext?.ownsRevisionSave) {
+      if (fileExt === 'svg' || typeof activeHtmlContext.save !== 'function') return false;
+      const result = await activeHtmlContext.save(filePath);
+      if (!result || result.savedCopy || result.reloaded || result.notSaved || activeHtmlContext.isDirty) return false;
+      return notifyFileSaved(filePath);
+    }
 
     if (mode === "EPUBediting" && (activeHtmlContext?.save || typeof window.saveWYSIWYGFile === "function")) {
       const editorPath = activeHtmlContext?.filePath || htmlEditorPath();

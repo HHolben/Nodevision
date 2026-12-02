@@ -3,7 +3,7 @@
 import { VexFlow as VF } from "/lib/vexflow/build/esm/entry/vexflow.js";
 import { midiToVexKey } from "./MidiViewerParsing.mjs";
 
-export function renderPolyphonicStaff({ plan, division, lineWidth, renderer, lineHeight, ctx, sheetDiv, selectedTrack, pageStartTick, sheetPlayhead, playheads }) {
+export function renderPolyphonicStaff({ plan, division, lineWidth, renderer, lineHeight, ctx, sheetDiv, selectedTrack, pageStartTick, sheetPlayhead, playheads, clef = 'treble' }) {
   // Helper: chunk voices into lines based on available ticks per line.
   const buildLines = (voices, maxTicksPerLine, divisionTicks) => {
     const positions = voices.map(() => 0);
@@ -57,7 +57,7 @@ export function renderPolyphonicStaff({ plan, division, lineWidth, renderer, lin
     lines.forEach((line, lineIdx) => {
       const y = 20 + lineIdx * lineHeight;
       const stave = new VF.Stave(10, y, lineWidth - 20);
-      stave.addClef('treble').setContext(ctx).draw();
+      stave.addClef(clef).setContext(ctx).draw();
 
       const vfVoices = [];
       const allTies = [];
@@ -72,8 +72,8 @@ export function renderPolyphonicStaff({ plan, division, lineWidth, renderer, lin
         for (const item of voicePlan.items || []) {
           if (item.type === "rest") {
             const n = new VF.StaveNote({
-              clef: "treble",
-              keys: ["b/4"],
+              clef,
+              keys: [{ treble:'b/4', bass:'d/3', alto:'c/4', tenor:'a/3' }[clef]],
               duration: `${item.duration}r`,
             }).setStemDirection(stemDir);
             tickables.push(n);
@@ -83,7 +83,7 @@ export function renderPolyphonicStaff({ plan, division, lineWidth, renderer, lin
 
           const keys = (item.midis || []).map(midiToVexKey);
           const note = new VF.StaveNote({
-            clef: "treble",
+            clef,
             keys: keys.length ? keys : ["c/4"],
             duration: item.duration,
           }).setStemDirection(stemDir);

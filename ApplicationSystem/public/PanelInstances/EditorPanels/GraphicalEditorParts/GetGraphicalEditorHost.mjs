@@ -136,7 +136,7 @@ export async function setupPanel(cell, instanceVars = {}) {
   // A tab can be deactivated while its editor is still loading, before the
   // panel loader receives the normal lifecycle hooks from this async function.
   window.NodevisionPanelContentLifecycle?.register?.(cell, {
-    deactivate: () => container.__nvMidiEditorContext?.deactivate?.(),
+    deactivate: () => { container.__nvMidiEditorContext?.deactivate?.(); container.__nvHtmlEditorContext?.deactivate?.(); },
     destroy: () => container.__nvMidiEditorContext?.destroy?.(),
   });
 
@@ -160,6 +160,7 @@ export async function setupPanel(cell, instanceVars = {}) {
     },
     deactivate: () => {
       container.__nvMidiEditorContext?.deactivate?.();
+      container.__nvHtmlEditorContext?.deactivate?.();
       // A retained HTML tab still owns an unsaved buffer that neighboring viewers may read.
       if (container.__nvHtmlEditorContext) return;
       const cleanup = container.__nvGraphicalLiveCleanup;

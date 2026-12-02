@@ -1,14 +1,14 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/MidiViewerParts/MidiViewerPlayback.mjs
 // This module owns the playback scheduler and playhead lifecycle for an individual MIDI viewer.
+import { createViewerScheduler } from './MidiViewerScheduler.mjs';
 
 export function installPlaybackTools(viewState, noteRanges, playheads) {
   const notes = Array.isArray(noteRanges?.notes) ? noteRanges.notes : [];
   const division = Number(noteRanges?.division) || 480;
 
-  const toHz = (midi) => 440 * Math.pow(2, (Number(midi) - 69) / 12);
-
   let audioCtx = null;
-  let scheduled = [];
+  let scheduler = null;
+  let schedulerTimer = null;
   let playing = false;
   let clickTrackEnabled = Boolean(window.NodevisionState?.midiClickTrackEnabled);
   let playheadRaf = null;
@@ -39,10 +39,7 @@ export function installPlaybackTools(viewState, noteRanges, playheads) {
       const elapsed = Math.max(0, (audioCtx.currentTime - playheadStartAudioTime));
       const tick = elapsed / (playheadSecPerTick || 1e-6);
       if (elapsed >= totalDurationSec + 0.05) {
-        playing = false;
-        scheduled = [];
-        stopPlayhead();
-        updatePlayheads(0, false);
+        stopAll();
         return;
       }
       updatePlayheads(tick, true);
@@ -52,13 +49,9 @@ export function installPlaybackTools(viewState, noteRanges, playheads) {
   };
 
   const stopAll = () => {
-    for (const entry of scheduled) {
-      try {
-        entry.gain.gain.cancelScheduledValues(0);
-        entry.osc.stop();
-      } catch {}
-    }
-    scheduled = [];
+    if (schedulerTimer !== null) clearInterval(schedulerTimer);
+    schedulerTimer = null;
+    scheduler?.stop(); scheduler = null;
     playing = false;
     stopPlayhead();
   };
@@ -73,71 +66,20 @@ export function installPlaybackTools(viewState, noteRanges, playheads) {
       : notes.filter((n) => String(n.track) === String(selection));
     if (!selectedNotes.length) return;
 
-    const bpm = viewState?.getTempo?.() ?? 120;
-    const secPerTick = 60 / (bpm * division);
-
+    const requestedTempo = Number(viewState?.getTempo?.());
+    const bpm = Number.isFinite(requestedTempo) && requestedTempo > 0 ? requestedTempo : 120;
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.resume?.().catch(() => {});
     const now = audioCtx.currentTime + 0.02;
-
-    const MAX_SCHEDULE_NOTES = 12000;
-    let maxTick = 0;
-
-    let scheduledCount = 0;
-    let lastNoteEndSec = 0;
-    for (const n of selectedNotes) {
-      if (scheduledCount >= MAX_SCHEDULE_NOTES) break;
-      const start = Number(n.startTick) || 0;
-      const dur = Math.max(1, Number(n.durationTicks) || 1);
-      maxTick = Math.max(maxTick, start + dur);
-      const startSec = start * secPerTick;
-      const endSec = (start + dur) * secPerTick;
-
-      const osc = audioCtx.createOscillator();
-      osc.type = "triangle";
-      osc.frequency.value = toHz(n.midi);
-      const gain = audioCtx.createGain();
-      gain.gain.value = 0;
-      osc.connect(gain).connect(audioCtx.destination);
-
-      const t0 = now + startSec;
-      const t1 = now + endSec;
-      gain.gain.setValueAtTime(0, t0);
-      gain.gain.linearRampToValueAtTime(0.06, t0 + 0.01);
-      gain.gain.linearRampToValueAtTime(0.0, Math.max(t0 + 0.02, t1 - 0.01));
-
-      osc.start(t0);
-      osc.stop(t1 + 0.02);
-
-      scheduled.push({ osc, gain });
-      scheduledCount += 1;
-      lastNoteEndSec = Math.max(lastNoteEndSec, endSec);
-    }
-
-    const windowSeconds = Math.min(600, Math.max(1, lastNoteEndSec + 4));
-
-    if (clickTrackEnabled) {
-      const maxSec = windowSeconds;
-      let beatIdx = 0;
-      for (let beatTick = 0; beatTick * secPerTick <= maxSec; beatTick += division, beatIdx += 1) {
-        const tClick = now + beatTick * secPerTick;
-        const osc = audioCtx.createOscillator();
-        osc.type = "square";
-        osc.frequency.value = (beatIdx % 4 === 0) ? 900 : 750;
-        const gain = audioCtx.createGain();
-        gain.gain.value = 0;
-        osc.connect(gain).connect(audioCtx.destination);
-        gain.gain.setValueAtTime(0, tClick);
-        gain.gain.linearRampToValueAtTime(0.08, tClick + 0.005);
-        gain.gain.linearRampToValueAtTime(0.0, tClick + 0.03);
-        osc.start(tClick);
-        osc.stop(tClick + 0.05);
-        scheduled.push({ osc, gain });
-      }
-    }
-
+    scheduler = createViewerScheduler(audioCtx, selectedNotes, division, bpm, clickTrackEnabled, now);
+    scheduler.pump();
+    schedulerTimer = setInterval(() => {
+      if (playing && audioCtx.currentTime - now >= totalDurationSec + 0.05) stopAll();
+      else scheduler?.pump();
+    }, 100);
     playheadStartAudioTime = now;
-    playheadSecPerTick = secPerTick;
-    totalDurationSec = Math.min(windowSeconds, lastNoteEndSec + 0.5);
+    playheadSecPerTick = scheduler.secondsPerTick;
+    totalDurationSec = scheduler.duration + 0.5;
     playing = true;
     startPlayhead();
   };

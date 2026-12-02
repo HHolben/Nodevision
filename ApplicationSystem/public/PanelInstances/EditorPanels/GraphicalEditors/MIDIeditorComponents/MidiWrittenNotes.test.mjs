@@ -11,6 +11,19 @@ import { renderWrittenNotes } from './MidiWrittenRenderer.mjs';
 import { midiToVexKey } from './MidiEditorHelpers.mjs';
 import { VexFlow as VF } from '/lib/vexflow/build/esm/entry/vexflow.js';
 
+test('exceptionally long sustains report the engraving guard instead of truncating', () => {
+ const doc={division:96,tracks:[]}, note={on:{tick:0},off:{tick:384*6000}};
+ assert.throws(()=>writtenSegments(doc,note),/too many notation segments/);
+ const partial=writtenGroups(doc,[note],{start:384*5000,end:384*5001});
+ assert.equal(partial.length,1);
+ assert.equal(partial[0][0].tick,384*5000);
+ assert.equal(partial[0][0].tieBefore,true); assert.equal(partial[0][0].tieAfter,true);
+});
+test('an oversized silence interval reports its measure guard', () => {
+ const doc=parseMidiDocument(createCelloStudyFixture());
+ assert.throws(()=>silenceSegments(doc,doc.tracks[0],0,doc.division*4*10001),/too many measures/);
+});
+
 test('written segments tie a sustained event across bars and group only equal durations', () => {
  const doc=parseMidiDocument(createCelloStudyFixture()), track=doc.tracks[0], before=new Uint8Array(serializeMidiDocument(doc));
  const note=doc.notes.find(n=>n.track===track && n.on.tick===672), segments=writtenSegments(doc,note);

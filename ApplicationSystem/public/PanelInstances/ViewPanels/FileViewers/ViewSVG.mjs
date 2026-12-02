@@ -6,6 +6,7 @@ import { installViewerSelection } from "../../../SvgGeometry/ViewerSelection.mjs
 import { svgContextPath } from "../../Common/Layers/svgLayersContext.mjs";
 
 import { installDocumentFrameZoom } from '/panels/documentFrameZoom.mjs';
+import { restrictInspectableSvgFrame } from './UntrustedDocumentFrame.mjs';
 
 export const wantsIframe = true;
 
@@ -28,6 +29,9 @@ export async function renderFile(filename, viewPanel, iframe, serverBase = "/Not
   if (!iframe) {
     iframe = document.createElement("iframe");
   }
+
+  // Same-origin inspection is only permitted while document scripts are disabled.
+  restrictInspectableSvgFrame(iframe);
 
   if (!viewPanel.contains(iframe)) {
     viewPanel.innerHTML = "";

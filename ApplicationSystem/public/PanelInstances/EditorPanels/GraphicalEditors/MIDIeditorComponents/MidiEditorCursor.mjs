@@ -4,6 +4,10 @@ import { measureBoundary } from './MidiMultiLayout.mjs';
 import { staffPositionToMidi } from './MidiClefs.mjs';
 import { insertionBoundary, resolveInsertionBoundary, moveOnsetBoundary, onsetGroup } from './MidiInsertionCursor.mjs';
 import { systemForNote, STAFF_GAP } from './MidiScoreLayout.mjs';
+import { caretTickForX } from './MidiCaretHitTest.mjs';
+import { orderedMusicalEvents } from './MidiInferredRests.mjs';
+import { wrappedCaretBoundaries } from './MidiWrappedRests.mjs';
+import { scrollMidiCaretIntoView } from './MidiCursorScroll.mjs';
 
 // Delegate document and renderer state to the owning editor instance.
 export function createMidiEditorCursor(context, actions) {
@@ -16,7 +20,9 @@ export function createMidiEditorCursor(context, actions) {
     const position = resolveInsertionBoundary(context.midiDocument, context.insertionCursor);
     if (!position || position.track !== context.scoreTrack) { context.cursorElement?.remove(); return; }
     const count = context.currentNotesData.length;
-    const row = count ? systemForNote(context.scoreLayout, Math.min(position.rank, count - 1)) : 0;
+    const wrapped = context.wrappedLayout;
+    const tick = wrapped && context.insertionCursor.tick >= wrapped.timelineEnd ? Math.max(0, wrapped.timelineEnd - 0.001) : context.insertionCursor.tick;
+    const row = wrapped ? wrapped.systemForTick(tick) : count ? systemForNote(context.scoreLayout, Math.min(position.rank, count - 1)) : 0;
     const mounted = context.mountedSystems.get(row);
     if (!mounted) { context.cursorElement?.remove(); return; }
     const next = context.renderedNoteBoxes[position.rank], previous = context.renderedNoteBoxes[position.rank - 1];
@@ -24,8 +30,12 @@ export function createMidiEditorCursor(context, actions) {
     let x = next ? (sameRow ? (previous.x + previous.w + next.x) / 2 : Math.max(78, next.x - 10)) : previous ? previous.x + previous.w + 10 : 85;
     const staff = context.multitrackLayout?.staves.find(item => item.track === context.scoreTrack);
     if (staff) {
-      x = context.multitrackLayout.xForTick(context.insertionCursor.tick);
-      if (position.right?.on.tick === context.insertionCursor.tick) x -= 14;
+      x = wrapped ? wrapped.systems[row].xForTick(context.insertionCursor.tick) * wrapped.zoom : context.multitrackLayout.xForTick(context.insertionCursor.tick);
+      if (position.right?.on.tick === context.insertionCursor.tick) x -= 14 * (wrapped?.zoom || 1);
+    }
+    else {
+      const boundaries=wrappedCaretBoundaries(context,row), exact=boundaries.find(item=>item.tick===context.insertionCursor.tick);
+      if (exact) x=exact.x;
     }
     if (!context.cursorElement) {
       context.cursorElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -36,9 +46,10 @@ export function createMidiEditorCursor(context, actions) {
       for (const [key, value] of Object.entries({x1:2,x2:2,y1:0,stroke:'#00a83b','stroke-width':3})) line.setAttribute(key,value);
       context.cursorElement.append(line);
     }
-    const height = mounted.staffBottom - mounted.staffTop + 12;
-    context.cursorElement.style.left = `${Math.min(context.scoreWidth - 12, x) - 2}px`;
-    context.cursorElement.style.top = `${(staff?.top ?? row * STAFF_GAP) + mounted.staffTop - 6}px`;
+    const height = (mounted.staffBottom - mounted.staffTop + 12) * (wrapped?.zoom || 1);
+    const right = wrapped ? wrapped.systems[row].width * wrapped.zoom : context.scoreWidth;
+    context.cursorElement.style.left = `${Math.min(right - 12, x) - 2}px`;
+    context.cursorElement.style.top = `${wrapped ? wrapped.systems[row].top + (staff.top + mounted.staffTop - 6) * wrapped.zoom : (staff?.top ?? row * STAFF_GAP) + mounted.staffTop - 6}px`;
     context.cursorElement.style.height = `${height}px`;
     context.cursorElement.firstChild.setAttribute('y2',height);
     context.cursorElement.dataset.tick = String(context.insertionCursor.tick);
@@ -46,19 +57,29 @@ export function createMidiEditorCursor(context, actions) {
     setActiveCursor(context.cursorElement);
     if (context.cursorElement.parentElement !== context.rendererDiv) context.rendererDiv.append(context.cursorElement);
   }
-  function scrollCaretIntoView() {
-    const area = context.editorAreaDiv, layout = context.multitrackLayout;
-    const staff = layout?.staves.find(item => item.track === context.scoreTrack);
-    if (!area || !staff) return;
-    const x = layout.xForTick(context.insertionCursor.tick), y = context.rendererDiv.offsetTop + staff.top;
-    let left = area.scrollLeft, top = area.scrollTop;
-    if (x < left + 20) left = Math.max(0, x - 20);
-    else if (x > left + area.clientWidth - 20) left = x - area.clientWidth + 20;
-    if (y < top) top = Math.max(0, y - 20);
-    else if (y + 120 > top + area.clientHeight) top = Math.max(0, y + 120 - area.clientHeight);
-    if (left !== area.scrollLeft || top !== area.scrollTop) area.scrollTo({ left, top, behavior: 'auto' });
-  }
+  const scrollCaretIntoView = () => scrollMidiCaretIntoView(context);
   function extendSelection(delta, resolved) {
+    if (context.midiDocument && context.scoreTrack) {
+      const events=orderedMusicalEvents(context.midiDocument,context.scoreTrack);
+      let range=context.keyboardSelection;
+      const signature=[...selection.state.ids].join(',');
+      if (!range || range.track!==context.scoreTrack || range.ids!==signature || range.anchorTick===undefined) {
+        const selected=events.filter(item=>selection.state.ids.has(item.id));
+        const start=selected.length ? selected.reduce((value,item)=>Math.min(value,item.tick),Infinity) : context.insertionCursor.tick;
+        const end=selected.length ? selected.reduce((value,item)=>Math.max(value,item.end),-Infinity) : start;
+        range={track:context.scoreTrack,anchorTick:delta<0?end:start,focusTick:delta<0?start:end};
+      }
+      const boundaries=[...new Set(events.flatMap(item=>[item.tick,item.end]))].sort((a,b)=>a-b);
+      const next=delta<0 ? boundaries.filter(tick=>tick<range.focusTick).at(-1) : boundaries.find(tick=>tick>range.focusTick);
+      if (next===undefined) return false;
+      range.focusTick=next;
+      const first=Math.min(range.anchorTick,next), last=Math.max(range.anchorTick,next);
+      const ids=events.filter(item=>item.tick>=first && item.tick<last).map(item=>item.id);
+      selection.restoreSelection({ids,primary:ids.at(-1) ?? null,anchor:ids[0] ?? null});
+      range.ids=[...selection.state.ids].join(','); context.keyboardSelection=range;
+      const rank=context.midiDocument.noteOrder.insertionRank({track:context.scoreTrack,id:-1,on:{tick:next,order:-Infinity}});
+      context.insertionCursor={...cursorSnapshotAt(rank),tick:next}; refreshNoteHighlights(); scrollCaretIntoView(); return true;
+    }
     const indices = selection.getSelectedIndices();
     let range = context.keyboardSelection;
     if (!range || range.track !== context.scoreTrack || range.ids !== [...selection.state.ids].join(',')) {
@@ -79,6 +100,21 @@ export function createMidiEditorCursor(context, actions) {
     if (!context.midiDocument) return false;
     const resolved = resolveInsertionBoundary(context.midiDocument, context.insertionCursor);
     if (!resolved || resolved.track !== context.scoreTrack) return false;
+    const events = context.multitrackLayout ? orderedMusicalEvents(context.midiDocument,context.scoreTrack) : [];
+    const rests = events.filter(item=>item.rest).map(item=>item.rest);
+    if (rests.length && !extend && (!selection.state.ids.size || rests.some(rest=>selection.state.ids.has(rest.id)))) {
+      const selectedRest = rests.find(rest => selection.state.ids.has(rest.id));
+      const current = context.insertionCursor.tick;
+      const boundaries = events.flatMap(item=>[item.tick,item.end]);
+      const candidates = boundaries.filter(tick => delta < 0 ? tick < current : tick > current).sort((a,b) => delta < 0 ? b-a : a-b);
+      const step=current+delta*context.midiDocument.division;
+      const tick = selectedRest ? (delta < 0 ? selectedRest.tick : selectedRest.tick+selectedRest.ticks) : Number.isFinite(candidates[0]) ? (delta<0 ? Math.max(step,candidates[0]) : Math.min(step,candidates[0])) : undefined;
+      if (Number.isFinite(tick)) {
+        const rank = context.midiDocument.noteOrder.insertionRank({track:context.scoreTrack,id:-1,on:{tick,order:-Infinity}});
+        clearNoteSelection(); context.insertionCursor = {...cursorSnapshotAt(rank),tick};
+        refreshNoteHighlights(); updateInsertionCursor(); scrollCaretIntoView(); return true;
+      }
+    }
     if (extend) return extendSelection(delta, resolved);
     context.keyboardSelection = null;
     let rank;
@@ -119,16 +155,36 @@ export function createMidiEditorCursor(context, actions) {
     return true;
   }
   function placeInsertionCursor(x, y) {
+    if (context.wrappedLayout) {
+      const layout = context.wrappedLayout, row = layout.systemForY(y), system = layout.systems[row], mounted = context.mountedSystems.get(row), staff = layout.staffAtY(y);
+      if (!system || !mounted || !staff || staff.track !== context.scoreTrack || x < 73 * layout.zoom || x > system.width * layout.zoom) return false;
+      const localY = (y - system.top) / layout.zoom - staff.top;
+      if (localY < mounted.staffTop - 15 || localY > mounted.staffBottom + 15) return false;
+      const quantum = Math.max(1, Math.round(context.midiDocument.division / 4));
+      const tick = Math.max(system.start, Math.min(system.end, caretTickForX(context.midiDocument, context.scoreTrack, system, x / layout.zoom, quantum)));
+      const rank = context.midiDocument.noteOrder.insertionRank({ track: context.scoreTrack, id: -1, on: { tick, order: -Infinity } });
+      const position = Math.round((mounted.staffBottom - localY) / ((mounted.staffBottom - mounted.staffTop) / 8));
+      context.insertionPitch = Math.max(0, Math.min(127, staffPositionToMidi(context.currentClef, position)));
+      clearNoteSelection(); context.insertionCursor = { ...cursorSnapshotAt(rank), tick }; refreshNoteHighlights(); return true;
+    }
     const row = Math.floor(y / STAFF_GAP), mounted = context.mountedSystems.get(row);
     if (!mounted || x < 73 || x > context.scoreWidth || y < row * STAFF_GAP + mounted.staffTop - 15 || y > row * STAFF_GAP + mounted.staffBottom + 15) return false;
     const system = context.scoreLayout.systems[row];
     if (context.multitrackLayout) {
       const ticks = context.midiDocument.division, quantum = Math.max(1, Math.round(ticks / 4));
-      const tick = Math.max(0, Math.round(context.multitrackLayout.tickForX(x) / quantum) * quantum);
+      const tick = caretTickForX(context.midiDocument,context.scoreTrack,context.multitrackLayout,x,quantum);
       const rank = context.midiDocument.noteOrder.insertionRank({ track: context.scoreTrack, id: -1, on: { tick, order: -Infinity } });
       const position = Math.round((mounted.staffBottom - y) / ((mounted.staffBottom - mounted.staffTop) / 8));
       context.insertionPitch = Math.max(0, Math.min(127, staffPositionToMidi(context.currentClef, position)));
       clearNoteSelection(); context.insertionCursor = { ...cursorSnapshotAt(rank), tick }; refreshNoteHighlights(); return true;
+    }
+    const boundaries=wrappedCaretBoundaries(context,row);
+    if (boundaries.length) {
+      const tick=boundaries.reduce((best,item)=>Math.abs(item.x-x)<Math.abs(best.x-x)?item:best).tick;
+      const rank=context.midiDocument.noteOrder.insertionRank({track:context.scoreTrack,id:-1,on:{tick,order:-Infinity}});
+      const position=Math.round((row*STAFF_GAP+mounted.staffBottom-y)/((mounted.staffBottom-mounted.staffTop)/8));
+      context.insertionPitch=Math.max(0,Math.min(127,staffPositionToMidi(context.currentClef,position)));
+      clearNoteSelection(); context.insertionCursor={...cursorSnapshotAt(rank),tick}; refreshNoteHighlights(); return true;
     }
     let rank = system.start, distance = Infinity;
     for (let i = system.start; i <= system.end; i++) {

@@ -11,6 +11,7 @@ import { editMidiNotes, insertMidiNote } from './MidiDocument.mjs';
 import { prepareClefChange, prepareVisibilityChange } from './MidiNotationMetadata.mjs';
 import { prepareInitialProgramChange } from './MidiPrograms.mjs';
 import { prepareAddTrack, prepareDeleteTrack, prepareRenameTrack } from './MidiTrackTransactions.mjs';
+import { prepareRestChange, liveRests, ticksForRest } from './MidiRests.mjs';
 
 // Revisions are unique even when a new edit replaces the redo branch.
 export function createMidiHistory(doc, limit = 100) {
@@ -76,10 +77,10 @@ export function createMidiHistory(doc, limit = 100) {
     get canUndo() { return undoStack.length > 0; },
     get canRedo() { return redoStack.length > 0; },
     markSaved(rev = revision) { savedRevision = rev; },
-    trackChange(change, selection = null) {
+    trackChange(change, selection = null, selectionAfter = selection) {
       if (!change) return null;
       change.apply(true);
-      const entry = record([], [], selection, selection, [], []); entry.trackChange = change;
+      const entry = record([], [], selection, selectionAfter, [], []); entry.trackChange = change;
       return change.track;
     },
     extendTrackEnd(track, target, selection = null) {
@@ -107,18 +108,27 @@ export function createMidiHistory(doc, limit = 100) {
       entry.program = change;
       return true;
     },
-    edit(changes, selectionBefore = null, selectionAfter = selectionBefore, lyricOptions = null) {
+    edit(changes, selectionBefore = null, selectionAfter = selectionBefore, lyricOptions = null, restSpecifications = []) {
       changes = changes.filter(c => c.delete || (c.pitch !== undefined && c.pitch !== c.note.on.data[1]) || (c.duration !== undefined && c.note.on.tick + c.duration !== c.note.off.tick) || (c.tick !== undefined && c.tick !== c.note.on.tick));
-      if (!changes.length) return false;
+      const rests = prepareRestChange(doc, restSpecifications, changes);
+      if (!changes.length && !rests) return false;
+      const changedRests = new Set(restSpecifications.map(spec => spec.rest));
+      for (const change of changes) {
+        if (change.delete) continue;
+        const start = change.tick ?? change.note.on.tick, end = start + (change.duration ?? change.note.off.tick - change.note.on.tick);
+        if (liveRests(doc,change.note.track).some(rest => !changedRests.has(rest) && rest.tick < end && rest.tick + rest.ticks > start)) throw Error('A note cannot overlap an authored rest.');
+        if (restSpecifications.some(spec => !spec.delete && (spec.track || spec.rest?.track) === change.note.track && (spec.tick ?? spec.rest.tick) < end && (spec.tick ?? spec.rest.tick) + ticksForRest(doc, spec.duration ?? spec.rest.duration) > start)) throw Error('A note cannot overlap an authored rest.');
+      }
       const lyrics = lyricOptions && prepareCombinedLyrics(doc, changes, lyricOptions.mode, lyricOptions.activeVerse);
       lyrics?.validate(true);
       const before = changes.map(c => snapshot(c.note));
       const beforeConstraints = constraints(before);
       editMidiNotes(doc, changes);
       const after = changes.map(c => snapshot(c.note));
-      if (before.every((s, i) => matchesState(s, after[i]))) return false;
+      if (before.every((s, i) => matchesState(s, after[i])) && !rests) return false;
+      rests?.apply(true);
       lyrics?.apply(true);
-      const entry = record(before, after, selectionBefore, selectionAfter, beforeConstraints, constraints(after)); entry.lyrics = lyrics; return true;
+      const entry = record(before, after, selectionBefore, selectionAfter, beforeConstraints, constraints(after)); entry.lyrics = lyrics; entry.rests = rests; return true;
     },
     pasteTracks(groups, tick, selectionBefore = null, lyricPlan = null) {
       if (!Array.isArray(groups) || !groups.length) throw Error('Empty MIDI passage.');
@@ -154,22 +164,26 @@ export function createMidiHistory(doc, limit = 100) {
     undo() {
       const entry = undoStack.at(-1); if (!entry) return null;
       entry.lyrics?.validate(false);
+      entry.rests?.validate(false);
       if (entry.trackChange) entry.trackChange.apply(false);
       else if (entry.program) entry.program.apply(entry.program.after, entry.program.before);
       else restore(entry.after, entry.before, entry.beforeConstraints, entry.end && { ...entry.end, expected: entry.end.after, target: entry.end.before });
+      entry.rests?.apply(false);
       entry.lyrics?.apply(false);
-      lastReplay = { from: entry.after, to: entry.before, kind: entry.trackChange?.kind || (entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
+      lastReplay = { from: entry.after, to: entry.before, kind: entry.trackChange?.kind || (entry.rests ? 'rests' : entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
       undoStack.pop(); redoStack.push(entry); revision = entry.previous; doc.modified = revision !== 0;
       return entry.selectionBefore;
     },
     redo() {
       const entry = redoStack.at(-1); if (!entry) return null;
       entry.lyrics?.validate(true);
+      entry.rests?.validate(true);
       if (entry.trackChange) entry.trackChange.apply(true);
       else if (entry.program) entry.program.apply(entry.program.before, entry.program.after);
       else restore(entry.before, entry.after, entry.afterConstraints, entry.end && { ...entry.end, expected: entry.end.before, target: entry.end.after });
+      entry.rests?.apply(true);
       entry.lyrics?.apply(true);
-      lastReplay = { from: entry.before, to: entry.after, kind: entry.trackChange?.kind || (entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
+      lastReplay = { from: entry.before, to: entry.after, kind: entry.trackChange?.kind || (entry.rests ? 'rests' : entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
       redoStack.pop(); undoStack.push(entry); revision = entry.next; doc.modified = true;
       return entry.selectionAfter;
     },

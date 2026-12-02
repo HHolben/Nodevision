@@ -3,10 +3,12 @@
 
 import { normalizeServedNotebookPath, toNotebookAssetUrl } from "/utils/notebookPath.mjs";
 import { installHtmlFrameZoom } from './HtmlFrameZoom.mjs';
+import { restrictDocumentFrame } from './UntrustedDocumentFrame.mjs';
 
 export const wantsIframe = true;
 
 export async function renderFile(path, viewPanel, iframe, serverBase) {
+  restrictDocumentFrame(iframe);
 
   // Ensure iframe is attached inside the panel
   if (!viewPanel.contains(iframe)) {
@@ -23,7 +25,7 @@ export async function renderFile(path, viewPanel, iframe, serverBase) {
 
   // Cross-origin safe error handler
   iframe.onerror = () => {
-    iframe.srcdoc = `<p style="color:red;">Error loading PHP file: ${path}</p>`;
+    iframe.srcdoc = '<p style="color:red;">Error loading PHP document.</p>';
   };
 
   // Runtime view controls never inject authored styles or intercept inaccessible frames.

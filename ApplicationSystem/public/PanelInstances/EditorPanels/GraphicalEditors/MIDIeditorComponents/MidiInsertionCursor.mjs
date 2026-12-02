@@ -42,8 +42,8 @@ export function cursorInsertion(doc, cursor) {
   if (!resolved) throw Error('No MIDI insertion position is available.');
   const { track, left, right } = resolved;
   if ((left && cursor.tick < left.off.tick) || (right && cursor.tick > right.on.tick)) throw Error('Choose a boundary outside overlapping notes.');
-  if (left && right && ((left.on.data[0] & 15) !== (right.on.data[0] & 15) || left.off.tick > right.on.tick)) {
-    throw Error('Choose a boundary outside overlapping notes and within one MIDI channel.');
+  if (left && right && left.off.tick > right.on.tick) {
+    throw Error('Choose a boundary outside overlapping notes.');
   }
   return { reference: left || right, location: { track, tick: cursor.tick, channel: cursor.channel } };
 }

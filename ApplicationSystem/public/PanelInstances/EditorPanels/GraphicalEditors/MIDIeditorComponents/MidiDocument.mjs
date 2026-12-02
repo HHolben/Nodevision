@@ -2,6 +2,7 @@
 // This module parses and serializes canonical Standard MIDI File events while preserving untouched file bytes and unrelated chunks. It validates note edits and maintains the indexes used by graphical editing and history.
 import { MidiIntervalIndex, indexMidiNotes, observeInsertedMidiNote } from './MidiIntervalIndex.mjs';
 import { createEmptyMidiBytes } from '../../../../utils/midiEmptyDocument.mjs';
+import { indexAuthoredRests, liveRests } from './MidiRests.mjs';
 // Standard MIDI File event model. Unmodified files are returned byte for byte.
 const u32 = (b, p) => ((b[p] * 0x1000000) + (b[p + 1] << 16) + (b[p + 2] << 8) + b[p + 3]) >>> 0;
 const be32 = n => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
@@ -80,6 +81,7 @@ export function parseMidiDocument(buffer) {
   if (doc.tracks.length !== trackCount) throw new Error('MIDI track count does not match header');
   doc.initiallyEmpty = doc.notes.length === 0 && doc.tracks.every(track => track.events.every(event => ![0x80, 0x90].includes(event.data[0] & 0xf0)));
   indexMidiNotes(doc);
+  indexAuthoredRests(doc);
   return doc;
 }
 export function createEmptyMidiDocument() { return parseMidiDocument(createEmptyMidiBytes()); }
@@ -160,6 +162,7 @@ export function insertMidiNote(doc, reference, pitch, duration, location = null)
   if (empty && (location ? [track] : doc.tracks).some(candidate => candidate.events.some(event => !event.deleted && [0x80, 0x90].includes(event.data[0] & 0xf0)))) throw new Error('Cannot insert into a score with unmatched MIDI note events');
   const start = location?.tick ?? (empty ? 0 : reference.off.tick), end = start + duration;
   if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(end)) throw new Error('Invalid insertion tick');
+  if (liveRests(doc,track).some(rest => rest.tick < end && rest.tick + rest.ticks > start)) throw new Error('Inserted note would overlap an authored rest.');
   const channel = location?.channel ?? 0;
   if (!Number.isInteger(channel) || channel < 0 || channel > 15) throw new Error('Invalid insertion channel');
   const endEvent = track.endEvent;

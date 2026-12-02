@@ -13,8 +13,12 @@ import { installPanelZoomShortcuts } from "./panels/panelZoomPan.mjs";
 import { installHyperlinkSelectionTracking } from "./ToolbarCallbacks/edit/hyperlinkSelection.mjs";
 import { installNodevisionMediaFallbackRuntime } from "./utils/mediaFallbackRuntime.mjs";
 import { createPerformanceOperation } from "./PerformanceDiagnostics.mjs";
+import { initializeApplicationDeviceService } from "./DeviceManagement/ApplicationDeviceLifecycle.mjs";
 import { initializeFpsOverlayFromPreference } from "./FpsOverlay.mjs";
 
+
+// Start the device service without enumeration or hardware access.
+try { initializeApplicationDeviceService(); } catch (error) { console.warn("Device service unavailable:", error); }
 
 //Initialize the status bar:
 initStatusBar();

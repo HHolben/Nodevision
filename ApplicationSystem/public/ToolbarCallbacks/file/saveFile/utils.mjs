@@ -80,8 +80,11 @@ export async function saveViaApi(payload) {
 export async function saveRasterCanvas(filePath) {
   const canvas = window.rasterCanvas;
   if (!(canvas instanceof HTMLCanvasElement)) return false;
+  const editor = window.__nvRasterEditorApi;
+  editor?.prepareSave?.();
+  const jpeg = /\.jpe?g$/i.test(String(filePath || '').replace(/[?#].*$/, ''));
 
-  if (typeof window.saveRasterImage === "function") {
+  if (!jpeg && typeof window.saveRasterImage === "function") {
     if (window.saveRasterImage.length >= 2) {
       await window.saveRasterImage(canvas, filePath);
     } else {
@@ -90,13 +93,21 @@ export async function saveRasterCanvas(filePath) {
     return true;
   }
 
-  const dataURL = canvas.toDataURL("image/png");
-  const base64Data = dataURL.replace(/^data:image\/png;base64,/, "");
+  let source = canvas;
+  if (jpeg) {
+    source = document.createElement('canvas'); source.width = canvas.width; source.height = canvas.height;
+    const context = source.getContext('2d'); context.fillStyle = editor?.getJpegBackground?.() || '#ffffff';
+    context.fillRect(0, 0, source.width, source.height); context.drawImage(canvas, 0, 0);
+  }
+  const mimeType = jpeg ? 'image/jpeg' : 'image/png';
+  const dataURL = source.toDataURL(mimeType);
+  if (!dataURL.startsWith(`data:${mimeType};base64,`)) throw new Error(`Could not encode ${mimeType}`);
+  const base64Data = dataURL.slice(dataURL.indexOf(',') + 1);
   await saveViaApi({
     path: filePath,
     content: base64Data,
     encoding: "base64",
-    mimeType: "image/png",
+    mimeType,
   });
   return true;
 }

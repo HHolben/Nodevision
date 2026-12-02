@@ -67,6 +67,8 @@ function activeEditorIsDirty(nextPath = "", options = {}) {
   if (isCodeEditorOpen() && Boolean(window.__nvCodeEditorDirty)) return true;
 
   if (isGraphicalEditorOpen()) {
+    const html = window.__nvActiveHtmlEditorContext;
+    if (html?.kind === 'html' && samePath(html.filePath, editorPath) && html.isDirty) return true;
     return Boolean(window.NodevisionState?.fileIsDirty);
   }
 
@@ -88,8 +90,8 @@ async function saveActiveEditor(path, target = null) {
   return true;
 }
 
-async function proceedWithSwitch(nextPath, proceed) {
-  await proceed?.();
+async function proceedWithSwitch(nextPath, proceed, discarded) {
+  await proceed?.({ allowDirtyHtmlReplacement: discarded });
   window.dispatchEvent(new CustomEvent("nodevision-editor-file-switch-accepted", {
     detail: { filePath: nextPath },
   }));
@@ -126,9 +128,13 @@ export function guardFileSwitch(nextPath, proceed, options = {}) {
     switching = true;
     prompt.setBusy(true);
     try {
+      const html = window.__nvActiveHtmlEditorContext;
+      if (html?.ownsRevisionSave && samePath(html.filePath, pending.currentPath) && html.isSaving) {
+        throw new Error('A save is in progress. Wait for it to finish before switching.');
+      }
       if (pending.target && !pending.target.isCurrent()) throw new Error("The original editor is no longer active. Cancel and select the file again.");
       if (save) await saveActiveEditor(pending.currentPath, pending.target);
-      await proceedWithSwitch(pending.nextPath, pending.proceed);
+      await proceedWithSwitch(pending.nextPath, pending.proceed, !save);
       hide();
     } catch (err) {
       prompt.showError(`Could not ${save ? "save and switch" : "switch"}: ${err?.message || err}`);
@@ -157,9 +163,9 @@ export function requestNodevisionFileSelection(filePath, options = {}) {
   const graphicalTarget = !selectedIsDirectory && options.switchGraphicalEditor
     ? window.__nvGetGraphicalEditorFileSwitchTarget?.() || null
     : null;
-  guardFileSwitch(nextPath, async () => {
+  guardFileSwitch(nextPath, async ({ allowDirtyHtmlReplacement = false } = {}) => {
     if (graphicalTarget && !samePath(graphicalTarget.filePath, nextPath)) {
-      await graphicalTarget.switchTo(nextPath);
+      await graphicalTarget.switchTo(nextPath, { allowDirtyHtmlReplacement });
     }
     try {
       options.beforeSelected?.(nextPath);

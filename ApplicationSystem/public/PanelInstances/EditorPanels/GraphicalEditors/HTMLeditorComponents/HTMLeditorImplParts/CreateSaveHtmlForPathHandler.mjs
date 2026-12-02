@@ -86,7 +86,7 @@ export function createCleanupHTMLActiveContextHandler(owner) {
     owner.htmlSession.htmlEditorDisposed = true;
     removeHtmlPropertiesContext(owner.htmlSession.htmlEditorContext);
     owner.htmlSession.transactions.dispose();
-    owner.htmlSession.sourceDocument.provenance.dispose();
+    owner.htmlSession.sourceDocument.dispose();
     owner.htmlSession.selection.dispose();
     if (window.HTMLLayersContext === owner.htmlSession.layersContext) window.HTMLLayersContext = null;
     owner.htmlSession.wysiwyg.__nvHtmlTransactions = null;

@@ -30,8 +30,9 @@ export async function setupPanel(panel, instanceVars = {}) {
     window.addEventListener("nv-svg-editor-context-ready", ready);
     window.addEventListener("nv-midi-layers-provider-changed", ready);
     window.addEventListener("nv-waveform-layers-provider-changed", ready);
+    window.addEventListener("nv-html-layers-provider-changed", ready);
     window.addEventListener("activePanelChanged", ready);
-    panel.__nvCleanupLayersPanel = () => { window.removeEventListener("nv-svg-layers-provider-changed", ready); window.removeEventListener("nv-svg-editor-context-ready", ready); window.removeEventListener("nv-midi-layers-provider-changed", ready); window.removeEventListener("nv-waveform-layers-provider-changed", ready); window.removeEventListener("activePanelChanged", ready); };
+    panel.__nvCleanupLayersPanel = () => { window.removeEventListener("nv-svg-layers-provider-changed", ready); window.removeEventListener("nv-svg-editor-context-ready", ready); window.removeEventListener("nv-midi-layers-provider-changed", ready); window.removeEventListener("nv-waveform-layers-provider-changed", ready); window.removeEventListener("nv-html-layers-provider-changed", ready); window.removeEventListener("activePanelChanged", ready); };
     return;
   }
 
@@ -130,19 +131,22 @@ export async function setupPanel(panel, instanceVars = {}) {
   const boundSvgContext = getActiveSvgLayersContext();
   const boundMidiContext = window.MIDILayersContext;
   const boundWaveformContext = activeWaveformProvider();
-  const onProviderChanged = () => { if (panel.isConnected && (getActiveSvgLayersContext() !== boundSvgContext || window.MIDILayersContext !== boundMidiContext || activeWaveformProvider() !== boundWaveformContext)) setupPanel(panel, instanceVars); };
+  const boundHtmlContext = window.HTMLLayersContext;
+  const onProviderChanged = () => { if (panel.isConnected && (getActiveSvgLayersContext() !== boundSvgContext || window.MIDILayersContext !== boundMidiContext || activeWaveformProvider() !== boundWaveformContext || window.HTMLLayersContext !== boundHtmlContext)) setupPanel(panel, instanceVars); };
   const onActivation = () => queueMicrotask(onProviderChanged);
   window.addEventListener("activePanelChanged", onActivation);
   window.addEventListener("nv-svg-layers-provider-changed", onProviderChanged);
   window.addEventListener("nv-svg-editor-context-ready", onProviderChanged);
   window.addEventListener("nv-midi-layers-provider-changed", onProviderChanged);
   window.addEventListener("nv-waveform-layers-provider-changed", onProviderChanged);
+  window.addEventListener("nv-html-layers-provider-changed", onProviderChanged);
   panel.__nvCleanupLayersPanel = () => {
     window.removeEventListener("activePanelChanged", onActivation);
     window.removeEventListener("nv-svg-layers-provider-changed", onProviderChanged);
     window.removeEventListener("nv-svg-editor-context-ready", onProviderChanged);
     window.removeEventListener("nv-midi-layers-provider-changed", onProviderChanged);
     window.removeEventListener("nv-waveform-layers-provider-changed", onProviderChanged);
+    window.removeEventListener("nv-html-layers-provider-changed", onProviderChanged);
     if (typeof teardown === "function") teardown();
   };
 }

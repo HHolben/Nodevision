@@ -10,6 +10,7 @@ import { parseMIDI, renderInfoTable } from './MidiViewerParts/MidiViewerParsing.
 import { installPlaybackTools } from './MidiViewerParts/MidiViewerPlayback.mjs';
 import { renderPianoRoll } from "./MidiViewerParts/MidiPianoRoll.mjs";
 import { renderSheet } from "./MidiViewerParts/MidiStaffPreview.mjs";
+import { viewerNotation } from './MidiViewerParts/MidiViewerClefs.mjs';
 
 
 export async function renderFile(filePath, panel, iframe, serverBase, options = {}) {
@@ -29,8 +30,9 @@ export async function renderFile(filePath, panel, iframe, serverBase, options = 
   const operation = beginMidiLoad("viewer");
   const controller = new AbortController();
   const token = {};
+  let resizeObserver = null, resizeFrame = null;
   panel.__nvMidiViewToken = token;
-  panel._dispose = () => { controller.abort(); panel.__nvMidiViewContext?.destroy(); delete panel.__nvMidiViewContext; if (panel.__nvMidiViewToken === token) delete panel.__nvMidiViewToken; };
+  panel._dispose = () => { controller.abort(); resizeObserver?.disconnect(); if (resizeFrame !== null) cancelAnimationFrame(resizeFrame); panel.__nvMidiViewContext?.destroy(); delete panel.__nvMidiViewContext; if (panel.__nvMidiViewToken === token) delete panel.__nvMidiViewToken; };
   const isCurrent = () => panel.isConnected && panel.__nvMidiViewToken === token && (!options.isCurrent || options.isCurrent());
   panel.textContent = 'Loading MIDI file…';
 
@@ -49,16 +51,10 @@ export async function renderFile(filePath, panel, iframe, serverBase, options = 
     renderInfoTable(header, tracks, panel);
 
     try {
-      noteRanges = extractNoteRangesFromMIDI(buffer, { maxNotes: 200000 });
+      noteRanges = extractNoteRangesFromMIDI(buffer, { maxNotes: Infinity });
     } catch (err) {
       console.warn("ViewMIDI note range parse fallback:", err);
       throw new Error(`Cannot read MIDI note data: ${err.message}`, { cause: err });
-    }
-
-    if (noteRanges.notes.length >= 200000) {
-      const notice = document.createElement('p');
-      notice.textContent = 'The viewer displays up to 200,000 notes; the MIDI file itself is unchanged.';
-      panel.appendChild(notice);
     }
 
     operation?.record("parsed");
@@ -72,10 +68,22 @@ export async function renderFile(filePath, panel, iframe, serverBase, options = 
       window.__nvActivateFileViewHost?.(panel);
     }
     const pageState = { offset: 0 };
-    const renderStaff = () => renderSheet({ buffer, division: header.division, noteRanges, viewState }, panel, playheads, pageState, renderStaff);
+    let notation = {clefs:[],rests:[]};
+    try { notation = viewerNotation(buffer); } catch (error) { console.warn('MIDI viewer notation metadata unavailable:', error); }
+    const renderStaff = () => renderSheet({ buffer, division: header.division, noteRanges, viewState, document:notation.doc, trackClefs:notation.clefs, trackRests:notation.rests }, panel, playheads, pageState, renderStaff);
     renderStaff();
     operation?.record("staff-mounted");
-    viewState?.onSelectionChanged?.(() => { pageState.offset = 0; renderStaff(); });
+    viewState?.onSelectionChanged?.(() => { pageState.tracks?.clear(); pageState.scorePage=0; pageState.anchorTick=null; renderStaff(); });
+    if (typeof ResizeObserver === 'function') {
+      let lastWidth = panel.clientWidth;
+      resizeObserver = new ResizeObserver(() => {
+        if (!isCurrent() || panel.clientWidth === lastWidth) return;
+        lastWidth = panel.clientWidth;
+        if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => { resizeFrame = null; if (isCurrent()) renderStaff(); });
+      });
+      resizeObserver.observe(panel);
+    }
 
   } catch (err) {
     if (!isCurrent() || err?.name === 'AbortError') return false;
