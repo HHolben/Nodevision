@@ -198,6 +198,20 @@ const { installIframeActivation, cleanupViewIframeActivation, activateFileViewHo
 }
 
 {
+  const viewer = makeViewer("navigated.svg");
+  const frameWindow = new FakeEventTarget();
+  const iframe = new FakeIFrame(new FakeEventTarget(), frameWindow);
+  viewer.root.appendChild(iframe);
+  const before = window.listenerCount("blur");
+  installIframeActivation(iframe, viewer.root);
+  frameWindow.removeEventListener = () => { throw Object.assign(Error('Cross-origin'), { name: 'SecurityError' }); };
+  cleanupViewIframeActivation(viewer.root);
+  assert.equal(iframe.__nvFileViewActivationBridge, null);
+  assert.equal(window.listenerCount("blur"), before);
+  assert.equal(iframe.listenerCount("load"), 0);
+}
+
+{
   const viewer = makeViewer("host.svg");
   activateFileViewHost(viewer.root);
   assert.equal(window.activeCell, viewer.cell, "direct host activation also preserves owner cell identity");

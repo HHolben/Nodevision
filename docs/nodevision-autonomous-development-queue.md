@@ -1,5 +1,13 @@
 # Autonomous development queue
 
+## HTML editor functional regression update, 2026-12-02
+
+The full HTML editor remains the default, with its mode selector moved to Edit and its short-document canvas filling the panel. The isolated editor remains explicitly limited; its controlled canonical projection, script-disabled frame and existing DMS restrictions are retained. The authenticated disposable production browser checked both modes, dirty/pending-save guards, text edits, history, live preview, frame replacement, MIDI/image representation, save and reopen. The original `test3.html` was unavailable, so its specific blank appearance is not diagnosed. Security isolation of the legacy full editor and broader media/interaction acceptance remain open; see [the regression report](html-editor-functional-regression.md) and [trust boundaries](application-trust-boundaries.md).
+
+## Raster selection follow-up, 2026-12-02
+
+Screen-width vector selection overlays and the official Draw → Transform sub-toolbar are implemented and exercised in the authenticated production editor. See [IMG-1.1 verification](raster-img-1-1-selection-toolbar.md) for zoom, toolbar lifecycle and remaining verification limits.
+
 Continuation started 2026-11-26 06:18 UTC. At 10:57:25 UTC the elapsed wall time was approximately 4 h 39 min; the log has a timestamp gap after 06:46, so this is not a claim of continuous development. Preserve pre-existing dirty files. The complete continuation brief was subsequently supplied, including plane-fitting, final testing and deliverables. No additional elevation is authorized.
 
 | Task | Objective and acceptance | Dependencies | Status, implementation, tests and remaining work / blocker |

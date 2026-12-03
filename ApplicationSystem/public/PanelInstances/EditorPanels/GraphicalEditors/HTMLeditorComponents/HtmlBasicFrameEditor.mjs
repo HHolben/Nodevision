@@ -6,7 +6,8 @@ import { createHtmlFrameDocument } from './HtmlFrameDocument.mjs';
 import { createHtmlEditorSelection } from './HtmlEditorSelection.mjs';
 import { createHtmlFrameLayers } from './HtmlFrameLayers.mjs';
 import { createHtmlFrameImageControl } from './HtmlFrameImageControl.mjs';
-import { activateHtmlPropertiesContext, removeHtmlPropertiesContext } from '/PanelInstances/Common/HtmlProperties/HtmlPropertiesContexts.mjs';
+import { removeHtmlPropertiesContext } from '/PanelInstances/Common/HtmlProperties/HtmlPropertiesContexts.mjs';
+import { activateHtmlFrameContext } from './HtmlFrameActivation.mjs';
 
 export function mountBasicHtmlFrameEditor(path, container) {
   const owner = container.ownerDocument;
@@ -21,7 +22,8 @@ export function mountBasicHtmlFrameEditor(path, container) {
   const status = owner.createElement('span');
   const viewport = owner.createElement('div');
   const shell = owner.createElement('div');
-  label.textContent = 'Isolated basic editor: single-node typing, plain-text paste, images and limited Layers editing are available. Media, custom elements and most authored styles are inactive; multiline paste, composition and advanced tools are unavailable. ';
+  label.textContent = 'HTML editor: Isolated (limited editing). ';
+  label.title = 'Single-node typing, plain-text paste, images and limited Layers editing are available. Media, MIDI scores, custom elements and most authored styles are inactive; multiline paste, composition and advanced tools are unavailable.';
   save.type = 'button'; save.textContent = 'Save'; save.disabled = true;
   recovery.type = 'button'; recovery.textContent = 'Show committed HTML for recovery'; recovery.hidden = true;
   rebuild.type = 'button'; rebuild.textContent = 'Discard uncommitted frame changes and rebuild'; rebuild.disabled = true;
@@ -60,6 +62,7 @@ export function mountBasicHtmlFrameEditor(path, container) {
       'Editing frame navigated. Committed HTML can still be saved or recovered below.';
   } });
   const model = createHtmlFrameDocument(surface, path, { onChange: (dirty, error) => {
+    container.dispatchEvent?.(new CustomEvent('nodevision-html-authored-change'));
     if (!invalidated) status.textContent = error ? `Unable to synchronize edits: ${error.message}` : dirty ? 'Unsaved changes.' : 'Saved.';
     if (error) recovery.hidden = false;
     if (window.__nvActiveHtmlEditorContext === context && window.NodevisionState) window.NodevisionState.fileIsDirty = dirty;
@@ -88,14 +91,7 @@ export function mountBasicHtmlFrameEditor(path, container) {
       removeHtmlPropertiesContext(context);
     },
     activate() {
-      if (disposed) return false;
-      if (window.__nvPanelTabContentIsActive && !window.__nvPanelTabContentIsActive(container)) return false;
-      window.__nvActiveHtmlEditorContext = context;
-      if (layers) publishLayers(layers);
-      if (selection) activateHtmlPropertiesContext(context);
-      window.NodevisionState = window.NodevisionState || {};
-      Object.assign(window.NodevisionState, { currentMode: 'HTMLediting', selectedFile: path, activeEditorFilePath: path, fileIsDirty: model.isDirty });
-      return true;
+      return activateHtmlFrameContext({ context, container, path, selection, layers, publishLayers, disposed });
     }
   };
   container.__nvHtmlEditorContext = context;
@@ -141,6 +137,7 @@ export function mountBasicHtmlFrameEditor(path, container) {
         try { model.recoveryHtml(); recovery.hidden = false; } catch {}
         status.textContent = `Unable to open the isolated editor: ${error.message}`;
       }
+      throw error;
     }
   })();
   const saveClicked = async () => {

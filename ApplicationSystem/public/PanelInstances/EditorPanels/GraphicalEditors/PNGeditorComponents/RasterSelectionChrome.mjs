@@ -1,22 +1,17 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/PNGeditorComponents/RasterSelectionChrome.mjs
-// Builds the raster selection controls and overlays, positioned in the scrolling canvas coordinate system.
-export function createSelectionChrome(wrapper, container, canvas, callbacks) {
-  const toolbar = document.createElement('div'); toolbar.dataset.rasterSelectionControls = '';
-  toolbar.style.cssText = 'display:none;align-items:center;gap:4px;flex-wrap:wrap;font:12px sans-serif;padding:4px;background:#eee';
-  toolbar.innerHTML = `<label>Selection <select data-mode><option value="replace">Replace</option><option value="add">Add</option><option value="subtract">Subtract</option><option value="intersect">Intersect</option></select></label>
-  <button type="button" data-action="transform">Transform</button><button type="button" data-action="copy">Copy</button><button type="button" data-action="cut">Cut</button><button type="button" data-action="paste">Paste</button><button type="button" data-action="duplicate">Duplicate</button><button type="button" data-action="delete">Delete</button><button type="button" data-action="invert">Invert</button><button type="button" data-action="deselect">Deselect</button>
-  <span data-transform-controls style="display:none;align-items:center;gap:4px;flex-wrap:wrap">
-  <label>X <input data-value="x" type="number" step="1"></label><label>Y <input data-value="y" type="number" step="1"></label><label>W <input data-value="width" type="number" min="1" step="1"></label><label>H <input data-value="height" type="number" min="1" step="1"></label>
-  <label>Scale X% <input data-value="scaleX" type="number" min="1" step="1"></label><label>Scale Y% <input data-value="scaleY" type="number" min="1" step="1"></label>
-  <label>Rotate° <input data-value="rotation" type="number" step="1"></label><label>Skew X° <input data-value="skewX" type="number" min="-80" max="80"></label><label>Skew Y° <input data-value="skewY" type="number" min="-80" max="80"></label>
-  <button type="button" data-action="flipX">Flip H</button><button type="button" data-action="flipY">Flip V</button><label><input data-smooth type="checkbox"> Smooth</label><button type="button" data-action="commit">Commit</button><button type="button" data-action="cancel">Cancel</button></span>
-  <label title="Transparent areas are composited onto this color when saving JPEG">JPEG background <input data-jpeg-background type="color" value="#ffffff"></label><span data-status role="status"></span>`;
-  toolbar.querySelectorAll('input[type=number]').forEach(input => { input.style.width = '54px'; });
-  wrapper.insertBefore(toolbar, wrapper.firstChild);
-  const preview = document.createElement('canvas'), outline = document.createElement('canvas'), box = document.createElement('div');
+// Draws pixel-coordinate selection paths as screen-width SVG strokes, separate from image pixels.
+import { pixelBounds } from './RasterSelectionMask.mjs';
+const ns = 'http://www.w3.org/2000/svg';
+export function createSelectionChrome(wrapper, container, canvas) {
+  const preview = document.createElement('canvas'), outline = document.createElementNS(ns, 'svg'), box = document.createElement('div');
   preview.dataset.rasterTransformPreview = ''; outline.dataset.rasterSelectionOutline = ''; box.dataset.rasterTransformBox = '';
   for (const node of [preview, outline]) node.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;display:none';
-  preview.style.zIndex = '12'; outline.style.zIndex = '14'; box.style.cssText = 'position:absolute;display:none;border:1px solid #2684ff;box-sizing:border-box;z-index:18;cursor:move;touch-action:none';
+  preview.style.zIndex = '12'; outline.style.zIndex = '14'; outline.style.overflow = 'visible';
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#1687ff'); path.setAttribute('stroke-width', '1.5');
+  path.setAttribute('stroke-dasharray', '4 3'); path.setAttribute('vector-effect', 'non-scaling-stroke');
+  outline.append(path);
+  box.style.cssText = 'position:absolute;display:none;outline:1px solid #2684ff;box-sizing:border-box;z-index:18;cursor:move;touch-action:none';
   for (const handle of ['nw','n','ne','e','se','s','sw','w','rotate']) {
     const el = document.createElement('div'); el.dataset.rasterHandle = handle;
     const positions = {nw:['0%','0%'],n:['50%','0%'],ne:['100%','0%'],e:['100%','50%'],se:['100%','100%'],s:['50%','100%'],sw:['0%','100%'],w:['0%','50%'],rotate:['50%','-24px']};
@@ -24,38 +19,37 @@ export function createSelectionChrome(wrapper, container, canvas, callbacks) {
   }
   const pivot = document.createElement('span'); pivot.textContent = '+'; pivot.title = 'Transformation pivot'; pivot.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#2684ff;pointer-events:none'; box.append(pivot);
   container.append(preview, outline, box);
-  toolbar.addEventListener('click', event => { const action = event.target.closest('[data-action]')?.dataset.action; if (action) callbacks.action(action); });
-  toolbar.addEventListener('change', event => {
-    if (event.target.dataset.value) callbacks.value(event.target.dataset.value, Number(event.target.value));
-    if (event.target.matches('[data-smooth]')) callbacks.value('smooth',event.target.checked);
-  });
-  const updatePosition = () => {
+  function update(mask, floating, active) {
     const image = canvas.getBoundingClientRect(), outer = container.getBoundingClientRect();
-    return { left:image.left-outer.left+container.scrollLeft, top:image.top-outer.top+container.scrollTop, sx:image.width/canvas.width, sy:image.height/canvas.height, width:image.width, height:image.height };
-  };
-  function update(mask, floating, active, status = '') {
-    toolbar.style.display = active ? 'flex' : 'none'; toolbar.querySelector('[data-transform-controls]').style.display = floating ? 'inline-flex' : 'none';
-    if (status) toolbar.querySelector('[data-status]').textContent = status;
-    const p = updatePosition();
+    const p = {left:image.left-outer.left+container.scrollLeft,top:image.top-outer.top+container.scrollTop,sx:image.width/canvas.width,sy:image.height/canvas.height,width:image.width,height:image.height};
     for (const node of [preview,outline]) Object.assign(node.style,{left:`${p.left}px`,top:`${p.top}px`,width:`${p.width}px`,height:`${p.height}px`});
+    outline.setAttribute('viewBox', `0 0 ${canvas.width} ${canvas.height}`); outline.setAttribute('preserveAspectRatio', 'none');
     preview.style.display = floating ? 'block' : 'none'; outline.style.display = mask && !floating && active ? 'block' : 'none';
     box.style.display = floating && active ? 'block' : 'none';
-    if (floating) {
-      Object.assign(box.style,{left:`${p.left+floating.x*p.sx}px`,top:`${p.top+floating.y*p.sy}px`,width:`${floating.width*p.sx}px`,height:`${floating.height*p.sy}px`,transform:`rotate(${floating.rotation}deg) skew(${floating.skewX}deg, ${floating.skewY}deg)`});
-      for (const input of toolbar.querySelectorAll('[data-value]')) if (document.activeElement !== input) {
-        const key = input.dataset.value, number = key === 'scaleX' ? 100 * floating.width / floating.source.width : key === 'scaleY' ? 100 * floating.height / floating.source.height : floating[key];
-        input.value = String(Math.round(number * 100) / 100);
-      }
-      toolbar.querySelector('[data-smooth]').checked = floating.smooth;
-    }
+    if (floating) Object.assign(box.style,{left:`${p.left+floating.x*p.sx}px`,top:`${p.top+floating.y*p.sy}px`,width:`${floating.width*p.sx}px`,height:`${floating.height*p.sy}px`,transform:`rotate(${floating.rotation}deg) skew(${floating.skewX}deg, ${floating.skewY}deg)`});
   }
   function drawOutline(mask) {
-    outline.width=canvas.width; outline.height=canvas.height; if (!mask) return;
-    const ctx=outline.getContext('2d'), image=ctx.createImageData(canvas.width,canvas.height), w=canvas.width,h=canvas.height;
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){const i=y*w+x;if(!mask[i])continue;
-      if(x===0||y===0||x===w-1||y===h-1||!mask[i-1]||!mask[i+1]||!mask[i-w]||!mask[i+w]) { const c=((x+y)>>2)%2?255:0; image.data.set([c,c,c,255],i*4); }}
-    ctx.putImageData(image,0,0);
+    if (!mask) { path.setAttribute('d',''); return; }
+    const w=canvas.width,h=canvas.height, segments=[];
+    // Merge adjacent boundary edges to avoid one SVG segment per selected pixel.
+    for(let y=0;y<=h;y++) { let start=-1; for(let x=0;x<=w;x++) {
+      const edge=x<w && Boolean(y>0 && mask[(y-1)*w+x]) !== Boolean(y<h && mask[y*w+x]);
+      if(edge && start<0) start=x; if(!edge && start>=0){segments.push(`M${start} ${y}H${x}`);start=-1;}
+    }}
+    for(let x=0;x<=w;x++) { let start=-1; for(let y=0;y<=h;y++) {
+      const edge=y<h && Boolean(x>0 && mask[y*w+x-1]) !== Boolean(x<w && mask[y*w+x]);
+      if(edge && start<0) start=y; if(!edge && start>=0){segments.push(`M${x} ${start}V${y}`);start=-1;}
+    }}
+    path.setAttribute('d',segments.join(''));
   }
-  return { toolbar, preview, outline, box, update, drawOutline, mode:()=>toolbar.querySelector('[data-mode]').value,
-    jpegBackground:()=>toolbar.querySelector('[data-jpeg-background]').value, dispose:()=>{toolbar.remove();preview.remove();outline.remove();box.remove();} };
+  function drawGesture(gesture, tool) {
+    const points=gesture.points, start=points[0], end=points.at(-1);
+    if(tool==='lassoselect') path.setAttribute('d',points.map((p,i)=>`${i?'L':'M'}${p.x} ${p.y}`).join(''));
+    else {
+      const r=pixelBounds(start,end,canvas.width,canvas.height,gesture.shift&&tool==='ellipseselect');
+      path.setAttribute('d',tool==='ellipseselect' ? `M${r.x} ${r.y+r.height/2}a${r.width/2} ${r.height/2} 0 1 0 ${r.width} 0a${r.width/2} ${r.height/2} 0 1 0 ${-r.width} 0` : `M${r.x} ${r.y}h${r.width}v${r.height}h${-r.width}Z`);
+    }
+    outline.style.display='block';
+  }
+  return { preview, outline, box, update, drawOutline, drawGesture, dispose:()=>{preview.remove();outline.remove();box.remove();} };
 }

@@ -1,5 +1,9 @@
 # MIDI composition readiness — M1 interim report
 
+# Save regression investigation, 2026-12-02
+
+The reported OpenSSL-related document-save failure remains unconfirmed in the affected deployment; see [the document save investigation](document-save-regression-investigation.md). Authenticated production Chromium on the available host saved and reopened MIDI through the toolbar, shortcut and switch guard, and tested failure preservation and revision conflicts. This evidence does not certify the separate reported runtime or isolation environment.
+
 > M2.2 implemented for synchronous PPQN editing, viewing and publication: wrapped systems are the default, optional continuous layout is available subject to the key-change limitation, and long-score navigation and virtualized editing are verified through 1,024 measures. Production browser, publication and representative print checks passed. See [M2.2 results and remaining limits](midi-m2-2-checklist.md).
 
 > M2.1 reconciliation: both presentation modes passed real rest, selection, insertion, lyric and history workflows; track-local atomic insertion and remaining verification limitations are documented in the [composition punch list](midi-m2-1-punch-list.md). Older entries below are historical.

@@ -14,6 +14,13 @@ const RASTER_EDITING_MODES = new Set([
 
 const RASTER_FILE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "bmp", "webp", "ico"]);
 
+export function reportSaveFailure(path, error) {
+  const detail = error?.code === 'PERSISTENCE_ISOLATION_UNAVAILABLE'
+    ? 'The document save service is unavailable. Check the server and retry.'
+    : (error?.message || 'The save could not be completed.');
+  window.alert?.(`Could not save "${path}". ${detail}\n\nYour changes remain open; you can retry saving.`);
+}
+
 export function normalizeSavePath(pathValue) {
   return String(pathValue || "")
     .trim()

@@ -240,6 +240,24 @@
     "shortLabel": "Stitch"
   },
   {
+    "heading": "Transform",
+    "hotkeyText": "",
+    "parentHeading": "Draw",
+    "ToolbarCategory": "draw",
+    "callbackKey": "RasterTransform",
+    "preventDropdown": true,
+    "preventAutoSubToolbar": true,
+    "modes": ["GraphicalEditing", "PNGediting", "JPGediting", "JPEGediting", "GIFediting"],
+    "conditions": {"rasterTransformAvailable": true},
+    "shortLabel": "Transform"
+  },
+  {
+    "heading": "Raster Transform Controls",
+    "parentHeading": "Transform",
+    "script": "rasterTransformToolbar.mjs",
+    "modes": ["GraphicalEditing", "PNGediting", "JPGediting", "JPEGediting", "GIFediting"]
+  },
+  {
     "heading": "Animations",
     "hotkeyText": "",
     "parentHeading": "Draw",

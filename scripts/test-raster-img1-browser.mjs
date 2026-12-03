@@ -10,15 +10,15 @@ const temp = await fs.mkdtemp('/tmp/nv-raster-img1-'); process.env.NODEVISION_RO
 let server, browser;
 try {
 await fs.mkdir(path.join(temp, 'Notebook'), { recursive: true });
-for (const name of ['fixture.png','fixture.jpg']) {
-  const result = spawnSync('convert', ['-size','80x60','xc:#ee2211','-fill','#1122ee','-draw','rectangle 8,8 11,11',path.join(temp,'Notebook',name)], {encoding:'utf8'});
+for (const name of ['fixture.png','fixture.jpg','pixel.png']) {
+  const result = spawnSync('convert', ['-size',name==='pixel.png'?'32x32':'80x60','xc:#ee2211','-fill','#1122ee','-draw','rectangle 8,8 11,11',path.join(temp,'Notebook',name)], {encoding:'utf8'});
   if (result.status !== 0) throw Error(result.stderr);
 }
 const { default: createApp } = await import('../ApplicationSystem/server.mjs');
 const app = await createApp({ runtimeRoot: temp, applicationSystemRoot: path.join(repo, 'ApplicationSystem'), nodeModulesDir: path.join(repo, 'ApplicationSystem/node_modules'), host: '127.0.0.1', port: 0 });
 server = http.createServer(app);
 await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-browser = spawn('chromium', ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--window-size=1200,900', '--remote-debugging-pipe', `--user-data-dir=${path.join(temp, 'browser')}`, 'about:blank'], { detached:true, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
+browser = spawn('chromium', ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--window-size=1200,900', ...(process.env.NV_RASTER_DEVICE_SCALE_FACTOR ? [`--force-device-scale-factor=${process.env.NV_RASTER_DEVICE_SCALE_FACTOR}`] : []), '--remote-debugging-pipe', `--user-data-dir=${path.join(temp, 'browser')}`, 'about:blank'], { detached:true, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
 browser.stderr.on('data', data => process.stderr.write(data));
   let sequence = 0, buffer = ''; const pending = new Map();
   browser.stdio[4].on('data', data => {

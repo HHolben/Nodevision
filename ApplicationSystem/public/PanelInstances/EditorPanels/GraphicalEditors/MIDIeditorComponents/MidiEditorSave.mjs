@@ -47,11 +47,15 @@ export function createMidiEditorSave({ getDocument, getHistory, getFilePath, syn
       }, sameDocumentPath(targetPath, getFilePath()) ? getDiskRevision() : null, { onReload: createGraphicalReload(getFilePath(), getReloadElement) });
     if (saveResult.reloaded) return false;
     if (saveResult.savedCopy) { if (notify) notifyFileSaved(saveResult.savedCopy); return false; }
-    if (getDocument() === savingDocument && sameDocumentPath(targetPath, getFilePath())) setDiskRevision(nextDiskRevision);
+    const savedOriginal = sameDocumentPath(targetPath, getFilePath());
+    if (getDocument() === savingDocument && savedOriginal) setDiskRevision(nextDiskRevision);
     console.log("Saved MIDI file:", targetPath);
-    savingHistory?.markSaved(savingRevision);
-    if (getDocument() === savingDocument && getHistory() === savingHistory) syncMidiDirty();
+    if (savedOriginal) savingHistory?.markSaved(savingRevision);
+    if (savedOriginal && getDocument() === savingDocument && getHistory() === savingHistory) syncMidiDirty();
     if (notify) notifyFileSaved(targetPath);
+    // A later edit is still unsaved; callers such as the switch guard must not
+    // treat this snapshot as permission to discard it.
+    if (savedOriginal && getDocument() === savingDocument && getHistory() === savingHistory && savingHistory?.dirty) return false;
   };
 
   return { getEditorMIDI, saveMIDIFile };

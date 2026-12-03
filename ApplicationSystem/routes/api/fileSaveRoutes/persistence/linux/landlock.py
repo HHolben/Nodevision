@@ -86,6 +86,9 @@ def main():
         for target in ('/usr', '/lib', '/lib64'):
             add_rule(ruleset, target, READ | EXECUTE)
         add_rule(ruleset, '/etc/ssl', READ)
+        # Some distributions link this file into /etc/pki; Landlock rules
+        # apply to the resolved inode, not the symlink's containing directory.
+        add_rule(ruleset, '/etc/ssl/openssl.cnf', 1 << 2)
         worker_dir = os.path.join(app, 'routes/api/fileSaveRoutes/persistence/linux')
         for relative in WORKER_FILES:
             add_rule(ruleset, os.path.join(worker_dir, relative), 1 << 2)

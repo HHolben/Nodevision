@@ -11,6 +11,7 @@ const stubs = {
   './HtmlFrameLayers.mjs': 'export const createHtmlFrameLayers = () => ({ dispose() { globalThis.frameEditorTest.layersDisposed = true; } });'
 };
 registerHooks({ resolve(specifier, context, nextResolve) {
+  if (context.parentURL?.endsWith('/HtmlFrameActivation.mjs') && specifier === '/panels/createToolbar.mjs') return { url: 'data:text/javascript,export function updateToolbarState() {}', shortCircuit: true };
   if (context.parentURL?.endsWith('/HtmlBasicFrameEditor.mjs') && stubs[specifier]) return { url: 'data:text/javascript,' + encodeURIComponent(stubs[specifier]), shortCircuit: true };
   return nextResolve(specifier, context);
 } });

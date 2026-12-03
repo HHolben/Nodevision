@@ -81,6 +81,18 @@ test('MIDI copy recovery does not announce the original as saved', async t => {
   assert.equal(await saveFile(), false);
   assert.deepEqual(state.saved, []);
 });
+test('MIDI infrastructure failures are visible and leave the editor dirty for retry', async t => {
+  const state = editor(t, 'MIDIediting', 'score.mid');
+  const messages = [];
+  window.alert = message => messages.push(message);
+  window.NodevisionState.fileIsDirty = true;
+  window.saveMIDIFile = async () => { throw Object.assign(Error('worker failed'), { code: 'PERSISTENCE_ISOLATION_UNAVAILABLE' }); };
+  assert.equal(await saveFile(), false);
+  assert.match(messages[0], /save service is unavailable.*retry/i);
+  assert.equal(window.NodevisionState.fileIsDirty, true);
+  assert.deepEqual(state.saved, []);
+  await assert.rejects(saveFile({ throwOnError: true }), { code: 'PERSISTENCE_ISOLATION_UNAVAILABLE' });
+});
 for (const [mode, hook, path] of [['MIDIediting', 'saveMIDIFile', 'score.mid'], ['KMLeditorMode', 'currentSaveKML', 'map.kml']]) {
   test(`${mode} uses its native save hook`, async t => {
     const state = editor(t, mode, path);

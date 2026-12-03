@@ -58,14 +58,19 @@ export function installIframeActivation(iframe, ownerRoot = null) {
   };
   _editorState.removeDocumentListeners = () => {
     if (typeof _editorState.documentCleanup === "function") {
-      _editorState.documentCleanup();
+      // A frame can navigate to a different origin between attachment and cleanup.
+      try { _editorState.documentCleanup(); } catch (err) {
+        if (err?.name !== "SecurityError") throw err;
+      }
       _editorState.documentCleanup = null;
     }
     _editorState.attachedDoc = null;
   };
   _editorState.removeFrameWindowListeners = () => {
     if (typeof _editorState.frameWindowCleanup === "function") {
-      _editorState.frameWindowCleanup();
+      try { _editorState.frameWindowCleanup(); } catch (err) {
+        if (err?.name !== "SecurityError") throw err;
+      }
       _editorState.frameWindowCleanup = null;
     }
     _editorState.attachedFrameWindow = null;
@@ -101,6 +106,10 @@ export function installIframeActivation(iframe, ownerRoot = null) {
       owner: describeFileViewOwner(_editorState.root, iframe),
       event: describeIframeEvent(event)
     }));
+    // A WindowProxy can retain its identity across navigations while its
+    // underlying Window and listeners change.
+    _editorState.removeFrameWindowListeners();
+    _editorState.removeDocumentListeners();
     _editorState.tryAttachFrameWindow();
     _editorState.tryAttachDocument("load");
     _editorState.scheduleFocusedFrameActivation("iframe-load-active-element");

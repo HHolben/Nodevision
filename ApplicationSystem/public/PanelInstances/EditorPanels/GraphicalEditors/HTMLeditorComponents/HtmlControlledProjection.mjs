@@ -10,7 +10,8 @@ export function createHtmlControlledProjection({ head, body, hidden, resources =
   const live = () => { if (disposed) throw new Error('The controlled projection is disposed.'); };
   const isImageElement = source => resources && source.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
     (source.localName === 'img' || source.localName === 'picture' || (source.localName === 'source' && source.parentNode?.localName === 'picture'));
-  const canProject = source => controlledElement(source) || isImageElement(source);
+  const isMidiScore = source => source.nodeType === 1 && source.getAttribute('data-nv-midi-score') !== null;
+  const canProject = source => !isMidiScore(source) && (controlledElement(source) || isImageElement(source));
   function project(source) {
     const canonical = prepared.canonical;
     let node;
@@ -38,7 +39,7 @@ export function createHtmlControlledProjection({ head, body, hidden, resources =
     } else if (source.nodeType === 1) {
       node = markHtmlEmbeddedPlaceholder(document.createElement('span'), source.localName || 'content');
       node.setAttribute('contenteditable', 'false'); node.setAttribute('role', 'note');
-      node.textContent = `[${source.localName || 'Unsupported'} content is inactive in the editor]`;
+      node.textContent = `[${isMidiScore(source) ? 'MIDI score' : source.localName || 'Unsupported'} content is inactive in the editor]`;
       for (const child of node.childNodes) owned.add(child);
     } else throw new Error('An unsupported canonical node cannot be projected.');
     owned.add(node); canonical.associateNode(source, node);

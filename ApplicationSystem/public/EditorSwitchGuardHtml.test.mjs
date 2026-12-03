@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 const stubs = {
   './EditorSwitchPrompt.mjs': 'export const createEditorSwitchPrompt = () => globalThis.htmlGuardTest.prompt;',
-  '/ToolbarCallbacks/file/saveFile.mjs': 'export default async () => true;',
+  '/ToolbarCallbacks/file/saveFile.mjs': 'export default async (...args) => globalThis.htmlGuardTest.save(...args);',
   '/panels/createToolbar.mjs': 'export const updateToolbarState = () => {};',
   './NodevisionSelection.mjs': 'export const installNodevisionSelectionCompatibility = () => {}; export const setNodevisionSelectedPath = () => {};'
 };
@@ -14,7 +14,7 @@ registerHooks({ resolve(specifier, context, next) {
   return next(specifier, context);
 } });
 let callbacks, proceeded = 0, dirty = true, saving = false, errorMessage = '';
-globalThis.htmlGuardTest = { prompt: { describe() {}, hide() {}, setBusy() {}, showError(value) { errorMessage = value; }, show(value) { callbacks = value; } } };
+globalThis.htmlGuardTest = { save: async () => true, prompt: { describe() {}, hide() {}, setBusy() {}, showError(value) { errorMessage = value; }, show(value) { callbacks = value; } } };
 globalThis.document = { querySelector: () => null, getElementById: () => null };
 globalThis.window = { NodevisionState: { activeEditorFilePath: 'page.html', activePanelType: 'GraphicalEditor', fileIsDirty: false },
   __nvActiveHtmlEditorContext: { kind: 'html', filePath: 'page.html', ownsRevisionSave: true,
@@ -32,6 +32,15 @@ callbacks.onDiscard(); await new Promise(resolve => setTimeout(resolve, 0));
 assert.match(errorMessage, /save is in progress/i); assert.equal(proceeded, 1);
 callbacks.onCancel();
 saving = false;
+window.NodevisionState.fileIsDirty = true;
+htmlGuardTest.save = async () => { throw Object.assign(Error('worker failed'), { code: 'PERSISTENCE_ISOLATION_UNAVAILABLE' }); };
+guardEditorSwitch('page.html', () => proceeded++);
+callbacks.onSave(); await new Promise(resolve => setTimeout(resolve, 0));
+assert.match(errorMessage, /save service is unavailable.*retry/i);
+assert.equal(window.NodevisionState.fileIsDirty, true); assert.equal(proceeded, 1);
+htmlGuardTest.save = async () => true;
+callbacks.onSave(); await new Promise(resolve => setTimeout(resolve, 0));
+assert.equal(proceeded, 2); assert.equal(window.NodevisionState.fileIsDirty, false);
 let switched;
 window.__nvGetGraphicalEditorFileSwitchTarget = () => ({ filePath: 'page.html', isCurrent: () => true,
   async switchTo(path, options) { switched = { path, options }; } });

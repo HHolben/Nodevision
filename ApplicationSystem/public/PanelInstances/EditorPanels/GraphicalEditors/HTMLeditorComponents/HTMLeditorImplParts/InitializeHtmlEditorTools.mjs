@@ -119,6 +119,7 @@ export async function initializeHtmlEditorTools(scope) {
     scope.htmlSession.wrapper.replaceChildren(message);
     console.error(err);
     setWordCount(0);
+    throw err;
   }
   rehydrateLayoutCanvases(scope.htmlSession.wysiwyg, scope.filePath);
   try {

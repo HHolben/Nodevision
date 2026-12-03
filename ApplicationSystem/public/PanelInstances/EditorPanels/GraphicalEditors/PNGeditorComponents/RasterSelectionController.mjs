@@ -1,35 +1,30 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/PNGeditorComponents/RasterSelectionController.mjs
 // Integrates selection masks, floating transformations, editor history and the shared raster clipboard.
-import { createShapeMask, combineMasks, invertMask, maskBounds, pixelBounds } from './RasterSelectionMask.mjs';
+import { createShapeMask, combineMasks, invertMask, maskBounds } from './RasterSelectionMask.mjs';
 import { captureSelection, createFloating, drawFloating, renderFloating, transformedMask } from './RasterFloating.mjs';
 import { createSelectionChrome } from './RasterSelectionChrome.mjs';
 import { installSelectionGestures } from './RasterSelectionGestures.mjs';
 import { transformBasis } from './RasterTransformGeometry.mjs';
+import { registerRasterSelection, getActiveRasterSelection, notifyRasterSelection } from './RasterSelectionContext.mjs';
 let clipboard = null;
 const tools = new Set(['rectselect','ellipseselect','lassoselect']);
 export const isRasterSelectionTool = tool => tools.has(tool);
-export function installRasterSelection({ wrapper, container, canvas, history, onChange, onUndo, onRedo, isAvailable = () => true, isOwner = () => true }) {
-  let mask=null, floating=null, gestureTool=null, originalOpacity='', disposed=false;
-  const owns=()=>window.rasterCanvas===canvas && canvas.isConnected && isAvailable() && isOwner();
+export function installRasterSelection({ wrapper, container, canvas, history, onChange, onUndo, onRedo, isAvailable = () => true, isOwner = () => true, onStatus, filePath = '' }) {
+  let mask=null, floating=null, gestureTool=null, originalOpacity='', disposed=false, mode='replace', jpegBackground='#ffffff', lastStatus='';
+  let context;
+  const owns=()=>canvas.isConnected && isAvailable() && isOwner() && getActiveRasterSelection()===context;
   const active=()=>owns() && isRasterSelectionTool(window.NodevisionState?.drawTool) ? window.NodevisionState.drawTool : null;
   const selectTool=()=>{if(active())return;window.NodevisionState.drawTool='rectselect';window.dispatchEvent(new CustomEvent('nv-draw-tool-changed',{detail:{tool:'rectselect'}}));};
-  const chrome=createSelectionChrome(wrapper,container,canvas,{ action, value });
-  const refresh=(status='')=>{ if(disposed)return; chrome.update(mask,floating,Boolean(active()),status); };
+  const chrome=createSelectionChrome(wrapper,container,canvas);
+  const refresh=(status='')=>{ if(disposed)return; if(status){lastStatus=status;onStatus?.(status);} chrome.update(mask,floating,Boolean(active())); notifyRasterSelection(); };
   const updateMask=next=>{ mask=next && maskBounds(next,canvas.width,canvas.height) ? next : null; chrome.drawOutline(mask); refresh(); onChange?.(); };
   const reset=()=>{ if(floating) cancel(); updateMask(null); };
   const begin=gesture=>{ if(floating) cancel(); gestureTool=active(); drawGesture(gesture); };
-  const drawGesture=gesture=>{
-    chrome.outline.width=canvas.width;chrome.outline.height=canvas.height;
-    const ctx=chrome.outline.getContext('2d'), points=gesture.points, start=points[0], end=points.at(-1);
-    ctx.strokeStyle='#1687ff';ctx.lineWidth=Math.max(1,canvas.width/(canvas.getBoundingClientRect().width||1));ctx.setLineDash([4,3]);ctx.beginPath();
-    if(gestureTool==='lassoselect'){ctx.moveTo(start.x,start.y);for(const p of points.slice(1))ctx.lineTo(p.x,p.y);}
-    else {const r=pixelBounds(start,end,canvas.width,canvas.height,gesture.shift&&gestureTool==='ellipseselect'); if(gestureTool==='ellipseselect')ctx.ellipse(r.x+r.width/2,r.y+r.height/2,r.width/2,r.height/2,0,0,Math.PI*2);else ctx.rect(r.x,r.y,r.width,r.height);}
-    ctx.stroke();chrome.outline.style.display='block';
-  };
+  const drawGesture=gesture=>chrome.drawGesture(gesture,gestureTool);
   const finish=(gesture,canceled)=>{
     if(canceled){chrome.drawOutline(mask);refresh();return;}
     const next=createShapeMask(canvas.width,canvas.height,gestureTool,gesture.points,gesture.shift&&gestureTool==='ellipseselect');
-    const mode=chrome.mode();updateMask(mask ? combineMasks(mask,next,mode) : mode==='subtract'||mode==='intersect' ? null : next);
+    updateMask(mask ? combineMasks(mask,next,mode) : mode==='subtract'||mode==='intersect' ? null : next);
   };
   const startFloating=(source=null,pasted=false)=>{
     if(floating)return true;
@@ -104,7 +99,16 @@ export function installRasterSelection({ wrapper, container, canvas, history, on
       clipboard={width:temp.width,height:temp.height,data:image.data,mask:selected};paste();
     }).catch(()=>{if(!owns())return;if(clipboard)paste();else refresh('Unable to read clipboard image');});
   };
-  const layout=()=>{if(!active()&&floating)cancel();refresh();};window.addEventListener('keydown',key,true);window.addEventListener('paste',pasteEvent,true);window.addEventListener('nv-draw-tool-changed',layout);window.addEventListener('resize',layout);container.addEventListener('scroll',layout);
-  return { reset, commit, cancel, refresh, bounds:()=>mask&&maskBounds(mask,canvas.width,canvas.height), jpegBackground:chrome.jpegBackground,
-    dispose(){cancel();disposed=true;gestureDispose();window.removeEventListener('keydown',key,true);window.removeEventListener('paste',pasteEvent,true);window.removeEventListener('nv-draw-tool-changed',layout);window.removeEventListener('resize',layout);container.removeEventListener('scroll',layout);chrome.dispose();} };
+  context={
+    state:()=>({available:owns(),tool:active(),mode,hasSelection:!!mask,floating,hasClipboard:!!clipboard,status:lastStatus,jpegBackground,isJpeg:/\.jpe?g$/i.test(filePath)}),
+    selectTool(tool){if(!owns()||!isRasterSelectionTool(tool))return;window.NodevisionState.drawTool=tool;window.dispatchEvent(new CustomEvent('nv-draw-tool-changed',{detail:{tool}}));},
+    setMode(next){if(owns()&&['replace','add','subtract','intersect'].includes(next)){mode=next;refresh();}},
+    setBackground(next){if(owns()&&/^#[0-9a-f]{6}$/i.test(next)){jpegBackground=next;refresh();}},
+    action(name){if(owns()&&active())action(name);},
+    value(name,input){if(owns()&&active())value(name,input);}
+  };
+  const unregister=registerRasterSelection(wrapper,context);
+  const layout=()=>{if(owns()&&!active()&&floating)cancel();refresh();};window.addEventListener('keydown',key,true);window.addEventListener('paste',pasteEvent,true);window.addEventListener('nv-draw-tool-changed',layout);window.addEventListener('resize',layout);window.addEventListener('activePanelChanged',layout);container.addEventListener('scroll',layout);
+  return { reset, commit, cancel, refresh, bounds:()=>mask&&maskBounds(mask,canvas.width,canvas.height), jpegBackground:()=>jpegBackground,
+    dispose(){cancel();disposed=true;unregister();gestureDispose();window.removeEventListener('keydown',key,true);window.removeEventListener('paste',pasteEvent,true);window.removeEventListener('nv-draw-tool-changed',layout);window.removeEventListener('resize',layout);window.removeEventListener('activePanelChanged',layout);container.removeEventListener('scroll',layout);chrome.dispose();} };
 }

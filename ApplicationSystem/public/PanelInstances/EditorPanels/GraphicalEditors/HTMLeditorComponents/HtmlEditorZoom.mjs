@@ -6,12 +6,15 @@ export function installHtmlEditorZoom(owner, viewport, content) {
   const spacer = document.createElement('div');
   const layer = document.createElement('div');
   spacer.style.cssText = 'position:relative;min-width:100%';
-  layer.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0';
+  layer.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column';
   content.replaceWith(spacer); spacer.append(layer); layer.append(content);
   let geometric = 1, reading = 1, disposed = false;
   const paint = () => {
     if (disposed) return;
     layer.style.width = `${viewport.clientWidth / reading}px`;
+    // The layer is absolutely positioned, so its contents otherwise shrink to
+    // their text height and leave the rest of an empty page uneditable.
+    layer.style.minHeight = `${viewport.clientHeight / (reading * geometric)}px`;
     layer.style.zoom = String(reading);
     layer.style.transform = `scale(${geometric})`;
     spacer.style.width = `${layer.offsetWidth * reading * geometric}px`;

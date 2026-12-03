@@ -49,7 +49,7 @@ const original = '<!DOCTYPE html><html><head><link rel="stylesheet" href="/probe
   '<p title="tip" onclick="authored()" style="font-weight: normal">Hello</p><img src="/probe.png">' +
   '<x-probe data-config="kept"><script>nested()</script></x-probe><button is="x-button">safe</button>' +
   '<svg><image href="/probe.svg"></image></svg><template><iframe src="/nested"></iframe></template>' +
-  '<div style="background: url(/probe.png)">Styled</div><script>bodyAuthored()</script><object data="/object"><embed src="/embed"></object><p is="x-paragraph">Custom built-in</p><p contenteditable="false">Locked</p></body></html>';
+  '<div style="background: url(/probe.png)">Styled</div><script>bodyAuthored()</script><object data="/object"><embed src="/embed"></object><p is="x-paragraph">Custom built-in</p><p contenteditable="false">Locked</p><div data-nv-midi-score="score.mid"></div></body></html>';
 let saved, waitForSave = false, completeSave;
 const session = createHtmlFrameDocument(surface, 'page.html', {
   request: async () => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode(original) }),

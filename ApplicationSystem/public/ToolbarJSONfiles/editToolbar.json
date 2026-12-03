@@ -1,4 +1,7 @@
 [
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"HTML Editor Mode","modes":["HTMLediting"]},
+  {"ToolbarCategory":"Edit","parentHeading":"HTML Editor Mode","heading":"Full HTML Editor","callbackKey":"htmlEditorFullMode","modes":["HTMLediting"]},
+  {"ToolbarCategory":"Edit","parentHeading":"HTML Editor Mode","heading":"Isolated HTML Editor (Limited)","callbackKey":"htmlEditorIsolatedMode","modes":["HTMLediting"]},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Score Timeline","callbackKey":"midiScoreTimeline","routeToActivePanel":true,"modes":["MIDIediting"]},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Wrapped Single-track Score","callbackKey":"midiScoreWrapped","routeToActivePanel":true,"modes":["MIDIediting"]},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Track","modes":["MIDIediting"],"preventDropdown":true},

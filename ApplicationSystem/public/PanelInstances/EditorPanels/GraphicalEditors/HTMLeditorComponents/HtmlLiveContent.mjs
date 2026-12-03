@@ -13,17 +13,20 @@ export function registerHtmlLiveContent(host, context) {
     sourceLabel: 'HTML Editor', mimeType: 'text/html',
     dirty: () => context.isDirty, getContent: () => context.getHTML(),
   });
-  const unsubscribe = context.transactions.subscribe(() => {
+  const schedule = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (!disposed && host.isConnected) touchLiveFileContentProvider(id, { reason: 'authored-change' });
     }, 80);
-  });
+  };
+  const unsubscribe = context.transactions?.subscribe?.(schedule) || (() => {});
+  host.addEventListener('nodevision-html-authored-change', schedule);
   incrementPerformanceCounter('GraphicalEditor.liveProviderRegistered');
   const cleanup = () => {
     if (disposed) return;
     disposed = true;
     clearTimeout(timer);
+    host.removeEventListener('nodevision-html-authored-change', schedule);
     unsubscribe();
     remove();
     incrementPerformanceCounter('GraphicalEditor.liveProviderRemoved');

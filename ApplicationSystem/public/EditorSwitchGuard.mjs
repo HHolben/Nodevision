@@ -82,7 +82,7 @@ function ensurePrompt() {
 async function saveActiveEditor(path, target = null) {
   target?.activate?.();
   if (!path) throw new Error("No active editor file path.");
-  const saved = await saveFile({ path, graphicalEditor: Boolean(target) });
+  const saved = await saveFile({ path, graphicalEditor: Boolean(target), throwOnError: true });
   if (!saved) throw new Error("Save failed.");
   if (!target) window.__nvCodeEditorDirty = false;
   if (window.NodevisionState) window.NodevisionState.fileIsDirty = false;
@@ -137,7 +137,10 @@ export function guardFileSwitch(nextPath, proceed, options = {}) {
       await proceedWithSwitch(pending.nextPath, pending.proceed, !save);
       hide();
     } catch (err) {
-      prompt.showError(`Could not ${save ? "save and switch" : "switch"}: ${err?.message || err}`);
+      const detail = err?.code === "PERSISTENCE_ISOLATION_UNAVAILABLE"
+        ? "The document save service is unavailable. Your changes are still open; check the server and retry."
+        : (err?.message || err);
+      prompt.showError(`Could not ${save ? "save and switch" : "switch"}: ${detail}`);
     } finally {
       switching = false;
       prompt.setBusy(false);

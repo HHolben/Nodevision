@@ -25,9 +25,10 @@ const profile=path.join(temp,'browser');
 const browser=spawn('chromium',['--headless','--disable-gpu','--disable-dev-shm-usage','--window-size=1200,900','--remote-debugging-port=0',`--user-data-dir=${profile}`,`http://127.0.0.1:${server.address().port}/`],{stdio:['ignore','ignore','pipe']});
 try {
  const endpoint=await new Promise((resolve,reject)=>{let s='';const timer=setTimeout(()=>reject(Error('Chromium endpoint timeout')),20000);browser.stderr.on('data',d=>{s+=d;const m=s.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(m){clearTimeout(timer);resolve(m[1])}});browser.on('exit',()=>reject(Error('Chromium exited')))});
- console.log('M1C: Chromium endpoint ready'); const ws=new WebSocket(endpoint);await new Promise((ok,fail)=>{const timer=setTimeout(()=>{try{ws.close();}catch{} fail(Error('Chromium DevTools WebSocket timeout'));},10000);ws.onopen=()=>{clearTimeout(timer);ok();};ws.onerror=e=>{clearTimeout(timer);fail(e);};});let seq=0;const pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}};
+ console.log('M1C: Chromium endpoint ready'); const ws=new WebSocket(endpoint);await new Promise((ok,fail)=>{const timer=setTimeout(()=>{try{ws.close();}catch{} fail(Error('Chromium DevTools WebSocket timeout'));},10000);ws.onopen=()=>{clearTimeout(timer);ok();};ws.onerror=e=>{clearTimeout(timer);fail(e);};});let seq=0;const pending=new Map(), missing=new Map();let toolbarUpdates=0;ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}else if(process.env.NV_MIDI_TRACE==='1'){if(m.method==='Network.responseReceived'&&m.params.response.status===404){const name=new URL(m.params.response.url).pathname;missing.set(name,(missing.get(name)||0)+1);}if(m.method==='Runtime.consoleAPICalled'&&m.params.args?.[0]?.value==='Updating Toolbar state')toolbarUpdates++;}};
  const call=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}))});
  console.log('M1C: DevTools connected'); const target=(await call('Target.getTargets')).targetInfos.find(t=>t.type==='page');const {sessionId}=await call('Target.attachToTarget',{targetId:target.targetId,flatten:true});
+ if(process.env.NV_MIDI_TRACE==='1'){await call('Network.enable',{},sessionId);await call('Runtime.enable',{},sessionId);}
  console.log('M1C: page navigation'); await call('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/`},sessionId);
  for(let i=0;i<200;i++){const r=await call('Runtime.evaluate',{expression:"location.origin !== 'null' && document.readyState === 'complete'",returnByValue:true},sessionId);if(r.result?.value)break;await new Promise(r=>setTimeout(r,50));}
  console.log('M1C: page ready'); const source=await fs.readFile(new URL('./midi-m21-browser.mjs',import.meta.url),'utf8');
@@ -49,7 +50,7 @@ try {
   const artifacts=process.env.NV_MIDI_ARTIFACT_DIR || path.join(repo,'docs/artifacts/m21');
   await fs.mkdir(artifacts,{recursive:true});await fs.copyFile(path.join(temp,'Notebook','m1c.mid'),path.join(artifacts,'composition.mid'));
   await fs.copyFile('/tmp/nodevision-m1c-workspace.png',path.join(artifacts,'editor.png'));
-  console.log('NV_MIDI_RESULT '+JSON.stringify(res.result.value));ws.close();
+  console.log('NV_MIDI_RESULT '+JSON.stringify(res.result.value));if(process.env.NV_MIDI_TRACE==='1')console.log('NV_MIDI_TRACE '+JSON.stringify({missing:[...missing],toolbarUpdates}));ws.close();
  } catch(error) {
   const status=await Promise.race([call('Runtime.evaluate',{expression:"document.body.dataset.m1b5Stage",returnByValue:true},sessionId),new Promise(resolve=>setTimeout(()=>resolve(null),2000))]);
   console.error('MIDI workspace stage:',status?.result?.value ?? 'unresponsive'); throw error;

@@ -39,7 +39,7 @@ export function publishHtmlEditorContext(scope) {
     if (!validation.ok) throw new Error(validation.error || "Refusing to save unsafe graphical HTML output.");
     return serialized;
   };
-  scope.htmlSession.saveHtmlForPath = createSaveHtmlForPathHandler({
+  const saveHtmlForPath = createSaveHtmlForPathHandler({
     get filePath() {
       return scope.filePath;
     },
@@ -47,6 +47,12 @@ export function publishHtmlEditorContext(scope) {
       return scope.htmlSession;
     }
   });
+  let saving = false;
+  scope.htmlSession.saveHtmlForPath = async (...args) => {
+    if (saving) throw Error('An HTML save is already in progress.');
+    saving = true;
+    try { return await saveHtmlForPath(...args); } finally { saving = false; }
+  };
   scope.htmlSession.htmlEditorContext = null;
   scope.htmlSession.htmlEditorDisposed = false;
   scope.htmlSession.setEditorHtmlForPath = null;
@@ -95,6 +101,7 @@ export function publishHtmlEditorContext(scope) {
     get isDirty() {
       return Boolean(scope.htmlSession.wysiwyg.__nvHtmlDirty);
     },
+    get isSaving() { return saving; },
     setInlineStyle(element, property, value, priority = "") {
       if (!scope.htmlSession.wysiwyg.contains(element) || element === scope.htmlSession.wysiwyg) throw new Error("Style target is outside this HTML body.");
       return scope.htmlSession.transactions.run("Inline style", () => {

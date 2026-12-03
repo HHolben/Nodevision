@@ -9,6 +9,7 @@ import { saveSvgEditor } from "./saveFile/SvgSave.mjs";
 import { saveSourceDocument } from './saveFile/SaveSourceDocument.mjs';
 import {
   notifyFileSaved,
+  reportSaveFailure,
   resolveFilePath,
   sameSavePath,
   saveRasterCanvas,
@@ -206,6 +207,8 @@ export default async function saveFile(options = {}) {
     return false;
   } catch (err) {
     console.error(`[saveFile] Failed to save "${filePath}":`, err);
+    if (options?.throwOnError) throw err;
+    reportSaveFailure(filePath, err);
     return false;
   }
 }

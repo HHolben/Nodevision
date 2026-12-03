@@ -1573,7 +1573,7 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   // Global Integration
   window.rasterCanvas = canvas;
   rasterSelection = installRasterSelection({ wrapper, container:canvasContainer, canvas, history,
-    onChange: () => { notifyLayoutChanged(); analysisTools?.refresh(); }, onUndo:performUndo, onRedo:performRedo,
+    onChange: () => { notifyLayoutChanged(); analysisTools?.refresh(); }, onUndo:performUndo, onRedo:performRedo, onStatus:updateRasterStatus, filePath,
     isAvailable: () => !assetPlacement?.hasPendingAssetPlacement(), isOwner: () => { const panel=activeToolPanel(); return !panel || panel===container || panel.contains(container); } });
   rasterSelection.refresh();
   const unregisterZoom = registerPanelZoomCapabilities(container, { getState: () => ({ zoom: state.displayWidth / state.logicalWidth }), geometric(command) {

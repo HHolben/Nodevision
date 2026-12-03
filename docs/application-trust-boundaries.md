@@ -2,6 +2,10 @@
 
 DMS-4.2 is **partial**; this document is an investigation and an incremental mitigation, not a security certification. DMS-4 remains partial and the DMS-3 workspace discovery workflow remains disabled. See [device management architecture](device-management-architecture.md).
 
+## HTML editor functional regression update, 2026-12-02
+
+The full graphical HTML editor is again the default and its mode commands are in Edit. The full editor still uses the application document and is not a security boundary for untrusted authored HTML. The isolated basic editor retains canonical parse5 ownership, controlled projection and a script-disabled editing frame; it identifies MIDI score content as inactive while retaining source. It is not yet a full replacement. The mode switch refuses dirty documents and pending saves. Authenticated disposable Chromium exercised both modes, frame replacement, live content and save/reopen; this functional test is not a DMS security certification. Privileged device-management authority and discovery remain disabled. See [the functional regression report](html-editor-functional-regression.md).
+
 ## Threat model and findings
 
 Application modules, editors, panels and application-supplied widget classes are intended to be trusted. `WidgetHost` constructs classes in the application realm; it is not a sandbox or a place to load untrusted widget classes. Imported or user-authored HTML, JavaScript, embedded content and published documents must be treated as untrusted even when stored in Notebook. Future virtual instruments and automation are also untrusted unless individually authenticated and authorized; external clients are outside the browser trust boundary. File paths, display names and panel IDs do not prove identity.

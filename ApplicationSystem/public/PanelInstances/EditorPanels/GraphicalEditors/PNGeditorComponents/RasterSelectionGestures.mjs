@@ -20,6 +20,7 @@ export function installSelectionGestures({ canvas, chrome, active, getFloating, 
   };
   const move = event => {
     if (!gesture || event.pointerId !== gesture.pointer) return;
+    if (!active()) { const canceled=gesture; gesture=null; if(canceled.kind==='select')finish(canceled,true); return; }
     event.preventDefault(); const p=point(event, gesture.kind === 'select'); if (!p) return;
     if (gesture.kind === 'select') { if (gesture.points.length === 1 || active() === 'lassoselect') gesture.points.push(p); else gesture.points[1]=p; gesture.shift=event.shiftKey; change(gesture); return; }
     const {initial:f,start,handle} = gesture, dx=p.x-start.x,dy=p.y-start.y;
@@ -30,8 +31,10 @@ export function installSelectionGestures({ canvas, chrome, active, getFloating, 
     }
     const patch=resizeFloating(f,handle,dx,dy,event.shiftKey);if(patch)updateFloating(patch);
   };
-  const up = event => { if (!gesture || event.pointerId!==gesture.pointer) return; const done=gesture;gesture=null; if(done.kind==='select')finish(done,event.type==='pointercancel'); };
+  const up = event => { if (!gesture || event.pointerId!==gesture.pointer) return; const done=gesture;gesture=null; if(done.kind==='select')finish(done,event.type==='pointercancel'||!active()); };
+  const cancelIfInactive = () => { if(gesture&&!active()){const canceled=gesture;gesture=null;if(canceled.kind==='select')finish(canceled,true);} };
+  window.addEventListener('activePanelChanged',cancelIfInactive);
   window.addEventListener('pointerdown',rememberDown,true); canvas.addEventListener('pointerdown',selectionDown); chrome.box.addEventListener('pointerdown',transformDown);
   window.addEventListener('pointermove',move); window.addEventListener('pointerup',up); window.addEventListener('pointercancel',up);
-  return () => { window.removeEventListener('pointerdown',rememberDown,true);canvas.removeEventListener('pointerdown',selectionDown);chrome.box.removeEventListener('pointerdown',transformDown);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up); };
+  return () => { window.removeEventListener('activePanelChanged',cancelIfInactive);window.removeEventListener('pointerdown',rememberDown,true);canvas.removeEventListener('pointerdown',selectionDown);chrome.box.removeEventListener('pointerdown',transformDown);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up); };
 }

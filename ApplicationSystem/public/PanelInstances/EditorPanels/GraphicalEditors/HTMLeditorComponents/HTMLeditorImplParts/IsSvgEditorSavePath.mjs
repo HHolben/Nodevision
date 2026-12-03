@@ -7,6 +7,7 @@ import { connectHtmlEditorInput } from "./ConnectHtmlEditorInput.mjs";
 import { initializeHtmlEditorTools } from "./InitializeHtmlEditorTools.mjs";
 import { createHtmlEditorCleanup } from "./CreateSetEditorHtmlForPathHandler.mjs";
 import { mountBasicHtmlFrameEditor } from '../HtmlBasicFrameEditor.mjs';
+import { createHtmlEditorModeController } from '../HtmlEditorModeController.mjs';
 
 // Is Svg Editor Save Path operations.
 export function isSvgEditorSavePath(pathValue) {
@@ -31,12 +32,7 @@ export function resolveEditorHookSavePath(editorLabel, editorPath, requestedPath
 // Main HTML Editor
 // --------------------------------------------------
 
-export async function renderEditor(filePath, container, options = {}) {
-  if (options.editingSurface === 'isolated-basic') {
-    const basic = mountBasicHtmlFrameEditor(filePath, container);
-    await basic.ready;
-    return () => basic.dispose();
-  }
+async function mountFullEditor(filePath, container, options) {
   const htmlSession = {};
   mountHtmlEditorShell({
     get container() {
@@ -52,56 +48,45 @@ export async function renderEditor(filePath, container, options = {}) {
       return options;
     }
   });
-  connectHtmlEditorInput({
-    get container() {
-      return container;
-    },
-    get htmlSession() {
-      return htmlSession;
-    },
-    get filePath() {
-      return filePath;
-    }
-  });
-  const stageResult46 = await initializeHtmlEditorTools({
-    get htmlSession() {
-      return htmlSession;
-    },
-    get container() {
-      return container;
-    },
-    get filePath() {
-      return filePath;
-    }
-  });
-  if (stageResult46) return stageResult46.value;
   const cleanup = createHtmlEditorCleanup({
+    get container() { return container; },
+    get htmlSession() { return htmlSession; }
+  });
+  let stageResult46;
+  try {
+    connectHtmlEditorInput({
     get container() {
       return container;
     },
     get htmlSession() {
       return htmlSession;
+    },
+    get filePath() {
+      return filePath;
     }
   });
-  let basic = null, disposed = false;
-  const notice = container.ownerDocument.createElement('div');
-  const button = container.ownerDocument.createElement('button');
-  const message = container.ownerDocument.createElement('span');
-  button.type = 'button'; button.textContent = 'Open isolated basic editor';
-  message.textContent = ' Legacy editor uses the application document; the isolated editor currently supports basic text editing only.';
-  notice.append(button, message);
-  htmlSession.wrapper.prepend(notice);
-  const switchSurface = () => {
-    if (disposed || basic) return;
-    if (htmlSession.wysiwyg.__nvHtmlDirty) { message.textContent = ' Save your changes before switching editors.'; return; }
-    button.disabled = true;
-    cleanup();
-    basic = mountBasicHtmlFrameEditor(filePath, container);
-  };
-  button.addEventListener('click', switchSurface);
-  return () => {
-    if (disposed) return;
-    disposed = true; button.removeEventListener('click', switchSurface);
-    if (basic) basic.dispose(); else cleanup();
-  };
+    stageResult46 = await initializeHtmlEditorTools({
+    get htmlSession() {
+      return htmlSession;
+    },
+    get container() {
+      return container;
+    },
+    get filePath() {
+      return filePath;
+    }
+    });
+  } catch (error) { cleanup(); throw error; }
+  if (stageResult46) return stageResult46.value;
+  return cleanup;
+}
+
+export async function renderEditor(filePath, container, options = {}) {
+  const controller = createHtmlEditorModeController(container, async mode => {
+    if (mode === 'full') return mountFullEditor(filePath, container, options);
+    const basic = mountBasicHtmlFrameEditor(filePath, container);
+    try { await basic.ready; } catch (error) { basic.dispose(); throw error; }
+    return () => basic.dispose();
+  });
+  return controller.start(options.editingSurface === 'isolated-basic' ? 'isolated-basic' : 'full');
 }
