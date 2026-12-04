@@ -25,7 +25,7 @@ export function startWorker(notebookRoot, userSettingsRoot, { python = 'python3'
   const child = spawn(python, [launcherPath, notebookRoot || '', userSettingsRoot, appRoot, node, workerPath], { stdio: ['pipe', 'pipe', 'pipe'] });
   const lines = createInterface({ input: child.stdout });
   const pending = new Map();
-  let next = 0, failure = null, stderr = '';
+  let next = 0, failure = null, stderr = '', responded = false;
   const fail = error => {
     if (failure) return;
     failure = error;
@@ -34,14 +34,15 @@ export function startWorker(notebookRoot, userSettingsRoot, { python = 'python3'
   };
   child.stderr.on('data', data => { stderr = (stderr + data.toString()).slice(-4096); });
   child.on('error', error => fail(Object.assign(Error(error.code === 'ENOENT' ? 'Notebook isolation unavailable: Python 3 was not found; install Python 3 to save Notebook files' : `Notebook isolation unavailable: ${error.message}`), { code: 'PERSISTENCE_ISOLATION_UNAVAILABLE' })));
-  child.on('close', () => fail(Object.assign(Error(stderr.trim() || 'Notebook isolation worker exited'), { code: 'PERSISTENCE_ISOLATION_UNAVAILABLE' })));
+  child.on('close', (exitCode, signal) => fail(Object.assign(Error(stderr.trim() || 'Notebook isolation worker exited'), { code: 'PERSISTENCE_ISOLATION_UNAVAILABLE', operation: responded ? 'worker_termination' : 'worker_startup', reason: signal ? `signal_${signal}` : `exit_${exitCode}` })));
   child.stdin.on('error', error => fail(Object.assign(Error(`Notebook isolation unavailable: ${error.message}`), { code: 'PERSISTENCE_ISOLATION_UNAVAILABLE' })));
   lines.on('line', line => {
     try {
       const message = JSON.parse(line), request = pending.get(message.id);
+      responded = true;
       if (!request) return;
       pending.delete(message.id);
-      if (message.error) request.reject(Object.assign(Error(message.error), { code: message.code }));
+      if (message.error) request.reject(Object.assign(Error(message.error), { code: message.code, operation: message.operation, reason: message.reason, osCode: message.osCode }));
       else request.resolve(message.result);
     } catch { fail(Object.assign(Error('Invalid persistence worker response'), { code: 'PERSISTENCE_ISOLATION_UNAVAILABLE' })); }
   });

@@ -59,7 +59,7 @@ for await (const line of input) {
     else throw Error('Invalid persistence worker operation');
     process.stdout.write(`${JSON.stringify({ id: message.id, result: result ?? null })}\n`);
   } catch (error) {
-    process.stdout.write(`${JSON.stringify({ id: JSON.parse(line).id, error: error.message, code: error.code })}\n`);
+    process.stdout.write(`${JSON.stringify({ id: JSON.parse(line).id, error: error.message, code: error.code, operation: error.operation, reason: error.reason, osCode: error.osCode })}\n`);
   }
 }
 if (opened) await opened.close();

@@ -6,6 +6,12 @@ import { validateSaveSourcePath } from './saveSourceGuard.js';
 import { rejectIfLanWriteDenied } from '../lanCooperationRoutes.js';
 import { createHash } from 'node:crypto';
 
+// Log only bounded operational details, never document paths or attribute values.
+function metadataFailure(res, error) {
+  console.error('Notebook persistence metadata failure:', { operation: error.operation, reason: error.reason, osCode: error.osCode });
+  return res.status(409).json({ error: error.message, code: error.code, reason: error.reason });
+}
+
 // Keep each server-managed save's validation and backup inside its write lock.
 export function createSaveHandler(ctx) {
   const NOTEBOOK_ROOT = ctx.notebookDir;
@@ -25,7 +31,9 @@ export function createSaveHandler(ctx) {
         const result = await recoverNotebookDocument({ notebookRoot: NOTEBOOK_ROOT, userSettingsRoot: USER_SETTINGS_ROOT, relativePath: req.body.path, backupRelativePath: req.body.restoreBackup, allowLegacy: req.body.allowLegacy === true, expectedSha256: req.body.expectedSha256 });
         return res.json({ success: true, ...result });
       } catch (error) {
-        if (error.code === 'PERSISTENCE_ISOLATION_UNAVAILABLE') return res.status(503).json({ error: error.message, code: error.code });
+        if (error.code === 'PERSISTENCE_ISOLATION_UNAVAILABLE') { console.error('Notebook persistence worker failure:', error.message); return res.status(503).json({ error: 'Notebook persistence worker unavailable; check server diagnostics.', code: error.code }); }
+        if (error.code === 'PERSISTENCE_METADATA_UNAVAILABLE') return metadataFailure(res, error);
+        if (error.code === 'PERSISTENCE_COMMIT_UNCERTAIN') { console.error('Notebook persistence commit uncertain:', { operation: error.operation, osCode: error.osCode }); return res.status(500).json({ error: error.message, code: error.code }); }
         if (['PERSISTENCE_BACKUP_INVALID', 'PERSISTENCE_LEGACY_BACKUP', 'PERSISTENCE_METADATA_UNAVAILABLE', 'PERSISTENCE_DIRECTORY_MOVED', 'REVISION_CONFLICT'].includes(error.code)) return res.status(409).json({ error: error.message, code: error.code });
         return res.status(400).json({ error: 'Unable to recover the requested backup.' });
       }
@@ -82,9 +90,11 @@ export function createSaveHandler(ctx) {
       });
     } catch (err) {
       if (err?.htmlValidation) return res.status(409).json({ error: err.message, code: err.code });
-      if (err?.code === 'PERSISTENCE_ISOLATION_UNAVAILABLE') return res.status(503).json({ error: err.message, code: err.code });
+      if (err?.code === 'PERSISTENCE_ISOLATION_UNAVAILABLE') { console.error('Notebook persistence worker failure:', err.message); return res.status(503).json({ error: 'Notebook persistence worker unavailable; check server diagnostics.', code: err.code }); }
       if (err?.code === 'PERSISTENCE_DIRECTORY_MOVED') return res.status(409).json({ error: err.message, code: err.code });
-      if (err?.code === 'PERSISTENCE_METADATA_UNAVAILABLE') return res.status(409).json({ error: err.message, code: err.code });
+      if (err?.code === 'PERSISTENCE_METADATA_UNAVAILABLE') return metadataFailure(res, err);
+      if (err?.code === 'PERSISTENCE_COMMIT_UNCERTAIN') { console.error('Notebook persistence commit uncertain:', { operation: err.operation, osCode: err.osCode }); return res.status(500).json({ error: err.message, code: err.code }); }
+      if (['EACCES', 'EPERM'].includes(err?.code)) { console.error('Notebook persistence permission failure:', { code: err.code }); return res.status(403).json({ error: 'Cannot save the document; check filesystem permissions and server diagnostics.', code: 'PERSISTENCE_PERMISSION_DENIED' }); }
       if (err?.code === "REVISION_CONFLICT") return res.status(409).json({error:err.message,code:err.code});
       if (err?.code === "UNSUPPORTED_ENCODING") {
         return res.status(400).json({ error: err.message });

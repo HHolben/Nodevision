@@ -1,14 +1,29 @@
 # Nodevision/ApplicationSystem/routes/api/fileSaveRoutes/persistence/linux/metadata.py
-# This helper reads and restores supported Linux file metadata through an inherited descriptor. It refuses metadata requiring security-specific handling and reports failures without exposing attribute values.
+# Inspect metadata through an inherited descriptor; never disclose attribute values in errors.
 import base64
 import errno
 import json
 import os
 import sys
 
-# ACLs are kernel-managed attributes; other system and security namespaces need separate policy.
-def supported(name):
-    return name.startswith('user.') or name == 'system.posix_acl_access'
+class MetadataError(Exception):
+    def __init__(self, operation, category, error=None):
+        self.operation, self.category, self.error = operation, category, error
+
+def category(name):
+    if name == 'system.posix_acl_access':
+        return 'acl'
+    if name == 'security.selinux':
+        return 'security_label'
+    if name.startswith('user.'):
+        return 'xattr'
+    return 'unsupported_metadata'
+
+def invoke(operation, kind, function, *args):
+    try:
+        return function(*args)
+    except OSError as error:
+        raise MetadataError(operation, kind, error) from error
 
 def attributes(fd):
     try:
@@ -16,10 +31,42 @@ def attributes(fd):
     except OSError as error:
         if error.errno in (errno.ENOTSUP, errno.EOPNOTSUPP):
             return None
-        raise
-    if any(not supported(name) for name in names):
-        raise ValueError('Unsupported security or system metadata requires special handling')
-    return {name: base64.b64encode(os.getxattr(fd, name)).decode('ascii') for name in names}
+        raise MetadataError('listxattr', 'xattr_enumeration', error) from error
+    result = {}
+    for name in sorted(names):
+        kind = category(name)
+        if kind == 'unsupported_metadata':
+            raise MetadataError('inspect', kind)
+        result[name] = base64.b64encode(invoke('getxattr', kind, os.getxattr, fd, name)).decode('ascii')
+    return result
+
+def apply(fd, wanted):
+    current = attributes(fd)
+    if current is None:
+        if wanted:
+            raise MetadataError('listxattr', 'unsupported_filesystem')
+        return
+    wanted = wanted or {}
+    for name in wanted:
+        if category(name) == 'unsupported_metadata':
+            raise MetadataError('inspect', 'unsupported_metadata')
+    # Labels are kernel/policy controlled. Only accept the label already assigned
+    # to the new inode; never relabel a file on behalf of a backup record.
+    if current.get('security.selinux') != wanted.get('security.selinux'):
+        raise MetadataError('verify_inherited_label', 'security_label')
+    for name in current:
+        if name not in wanted:
+            invoke('removexattr', category(name), os.removexattr, fd, name)
+    for name, value in wanted.items():
+        if name == 'security.selinux' or current.get(name) == value:
+            continue
+        try:
+            decoded = base64.b64decode(value, validate=True)
+        except (ValueError, TypeError) as error:
+            raise MetadataError('decode', category(name)) from error
+        invoke('setxattr', category(name), os.setxattr, fd, name, decoded)
+    if attributes(fd) != wanted:
+        raise MetadataError('verify', 'metadata_mismatch')
 
 def main():
     fd = 3
@@ -27,32 +74,21 @@ def main():
     if operation == 'read':
         print(json.dumps(attributes(fd)))
     elif operation == 'backup-write':
-        value = sys.stdin.buffer.read()
-        os.setxattr(fd, 'user.nodevision.backup', value)
+        invoke('setxattr', 'backup_metadata', os.setxattr, fd, 'user.nodevision.backup', sys.stdin.buffer.read())
     elif operation == 'backup-read':
-        print(os.getxattr(fd, 'user.nodevision.backup').decode('utf-8'))
+        print(invoke('getxattr', 'backup_metadata', os.getxattr, fd, 'user.nodevision.backup').decode('utf-8'))
     elif operation == 'apply':
-        wanted = json.load(sys.stdin)
-        current = attributes(fd)
-        if current is None:
-            if wanted:
-                raise ValueError('Destination filesystem does not support required metadata')
-            return
-        for name in current:
-            if name not in (wanted or {}):
-                os.removexattr(fd, name)
-        for name, value in (wanted or {}).items():
-            if not supported(name):
-                raise ValueError('Unsupported security or system metadata requires special handling')
-            os.setxattr(fd, name, base64.b64decode(value, validate=True))
-        if attributes(fd) != (wanted or {}):
-            raise ValueError('The filesystem did not retain the required metadata')
+        apply(fd, json.load(sys.stdin))
     else:
-        raise ValueError('Invalid metadata operation')
+        raise MetadataError('dispatch', 'invalid_request')
 
 if __name__ == '__main__':
     try:
         main()
-    except (OSError, ValueError, KeyError) as error:
-        print('Cannot preserve document access controls or extended attributes; check filesystem support and permissions', file=sys.stderr)
+    except MetadataError as error:
+        print(json.dumps({'operation': error.operation, 'reason': error.category,
+                          'osCode': errno.errorcode.get(error.error.errno) if error.error else None}), file=sys.stderr)
+        sys.exit(1)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(json.dumps({'operation': 'helper', 'reason': 'invalid_metadata', 'osCode': errno.errorcode.get(error.errno) if isinstance(error, OSError) else None}), file=sys.stderr)
         sys.exit(1)

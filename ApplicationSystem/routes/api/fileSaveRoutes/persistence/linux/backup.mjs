@@ -72,5 +72,5 @@ function validRecord(record, data) {
   if (!m || !Number.isInteger(m.uid) || m.uid < 0 || m.uid >= 0xffffffff || !Number.isInteger(m.gid) || m.gid < 0 || m.gid >= 0xffffffff || !Number.isInteger(m.mode) || m.mode < 0 || m.mode > 0o7777) return false;
   if (m.attributes === null) return true;
   if (!m.attributes || typeof m.attributes !== 'object' || Array.isArray(m.attributes)) return false;
-  return Object.entries(m.attributes).every(([name, value]) => (name.startsWith('user.') || name === 'system.posix_acl_access') && typeof value === 'string' && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value));
+  return Object.entries(m.attributes).every(([name, value]) => (name.startsWith('user.') || name === 'system.posix_acl_access' || name === 'security.selinux') && typeof value === 'string' && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value));
 }

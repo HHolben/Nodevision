@@ -62,6 +62,11 @@
   check(context.isDirty, 'Native text editing marks the full editor dirty');
   await chooseMode('Isolated HTML Editor (Limited)');
   check(cell.__nvHtmlEditorContext === context && alerts.some(value => /save your changes/i.test(value)), 'Mode switch preserves unsaved full-editor changes');
+  const beforeFailedFull = await originalFetch('/Notebook/fixture.html?before-full-failure', { cache: 'no-store' }).then(response => response.text());
+  window.fetch = (url, options) => String(url) === '/api/save' ? Promise.resolve(new Response(JSON.stringify({ code: 'PERSISTENCE_METADATA_UNAVAILABLE', error: 'Metadata cannot be preserved.' }), { status: 409, headers: { 'Content-Type': 'application/json' } })) : originalFetch(url, options);
+  let fullRejected = false; try { await context.save('fixture.html'); } catch { fullRejected = true; } finally { window.fetch = originalFetch; }
+  check(fullRejected && context.isDirty && root.textContent.includes('Visible heading edited'), 'Full editor retains unsaved edits after metadata failure');
+  check(await originalFetch('/Notebook/fixture.html?after-full-failure', { cache: 'no-store' }).then(response => response.text()) === beforeFailedFull, 'Full editor failed save preserves disk content');
   await context.save('fixture.html');
   await chooseMode('Isolated HTML Editor (Limited)');
   const isolated = await until(() => cell.__nvHtmlEditorContext?.editingSurface === 'isolated-basic' && cell.__nvHtmlEditorContext, 'Isolated editor did not open');
@@ -86,6 +91,11 @@
   replace.click();
   await until(() => replace.hidden && cell.querySelector('iframe[title="Isolated HTML editing surface"]') !== oldFrame, 'Editing frame replacement did not finish');
   check(isolated.getHTML().includes('Changed ') && isolated.isDirty, 'Frame replacement retains committed unsaved content');
+  const beforeFailedIsolated = await originalFetch('/Notebook/fixture.html?before-isolated-failure', { cache: 'no-store' }).then(response => response.text());
+  window.fetch = (url, options) => String(url) === '/api/save' ? Promise.resolve(new Response(JSON.stringify({ code: 'PERSISTENCE_METADATA_UNAVAILABLE', error: 'Metadata cannot be preserved.' }), { status: 409, headers: { 'Content-Type': 'application/json' } })) : originalFetch(url, options);
+  let isolatedRejected = false; try { await isolated.save('fixture.html'); } catch { isolatedRejected = true; } finally { window.fetch = originalFetch; }
+  check(isolatedRejected && isolated.isDirty && isolated.getHTML().includes('Changed '), 'Isolated editor retains unsaved edits after metadata failure');
+  check(await originalFetch('/Notebook/fixture.html?after-isolated-failure', { cache: 'no-store' }).then(response => response.text()) === beforeFailedIsolated, 'Isolated editor failed save preserves disk content');
   await isolated.save('fixture.html');
   await chooseMode('Full HTML Editor');
   const restored = await until(() => cell.__nvHtmlEditorContext?.editingSurface === 'full' && cell.__nvHtmlEditorContext, 'Full editor did not reopen');
