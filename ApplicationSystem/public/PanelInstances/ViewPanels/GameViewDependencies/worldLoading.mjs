@@ -48,6 +48,8 @@ import { createProceduralVoxelWorld } from "../../../MetaWorld/ProceduralVoxelWo
 import { validateVoxelWorld } from "../../../MetaWorld/ProceduralVoxelWorld/VoxelWorldDefinition.mjs";
 import { guardWorldLayerBridge } from "/MetaWorld/WorldAuthoringPermissions.mjs";
 import { projectIframe } from "./iframeProjection.mjs";
+import { safeFunctionCurveOrDefault } from './SafeFunctionCurve.mjs';
+import { extractMetaWorldPayload } from './MetaWorldPayload.mjs';
 import { serializeMesh } from "./worldSave.mjs";
 import { createEquationColliderPlaneMesh, makePlaneColliderRef, syncPlaneWaterVolumeRef } from "./equationColliderTool.mjs";
 import { readWorldGravityModel } from "./gravityModel.mjs";
@@ -116,10 +118,12 @@ function disposeCurrentMetaWorld(ctx = window.VRWorldContext) {
 }
 
 function parseMetaWorldDocument(htmlText) {
-  if (!String(htmlText || "").includes("nodevision-metaworld")) return null;
-  const doc = new DOMParser().parseFromString(htmlText, "text/html");
-  const script = doc.getElementById("nodevision-metaworld");
-  if (!script || script.type !== "application/json") return null;
+  const payload = extractMetaWorldPayload(htmlText);
+  if (payload === null) return null;
+  const doc = document.implementation.createHTMLDocument('');
+  const script = doc.createElement('script');
+  script.id = 'nodevision-metaworld'; script.type = 'application/json'; script.textContent = payload;
+  doc.body.append(script);
   return doc;
 }
 
@@ -2400,17 +2404,6 @@ export async function loadWorldFromFile(filePath, state, THREE, options = {}) {
       return null;
     };
 
-    const evaluateFunctionY = (equation, x) => {
-      try {
-        const fn = new Function("x", "Math", `"use strict"; return (${equation});`);
-        const y = fn(x, Math);
-        if (!Number.isFinite(y)) return null;
-        return Math.max(-100, Math.min(100, y));
-      } catch (_) {
-        return Math.sin(x);
-      }
-    };
-
     const createTileMapMesh = (def) => {
       const rows = Array.isArray(def.tiles) ? def.tiles : [];
       if (rows.length === 0) return null;
@@ -2507,11 +2500,12 @@ export async function loadWorldFromFile(filePath, state, THREE, options = {}) {
       const xMin = Number.isFinite(limits[0]) ? limits[0] : -8;
       const xMax = Number.isFinite(limits[1]) ? limits[1] : 8;
       const resolution = Number.isFinite(def.resolution) ? Math.max(16, Math.min(192, Math.floor(def.resolution))) : 96;
+      const evaluate = safeFunctionCurveOrDefault(equation);
       const points = [];
       for (let i = 0; i <= resolution; i += 1) {
         const t = i / resolution;
         const x = xMin + (xMax - xMin) * t;
-        const y = evaluateFunctionY(equation, x);
+        const y = evaluate(x);
         if (!Number.isFinite(y)) continue;
         points.push(new THREE.Vector3(x, y, 0));
       }

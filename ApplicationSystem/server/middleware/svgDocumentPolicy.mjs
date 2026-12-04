@@ -4,7 +4,7 @@
 import path from 'node:path';
 
 export function applySvgDocumentPolicy(res, filePath) {
-  if (path.extname(filePath).toLowerCase() !== '.svg') return;
+  if (!['.svg', '.svgz'].includes(path.extname(filePath).toLowerCase())) return;
   // Separate CSP headers intersect; never replace a policy supplied by another layer.
   res.appendHeader('Content-Security-Policy', 'sandbox allow-same-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');

@@ -6,7 +6,7 @@ export function initToolbarWidget(host) {
   host.innerHTML = `<div data-raster-transform-toolbar style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
     <button data-tool="rectselect" title="Rectangle Select">Rectangle Select</button><button data-tool="ellipseselect" title="Ellipse Select (Shift for circle)">Ellipse Select</button><button data-tool="lassoselect" title="Lasso Select">Lasso Select</button>
     <label>Selection <select data-mode><option value="replace">Replace</option><option value="add">Add</option><option value="subtract">Subtract</option><option value="intersect">Intersect</option></select></label>
-    <button data-action="transform">Transform</button><button data-action="copy">Copy</button><button data-action="cut">Cut</button><button data-action="paste">Paste</button><button data-action="duplicate">Duplicate</button><button data-action="delete">Delete</button><button data-action="invert">Invert Selection</button><button data-action="deselect">Deselect</button>
+    <button data-action="transform">Transform</button><button data-action="grab" title="Grab (G)">Grab</button><button data-action="rotate" title="Rotate (R)">Rotate</button><button data-action="scale" title="Scale (S)">Scale</button><button data-action="copy">Copy</button><button data-action="cut">Cut</button><button data-action="paste">Paste</button><button data-action="duplicate">Duplicate</button><button data-action="delete">Delete</button><button data-action="invert">Invert Selection</button><button data-action="deselect">Deselect</button>
     <span data-transform-controls style="display:none;align-items:center;gap:4px;flex-wrap:wrap">
       <label>X <input data-value="x" type="number" step="1"></label><label>Y <input data-value="y" type="number" step="1"></label><label>W <input data-value="width" type="number" min="1" step="1"></label><label>H <input data-value="height" type="number" min="1" step="1"></label>
       <label>Scale X% <input data-value="scaleX" type="number" min="1" step="1"></label><label>Scale Y% <input data-value="scaleY" type="number" min="1" step="1"></label>
@@ -18,14 +18,15 @@ export function initToolbarWidget(host) {
   host.querySelectorAll('input[type=number]').forEach(input => { input.style.width='54px'; });
   function refresh() {
     const context=getActiveRasterSelection(), state=context?.state();
-    host.querySelectorAll('[data-tool]').forEach(button=>{const selected=state?.tool===button.dataset.tool;button.disabled=!state?.available;button.setAttribute('aria-pressed',String(selected));button.style.background=selected?'#bfdbfe':'';button.style.outline=selected?'2px solid #2563eb':'';});
+    host.querySelectorAll('[data-tool]').forEach(button=>{const selected=state?.tool===button.dataset.tool;button.disabled=!state?.available||Boolean(state?.modal);button.setAttribute('aria-pressed',String(selected));button.style.background=selected?'#bfdbfe':'';button.style.outline=selected?'2px solid #2563eb':'';});
     const selection=Boolean(state?.hasSelection || state?.floating), active=Boolean(state?.tool);
     host.querySelectorAll('[data-action]').forEach(button=>{
       const action=button.dataset.action;
-      button.disabled=!active || (['transform','copy','cut','duplicate','delete','deselect'].includes(action) && !selection) || (action==='paste'&&!state?.hasClipboard) || (['commit','cancel','flipX','flipY'].includes(action)&&!state?.floating);
+      button.disabled=(!active && !(['grab','rotate','scale'].includes(action)&&state?.available&&selection)) || (state?.modal&&!['commit','cancel'].includes(action)) || (['transform','grab','rotate','scale','copy','cut','duplicate','delete','deselect'].includes(action) && !selection) || (['grab','rotate','scale'].includes(action)&&state?.modal) || (action==='paste'&&!state?.hasClipboard) || (['commit','cancel','flipX','flipY'].includes(action)&&!state?.floating);
     });
-    const mode=host.querySelector('[data-mode]');mode.disabled=!state?.available; if(state)mode.value=state.mode;
+    const mode=host.querySelector('[data-mode]');mode.disabled=!state?.available||Boolean(state?.modal); if(state)mode.value=state.mode;
     host.querySelector('[data-transform-controls]').style.display=state?.floating?'inline-flex':'none';
+    host.querySelectorAll('[data-value],[data-smooth]').forEach(input=>{input.disabled=Boolean(state?.modal);});
     host.querySelector('[data-jpeg-group]').style.display=state?.isJpeg?'inline-flex':'none';
     host.querySelector('[data-jpeg-background]').disabled=!state?.available; if(state)host.querySelector('[data-jpeg-background]').value=state.jpegBackground;
     host.querySelector('[data-status]').textContent=state?.status || (state?'':'Open a raster editor');

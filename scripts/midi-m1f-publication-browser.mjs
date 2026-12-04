@@ -16,5 +16,14 @@
  const copy=await import('/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlScoreSaveCopy.mjs');await copy.saveHtmlScoreCopy(context,'Copies Nested/carol copy.html');check(true,'nested score copy saved');
  const updater=await import('/PanelInstances/EditorPanels/GraphicalEditorParts/UpdateGraphicalEditor.mjs');await updater.updateGraphicalEditor('carols.html',{force:true,host:cell.querySelector('[data-nv-graphical-editor-root]')});
  for(let i=0;i<200;i++){const widgets=[...cell.querySelectorAll('[data-nv-midi-score]')];if(widgets.length===2&&widgets.every(w=>w.shadowRoot?.querySelector('svg')))break;await pause(40);}
- check(cell.querySelectorAll('[data-nv-midi-score]').length===2,'published scores reopened');return {checks};
+ check(cell.querySelectorAll('[data-nv-midi-score]').length===2,'published scores reopened');
+ const view=document.createElement('div'),frame=document.createElement('iframe');
+ view.style.cssText='position:relative;width:800px;height:600px';view.append(frame);document.body.append(view);
+ await (await import('/PanelInstances/ViewPanels/FileViewers/ViewHTML.mjs')).renderFile('carols.html',view,frame,'/Notebook',{background:true});
+ for(let i=0;i<250;i++){const widgets=[...view.querySelectorAll('[data-nv-midi-score]')];if(widgets.length===2&&widgets.every(w=>w.shadowRoot?.querySelector('svg')))break;await pause(40);}
+ const viewed=[...view.querySelectorAll('[data-nv-midi-score]')];
+ check(viewed.length===2&&viewed.every(w=>w.shadowRoot?.querySelector('svg')),'published scores render in the sandboxed HTML File View');
+ check(frame.getAttribute('sandbox')==='allow-scripts','published File View remains opaque and script sandboxed');
+ view._dispose();view.remove();
+ return {checks};
 })()

@@ -26,7 +26,7 @@ const profile=await mkdtemp(path.join(os.tmpdir(),'nv-footnotes-'));
 let child, socket;
 try {
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  child=spawn(process.env.CHROMIUM || 'chromium',['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank']);
+  child=spawn(process.env.CHROMIUM || 'chromium',['--headless','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank']);
   const endpoint=await new Promise((resolve,reject)=>{
     let log=''; const timeout=setTimeout(()=>reject(Error('Chromium startup timeout')),15000);
     child.on('error',reject); child.stderr.on('data',data=>{log+=data;const match=log.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(match){clearTimeout(timeout);resolve(match[1]);}});

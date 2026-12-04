@@ -38,7 +38,7 @@ export async function createNewFile() {
     });
     if (!documentRequest) return;
 
-    const { filename, useTemplate } = documentRequest;
+    const { filename, useTemplate, wavSettings } = documentRequest;
     let result = null;
 
     if (/\.nvmap$/i.test(filename) && !useTemplate) {
@@ -46,7 +46,7 @@ export async function createNewFile() {
       result=await createMapFile(destinationDirectory?`${destinationDirectory}/${filename}`:filename);
       if(!result)return;
     } else if (!useTemplate) {
-      result = await createBlankFile(destinationDirectory, filename);
+      result = await createBlankFile(destinationDirectory, filename, wavSettings);
     } else {
       const selectedTemplate = await showTemplatePanel({ filename });
       if (!selectedTemplate) return;

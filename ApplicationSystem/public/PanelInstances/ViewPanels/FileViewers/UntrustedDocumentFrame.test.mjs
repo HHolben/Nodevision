@@ -29,12 +29,13 @@ assert.doesNotMatch(first.attributes.get('sandbox'), /allow-same-origin|allow-to
 globalThis.window = { activeCell: { contains: () => false }, addEventListener() {} };
 globalThis.location = { origin: 'http://localhost' };
 const requests = [];
+let documentPolicy = null;
 globalThis.fetch = async (url, options = {}) => {
   requests.push({ url, options });
   if (url === '/api/html-image-tickets') return { ok: true, json: async () => ({ group: 'group', urls: ['/api/html-image-content/token'] }) };
   if (url === '/api/html-image-previews') return { ok: true, json: async () => ({ id: 'preview' }) };
   if (options.method === 'DELETE') return { ok: true };
-  return { ok: true, text: async () => '<html><head></head><body><img src="image.png"></body></html>' };
+  return { ok: true, headers: { get: () => documentPolicy }, text: async () => '<html><head></head><body><img src="image.png"></body></html>' };
 };
 registerHooks({ resolve(specifier, context, nextResolve) {
   if (specifier === '/panels/createToolbar.mjs' && context.parentURL.endsWith('/ViewHTML.mjs')) {
@@ -44,6 +45,7 @@ registerHooks({ resolve(specifier, context, nextResolve) {
 } });
 const { renderFile } = await import('./ViewHTML.mjs');
 const panel = { contains: () => true, closest: () => null };
+documentPolicy = 'sandbox allow-scripts';
 const normal = frameFixture();
 await renderFile('folder/page.html', panel, normal.frame, '/Notebook', { background: true });
 assert.equal(requests[0].url, '/Notebook/folder/page.html');
@@ -55,6 +57,14 @@ for (const listener of normal.events.get('load')) listener();
 assert.ok(requests.some(entry => entry.url === '/api/html-image-previews/preview' && entry.options.method === 'DELETE'));
 panel._dispose();
 assert.equal(normal.events.has('load'), false);
+documentPolicy = "sandbox allow-scripts, default-src 'none'";
+const additional = frameFixture(), previousError = console.error;
+console.error = () => {};
+try { await renderFile('folder/page.html', panel, additional.frame, '/Notebook', { background: true }); }
+finally { console.error = previousError; }
+assert.match(additional.frame.documentText, /Error loading document/);
+panel._dispose();
+documentPolicy = null;
 const encoded = frameFixture();
 await renderFile('/Notebook/notes/é #1/page #2.html', panel, encoded.frame, '/Notebook', { background: true });
 assert.ok(requests.some(entry => entry.url === '/Notebook/notes/%C3%A9%20%231/page%20%232.html'));

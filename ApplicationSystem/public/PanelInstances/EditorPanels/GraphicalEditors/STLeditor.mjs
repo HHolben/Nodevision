@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/STLeditor.mjs
 // This file defines browser-side STLeditor logic for the Nodevision UI. It renders interface components and handles user interactions.
 
+import { matchesCommandShortcut, isShortcutTextTarget, editorOwnsActivePanel } from "/Commands/CommandShortcuts.mjs";
 import * as THREE from "/lib/three/three.module.js";
 import { STLLoader } from "/lib/three/STLLoader.js";
 import { OrbitControls } from "/lib/three/OrbitControls.js";
@@ -2407,7 +2408,7 @@ export async function renderEditor(
   }
 
   function onKeyDown(evt) {
-    if (state.destroyed) return;
+    if (state.destroyed || evt.defaultPrevented || isShortcutTextTarget(evt.target) || !editorOwnsActivePanel(container)) return;
     const activeEl = document.activeElement;
     if (activeEl !== container && !container.contains(activeEl)) return;
     const key = String(evt.key || "").toLowerCase();
@@ -2467,7 +2468,7 @@ export async function renderEditor(
 
     if (isSculptToolActive()) return;
 
-    if (key === "g") {
+    if (matchesCommandShortcut(evt, "transform.grab")) {
       evt.preventDefault();
       if (state.selection.size > 0) startActionMode("grab", evt);
       return;
@@ -2479,13 +2480,13 @@ export async function renderEditor(
       return;
     }
 
-    if (key === "s") {
+    if (matchesCommandShortcut(evt, "transform.scale")) {
       evt.preventDefault();
       if (state.selection.size > 0) startActionMode("scale", evt);
       return;
     }
 
-    if (key === "r") {
+    if (matchesCommandShortcut(evt, "transform.rotate")) {
       evt.preventDefault();
       if (state.selection.size > 0) startActionMode("rotate", evt);
       return;

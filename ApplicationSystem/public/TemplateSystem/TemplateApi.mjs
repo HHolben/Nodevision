@@ -63,14 +63,14 @@ export async function saveFileAsTemplate(payload) {
   return data;
 }
 
-export async function createBlankFile(destinationDirectory, filename) {
+export async function createBlankFile(destinationDirectory, filename, wavSettings) {
   const cleanDirectory = String(destinationDirectory || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
   const relativePath = cleanDirectory ? `${cleanDirectory}/${filename}` : filename;
 
   const response = await fetch("/api/create", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ path: relativePath }),
+    body: JSON.stringify({ path: relativePath, ...(wavSettings ? { wavSettings } : {}) }),
   });
 
   const textOrJson = await response.text();

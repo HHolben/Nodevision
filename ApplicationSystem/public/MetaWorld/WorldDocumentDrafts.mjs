@@ -2,6 +2,7 @@
 // This module retains unsaved declarative world definitions with their HTML source baseline so temporary views can share drafts without owning scene state.
 
 import { getLiveFileContentForPath, normalizeLiveFilePath } from "../LiveFileContent.mjs";
+import { parse } from '../vendor/html-canonical-parser/parse5.mjs';
 const drafts = new Map();
 function worldMarkup(html) {
   return (String(html).match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) || [])
@@ -32,13 +33,30 @@ export function readWorldDraft(path, sourceHtml, { allowSourceChange = false } =
   return structuredClone(draft.definition);
 }
 export function clearWorldDraft(path) { drafts.delete(normalizeLiveFilePath(path)); }
-export function readEmbeddedWorld(html, Parser = DOMParser) {
-  const doc = new Parser().parseFromString(html, "text/html");
-  // Recognize the same legacy candidates as the existing server loader; ambiguous JSON is never replaced.
-  const script = doc.querySelector('script#nodevision-metaworld') || doc.querySelector('script[data-nodevision-meta-world], script[type="application/json"]');
-  if (!script) return null;
+function inertWorldScript(html) {
+  const pending = [parse(String(html || ''))]; let fallback = null;
+  while (pending.length) {
+    const node = pending.pop();
+    if (node.tagName === 'script') {
+      const attribute = name => node.attrs?.find(item => item.name === name);
+      const text = () => (node.childNodes || []).map(child => child.value || '').join('');
+      if (attribute('id')?.value === 'nodevision-metaworld') return text();
+      if (fallback === null && (attribute('data-nodevision-meta-world') || attribute('type')?.value === 'application/json')) fallback = text();
+    }
+    for (let i = (node.childNodes?.length || 0) - 1; i >= 0; i--) pending.push(node.childNodes[i]);
+  }
+  return fallback;
+}
+export function readEmbeddedWorld(html, Parser) {
+  let text;
+  if (Parser) {
+    const doc = new Parser().parseFromString(html, "text/html");
+    const script = doc.querySelector('script#nodevision-metaworld') || doc.querySelector('script[data-nodevision-meta-world], script[type="application/json"]');
+    text = script?.textContent ?? null;
+  } else text = inertWorldScript(html);
+  if (text === null) return null;
   try {
-    const json = script.textContent.replace(/"(?:\\.|[^"\\])*"|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,
+    const json = text.replace(/"(?:\\.|[^"\\])*"|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,
       token => token.startsWith('"') ? token : "");
     const definition = JSON.parse(json);
     if (!definition || typeof definition !== "object" || Array.isArray(definition)) throw new Error("Invalid world");

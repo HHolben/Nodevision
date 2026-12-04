@@ -3,6 +3,7 @@
 
 import { findFunctionSource, parseFunctionName } from "./HtmlFunctionParser.mjs";
 import { buildHandlerScript, defaultEventForElement, generatedFunctionNameForElement } from "./htmlFormEventTools.mjs";
+import { inertHandlerAttribute, inertHandlerType } from './HtmlEditorInertScripts.mjs';
 
 function escapeRegExp(value = "") {
   return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -164,6 +165,8 @@ export function createElementHandler(root, element, eventName = "") {
   const existingNames = collectFunctionNames(root);
   const functionName = generatedFunctionNameForElement(element, selectedEvent, existingNames);
   const script = root.ownerDocument.createElement("script");
+  script.setAttribute('type', inertHandlerType);
+  script.setAttribute(inertHandlerAttribute, '');
   script.textContent = buildHandlerScript({ elementId: element.id, eventName: selectedEvent, functionName });
   const labelHost = element.closest?.("label");
   const insertionHost = labelHost && root.contains(labelHost) ? labelHost : element;

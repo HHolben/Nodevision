@@ -44,8 +44,7 @@ try {
   if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Saved cello notes do not match the reference structure');
   if(finalDoc.division!==96||finalDoc.tracks.some(track=>track.endEvent.tick!==3456)||finalDoc.tracks[0].events.find(event=>event.data[0]===255&&event.data[1]===88)?.data[3]!==3)throw Error('Saved meter or track duration does not match the reference');
   console.log('NV_M1F_REFERENCE_MATCH '+actual.length+' cello notes');
-  await fs.mkdir(path.join(repo,'docs/artifacts/m1f/Notebook'),{recursive:true});await fs.copyFile(path.join(temp,'Notebook','m1c.mid'),path.join(repo,'docs/artifacts/m1f/Notebook/carol.mid'));
-  await fs.copyFile('/tmp/nodevision-m1c-workspace.png',path.join(repo,'docs/artifacts/m1f/editor.png'));
+  if(process.env.NV_MIDI_EDITING_ARTIFACT_DIR){const artifacts=process.env.NV_MIDI_EDITING_ARTIFACT_DIR;await fs.mkdir(path.join(artifacts,'Notebook'),{recursive:true});await fs.copyFile(path.join(temp,'Notebook','m1c.mid'),path.join(artifacts,'Notebook','carol.mid'));await fs.copyFile('/tmp/nodevision-m1c-workspace.png',path.join(artifacts,'editor.png'));}
   console.log('NV_MIDI_RESULT '+JSON.stringify(res.result.value));ws.close();
  } catch(error) {
   const status=await Promise.race([call('Runtime.evaluate',{expression:"document.body.dataset.m1b5Stage",returnByValue:true},sessionId),new Promise(resolve=>setTimeout(()=>resolve(null),2000))]);

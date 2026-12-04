@@ -55,12 +55,13 @@
  const copied=clipboardData.getData('text/plain');check(copied.startsWith('Nodevision MIDI passage v3\n'),'combined copy uses production clipboard');
  check(JSON.parse(copied.slice(copied.indexOf('\n')+1)).lyrics.length>0,'combined copy contains associated lyric');
  root.focus();const key=k=>root.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));key('Home');
- for(let i=0;i<60 && Number(renderer.querySelector('[data-midi-cursor]')?.dataset.tick)!==1920;i++)key('ArrowRight');
- check(Number(renderer.querySelector('[data-midi-cursor]')?.dataset.tick)===1920,'caret reaches empty passage');
+ for(let i=0;i<60 && Number(renderer.querySelector('[data-midi-cursor]')?.dataset.tick)!==1920;i++){key('ArrowRight');await new Promise(requestAnimationFrame);}
+ check(Number(renderer.querySelector('[data-midi-cursor]')?.dataset.tick)===1920,`caret reaches empty passage (tick ${renderer.querySelector('[data-midi-cursor]')?.dataset.tick})`);
  const beforePaste=interimParser.parseMidiDocument(window.getEditorMIDI());root.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData}));
  let afterPaste=interimParser.parseMidiDocument(window.getEditorMIDI());check(afterPaste.notes.length>beforePaste.notes.length,'combined paste inserts notes');
  check(interimLyrics.lyricsForTrack(afterPaste.tracks[0]).some(item=>item.tick===1920),'combined paste inserts lyrics');
  root.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}));afterPaste=interimParser.parseMidiDocument(window.getEditorMIDI());check(!interimLyrics.lyricsForTrack(afterPaste.tracks[0]).some(item=>item.tick===1920),'combined paste undo removes lyrics');
+ root.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',ctrlKey:true,bubbles:true,cancelable:true}));await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
  const cutHead=[...renderer.querySelectorAll('.vf-notehead')].find(el=>{const b=el.getBoundingClientRect(),r=renderer.getBoundingClientRect();return b.x>r.x+105&&b.x<r.x+145;});const cr=cutHead.getBoundingClientRect(),cp={...pt,clientX:cr.x+cr.width/2,clientY:cr.y+cr.height/2};renderer.dispatchEvent(new PointerEvent('pointerdown',cp));renderer.dispatchEvent(new PointerEvent('pointerup',cp));
  const cutData=new DataTransfer();root.dispatchEvent(new ClipboardEvent('cut',{bubbles:true,cancelable:true,clipboardData:cutData}));const cutDoc=interimParser.parseMidiDocument(window.getEditorMIDI());check(!interimLyrics.lyricsForTrack(cutDoc.tracks[0]).some(item=>beforeOnset.includes(item.text)&&item.tick===0),'combined cut removes associated lyrics');
  root.focus();root.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}));check(beforeOnset.every(text=>interimLyrics.lyricsForTrack(interimParser.parseMidiDocument(window.getEditorMIDI()).tracks[0]).some(item=>item.text===text&&item.tick===0)),'combined cut undo restores lyrics');
@@ -80,14 +81,14 @@
 
  const finalRoot=cell.querySelector('#midi-editor-root'), finalRenderer=cell.querySelector('#vf-renderer');finalRoot.focus();
  const press=key=>finalRoot.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));press('Home');
- for(let i=0;i<80&&Number(finalRenderer.querySelector('[data-midi-cursor]')?.dataset.tick)!==1920;i++)press('ArrowRight');
+ for(let i=0;i<80&&Number(finalRenderer.querySelector('[data-midi-cursor]')?.dataset.tick)!==1920;i++){press('ArrowRight');await new Promise(requestAnimationFrame);}
  check(Number(finalRenderer.querySelector('[data-midi-cursor]')?.dataset.tick)===1920,'composition caret reaches empty phrase');
  for(let i=0;i<3;i++)window.NodevisionState.activeActionHandler('midiInsertEighth');
  let phrase=parser.parseMidiDocument(window.getEditorMIDI());const newNotes=phrase.notes.filter(note=>note.track===phrase.tracks[0]&&note.on.tick>=1920&&note.on.tick<2064);
  check(JSON.stringify(newNotes.map(note=>[note.on.tick,note.off.tick]))===JSON.stringify([[1920,1968],[1968,2016],[2016,2064]]),'three sequential eighth notes entered at intended ticks');
  const keyboardHeader=[...document.querySelectorAll('strong')].find(item=>item.textContent==='MIDI Keyboard').parentElement, durationSelect=keyboardHeader.querySelector('select');check(durationSelect.value==='8','keyboard duration reflects eighth-note entry');durationSelect.value='q';durationSelect.dispatchEvent(new Event('change',{bubbles:true}));
  window.NodevisionState.activeActionHandler('midiInsertRest');check(Number(finalRenderer.querySelector('[data-midi-cursor]')?.dataset.tick)===2160,'rest uses selected keyboard quarter duration');
- check(phrase.tracks[0].endEvent.tick===3456,'twelve 3/4 measures preserve trailing silence');
+ check(phrase.tracks[0].endEvent.tick===3456,`twelve 3/4 measures preserve trailing silence (end tick ${phrase.tracks[0].endEvent.tick})`);
  await window.saveMIDIFile('m1c.mid');const finalSaved=parser.parseMidiDocument(await fetch('/Notebook/m1c.mid?m1f').then(r=>r.arrayBuffer()));
  check(finalSaved.notes.filter(note=>note.track===finalSaved.tracks[0]&&note.on.tick>=1920&&note.on.tick<2064).length===3,'sequential phrase saved');
  await updater.updateGraphicalEditor('m1c.mid',{force:true,host});check(Boolean(cell.querySelector('#midi-editor-root')),'composition reopened after sequential editing');

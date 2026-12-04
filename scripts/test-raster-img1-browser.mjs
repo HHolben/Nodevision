@@ -14,6 +14,10 @@ for (const name of ['fixture.png','fixture.jpg','pixel.png']) {
   const result = spawnSync('convert', ['-size',name==='pixel.png'?'32x32':'80x60','xc:#ee2211','-fill','#1122ee','-draw','rectangle 8,8 11,11',path.join(temp,'Notebook',name)], {encoding:'utf8'});
   if (result.status !== 0) throw Error(result.stderr);
 }
+const gltf=Buffer.from(JSON.stringify({asset:{version:'2.0'},scenes:[{nodes:[]}],scene:0}));const padded=Buffer.alloc(Math.ceil(gltf.length/4)*4,0x20);gltf.copy(padded);const glb=Buffer.alloc(20+padded.length);glb.writeUInt32LE(0x46546c67,0);glb.writeUInt32LE(2,4);glb.writeUInt32LE(glb.length,8);glb.writeUInt32LE(padded.length,12);glb.writeUInt32LE(0x4e4f534a,16);padded.copy(glb,20);await fs.writeFile(path.join(temp,'Notebook','empty.glb'),glb);
+await fs.writeFile(path.join(temp, 'Notebook', 'triangle.obj'), 'o Triangle\nv -1 -1 0\nv 1 -1 0\nv 0 1 0\nf 1 2 3\n');
+await fs.writeFile(path.join(temp, 'Notebook', 'triangle.stl'), 'solid triangle\nfacet normal 0 0 1\nouter loop\nvertex -1 -1 0\nvertex 1 -1 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid triangle\n');
+await fs.writeFile(path.join(temp, 'Notebook', 'transform.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect id="target" x="40" y="30" width="90" height="50" fill="red"/></svg>');
 const { default: createApp } = await import('../ApplicationSystem/server.mjs');
 const app = await createApp({ runtimeRoot: temp, applicationSystemRoot: path.join(repo, 'ApplicationSystem'), nodeModulesDir: path.join(repo, 'ApplicationSystem/node_modules'), host: '127.0.0.1', port: 0 });
 server = http.createServer(app);

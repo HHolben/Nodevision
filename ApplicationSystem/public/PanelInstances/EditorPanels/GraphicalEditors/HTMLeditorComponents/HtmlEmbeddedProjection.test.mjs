@@ -45,6 +45,10 @@ assert.equal(placeholder.textContent, '[Embedded object content is inactive in t
 assert.equal(JSON.stringify(source), before);
 assert.equal(projection.project(new Element('iframe')), null);
 assert.equal(projection.project({ nodeType: 3 }), null);
+const custom = new Element('nv-widget'); custom.namespaceURI = 'http://www.w3.org/1999/xhtml';
+assert.equal(projection.project(custom).textContent, '[Custom nv-widget content is inactive in the editor]');
+const customized = new Element('p', { is: 'nv-paragraph' }); customized.namespaceURI = 'http://www.w3.org/1999/xhtml';
+assert.equal(projection.project(customized).textContent, '[Custom p content is inactive in the editor]');
 
 const clone = placeholder.cloneNode(true);
 const root = { querySelectorAll: selector => {

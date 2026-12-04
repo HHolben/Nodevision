@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/GLBeditor.mjs
 // GLB-focused graphical editor with panel-scoped 3D viewport selection/movement and layers integration.
 
+import { matchesCommandShortcut, isShortcutTextTarget, editorOwnsActivePanel } from "/Commands/CommandShortcuts.mjs";
 import * as THREE from "/lib/three/three.module.js";
 import { OrbitControls } from "/lib/three/OrbitControls.js";
 import { GLTFLoader } from "/lib/three/examples/jsm/loaders/GLTFLoader.js";
@@ -2502,7 +2503,7 @@ export async function renderEditor(filePath, container) {
   }
 
   function onKeyDown(event) {
-    if (isEditableTarget(event.target)) return;
+    if (event.defaultPrevented || isEditableTarget(event.target) || isShortcutTextTarget(event.target) || !editorOwnsActivePanel(container)) return;
     const key = String(event.key || "").toLowerCase();
     if (state.meshEdit?.grab) {
       if (key === "escape") {
@@ -2519,7 +2520,7 @@ export async function renderEditor(filePath, container) {
       extrudeMeshSelection(event);
       return;
     }
-    if (key === "g" && state.meshEdit?.selectedVertices?.size) {
+    if (matchesCommandShortcut(event, "transform.grab") && state.meshEdit?.selectedVertices?.size) {
       event.preventDefault();
       startMeshVertexGrab(Array.from(state.meshEdit.selectedVertices), event);
       return;

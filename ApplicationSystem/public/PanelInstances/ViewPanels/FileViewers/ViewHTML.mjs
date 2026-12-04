@@ -64,7 +64,10 @@ export async function renderFile(path, viewPanel, iframe, serverBase, options = 
       const response = await fetch(documentUrl,
         { cache: 'no-cache', credentials: 'same-origin', signal: controller.signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      if (response.headers?.has('content-security-policy')) throw new Error('The document response has a CSP that cannot be preserved in this preview.');
+      const policy = response.headers?.get('content-security-policy');
+      // The preview endpoint enforces exactly this policy; any additional policy
+      // must still fail closed because rewriting cannot preserve it safely.
+      if (policy && policy.trim() !== 'sandbox allow-scripts') throw new Error('The document response has a CSP that cannot be preserved in this preview.');
       content = await response.text();
     }
     if (disposed) return;

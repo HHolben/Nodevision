@@ -2,6 +2,7 @@
 // This file defines browser-side callback Loader logic for the Nodevision UI. It renders interface components and handles user interactions.
 
 import {assertSessionActionAvailable} from "./Sessions/SessionActionAvailability.mjs";
+import { isPanelIdentifier } from './panels/PanelModulePolicy.mjs';
 const guarded=callback=>(...args)=>{assertSessionActionAvailable("toolbar.command");return callback(...args);};
 
 const formElementCallbackKinds = Object.freeze({
@@ -75,7 +76,12 @@ const inlineCallbacks = {
 };
 
 export async function loadCallback(category, key) {
-  const inline = inlineCallbacks[String(category || "").toLowerCase()]?.[key];
+  if (!isPanelIdentifier(category) || !isPanelIdentifier(key)) {
+    return () => alert('Invalid toolbar callback.');
+  }
+  const name = category.toLowerCase();
+  const bucket = Object.hasOwn(inlineCallbacks, name) ? inlineCallbacks[name] : null;
+  const inline = bucket && Object.hasOwn(bucket, key) ? bucket[key] : null;
   if (typeof inline === "function") return guarded(inline);
 
   try {

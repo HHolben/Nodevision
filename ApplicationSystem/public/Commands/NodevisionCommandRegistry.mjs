@@ -8,6 +8,14 @@ const handlers = new Map();
 
 const load = (path, exportName) => async () => (await import(path))[exportName];
 const BUILTIN_HANDLER_LOADERS = Object.freeze({
+  "transform.grab": load("./handlers/TransformCommands.mjs", "transformCommand"),
+  "transform.rotate": load("./handlers/TransformCommands.mjs", "transformCommand"),
+  "transform.scale": load("./handlers/TransformCommands.mjs", "transformCommand"),
+  "transform.confirm": load("./handlers/TransformCommands.mjs", "transformCommand"),
+  "transform.cancel": load("./handlers/TransformCommands.mjs", "transformCommand"),
+  "transform.axisX": load("./handlers/TransformCommands.mjs", "transformCommand"),
+  "transform.axisY": load("./handlers/TransformCommands.mjs", "transformCommand"),
+  "transform.axisZ": load("./handlers/TransformCommands.mjs", "transformCommand"),
   "editor.insert.iframe": load("../ToolbarJSONfiles/insertMediaIframe.mjs", "openIframeInsertion"),
   "construction.edit": load("../MetaWorld/ConstructionEditing/Command.mjs", "constructionEdit"),
   "construction.edit-source": load("../MetaWorld/ConstructionEditing/Command.mjs", "constructionEditSource"),

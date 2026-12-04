@@ -1,6 +1,8 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/SVGeditorRuntimeParts/CreateCommitSelectionGrabCommandHandler.mjs
 // This module implements create Commit Selection Grab Command Handler behavior for the SVGeditorRuntime feature. Its dependencies and instance state are supplied explicitly so other editor instances remain independent.
 
+import { matchesCommandShortcut } from '/Commands/CommandShortcuts.mjs';
+
 // Create Commit Selection Grab Command Handler operations.
 export function createCommitSelectionGrabCommandHandler(owner) {
   return function (options = {}) {
@@ -71,7 +73,7 @@ export function createHandleSelectionGrabKeyHandler(owner) {
       return owner.svgSession.applySelectionGrabPercentBuffer();
     }
     if (owner.svgSession.toolState.mode !== "select" && owner.svgSession.toolState.mode !== "rotate") return false;
-    if (lower !== "g" || key.length !== 1) return false;
+    if (!matchesCommandShortcut(e, "transform.grab")) return false;
     return owner.svgSession.beginSelectionGrabCommand("keyboard");
   };
 }

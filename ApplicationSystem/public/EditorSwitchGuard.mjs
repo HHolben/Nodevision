@@ -67,6 +67,8 @@ function activeEditorIsDirty(nextPath = "", options = {}) {
   if (isCodeEditorOpen() && Boolean(window.__nvCodeEditorDirty)) return true;
 
   if (isGraphicalEditorOpen()) {
+    const wav = [...(window.activeCell?.querySelectorAll?.('[data-nv-wav-editor]') || [])].find(node => !node.closest('[hidden],[aria-hidden="true"]'))?.__nvWavApi;
+    if (wav && samePath(wav.filePath, editorPath) && wav.isDirty()) return true;
     const html = window.__nvActiveHtmlEditorContext;
     if (html?.kind === 'html' && samePath(html.filePath, editorPath) && html.isDirty) return true;
     return Boolean(window.NodevisionState?.fileIsDirty);
@@ -129,6 +131,8 @@ export function guardFileSwitch(nextPath, proceed, options = {}) {
     prompt.setBusy(true);
     try {
       const html = window.__nvActiveHtmlEditorContext;
+      const wav = [...(window.activeCell?.querySelectorAll?.('[data-nv-wav-editor]') || [])].find(node => !node.closest('[hidden],[aria-hidden="true"]'))?.__nvWavApi;
+      if (wav?.isSaving()) throw new Error('A WAV save is in progress. Wait for it to finish before switching.');
       if (html?.ownsRevisionSave && samePath(html.filePath, pending.currentPath) && html.isSaving) {
         throw new Error('A save is in progress. Wait for it to finish before switching.');
       }

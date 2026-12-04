@@ -1,6 +1,8 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/SVGeditorRuntimeParts/CreateCommitPendingRotationCommandHandler.mjs
 // This module implements create Commit Pending Rotation Command Handler behavior for the SVGeditorRuntime feature. Its dependencies and instance state are supplied explicitly so other editor instances remain independent.
 
+import { matchesCommandShortcut } from '/Commands/CommandShortcuts.mjs';
+
 // Create Commit Pending Rotation Command Handler operations.
 export function createCommitPendingRotationCommandHandler(owner) {
   return function (options = {}) {
@@ -99,7 +101,7 @@ export function createHandleSelectionRotateKeyHandler(owner) {
       return owner.svgSession.reapplyPendingRotationBuffer();
     }
     if (owner.svgSession.toolState.mode !== "select" && owner.svgSession.toolState.mode !== "rotate") return false;
-    if (lower !== "r" || key.length !== 1) return false;
+    if (!matchesCommandShortcut(e, "transform.rotate")) return false;
     owner.svgSession.beginPendingRotationCommand("keyboard");
     return true;
   };

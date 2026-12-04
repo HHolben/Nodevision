@@ -15,7 +15,7 @@ import { requireAuthentication } from '../ApplicationSystem/server/middleware/au
 import { requireLanViewPermission } from '../ApplicationSystem/routes/api/lanCooperationRoutes.js';
 import { notebookSaveGuard } from '../ApplicationSystem/server/middleware/notebookSaveGuard.mjs';
 import { createSaveHandler } from '../ApplicationSystem/routes/api/fileSaveRoutes/saveHandler.mjs';
-import { applySvgDocumentPolicy } from '../ApplicationSystem/server/middleware/svgDocumentPolicy.mjs';
+import { applyAuthoredDocumentPolicy } from '../ApplicationSystem/server/middleware/authoredDocumentPolicy.mjs';
 import { writeHtmlImageFixture } from './html-image-browser-fixture.mjs';
 
 const repository = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,11 +48,11 @@ try {
     res.type('html').send('<!doctype html><div id="viewer" style="width:800px;height:400px"></div><div id="editor" style="width:800px;height:500px"></div><script type="module" src="/__nv/image-test.mjs"></script>');
   });
   app.get('/__nv/image-test.mjs', (_req, res) => res.sendFile(path.join(repository, 'scripts/html-image-browser-page.mjs')));
-  app.use('/Notebook', requireAuthentication, requireLanViewPermission(ctx), preview, express.static(ctx.notebookDir, { setHeaders: applySvgDocumentPolicy }));
+  app.use('/Notebook', requireAuthentication, requireLanViewPermission(ctx), preview, express.static(ctx.notebookDir, { setHeaders: applyAuthoredDocumentPolicy }));
   app.use(express.static(path.join(repository, 'ApplicationSystem/public')));
   server = await new Promise((resolve, reject) => { const instance = app.listen(0, '127.0.0.1', () => resolve(instance)); instance.once('error', reject); });
   const profile = path.join(root, 'chromium');
-  browser = spawn(process.env.NV_CHROMIUM || '/usr/bin/chromium', ['--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-proxy-server', '--host-resolver-rules=MAP nodevision.test 127.0.0.1', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+  browser = spawn(process.env.NV_CHROMIUM || '/usr/bin/chromium', ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--no-proxy-server', '--host-resolver-rules=MAP nodevision.test 127.0.0.1', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
   let port;
   for (let i = 0; i < 100; i++) { try { port = Number((await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]); break; } catch { await sleep(100); } }
   if (!port) throw new Error('Chromium did not start its debugging endpoint.');

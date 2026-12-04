@@ -1,7 +1,13 @@
 // Nodevision/ApplicationSystem/public/panels/toolbarWidgets.test.mjs
 // These tests verify that toolbar widget cleanup releases registered resources and prevents repeated disposal of the same host.
 import assert from 'node:assert/strict';
-import { attachToolbarScript, cleanupToolbarWidgets } from './toolbarWidgets.mjs';
+import { attachToolbarScript, cleanupToolbarWidgets, resolveToolbarScriptPath } from './toolbarWidgets.mjs';
+
+assert.equal(resolveToolbarScriptPath('fileViewerLiveToggleWidget.mjs'), '/ToolbarJSONfiles/fileViewerLiveToggleWidget.mjs');
+assert.equal(resolveToolbarScriptPath('/ToolbarJSONfiles/ExportGraph.js'), '/ToolbarJSONfiles/ExportGraph.js');
+for (const path of ['../../Notebook/evil.mjs', '/Notebook/evil.mjs', '//evil.example/x.mjs', '/ToolbarJSONfiles/../Notebook/evil.mjs', 'x.mjs?x=1', 'toolbarWidgetsAsyncTestFixture.mjs', 'insertMediaModel.mjs', 'unregistered.mjs']) {
+  assert.equal(resolveToolbarScriptPath(path), null);
+}
 
 let first = 0, second = 0, directory = 0;
 const live = { __nvCleanupLiveFileViewerToggle() { first++; } };
@@ -33,9 +39,9 @@ const originalWarn = console.warn;
 const warnings = [];
 console.warn = (...args) => warnings.push(args);
 try {
-  await attachToolbarScript({script: '/panels/toolbarWidgetsAsyncTestFixture.mjs'}, {});
+  await attachToolbarScript({script: '/ToolbarJSONfiles/insertMediaWidget.mjs'}, {});
   assert.equal(warnings.length, 1);
-  assert.match(String(warnings[0][2]), /Synthetic widget initialization failure/);
+  assert.ok(warnings[0][2] instanceof Error);
 } finally {
   console.warn = originalWarn;
 }

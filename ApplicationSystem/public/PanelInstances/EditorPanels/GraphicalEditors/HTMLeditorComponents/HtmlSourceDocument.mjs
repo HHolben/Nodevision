@@ -5,6 +5,7 @@ import { createHtmlSourceProvenance } from './HtmlSourceProvenance.mjs';
 import { createHtmlEmbeddedProjection } from './HtmlEmbeddedProjection.mjs';
 import { createHtmlCanonicalDocument } from './HtmlCanonicalDocument.mjs';
 import { randomId } from '../../../../utils/randomId.mjs';
+import { restoreEditorHandlerScripts } from '../../../Common/Layers/HtmlEditorInertScripts.mjs';
 // Script records retain the existing hidden-script editing contract; comments keep position.
 export function createHtmlSourceDocument({ head, body, hidden, canonical: ownCanonical = false }) {
   const owner = body.ownerDocument;
@@ -140,6 +141,7 @@ export function createHtmlSourceDocument({ head, body, hidden, canonical: ownCan
     }
     result.head.replaceChildren(...provenance.clean(head.cloneNode(true)).childNodes);
     result.body.replaceChildren(...bodyClone.childNodes);
+    restoreEditorHandlerScripts(result.body);
     embedded.restore(result);
     const records = new Map();
     for (const record of hidden.children) {

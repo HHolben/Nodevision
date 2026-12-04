@@ -12,7 +12,7 @@ export function pcmWav({ frames = 4800, channels = 1, rate = 48000, mode = 'tone
   return data;
 }
 export function fixtures() { return new Map([
-  ['mono.wav', pcmWav()], ['stereo.wav', pcmWav({ channels: 2 })], ['slow.wav', pcmWav({ channels: 2 })], ['hundred.wav', pcmWav({ frames: 100000 })], ['hundred-stereo.wav', pcmWav({ frames: 100000, channels: 2 })], ['five-million.wav', pcmWav({ frames: 5000000 })], ['million-stereo.wav', pcmWav({ frames: 1000000, channels: 2 })], ['multi.wav', pcmWav({ channels: 4 })],
+  ['mono.wav', pcmWav()], ['empty.wav', pcmWav({ frames: 0 })], ['format-test.wav', pcmWav()], ['stereo.wav', pcmWav({ channels: 2 })], ['slow.wav', pcmWav({ channels: 2 })], ['hundred.wav', pcmWav({ frames: 100000 })], ['hundred-stereo.wav', pcmWav({ frames: 100000, channels: 2 })], ['five-million.wav', pcmWav({ frames: 5000000 })], ['million-stereo.wav', pcmWav({ frames: 1000000, channels: 2 })], ['multi.wav', pcmWav({ channels: 4 })],
   ['spike.wav', pcmWav({ mode: 'spike', frames: 10003 })], ['short.wav', pcmWav({ frames: 7 })],
   ['large.wav', pcmWav({ frames: 1000000 })], ['huge.wav', pcmWav({ frames: 5000000, channels: 2 })],
   ['invalid.wav', new Uint8Array([82,73,70,70])], ['mislabeled.wav', new TextEncoder().encode('OggS not a WAV file')],

@@ -1,5 +1,6 @@
 // Nodevision/ApplicationSystem/public/panels/panelFactoryParts/ResolveModulePath.mjs
 // This module implements resolve Module Path behavior for the panelFactory feature. Its dependencies and instance state are supplied explicitly so other editor instances remain independent.
+import { isPanelIdentifier, isTrustedPanelModulePath } from '../PanelModulePolicy.mjs';
 
 // Resolve Module Path operations.
 export const moduleCache = new Map();
@@ -17,6 +18,7 @@ export
  * panelClass: e.g. "InfoPanel", "EditorPanel", "ViewPanel", "ControlPanel", "ToolPanel"
  */
 function resolveModulePath(instanceName, panelClass) {
+  if (!isPanelIdentifier(instanceName)) throw new Error('Invalid panel identifier.');
   const base = "/PanelInstances";
   switch ((panelClass || "").toLowerCase()) {
     case "infopanel":
@@ -47,6 +49,7 @@ export
  * Load and cache a module via dynamic import.
  */
 async function loadModule(modulePath) {
+  if (!isTrustedPanelModulePath(modulePath)) throw new Error('Invalid panel module path.');
   if (moduleCache.has(modulePath)) {
     return moduleCache.get(modulePath);
   }

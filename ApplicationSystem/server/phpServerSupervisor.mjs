@@ -3,6 +3,7 @@
 
 import net from 'node:net';
 import { spawn } from 'node:child_process';
+import { startConfinedPhp } from '../HostExecution/ConfinedPhpRuntime.mjs';
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -46,12 +47,15 @@ export function createPhpServerSupervisor(
     port = 8080,
     portFallbackMaxAttempts = 25,
     phpCommand = 'php',
+    runner = 'local-dev',
     logger = console,
   } = {},
 ) {
   let child = null;
   let actualPort = null;
   let lastStartAt = null;
+  let confined = null;
+  if (!['local-dev', 'bubblewrap'].includes(runner)) throw Error('Unknown PHP runner.');
 
   function status() {
     return {
@@ -64,6 +68,7 @@ export function createPhpServerSupervisor(
       url: actualPort ? `http://${host}:${actualPort}` : null,
       docRoot: ctx?.notebookDir ?? null,
       lastStartAt,
+      runner,
     };
   }
 
@@ -81,6 +86,13 @@ export function createPhpServerSupervisor(
       const candidatePort = basePort + attempt;
       const available = await isPortAvailable(host, candidatePort);
       if (!available) continue;
+
+      if (runner === 'bubblewrap') {
+        const instance = await startConfinedPhp({ docRoot, host, port: candidatePort, phpCommand, logger });
+        confined = instance; child = instance.child; actualPort = candidatePort; lastStartAt = new Date().toISOString();
+        child.once('exit', () => { if (child === instance.child) { child = null; actualPort = null; } });
+        return { ok: true, started: true, ...status() };
+      }
 
       let spawnError = null;
       const args = ['-S', `${host}:${candidatePort}`, '-t', docRoot];
@@ -137,6 +149,7 @@ export function createPhpServerSupervisor(
   }
 
   async function stop() {
+    if (confined) { const instance = confined; confined = null; child = null; actualPort = null; await instance.close(); return { ok: true, stopped: true, ...status() }; }
     if (!child) return { ok: true, stopped: false, ...status() };
     const proc = child;
     child = null;

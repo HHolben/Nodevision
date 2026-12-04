@@ -1,0 +1,61 @@
+// Nodevision/ApplicationSystem/Instrumentation/ProtectedInstrumentationServer.mjs
+// This module serves a fixed in-memory instrumentation application on a fresh loopback origin.
+
+import http from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+const here = new URL('./client/', import.meta.url);
+const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; media-src blob:; connect-src 'none'; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+
+export async function startProtectedInstrumentationServer({ generatedMediaProbe = false, allowMicrophone = false, prebuilt = false, port = 0, clock = Date.now } = {}) {
+  const launchToken = randomBytes(32).toString('hex'), sessionToken = randomBytes(32).toString('hex');
+  const launchPath = `/launch/${launchToken}`, base = `/session/${sessionToken}/`;
+  let launched = false, documentOpened = false;
+  if (prebuilt && generatedMediaProbe) throw Error('Generated media probes are unavailable in the installed release.');
+  const build = prebuilt ? null : (await import('esbuild')).build;
+  const application = prebuilt ? await readFile(new URL('app.bundle.js', here)) : (await build({ entryPoints: [fileURLToPath(new URL('entry.mjs', here))], bundle: true, write: false,
+    platform: 'browser', format: 'esm', target: 'chrome110', sourcemap: false, logLevel: 'silent' })).outputFiles[0].contents;
+  const assets = new Map([
+    [base, { type: 'text/html; charset=utf-8', body: await readFile(new URL('index.html', here)) }],
+    [`${base}app.js`, { type: 'text/javascript; charset=utf-8', body: application }],
+    [`${base}app.css`, { type: 'text/css; charset=utf-8', body: await readFile(new URL('app.css', here)) }]
+  ]);
+  assets.set(`${base}MicrophonePcmWorklet.js`, { type: 'text/javascript; charset=utf-8', body: await readFile(new URL('../public/DeviceManagement/MicrophonePcmWorklet.js', import.meta.url)) });
+  if (generatedMediaProbe) {
+    const probe = await build({ entryPoints: [fileURLToPath(new URL('./test/GeneratedMediaProbe.mjs', import.meta.url))], bundle: true, write: false,
+      platform: 'browser', format: 'esm', target: 'chrome110', sourcemap: false, logLevel: 'silent' });
+    assets.set(`${base}generated-probe.js`, { type: 'text/javascript; charset=utf-8', body: probe.outputFiles[0].contents });
+  }
+  const launchDeadline = clock() + 30000;
+  const server = http.createServer((req, res) => {
+    const headers = { 'Content-Security-Policy': policy, 'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Resource-Policy': 'same-origin', 'Origin-Agent-Cluster': '?1', 'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': `microphone=${allowMicrophone ? '(self)' : '()'}, camera=(), geolocation=(), display-capture=()` };
+    for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
+    const address = server.address();
+    const site = req.headers['sec-fetch-site'];
+    const host = `127.0.0.1:${address.port}`, origin = req.headers.origin;
+    if (req.headers.host !== host || (origin && origin !== `http://${host}`) || (site && !['none', 'same-origin'].includes(site))) return res.writeHead(403).end();
+    if (req.url === launchPath) {
+      if (req.method !== 'GET') return res.writeHead(404).end();
+      if (launched || clock() >= launchDeadline) return res.writeHead(410).end();
+      if (req.headers['sec-fetch-mode'] && req.headers['sec-fetch-mode'] !== 'navigate') return res.writeHead(403).end();
+      launched = true; res.setHeader('Location', base); return res.writeHead(303).end();
+    }
+    if (!launched) return res.writeHead(403).end();
+    const asset = assets.get(req.url);
+    if (!['GET', 'HEAD'].includes(req.method) || !asset) return res.writeHead(404).end();
+    if (req.url === base && req.method === 'GET' && req.headers['sec-fetch-mode'] === 'navigate') {
+      if (documentOpened) return res.writeHead(410).end();
+      documentOpened = true;
+    }
+    res.setHeader('Content-Type', asset.type); res.setHeader('Content-Length', asset.body.byteLength);
+    return res.writeHead(200).end(req.method === 'HEAD' ? undefined : asset.body);
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+  return Object.freeze({ url: `http://127.0.0.1:${server.address().port}${base}`, launchUrl: `http://127.0.0.1:${server.address().port}${launchPath}`,
+    async close() { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); } });
+}

@@ -72,3 +72,14 @@ test('late temporary capture is stopped even when the service shuts down', async
   c.service.dispose(); finish({ getTracks: () => [{ stop() { stopped = true; } }] });
   assert.equal((await pending).status, 'invalidated'); assert.equal(stopped, true);
 });
+
+test('temporary discovery reports failed cleanup and still attempts every track', async () => {
+  const c = setup(); let attempts = 0;
+  c.fake.media.getUserMedia = () => Promise.resolve({ getTracks: () => [
+    { stop() { attempts++; throw Error('stop failed'); } },
+    { readyState: 'live', stop() { attempts++; } }
+  ] });
+  allow(c, 'audio');
+  assert.deepEqual(await c.service.trusted.authorizeMedia(c.principal, 'audio'), { status: 'cleanup-failed' });
+  assert.equal(attempts, 2); c.service.dispose();
+});

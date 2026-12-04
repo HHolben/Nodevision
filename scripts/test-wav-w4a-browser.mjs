@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { fixtures } from './wav-w4a-fixtures.mjs';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicRoot = path.join(repo, 'ApplicationSystem/public'), files = fixtures();
@@ -19,12 +20,14 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/save' && req.method === 'POST') {
       let body = ''; for await (const chunk of req) body += chunk; const data = JSON.parse(body);
       if (!files.has(data.path) || data.encoding !== 'base64') throw Error('Invalid isolated save');
-      files.set(data.path, Buffer.from(data.content, 'base64')); res.setHeader('Content-Type', 'application/json'); return res.end('{"success":true}');
+      const current = createHash('sha256').update(files.get(data.path)).digest('hex');
+      if (data.expectedSha256 !== undefined && data.expectedSha256 !== current) { res.statusCode = 409; res.setHeader('Content-Type', 'application/json'); return res.end('{"code":"REVISION_CONFLICT"}'); }
+      const next = Buffer.from(data.content, 'base64'); files.set(data.path, next); res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ success: true, revision: createHash('sha256').update(next).digest('hex') }));
     }
     if (url.pathname.startsWith('/Notebook/')) { const name = decodeURIComponent(url.pathname.slice(10)); const data = files.get(name); if (name === 'slow.wav') await new Promise(resolve => setTimeout(resolve, 600)); if (!data) { res.statusCode = 404; return res.end(); } res.setHeader('Content-Type', 'audio/wav'); res.setHeader('Accept-Ranges', 'bytes'); const match = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''); if (match) { const start = Number(match[1]), end = Math.min(match[2] ? Number(match[2]) : data.length - 1, data.length - 1); res.statusCode = 206; res.setHeader('Content-Range', `bytes ${start}-${end}/${data.length}`); return res.end(data.subarray(start, end + 1)); } return res.end(data); }
     const target = path.resolve(publicRoot, '.' + decodeURIComponent(url.pathname));
     if (!target.startsWith(publicRoot + path.sep)) throw Error('Invalid asset path');
-    const data = await fs.readFile(target); res.setHeader('Content-Type', target.endsWith('.mjs') ? 'text/javascript' : 'application/octet-stream'); res.end(data);
+    const data = await fs.readFile(target); res.setHeader('Content-Type', /\.(mjs|js)$/.test(target) ? 'text/javascript' : 'application/octet-stream'); res.end(data);
   } catch { res.statusCode = 404; res.end(); }
 });
 let browser;
@@ -42,7 +45,15 @@ try {
   const expression = await fs.readFile(new URL('./wav-w4a-browser-case.mjs', import.meta.url), 'utf8');
   const result = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }, sessionId);
   if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-  console.log(JSON.stringify(result.result.value, null, 2)); ws.close();
+  console.log(JSON.stringify(result.result.value, null, 2));
+  const microphoneCase = await fs.readFile(new URL('./wav-rec4-browser-case.mjs', import.meta.url), 'utf8');
+  const microphoneResult = await call('Runtime.evaluate', { expression: microphoneCase, awaitPromise: true, returnByValue: true, userGesture: true }, sessionId);
+  if (microphoneResult.exceptionDetails) throw Error(microphoneResult.exceptionDetails.exception?.description || microphoneResult.exceptionDetails.text);
+  console.log(JSON.stringify(microphoneResult.result.value, null, 2));
+  const authorityCase = await fs.readFile(new URL('./wav-rec5-authority-case.mjs', import.meta.url), 'utf8');
+  const authorityResult = await call('Runtime.evaluate', { expression: authorityCase, awaitPromise: true, returnByValue: true, userGesture: true }, sessionId);
+  if (authorityResult.exceptionDetails) throw Error(authorityResult.exceptionDetails.exception?.description || authorityResult.exceptionDetails.text);
+  console.log(JSON.stringify(authorityResult.result.value, null, 2)); ws.close();
 } finally {
   browser?.kill(); if (server.listening) await new Promise(resolve => server.close(resolve));
   await fs.rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

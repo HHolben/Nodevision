@@ -5,6 +5,8 @@ import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createServerContext } from '../../shared/serverContext.mjs';
+import { requireHardwareEndpointIdentity as requireIdentity, requireHardwareSameOrigin as requireSameOriginJson } from '../../server/middleware/hardwareEndpointGuard.mjs';
+import { rejectIfLanWriteDenied } from './lanCooperationRoutes.js';
 
 const BASE_CONTEXT = createServerContext();
 
@@ -16,7 +18,8 @@ export default function createSaveDataRouter(ctx = BASE_CONTEXT) {
     console.error("Error creating data directory:", err);
   });
 
-  router.post('/files/save-data', async (req, res) => {
+  router.post('/files/save-data', requireIdentity, requireSameOriginJson, async (req, res) => {
+    if (await rejectIfLanWriteDenied(req, res, ctx)) return;
     try {
       const { filename, content } = req.body;
 

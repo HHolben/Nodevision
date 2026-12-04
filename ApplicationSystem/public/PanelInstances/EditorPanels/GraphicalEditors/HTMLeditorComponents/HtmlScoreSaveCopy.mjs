@@ -4,6 +4,7 @@ import { getRelativeNotebookReference, isExternalNotebookReference, resolveNoteb
 import { scoreRuntimeReferences } from '/ToolbarJSONfiles/publishedMidiIntegrity.mjs';
 import { verifyPublishedMidi } from '/ToolbarJSONfiles/installPublishedMidi.mjs';
 import { resolveHtmlMidiScoreSource } from './HtmlMidiScoreSource.mjs';
+import { scoreCopyTree } from './HtmlScoreCopyTree.mjs';
 
 export function validateHtmlCopyPath(path) {
   if (typeof path !== 'string' || !path || path !== path.trim() || /[\\\x00?#]/.test(path) || path.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(path) || path.split('/').some(part => !part || part === '.' || part === '..') || !/\.html?$/i.test(path)) throw Error('Choose a Notebook-relative .html or .htm path without dot segments.');
@@ -16,36 +17,42 @@ function rebaseReference(sourcePath, targetPath, reference) {
   if (!resolved) throw Error(`Cannot safely rebase reference: ${value}`);
   return getRelativeNotebookReference({ sourcePath: targetPath, targetPath: resolved, suffix: splitNotebookReferenceSuffix(value).suffix });
 }
-export function rebaseHtmlScoreCopy(html, sourcePath, targetPath, parser = new DOMParser()) {
+export function rebaseHtmlScoreCopy(html, sourcePath, targetPath) {
   sourcePath = validateHtmlCopyPath(sourcePath); targetPath = validateHtmlCopyPath(targetPath);
   if (sourcePath === targetPath) throw Error('Choose a different destination for the copy.');
-  const doc = parser.parseFromString(html, 'text/html'), scripts = [...doc.querySelectorAll('script')], records = [];
+  const tree = scoreCopyTree(html), { nodes, attribute, text } = tree;
+  const scripts = nodes.filter(node => node.tagName === 'script'), records = [];
   const differentDirectory = sourcePath.split('/').slice(0, -1).join('/') !== targetPath.split('/').slice(0, -1).join('/');
-  if (doc.querySelector('base')) throw Error('Documents with a base URL cannot yet be safely copied with score references.');
-  if (differentDirectory && doc.querySelector('template, [srcset], [srcdoc], [data-src], [data-url], [data-source], meta[http-equiv=refresh i]')) throw Error('This document uses base, template or srcset markup that cannot yet be safely rebased.');
-  if (differentDirectory && [...doc.querySelectorAll('style, [style]')].some(node => /url\s*\(|@import|image-set\s*\(/i.test(node.localName === 'style' ? node.textContent : node.getAttribute('style')))) throw Error('This document has CSS URLs that cannot yet be safely rebased.');
+  if (nodes.some(node => node.tagName === 'base')) throw Error('Documents with a base URL cannot yet be safely copied with score references.');
+  const hasAmbiguousMarkup = nodes.some(node => node.tagName === 'template' ||
+    ['srcset', 'srcdoc', 'data-src', 'data-url', 'data-source'].some(name => attribute(node, name)) ||
+    (node.tagName === 'meta' && attribute(node, 'http-equiv')?.value.toLowerCase() === 'refresh'));
+  if (differentDirectory && hasAmbiguousMarkup) throw Error('This document uses base, template or srcset markup that cannot yet be safely rebased.');
+  const hasCssResources = nodes.some(node => /url\s*\(|@import|image-set\s*\(/i.test(
+    node.tagName === 'style' ? text(node) : attribute(node, 'style')?.value || ''));
+  if (differentDirectory && hasCssResources) throw Error('This document has CSS URLs that cannot yet be safely rebased.');
   for (const script of scripts) {
-    if (!script.textContent.includes('nodevision-published-midi')) {
-      if (differentDirectory && (script.textContent.trim() || script.hasAttribute('src'))) throw Error('This document has scripts whose relative paths cannot be safely rebased.');
+    const scriptText = text(script);
+    if (!scriptText.includes('nodevision-published-midi')) {
+      if (differentDirectory && (scriptText.trim() || attribute(script, 'src'))) throw Error('This document has scripts whose relative paths cannot be safely rebased.');
       continue;
     }
-    const record = { dataset: { script: script.textContent } }, paths = scoreRuntimeReferences([record], sourcePath);
+    const record = { dataset: { script: scriptText } }, paths = scoreRuntimeReferences([record], sourcePath);
     if (paths.length !== 1) throw Error('The score runtime reference is invalid.');
     records.push(record); const relative = getRelativeNotebookReference({ sourcePath: targetPath, targetPath: paths[0] });
-    script.textContent = `/* nodevision-published-midi */ import(${JSON.stringify('./' + relative)});`;
+    tree.setText(script, `/* nodevision-published-midi */ import(${JSON.stringify('./' + relative)});`);
   }
-  const scores = [...doc.querySelectorAll('[data-nv-midi-score]')], assets = [];
+  const scores = nodes.filter(node => attribute(node, 'data-nv-midi-score')), assets = [];
   if (scores.length && !records.length) throw Error('Save the original document to install its score runtime first.');
   for (const score of scores) {
-    const source = resolveHtmlMidiScoreSource(sourcePath, score.getAttribute('data-nv-midi-score')); assets.push(source);
-    score.setAttribute('data-nv-midi-score', getRelativeNotebookReference({ sourcePath: targetPath, targetPath: source }));
+    const source = resolveHtmlMidiScoreSource(sourcePath, attribute(score, 'data-nv-midi-score').value); assets.push(source);
+    tree.setAttribute(score, 'data-nv-midi-score', getRelativeNotebookReference({ sourcePath: targetPath, targetPath: source }));
   }
-  for (const element of doc.querySelectorAll('*')) for (const name of ['href', 'src', 'poster', 'action', 'formaction', 'cite', 'background', 'data']) {
-    if (name === 'data' && element.localName !== 'object') continue;
-    if (element.hasAttribute(name)) element.setAttribute(name, rebaseReference(sourcePath, targetPath, element.getAttribute(name)));
+  for (const element of nodes) for (const name of ['href', 'src', 'poster', 'action', 'formaction', 'cite', 'background', 'data']) {
+    if (name === 'data' && element.tagName !== 'object') continue;
+    if (attribute(element, name)) tree.setAttribute(element, name, rebaseReference(sourcePath, targetPath, attribute(element, name).value));
   }
-  const serializer = new XMLSerializer();
-  return { records, assets, content: [...doc.childNodes].map(node => node.nodeType === 1 ? node.outerHTML : serializer.serializeToString(node)).join('') };
+  return { records, assets, content: tree.serialize() };
 }
 export async function saveHtmlScoreCopy(context, targetPath) {
   const sourcePath = validateHtmlCopyPath(context.filePath), target = validateHtmlCopyPath(targetPath);

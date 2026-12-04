@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/References/FootnoteClipboard.mjs
 // This module carries complete footnote definitions in ordinary clipboard HTML, sharing identities within one editor and remapping foreign imports before insertion without replacing unrelated clipboard behavior.
 import { NOTE, DEFINITIONS, identity, noteAnchors, noteDefinitions, fragmentTarget } from './ReferenceModel.mjs';
+import { inspectFootnoteClipboard } from './FootnoteClipboardPolicy.mjs';
 
 export function createFootnoteClipboard(root, {getRange, run, runNative = run, report}) {
   const token = identity('clipboard');
@@ -25,6 +26,9 @@ export function createFootnoteClipboard(root, {getRange, run, runNative = run, r
     if (event.type === 'cut') run('Cut footnote references', () => range.deleteContents());
   }
   function prepare(html) {
+    const inspection = inspectFootnoteClipboard(html);
+    if (inspection === 'none') return null;
+    if (inspection === 'unsupported') throw new Error('This footnote paste contains active or unsupported content. Paste a plain-text version or edit the source.');
     const parsed = new DOMParser().parseFromString(html,'text/html');
     const body = parsed.body;
     if (!noteAnchors(body).length && !noteDefinitions(body).length) return null;
@@ -68,7 +72,9 @@ export function createFootnoteClipboard(root, {getRange, run, runNative = run, r
     if (event.defaultPrevented || !event.clipboardData) return;
     const range = getRange();
     if (!range || !root.contains(range.commonAncestorContainer)) return;
-    const body = prepare(event.clipboardData.getData('text/html'));
+    let body;
+    try { body = prepare(event.clipboardData.getData('text/html')); }
+    catch (error) { event.preventDefault(); event.stopImmediatePropagation(); report(error.message); return; }
     if (!body) return;
     event.preventDefault(); event.stopImmediatePropagation();
     const target = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;

@@ -1,7 +1,7 @@
 // Nodevision/ApplicationSystem/public/DeviceManagement/SampledSignalBuffer.mjs
 // This module collects bounded, uniformly timed sampled-signal blocks without opening or authorizing any peripheral.
 
-export function createSampledSignalBuffer({ sampleRate, channelIds, unit, mode, maxValues = 4_000_000 } = {}) {
+export function createSampledSignalBuffer({ sampleRate, channelIds, unit, mode, timing, maxValues = 4_000_000 } = {}) {
   if (!Number.isFinite(sampleRate) || sampleRate <= 0 || !Array.isArray(channelIds) || !channelIds.length ||
       channelIds.length > 32 || channelIds.some(id => typeof id !== 'string' || !id) || new Set(channelIds).size !== channelIds.length ||
       typeof unit !== 'string' || !['continuous', 'finite'].includes(mode) || !Number.isSafeInteger(maxValues) || maxValues < channelIds.length || maxValues > 4_000_000) {
@@ -29,7 +29,7 @@ export function createSampledSignalBuffer({ sampleRate, channelIds, unit, mode, 
       let offset = 0;
       for (const chunk of chunks) { chunk.forEach((data, index) => channels[index].set(data, offset)); offset += chunk[0].length; }
       chunks.length = 0;
-      return { sampleRate, channelIds: [...channelIds], unit, mode, channels, frames };
+      return { sampleRate, channelIds: [...channelIds], unit, mode, channels, frames, ...(timing ? { timing: { ...timing } } : {}) };
     },
     discard() { closed = true; chunks.length = 0; frames = 0; },
     get frames() { return frames; }

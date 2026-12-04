@@ -26,6 +26,7 @@ function ensureStyles() {
   display: grid;
   gap: 6px;
 }
+.nv-new-document-field[hidden] { display: none; }
 
 .nv-new-document-field label,
 .nv-new-document-template-option {
@@ -141,6 +142,16 @@ export function createPanel(contentElem, panelVars = {}, panelRoot = null) {
   templateCheckbox.checked = Boolean(panelVars.startFromTemplate);
   templateLabel.append(templateCheckbox, document.createTextNode("Start from a template"));
 
+  const wavOptions = document.createElement('div'); wavOptions.className = 'nv-new-document-field'; wavOptions.hidden = true;
+  const rateLabel = document.createElement('label'); rateLabel.textContent = 'WAV sample rate (Hz)';
+  const rateInput = document.createElement('input'); rateInput.type = 'number'; rateInput.min = '1'; rateInput.max = '768000'; rateInput.step = '1'; rateInput.value = '48000';
+  rateLabel.appendChild(rateInput);
+  const channelsLabel = document.createElement('label'); channelsLabel.textContent = 'WAV channels';
+  const channelsInput = document.createElement('input'); channelsInput.type = 'number'; channelsInput.min = '1'; channelsInput.max = '32'; channelsInput.step = '1'; channelsInput.value = '1';
+  channelsLabel.appendChild(channelsInput); wavOptions.append(rateLabel, channelsLabel);
+  const syncWavOptions = () => { const visible = /\.wav$/i.test(filenameInput.value.trim()) && !templateCheckbox.checked; wavOptions.hidden = !visible; rateInput.disabled = channelsInput.disabled = !visible; };
+  filenameInput.addEventListener('input', syncWavOptions); templateCheckbox.addEventListener('change', syncWavOptions); syncWavOptions();
+
   const error = document.createElement("div");
   error.className = "nv-new-document-error";
 
@@ -157,7 +168,7 @@ export function createPanel(contentElem, panelVars = {}, panelRoot = null) {
   submitButton.textContent = "Create File";
 
   actions.append(cancelButton, submitButton);
-  form.append(filenameField, templateLabel, error, actions);
+  form.append(filenameField, templateLabel, wavOptions, error, actions);
   wrapper.appendChild(form);
   contentElem.appendChild(wrapper);
 
@@ -180,6 +191,7 @@ export function createPanel(contentElem, panelVars = {}, panelRoot = null) {
     panelVars.onDone?.({
       filename,
       useTemplate: templateCheckbox.checked,
+      ...(!wavOptions.hidden ? { wavSettings: { sampleRate: Number(rateInput.value), channels: Number(channelsInput.value) } } : {}),
     });
   });
 

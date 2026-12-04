@@ -30,7 +30,9 @@ export const DEFAULT_PREVIEW_CONFIG = Object.freeze({
 });
 
 export function loadPreviewRuntimeConfig({ runtimeRoot } = {}) {
-  const merged = { ...DEFAULT_PREVIEW_CONFIG };
+  const merged = { ...DEFAULT_PREVIEW_CONFIG, previewRuntimeService: { ...DEFAULT_PREVIEW_CONFIG.previewRuntimeService }, toolPaths: { ...DEFAULT_PREVIEW_CONFIG.toolPaths } };
+  if (process.env.NODEVISION_PREVIEW_RUNNER) merged.runner = process.env.NODEVISION_PREVIEW_RUNNER;
+  if (!['local-dev', 'bubblewrap'].includes(merged.runner)) throw new Error('Unknown Preview Runtime runner.');
 
   const envPort = Number(process.env.NODEVISION_PREVIEW_RUNTIME_PORT);
   if (Number.isFinite(envPort) && envPort > 0) merged.previewRuntimeService.port = envPort;

@@ -33,3 +33,8 @@ assert.equal(globalThis.htmlReplacementCleanup, 0, 'a same-document no-op does n
 globalThis.window = { NodevisionState: {} };
 await updateGraphicalEditor(null, { host, force: true, allowDirtyHtmlReplacement: true });
 assert.equal(globalThis.htmlReplacementCleanup, 1, 'the explicit discard path permits replacement after saves finish');
+const wavSession = { isDirty: () => true, isSaving: () => false };
+const wavHost = { dataset: { nvGraphicalEditorPath: 'sound.wav' }, childElementCount: 1, querySelector: () => ({ __nvWavApi: wavSession }) };
+await assert.rejects(updateGraphicalEditor('other.wav', { host: wavHost, force: true }), /explicitly discard/);
+wavSession.isSaving = () => true;
+await assert.rejects(updateGraphicalEditor('other.wav', { host: wavHost, force: true, allowDirtyHtmlReplacement: true }), /save to finish/);

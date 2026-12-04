@@ -44,6 +44,13 @@ for (const [selector, property, path] of [['[data-nv-map-editor]', '__nvMapApi',
     assert.deepEqual(state.writes, []);
   });
 }
+test('dirty WAV saves its owning panel and rejects a different path', async t => {
+  const state = editor(t, 'GraphicalEditing', 'sound.wav');
+  window.activeCell = { querySelectorAll: query => query === '[data-nv-wav-editor]' ? [{ closest: () => null, __nvWavApi: { filePath: 'sound.wav', isDirty: () => true, save: async path => { state.calls.push(path); return true; } } }] : [] };
+  assert.equal(await saveFile({ path: 'sound.wav', graphicalEditor: true }), true);
+  assert.equal(await saveFile({ path: 'other.wav', graphicalEditor: true }), false);
+  assert.deepEqual(state.calls, ['sound.wav']);
+});
 test('active Game View saves its world and reports only successful saves', async t => {
   const state = editor(t);
   window.activePanel = 'GameView';

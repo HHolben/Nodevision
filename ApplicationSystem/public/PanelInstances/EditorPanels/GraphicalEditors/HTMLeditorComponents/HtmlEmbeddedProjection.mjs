@@ -1,5 +1,5 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlEmbeddedProjection.mjs
-// This module retains authored object/embed subtrees outside the live editor and restores them only in detached save output.
+// This module retains active embedded and custom-element subtrees outside the live editor and restores them in detached save output.
 
 import { randomId } from '../../../../utils/randomId.mjs';
 
@@ -24,7 +24,10 @@ export function createHtmlEmbeddedProjection(owner) {
 
   function project(node) {
     assertLive();
-    if (node.nodeType !== 1 || !['object', 'embed'].includes(node.localName)) return null;
+    if (node.nodeType !== 1) return null;
+    const custom = node.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
+      (node.localName.includes('-') || node.getAttribute('is') !== null);
+    if (!custom && !['object', 'embed'].includes(node.localName)) return null;
     const id = String(++nextId);
     originals.set(id, node.cloneNode(true));
     const placeholder = owner.createElement('span');
@@ -32,7 +35,7 @@ export function createHtmlEmbeddedProjection(owner) {
     placeholder.setAttribute(attribute, id);
     placeholder.setAttribute('contenteditable', 'false');
     placeholder.setAttribute('role', 'note');
-    placeholder.textContent = `[Embedded ${node.localName} content is inactive in the editor]`;
+    placeholder.textContent = custom ? `[Custom ${node.localName} content is inactive in the editor]` : `[Embedded ${node.localName} content is inactive in the editor]`;
     return placeholder;
   }
 

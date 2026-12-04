@@ -9,6 +9,7 @@ import { ensureWorkspace, makePanelCell } from "./workspaceCells.mjs";
 import { createPanelRow, normalizePanelIdentifier, resolvePanelCell, setCellIdentity } from "./workspacePrimitives.mjs";
 import { resolveActiveFilePath } from "./workspaceActiveFile.mjs";
 import { rebuildLayoutDividersForContainer } from "./workspaceDividers.mjs";
+import { isPanelIdentifier } from '../PanelModulePolicy.mjs';
 
 export function panelCellContentChildren(cell) {
   return Array.from(cell?.children || []).filter((child) => !child.classList?.contains("panel-edge-split-handle") && !child.classList?.contains("nv-panel-tab-shell"));
@@ -32,6 +33,7 @@ export function cleanupPanelCells(root) {
 
 export async function replacePanelInCell(cell, panelId, panelClass = "InfoPanel", panelVars = {}) {
   if (!cell || !panelId) return null;
+  if (!isPanelIdentifier(normalizePanelIdentifier(panelId) || panelId)) throw new Error('Invalid panel identifier.');
   setCellIdentity(cell, { id: panelId, panelClass });
   activatePanelCell(cell, { announce: false });
   await loadPanelIntoCell(panelId, { id: panelId, displayName: panelId, panelClass, ...panelVars });
@@ -98,6 +100,7 @@ export async function loadPanelIntoCell(panelType, panelVars = {}) {
   }
   const requestedPanelType = panelType;
   const normalizedPanelType = normalizePanelIdentifier(panelType) || panelType;
+  if (!isPanelIdentifier(normalizedPanelType)) throw new Error('Invalid panel identifier.');
   console.log("Panel Type:", requestedPanelType);
   if (requestedPanelType !== normalizedPanelType) console.log("Alias: Normalized panel type: " + requestedPanelType + " -> " + normalizedPanelType);
   const panelClass = panelVars.panelClass || cell.dataset.panelClass || "InfoPanel";
@@ -125,6 +128,7 @@ export async function replaceWorkspaceWithPanel(panelType, panelVars = {}) {
   const workspace = ensureWorkspace();
   const normalizedPanelType = normalizePanelIdentifier(String(panelType || "").trim()) || String(panelType || "").trim();
   if (!normalizedPanelType) return null;
+  if (!isPanelIdentifier(normalizedPanelType)) throw new Error('Invalid panel identifier.');
   const { panelClass = "InfoPanel", displayName = normalizedPanelType, ...remainingPanelVars } = panelVars || {};
   cleanupPanelCells(workspace);
   workspace.innerHTML = "";

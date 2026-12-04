@@ -9,6 +9,7 @@ import { loadSvgEditorDocument } from "./LoadSvgEditorDocument.mjs";
 import { connectSvgPointerEvents } from "./ConnectSvgPointerEvents.mjs";
 import { publishSvgEditorContext } from "./PublishSvgEditorContext.mjs";
 import { setSelectionContext } from "../../../../../EditorAttentionState.mjs";
+import { assertNoSvgActiveContent } from "../SvgActiveContentGuard.mjs";
 
 // Parse Editable Svg Root operations.
 export function parseEditableSvgRoot(svgText = "") {
@@ -23,17 +24,10 @@ export function parseEditableSvgRoot(svgText = "") {
   const parseError = xmlDoc.querySelector("parsererror");
   let loaded = !parseError && xmlDoc.documentElement?.localName?.toLowerCase() === "svg" ? xmlDoc.documentElement : null;
   if (!loaded && !parseError) loaded = xmlDoc.querySelector("svg");
-  if (!loaded) {
-    const htmlDoc = parser.parseFromString(source, "text/html");
-    loaded = htmlDoc.querySelector("svg");
-  }
   if (!loaded || loaded.localName?.toLowerCase() !== "svg") {
-    return {
-      root: createBlankSvgRoot(),
-      blank: true,
-      warning: "SVG content was empty or not parseable; opened a blank canvas."
-    };
+    throw new Error('The SVG source is not valid XML. Open the source to repair it; the original file was not changed.');
   }
+  assertNoSvgActiveContent(loaded);
   const root = loaded.ownerDocument === document ? loaded : document.importNode(loaded, true);
   return {
     root: applyEditableSvgRootDefaults(root),

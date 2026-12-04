@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import { bubblewrapPreviewCommand } from './bubblewrapPreview.mjs';
 
 function detectJavaMainClassName(sourcePath, fallbackClassName) {
   return fs
@@ -38,10 +39,12 @@ function createCappedCollector(maxBytes) {
   };
 }
 
-async function runCommand({ cmd, args, cwd, stdinText, timeoutMs, signal, maxStdoutBytes, maxStderrBytes }) {
+async function runCommand({ cmd, args, cwd, stdinText, timeoutMs, signal, maxStdoutBytes, maxStderrBytes, sandbox, workspaceExecutable }) {
   return await new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, {
-      cwd,
+    const invocation = sandbox ? bubblewrapPreviewCommand({ cmd, args, cwd, workspaceExecutable }) : { cmd, args, cwd, env: process.env };
+    const child = spawn(invocation.cmd, invocation.args, {
+      cwd: invocation.cwd,
+      env: invocation.env,
       stdio: ['pipe', 'pipe', 'pipe'],
       detached: true,
     });
@@ -49,7 +52,7 @@ async function runCommand({ cmd, args, cwd, stdinText, timeoutMs, signal, maxStd
     const stdout = createCappedCollector(maxStdoutBytes);
     const stderr = createCappedCollector(maxStderrBytes);
     let finished = false;
-    let timedOut = false;
+    let timedOut = false, timer;
 
     const killChild = () => {
       try {
@@ -70,9 +73,14 @@ async function runCommand({ cmd, args, cwd, stdinText, timeoutMs, signal, maxStd
 
     child.stdout.on('data', (chunk) => stdout.write(chunk));
     child.stderr.on('data', (chunk) => stderr.write(chunk));
-    child.on('error', (err) => reject(err));
+    child.on('error', (err) => {
+      if (finished) return;
+      finished = true; clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onAbort);
+      reject(err);
+    });
 
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       timedOut = true;
       killChild();
     }, Math.max(1, Math.floor(timeoutMs)));
@@ -98,11 +106,12 @@ async function runCommand({ cmd, args, cwd, stdinText, timeoutMs, signal, maxStd
 
 export class LocalDevRunner {
   constructor({ config } = {}) {
-    this.runner = 'local-dev';
+    if (!config || !['local-dev', 'bubblewrap'].includes(config.runner)) throw new Error('Unknown Preview Runtime runner.');
+    this.runner = config.runner;
     this.config = config;
   }
 
-  // DEVELOPMENT-ONLY: Runs notebook code on the host (no sandbox).
+  // The local-dev mode runs on the host; bubblewrap mode must never fall back to it.
   async run({ language, sourcePath, timeoutMs }, { signal }) {
     const cwd = path.dirname(sourcePath);
     const fileName = path.basename(sourcePath);
@@ -110,9 +119,10 @@ export class LocalDevRunner {
     const maxStdout = this.config.stdoutLimit;
     const maxStderr = this.config.stderrLimit;
     const timeout = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : this.config.timeoutMs;
+    const run = options => runCommand({ ...options, sandbox: this.runner === 'bubblewrap' });
 
     if (language === 'python') {
-      return await runCommand({
+      return await run({
         cmd: this.config.toolPaths.python3,
         args: [fileName],
         cwd,
@@ -126,7 +136,7 @@ export class LocalDevRunner {
 
     if (language === 'java') {
       const classFallback = fileName.replace(/\.java$/i, '');
-      const compile = await runCommand({
+      const compile = await run({
         cmd: this.config.toolPaths.javac,
         args: [fileName],
         cwd,
@@ -140,7 +150,7 @@ export class LocalDevRunner {
       if (compile.exitCode !== 0) return compile;
 
       const className = await detectJavaMainClassName(sourcePath, classFallback);
-      let run = await runCommand({
+      let result = await run({
         cmd: this.config.toolPaths.java,
         args: [className],
         cwd,
@@ -150,8 +160,8 @@ export class LocalDevRunner {
         maxStdoutBytes: maxStdout,
         maxStderrBytes: maxStderr,
       });
-      if (run.exitCode !== 0 && className !== classFallback) {
-        run = await runCommand({
+      if (result.exitCode !== 0 && className !== classFallback) {
+        result = await run({
           cmd: this.config.toolPaths.java,
           args: [classFallback],
           cwd,
@@ -162,12 +172,12 @@ export class LocalDevRunner {
           maxStderrBytes: maxStderr,
         });
       }
-      return run;
+      return result;
     }
 
     if (language === 'cpp') {
       const outBin = path.join(cwd, 'program');
-      const compile = await runCommand({
+      const compile = await run({
         cmd: this.config.toolPaths.gpp,
         args: [fileName, '-o', outBin],
         cwd,
@@ -179,8 +189,9 @@ export class LocalDevRunner {
       });
       if (compile.timedOut) return compile;
       if (compile.exitCode !== 0) return compile;
-      return await runCommand({
+      return await run({
         cmd: outBin,
+        workspaceExecutable: true,
         args: [],
         cwd,
         stdinText: '',

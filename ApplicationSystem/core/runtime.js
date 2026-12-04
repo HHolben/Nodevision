@@ -57,6 +57,7 @@ export function createRuntime(options = {}) {
     portFallback: runtimeConfig?.portFallback ?? defaults.portFallback,
     portFallbackMaxAttempts: Number(runtimeConfig?.portFallbackMaxAttempts ?? defaults.portFallbackMaxAttempts),
     phpEnabled: runtimeConfig?.phpEnabled ?? envFlag('NODEVISION_PHP_ENABLED') ?? defaults.phpEnabled,
+    phpRunner: runtimeConfig?.phpRunner ?? process.env.NODEVISION_PHP_RUNNER ?? 'local-dev',
     phpHost: resolvedNetwork.phpHost,
     phpPort: resolvedNetwork.phpPort,
     phpPortFallbackMaxAttempts: Number(
@@ -100,6 +101,7 @@ export function createRuntime(options = {}) {
     host: config.phpHost,
     port: config.phpPort,
     portFallbackMaxAttempts: config.phpPortFallbackMaxAttempts,
+    runner: config.phpRunner,
   });
 
   async function listenWithFallback(app) {
@@ -151,17 +153,24 @@ export function createRuntime(options = {}) {
     try {
       const phpResult = await phpSupervisor.start();
       perf.mark("php");
+      if (config.phpEnabled && config.phpRunner === 'bubblewrap' && (!phpResult?.ok || !phpResult?.url)) throw new Error('Confined PHP failed to start.');
       if (phpResult?.ok && phpResult?.url) {
         config.phpProxyTarget = phpResult.url;
       }
     } catch (err) {
+      if (config.phpEnabled && config.phpRunner === 'bubblewrap') throw err;
       console.warn('Failed to start PHP server:', err?.message || err);
     }
 
-    const app = await createApp(config);
-    perf.mark("server-app");
-
-    const listening = await listenWithFallback(app);
+    let listening;
+    try {
+      const app = await createApp(config);
+      perf.mark("server-app");
+      listening = await listenWithFallback(app);
+    } catch (error) {
+      try { await phpSupervisor.stop(); } catch (cleanupError) { throw new AggregateError([error, cleanupError], 'Runtime startup and PHP cleanup failed.'); }
+      throw error;
+    }
     perf.mark("http-listen", { port: listening.port });
     server = listening.server;
     config.actualPort = listening.port;
@@ -226,7 +235,7 @@ export function createRuntime(options = {}) {
     runtimeInstance = null;
     try {
       await phpSupervisor.stop();
-    } catch {}
+    } catch (error) { if (config.phpRunner === 'bubblewrap') throw error; }
   }
 
   return {

@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SVGeditorComponents/SvgScaleHotkeys.mjs
 // This module installs modal SVG scale hotkeys around the public SVG editor context while preserving selection previews and snapshot-based commits.
 
+import { matchesCommandShortcut, isShortcutTextTarget } from '/Commands/CommandShortcuts.mjs';
 import { applyScaleToItems, formatScaleNumber, localAxisVector, makeScaleItem, pointerScaleFactor, restoreScaleItem, rootPointFromClient } from "./SvgScaleGeometry.mjs";
 
 // User-facing modal status labels.
@@ -38,7 +39,7 @@ export function appendScaleFactorKey(session, key) {
 }
 
 function inputTarget(target) {
-  return Boolean(target?.closest?.("input,textarea,select,[contenteditable='true']"));
+  return isShortcutTextTarget(target);
 }
 
 function showStatus(host, text) {
@@ -153,7 +154,7 @@ export function installSvgScaleHotkeys(host = document) {
     const key = String(event.key || "");
     const lower = key.toLowerCase();
     if (event.ctrlKey || event.metaKey || event.altKey || inputTarget(event.target)) return false;
-    if (!active) return key.length === 1 && lower === "s" && start();
+    if (!active) return matchesCommandShortcut(event, "transform.scale") && start();
     if (key === "Enter") return commit();
     if (key === "Escape") return cancel();
     if (key === "Backspace") return handleBackspace();

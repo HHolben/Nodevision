@@ -41,10 +41,7 @@ export default async function saveFile(options = {}) {
   if (owningHtmlContext?.ownsRevisionSave && requestedPath && !sameSavePath(requestedPath, owningHtmlContext.filePath)) return false;
   const activeHtmlContext = activeHtmlEditorContext(requestedPath);
   const filePath = resolveFilePath(requestedPath || activeHtmlContext?.filePath);
-  if (!filePath) {
-    console.error("[saveFile] Cannot save: file path is missing.");
-    return false;
-  }
+  if (!filePath) { console.error("[saveFile] Cannot save: file path is missing."); return false; }
 
   const inActiveGameView =
     String(window.activePanel || "").toLowerCase() === "gameview"
@@ -55,6 +52,8 @@ export default async function saveFile(options = {}) {
   }
 
   try {
+    const wav = activePanelApi('[data-nv-wav-editor]', '__nvWavApi');
+    if (wav?.isDirty()) return sameSavePath(filePath, wav.filePath) && await wav.save(filePath) ? notifyFileSaved(filePath) : false;
     const context = readEditorSaveContext(filePath, activeHtmlContext);
     const {
       mode, inGraphicalEditor, activePdfPath, activeGifPath, inMarkdownEditor,

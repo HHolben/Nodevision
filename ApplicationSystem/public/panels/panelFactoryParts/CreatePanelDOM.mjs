@@ -6,9 +6,12 @@ import { installPanelDockingAndOverlay } from "./InstallPanelDockingAndOverlay.m
 import { attachResizeEvents } from "/panels/panelResize.mjs";
 import { resolveModulePath, loadModule, callModuleInitializer } from "./ResolveModulePath.mjs";
 import { connectPanelDragAndLifecycle } from "./ConnectPanelDragAndLifecycle.mjs";
+import { isPanelIdentifier } from '../PanelModulePolicy.mjs';
+import { showPanelFallback, showPanelLoading } from './PanelFallbackContent.mjs';
 
 // Create Panel DOM operations.
 export async function createPanelDOM(instanceName, instanceId, panelClass = "GenericPanel", panelVars = {}) {
+  if (!isPanelIdentifier(instanceName)) throw new Error('Invalid panel identifier.');
   const panelState = {};
   installPanelActivationAndGeometry({
     get panelState() {
@@ -85,7 +88,7 @@ export async function createPanelDOM(instanceName, instanceId, panelClass = "Gen
   // Content area
   panelState.content = document.createElement("div");
   panelState.content.className = "panel-content";
-  panelState.content.innerHTML = `<div class="panel-loading">Loading ${instanceName}...</div>`;
+  showPanelLoading(panelState.content, instanceName);
 
   // Resizer
   panelState.resizer = document.createElement("div");
@@ -102,29 +105,11 @@ export async function createPanelDOM(instanceName, instanceId, panelClass = "Gen
     panelState.initialized = await callModuleInitializer(panelState.mod, instanceName, panelState.content, panelVars, panelState.panel);
     if (!panelState.initialized) {
       console.warn(`Module loaded from ${panelState.modulePath} but no initializer found. Falling back to default UI.`);
-      panelState.content.innerHTML = `
-        <div class="generic-panel">
-          <h3>${panelVars.displayName || instanceName}</h3>
-          <pre>${JSON.stringify(panelVars, null, 2)}</pre>
-          <p style="color: #999">Module loaded but no init function exported.</p>
-        </div>`;
+      showPanelFallback(panelState.content, panelClass, instanceName, panelVars, true);
     }
   } catch (err) {
     console.warn(`Could not load module at ${panelState.modulePath}:`, err);
-    // Fallback UI per panelClass
-    switch ((panelClass || "").toLowerCase()) {
-      case "infopanel":
-        panelState.content.innerHTML = `<div class="info-panel"><h3>${panelVars.displayName || instanceName}</h3><pre>${JSON.stringify(panelVars, null, 2)}</pre></div>`;
-        break;
-      case "editorpanel":
-        panelState.content.innerHTML = `<textarea class="code-editor" spellcheck="false">// ${panelVars.displayName || instanceName}</textarea>`;
-        break;
-      case "viewpanel":
-        panelState.content.innerHTML = `<div class="file-view"><p>Unable to load ${instanceName}. See console for details.</p></div>`;
-        break;
-      default:
-        panelState.content.innerHTML = `<div class="generic-panel"><p>Panel type: ${panelClass}</p><pre>${JSON.stringify(panelVars, null, 2)}</pre></div>`;
-    }
+    showPanelFallback(panelState.content, panelClass, instanceName, panelVars);
   }
 
   // === Panel control behavior ===

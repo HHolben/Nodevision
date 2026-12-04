@@ -7,6 +7,12 @@ This subsystem provides a **development-only** preview runtime for running simpl
 - Java (`.java`)
 - C++ (`.cpp`)
 
+## Optional namespace-confined jobs (Linux)
+
+Set `NODEVISION_PREVIEW_RUNNER=bubblewrap` in the Preview Runtime service environment to run newly submitted jobs in bubblewrap user, PID, network, IPC and UTS namespaces. The service needs `bwrap` and working unprivileged namespaces. Jobs receive only their staged workspace, a private `/tmp`, minimal `/dev`, private `/proc`, selected read-only system paths including `/usr`, and a cleared environment. Compilers/interpreters must be available in `/usr/bin` or `/bin`; C++ outputs execute inside the staged workspace. Incompatible scripts that depend on host files, external networking, inherited environment or custom tools outside those directories will fail. Failed sandbox initialization never falls back to local-dev. The default remains `local-dev`, so set the variable for each service instance and restart it to opt in.
+
+This is an incremental confinement option, not a general security sandbox certification: no cgroup resource limits or seccomp filter are supplied, read-only `/usr` remains visible, the parent service and previously started jobs are not confined, and the managed PHP server is unaffected. It does not satisfy the protected physical-instrumentation activation boundary. See [host-execution decision](../../docs/application-trust-boundaries.md#inst-03-host-execution-boundary).
+
 ## Important security warning
 This preview runtime uses a **local runner** that executes code on the host using `child_process.spawn()`.
 

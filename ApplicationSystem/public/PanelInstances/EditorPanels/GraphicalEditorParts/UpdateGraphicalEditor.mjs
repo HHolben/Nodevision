@@ -24,6 +24,9 @@ export async function updateGraphicalEditor(filePath, {
   }
   const replacing = !filePath || force || filePath !== editorDiv.dataset.nvGraphicalEditorPath || !editorDiv.childElementCount;
   const html = editorDiv.__nvHtmlEditorContext;
+  const wav = editorDiv.querySelector?.('[data-nv-wav-editor]')?.__nvWavApi;
+  if (replacing && wav?.isSaving()) throw new Error('Wait for the WAV save to finish before replacing the document.');
+  if (replacing && wav?.isDirty() && !allowDirtyHtmlReplacement) throw new Error('Save or explicitly discard the WAV recording before replacing the document.');
   if (replacing && html?.ownsRevisionSave) {
     if (html.isSaving) throw new Error('Wait for the HTML save to finish before replacing the document.');
     if (html.isDirty && !allowDirtyHtmlReplacement) throw new Error('Save or explicitly discard the HTML changes before replacing the document.');

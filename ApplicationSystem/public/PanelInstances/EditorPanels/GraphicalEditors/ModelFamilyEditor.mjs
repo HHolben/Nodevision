@@ -1,5 +1,6 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/ModelFamilyEditor.mjs
 // This file defines browser-side Model Family Editor logic for the Nodevision UI. It renders interface components and handles user interactions.
+import { matchesCommandShortcut, isShortcutTextTarget, editorOwnsActivePanel } from "/Commands/CommandShortcuts.mjs";
 import {
   resetEditorHooks,
   ensureNodevisionState,
@@ -1914,7 +1915,7 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
 
   function onKeyDown(event) {
     const active = document.activeElement;
-    if (active !== host && !host.contains(active)) return;
+    if (event.defaultPrevented || isShortcutTextTarget(event.target) || !editorOwnsActivePanel(host) || active !== host && !host.contains(active)) return;
     if (["input", "textarea", "select"].includes(active?.tagName?.toLowerCase?.())) return;
     const key = String(event.key || "").toLowerCase();
     if (key === "escape" && objSlicePreviewActive) {
@@ -1939,7 +1940,7 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
       extrudeObjSelection(event);
       return;
     }
-    if (key === "g") {
+    if (matchesCommandShortcut(event, "transform.grab")) {
       if (!selectedEdgeRecord() && selectedVertexIndices.size === 0 && selectedIds.size === 0) return;
       event.preventDefault();
       grabObjSelection(event);

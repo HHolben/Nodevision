@@ -2,7 +2,7 @@
 // Maps captured pointer gestures to selection paths and floating transform parameters.
 import { clientToPixel } from './RasterSelectionMask.mjs';
 import { resizeFloating } from './RasterTransformGeometry.mjs';
-export function installSelectionGestures({ canvas, chrome, active, getFloating, begin, change, finish, updateFloating }) {
+export function installSelectionGestures({ canvas, chrome, active, getFloating, getModal = () => null, begin, change, finish, updateFloating }) {
   let gesture = null, downPosition = null;
   const point = (event, clamp = true) => clientToPixel(canvas,event.clientX,event.clientY,clamp);
   const rememberDown = event => { if (event.target === canvas && active()) downPosition = point(event); };
@@ -13,7 +13,7 @@ export function installSelectionGestures({ canvas, chrome, active, getFloating, 
     canvas.setPointerCapture?.(event.pointerId); begin(gesture);
   };
   const transformDown = event => {
-    const floating = getFloating(); if (!active() || !floating || event.button !== 0) return;
+    const floating = getFloating(); if (!active() || !floating || getModal() || event.button !== 0) return;
     event.preventDefault(); event.stopPropagation(); const p=point(event); if (!p) return;
     gesture={kind:'transform',pointer:event.pointerId,handle:event.target.dataset.rasterHandle || 'move',start:p,initial:{...floating}};
     chrome.box.setPointerCapture?.(event.pointerId);

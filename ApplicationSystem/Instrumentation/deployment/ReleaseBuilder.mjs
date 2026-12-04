@@ -1,0 +1,39 @@
+// Nodevision/ApplicationSystem/Instrumentation/deployment/ReleaseBuilder.mjs
+// Build a reviewable simulation release in a new caller-owned directory, never a privileged installation.
+
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+
+const root = new URL('../../../', import.meta.url);
+const files = [
+  'ApplicationSystem/Instrumentation/ProtectedBrowserLauncher.mjs',
+  'ApplicationSystem/Instrumentation/ProtectedBrowserWatchdog.mjs',
+  'ApplicationSystem/Instrumentation/ProtectedInstrumentationServer.mjs',
+  'ApplicationSystem/Instrumentation/deployment/InstalledLauncher.mjs',
+  'ApplicationSystem/Instrumentation/deployment/CanaryHost.mjs',
+  'ApplicationSystem/Instrumentation/client/index.html',
+  'ApplicationSystem/Instrumentation/client/app.css',
+  'ApplicationSystem/public/DeviceManagement/MicrophonePcmWorklet.js'
+];
+const bundlePath = 'ApplicationSystem/Instrumentation/client/app.bundle.js';
+
+export async function buildInstrumentationRelease(destination) {
+  if (typeof destination !== 'string' || !destination) throw TypeError('New release directory required.');
+  await mkdir(destination, { mode: 0o700 });
+  const entries = [];
+  async function save(path, bytes) {
+    const target = join(destination, path); await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+    await writeFile(target, bytes, { flag: 'wx', mode: 0o600 });
+    entries.push({ path, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
+  }
+  for (const path of files) await save(path, await readFile(new URL(path, root)));
+  const result = await build({ entryPoints: [fileURLToPath(new URL('ApplicationSystem/Instrumentation/client/entry.mjs', root))], bundle: true, write: false,
+    platform: 'browser', format: 'esm', target: 'chrome110', sourcemap: false, logLevel: 'silent', metafile: true });
+  await save(bundlePath, result.outputFiles[0].contents);
+  const manifest = { version: 1, purpose: 'simulation-only', createdAt: new Date().toISOString(), files: entries.sort((a, b) => a.path.localeCompare(b.path)), browserInputs: Object.keys(result.metafile.inputs).sort() };
+  await writeFile(join(destination, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  return manifest;
+}

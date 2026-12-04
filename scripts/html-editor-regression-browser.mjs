@@ -18,7 +18,22 @@
   const viewport = root.parentElement.parentElement.parentElement;
   check(box.height >= viewport.clientHeight - 2, 'Full editor canvas fills the available panel');
   check(info.color === 'rgb(13, 77, 141)' && root.querySelector('strong')?.textContent === 'nested text', 'Styled and nested document content renders');
-  check(!info.selector && cell.querySelector('[data-html-editor-mode="full"]'), 'Development notice is absent and full mode is identified');
+  const checkModeLayout = mode => {
+    const host = cell.querySelector('[data-nv-graphical-editor-root]');
+    check(host?.dataset.nvHtmlEditingSurface === mode, `${mode} mode is active`);
+    const labels = [...host.querySelectorAll('div, span')].filter(element => /^HTML editor: (Full|Isolated)/.test([...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim()));
+    check(!host.querySelector('[data-html-editor-mode]') && !labels.length, `${mode} has no editor-mode status strip`);
+    if (mode === 'full') {
+      const canvas = host.querySelector('#wysiwyg'), area = canvas.parentElement.parentElement.parentElement;
+      check(host.querySelectorAll('#wysiwyg').length === 1 && canvas.getBoundingClientRect().height >= area.clientHeight - 2, 'Full mode has one canvas filling the editing area');
+    } else {
+      const frames = host.querySelectorAll('iframe[title="Isolated HTML editing surface"]'), frame = frames[0], area = frame?.parentElement;
+      const box = frame?.getBoundingClientRect(), available = area?.getBoundingClientRect();
+      check(frames.length === 1 && Math.abs(box.top - available.top) < 2 && box.height >= area.clientHeight - 2, 'Isolated mode has one frame filling the editing area');
+    }
+  };
+  check(!info.selector, 'Development notice is absent');
+  checkModeLayout('full');
   const image = root.querySelector('img'); await until(() => image.complete, 'Full editor image did not finish loading');
   check(image.naturalWidth > 0, 'Full editor resolves a relative image');
   const score = root.querySelector('[data-nv-midi-score]');
@@ -50,6 +65,7 @@
   await context.save('fixture.html');
   await chooseMode('Isolated HTML Editor (Limited)');
   const isolated = await until(() => cell.__nvHtmlEditorContext?.editingSurface === 'isolated-basic' && cell.__nvHtmlEditorContext, 'Isolated editor did not open');
+  checkModeLayout('isolated-basic');
   const isolatedRoot = isolated.getEditorElement();
   check(isolatedRoot.querySelector('h1')?.textContent === 'Visible heading edited', 'Isolated mode opens saved full-editor content');
   check(cell.querySelector('iframe[title="Isolated HTML editing surface"]')?.getAttribute('sandbox') === 'allow-same-origin', 'Isolated frame retains its script-disabled sandbox');
@@ -73,10 +89,19 @@
   await isolated.save('fixture.html');
   await chooseMode('Full HTML Editor');
   const restored = await until(() => cell.__nvHtmlEditorContext?.editingSurface === 'full' && cell.__nvHtmlEditorContext, 'Full editor did not reopen');
+  checkModeLayout('full');
   check(restored.getEditorElement().textContent.includes('Changed '), 'Full mode reopens isolated edits');
   check(live.getLiveFileContentForPath('fixture.html')?.content.includes('Changed '), 'Live preview follows the restored full editor');
   const disk = await fetch('/Notebook/fixture.html?html-regression').then(response => response.text());
   check(disk.includes('Visible heading edited') && disk.includes('Changed ') && disk.includes('src="./picture.svg"') && disk.includes('data-nv-midi-score="score.mid"') && disk.includes('<object'), 'Saved document retains edits, embedded content, MIDI, and relative image reference');
+  for (let i = 0; i < 2; i++) {
+    await chooseMode('Isolated HTML Editor (Limited)');
+    await until(() => cell.__nvHtmlEditorContext?.editingSurface === 'isolated-basic', 'Repeated switch to isolated mode did not finish');
+    checkModeLayout('isolated-basic');
+    await chooseMode('Full HTML Editor');
+    await until(() => cell.__nvHtmlEditorContext?.editingSurface === 'full', 'Repeated switch to full mode did not finish');
+    checkModeLayout('full');
+  }
   // A failed isolated initialization must leave a visible error and release its partial context.
   window.fetch = (url, options) => String(url).includes('/Notebook/fixture.html') ? Promise.resolve(new Response('unavailable', { status: 503 })) : originalFetch(url, options);
   await chooseMode('Isolated HTML Editor (Limited)');
@@ -111,10 +136,12 @@
   const secondHost=secondTab.contentElement.querySelector('[data-nv-graphical-editor-root]');
   check(secondHost.__nvHtmlEditorContext?.getEditorElement().textContent.includes('Second document'),'Two HTML editor tabs retain distinct documents');
   await chooseMode('Isolated HTML Editor (Limited)');
+  await until(() => secondHost.__nvHtmlEditorContext?.editingSurface === 'isolated-basic', 'Second tab did not finish switching modes');
   check(secondHost.__nvHtmlEditorContext?.editingSurface==='isolated-basic'&&firstHost.__nvHtmlEditorContext===firstContext,'Changing mode affects only the active HTML tab');
   tabs.activatePanelTab(reopened,firstTab.tabId);await pause(100);
   check(reopened.__nvHtmlEditorContext===firstContext&&firstContext.getEditorElement().textContent.includes('Visible heading edited'),'Returning to the first tab restores its HTML context');
   await chooseMode('Isolated HTML Editor (Limited)');
+  await until(() => firstHost.__nvHtmlEditorContext?.editingSurface === 'isolated-basic', 'First tab did not finish switching modes');
   const firstIsolated=firstHost.__nvHtmlEditorContext;check(firstIsolated?.editingSurface==='isolated-basic'&&secondHost.__nvHtmlEditorContext?.getEditorElement().textContent.includes('Second document'),'Both HTML tabs retain independent isolated contexts');
   window.alert = previousAlert;
   return { info, checks };

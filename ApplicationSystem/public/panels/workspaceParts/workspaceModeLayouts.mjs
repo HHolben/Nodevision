@@ -6,24 +6,7 @@ import { makePanelCell } from "./workspaceCells.mjs";
 import { loadPanelIntoSpecificCell } from "./workspacePanelLoader.mjs";
 import { rebuildLayoutDividersForContainer } from "./workspaceDividers.mjs";
 import { createPanelRow, normalizePanelIdentifier, resolvePanelCell, setCellIdentity } from "./workspacePrimitives.mjs";
-
-async function importModeLayout({ userModulePath, defaultModulePath, fallbackModulePaths = [] }) {
-  const cacheBust = Date.now();
-  const candidates = [userModulePath, defaultModulePath, ...fallbackModulePaths].filter(Boolean);
-  let lastError = null;
-  for (const candidate of candidates) {
-    try {
-      const mod = await import(`${candidate}${candidate.includes("?") ? "&" : "?"}v=${cacheBust}`);
-      const layout = mod.default || mod.layout || mod.SVG_EDITOR_MODE_LAYOUT || mod.MID_EDITOR_MODE_LAYOUT || mod.HANDWRITING_OCR_MODE_LAYOUT || mod.GIF_EDITOR_MODE_LAYOUT;
-      if (layout) return layout;
-    } catch (err) {
-      lastError = err;
-      console.warn(`Mode layout import failed: ${candidate}`, err);
-    }
-  }
-  if (lastError) throw lastError;
-  return null;
-}
+import { importModeLayout } from './ModeLayoutLoader.mjs';
 
 function findExistingModeCell(id, excludeCell = null) {
   const normalizedId = normalizePanelIdentifier(id) || id;
@@ -145,21 +128,21 @@ async function ensureNamedModeLayout(name, editorCell, options = {}) {
   return ensureEditorModeLayout({ editorCell, layout, modeId: layout?.id || name, preserveExistingPanelIds: options.preserveExistingPanelIds || [], operation: options.operation });
 }
 
-export const ensureSvgEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("SVGEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/SVGEditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/DefualtSVGEditorMode.mjs" });
+export const ensureSvgEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("SVGEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/SVGEditorMode.json", defaultModulePath: "/Layouts/ModeLayouts/DefualtSVGEditorMode.mjs" });
 export const ensureMidEditorModeLayout = ({ editorCell, operation } = {}) => {
   const cell = resolvePanelCell(editorCell || window.activeCell);
   const existing = cell?.closest?.('[data-nv-mode-layout-id="MidEditorMode"]');
   if (existing) return Promise.resolve({ root: existing, editorCell: cell });
-  return ensureNamedModeLayout("MidEditorMode", cell, { userModulePath: "/UserSettings/ModeLayouts/MidEditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/MidEditorMode.mjs", operation });
+  return ensureNamedModeLayout("MidEditorMode", cell, { userModulePath: "/UserSettings/ModeLayouts/MidEditorMode.json", defaultModulePath: "/Layouts/ModeLayouts/MidEditorMode.mjs", operation });
 };
-export const ensureScadEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("ScadEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/ScadEditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/ScadEditorMode.mjs", preserveExistingPanelIds: ["FileManager"] });
-export const ensureGifEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("GifEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/GifEditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/GifEditorMode.mjs", preserveExistingPanelIds: ["FileManager"] });
-export const ensureKMLViewerModeLayout = ({ viewerCell } = {}) => ensureNamedModeLayout("KMLviewerMode", viewerCell, { userModulePath: "/UserSettings/ModeLayouts/KMLviewerMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/KMLviewerMode.mjs" });
-export const ensureKMLEditingModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("KMLeditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/KMLeditorMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/KMLeditorMode.mjs", fallbackModulePaths: ["/UserSettings/ModeLayouts/KMLeditingMode.mjs"] });
+export const ensureScadEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("ScadEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/ScadEditorMode.json", defaultModulePath: "/Layouts/ModeLayouts/ScadEditorMode.mjs", preserveExistingPanelIds: ["FileManager"] });
+export const ensureGifEditorModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("GifEditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/GifEditorMode.json", defaultModulePath: "/Layouts/ModeLayouts/GifEditorMode.mjs", preserveExistingPanelIds: ["FileManager"] });
+export const ensureKMLViewerModeLayout = ({ viewerCell } = {}) => ensureNamedModeLayout("KMLviewerMode", viewerCell, { userModulePath: "/UserSettings/ModeLayouts/KMLviewerMode.json", defaultModulePath: "/Layouts/ModeLayouts/KMLviewerMode.mjs" });
+export const ensureKMLEditingModeLayout = ({ editorCell } = {}) => ensureNamedModeLayout("KMLeditorMode", editorCell, { userModulePath: "/UserSettings/ModeLayouts/KMLeditorMode.json", defaultModulePath: "/Layouts/ModeLayouts/KMLeditorMode.mjs", fallbackModulePaths: ["/UserSettings/ModeLayouts/KMLeditingMode.json"] });
 export const ensureKMLEditorModeLayout = (options = {}) => ensureKMLEditingModeLayout(options);
 
 export async function ensureHandwritingOcrModeLayout({ editorCell, panelVars = {} } = {}) {
-  const layout = await importModeLayout({ userModulePath: "/UserSettings/ModeLayouts/HandwritingOcrMode.mjs", defaultModulePath: "/Layouts/ModeLayouts/HandwritingOcrMode.mjs" });
+  const layout = await importModeLayout({ userModulePath: "/UserSettings/ModeLayouts/HandwritingOcrMode.json", defaultModulePath: "/Layouts/ModeLayouts/HandwritingOcrMode.mjs" });
   const layoutWithVars = cloneModeLayoutWithPanelVars(layout, "HandwritingOcrPanel", panelVars);
   return ensureEditorModeLayout({ editorCell, layout: layoutWithVars, modeId: layoutWithVars?.id || "HandwritingOcrMode" });
 }

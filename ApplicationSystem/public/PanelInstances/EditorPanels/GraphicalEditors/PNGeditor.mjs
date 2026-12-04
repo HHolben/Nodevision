@@ -7,6 +7,7 @@ import { installRasterEditorAnalysis } from "./PNGeditorComponents/analysisTools
 import { createRasterAssetPlacement } from "./PNGeditorComponents/assetPlacement.mjs";
 import { History } from "./PNGeditorComponents/history.mjs";
 import { installRasterSelection, isRasterSelectionTool } from "./PNGeditorComponents/RasterSelectionController.mjs";
+import { clientToPixel } from "./PNGeditorComponents/RasterSelectionMask.mjs";
 import {
   bresenhamLine,
   hexToRGBA,
@@ -100,7 +101,7 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   canvas.width = state.logicalWidth;
   canvas.height = state.logicalHeight;
   canvas.style.cssText =
-    "image-rendering:pixelated; image-rendering:crisp-edges; cursor:crosshair; background:repeating-conic-gradient(#ccc 0% 25%, #eee 0% 50%) 50% / 20px 20px; display:block;";
+    "image-rendering:pixelated; image-rendering:crisp-edges; cursor:crosshair; background:repeating-conic-gradient(#ccc 0% 25%, #eee 0% 50%) 50% / 20px 20px; display:block; flex:none;";
   if (/\.jpe?g(?:[?#]|$)/i.test(filePath || "")) canvas.style.imageRendering = "auto";
   let displayZoom = null;
   let analysisTools = null;
@@ -157,8 +158,9 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   canvasContainer.appendChild(canvas);
 
   const shapePreviewCanvas = document.createElement("canvas");
+  shapePreviewCanvas.dataset.rasterShapePreview = "";
   shapePreviewCanvas.style.cssText =
-    "position:absolute; inset:0; pointer-events:none; z-index:5; image-rendering:pixelated; image-rendering:crisp-edges;";
+    "position:absolute; left:0; top:0; pointer-events:none; z-index:5; image-rendering:pixelated; image-rendering:crisp-edges;";
   shapePreviewCanvas.width = canvas.width;
   shapePreviewCanvas.height = canvas.height;
   canvasContainer.appendChild(shapePreviewCanvas);
@@ -284,6 +286,8 @@ export async function renderRasterEditor(filePath, container, options = {}) {
     const displayH = Math.max(1, state.logicalHeight * (displayZoom ?? fitScale));
     canvas.style.width = `${displayW}px`;
     canvas.style.height = `${displayH}px`;
+    shapePreviewCanvas.style.width = `${displayW}px`;
+    shapePreviewCanvas.style.height = `${displayH}px`;
     state.displayWidth = displayW;
     state.displayHeight = displayH;
     refreshSelectionOverlay();
@@ -333,15 +337,17 @@ export async function renderRasterEditor(filePath, container, options = {}) {
 
   function mapLogicalRectToCss(rect) {
     if (!rect) return null;
-    const displayWidth = canvas.offsetWidth || canvas.getBoundingClientRect().width;
-    const displayHeight = canvas.offsetHeight || canvas.getBoundingClientRect().height;
+    const canvasBounds = canvas.getBoundingClientRect();
+    const containerBounds = canvasContainer.getBoundingClientRect();
+    const displayWidth = canvasBounds.width;
+    const displayHeight = canvasBounds.height;
     if (!displayWidth || !displayHeight || !canvas.width || !canvas.height) {
       return null;
     }
     const scaleX = displayWidth / canvas.width;
     const scaleY = displayHeight / canvas.height;
-    const left = rect.x * scaleX - canvasContainer.scrollLeft;
-    const top = rect.y * scaleY - canvasContainer.scrollTop;
+    const left = canvasBounds.left - containerBounds.left + canvasContainer.scrollLeft + rect.x * scaleX;
+    const top = canvasBounds.top - containerBounds.top + canvasContainer.scrollTop + rect.y * scaleY;
     return {
       left,
       top,
@@ -546,10 +552,10 @@ export async function renderRasterEditor(filePath, container, options = {}) {
     }
     const maxToolbarWidth = 140;
     const left = Math.max(
-      0,
-      Math.min(cssRect.left, canvasContainer.clientWidth - maxToolbarWidth),
+      canvasContainer.scrollLeft,
+      Math.min(cssRect.left, canvasContainer.scrollLeft + canvasContainer.clientWidth - maxToolbarWidth),
     );
-    const top = Math.max(cssRect.top - 28, 0);
+    const top = Math.max(cssRect.top - 28, canvasContainer.scrollTop);
     selectionToolbar.style.left = `${left}px`;
     selectionToolbar.style.top = `${top}px`;
     selectionToolbar.style.display = "flex";
@@ -1380,13 +1386,10 @@ export async function renderRasterEditor(filePath, container, options = {}) {
 
   // 3. Drawing Logic
   const getPos = (e) => {
-    const rect = canvas.getBoundingClientRect();
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    return {
-      x: Math.floor(((clientX - rect.left) / rect.width) * state.logicalWidth),
-      y: Math.floor(((clientY - rect.top) / rect.height) * state.logicalHeight),
-    };
+    const position = clientToPixel(canvas, clientX, clientY, false);
+    return position ? { x:Math.floor(position.x), y:Math.floor(position.y) } : { x:0, y:0 };
   };
 
   const draw = (x, y) => {
@@ -1421,6 +1424,17 @@ export async function renderRasterEditor(filePath, container, options = {}) {
     x: Math.max(0, Math.min(state.logicalWidth - 1, pos.x)),
     y: Math.max(0, Math.min(state.logicalHeight - 1, pos.y)),
   });
+  // Panel activation may change toolbar height before the canvas receives mousedown.
+  let initialPointer = null;
+  const rememberPointer = (event) => {
+    initialPointer = event.target === canvas && event.button === 0 && !isRasterSelectionTool(window.NodevisionState?.drawTool) ? inBounds(getPos(event)) : null;
+  };
+  const rememberMouse = (event) => { if (!initialPointer) rememberPointer(event); };
+  const clearInitialPointer = () => { initialPointer = null; };
+  window.addEventListener('pointerdown', rememberPointer, true);
+  window.addEventListener('mousedown', rememberMouse, true);
+  window.addEventListener('pointerup', clearInitialPointer, true);
+  window.addEventListener('pointercancel', clearInitialPointer, true);
 
   const pickColorAt = (x, y) => {
     const imageData = ctx.getImageData(x, y, 1, 1).data;
@@ -1490,7 +1504,8 @@ export async function renderRasterEditor(filePath, container, options = {}) {
   // Event Listeners
   canvas.addEventListener("mousedown", (e) => {
     const selectedTool = window.NodevisionState?.drawTool || "brush";
-    const startPos = inBounds(getPos(e));
+    const startPos = initialPointer || inBounds(getPos(e));
+    initialPointer = null;
     if (isRasterSelectionTool(selectedTool)) {
       return;
     }
@@ -1525,6 +1540,7 @@ export async function renderRasterEditor(filePath, container, options = {}) {
 
   window.addEventListener("mousemove", onMove);
   const onMouseUp = (e) => {
+    clearInitialPointer();
     const selectedTool = window.NodevisionState?.drawTool || "brush";
     if (!state.drawing) return;
     analysisTools?.refresh();
@@ -1624,6 +1640,10 @@ export async function renderRasterEditor(filePath, container, options = {}) {
       unregisterZoom();
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener('pointerdown', rememberPointer, true);
+      window.removeEventListener('mousedown', rememberMouse, true);
+      window.removeEventListener('pointerup', clearInitialPointer, true);
+      window.removeEventListener('pointercancel', clearInitialPointer, true);
       window.removeEventListener("nv-draw-tool-changed", handleToolChange);
       window.removeEventListener("resize", updateDisplayScale);
       window.removeEventListener("pointermove", handleSelectionPointerMove);

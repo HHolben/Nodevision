@@ -14,13 +14,6 @@ export function createHtmlEditorModeController(container, mount) {
     context.editingSurface = mode;
     context.switchEditingSurface = change;
     container.dataset.nvHtmlEditingSurface = mode;
-    if (mode === 'full') {
-      const label = container.ownerDocument.createElement('div');
-      label.textContent = 'HTML editor: Full';
-      label.setAttribute('data-html-editor-mode', 'full');
-      label.style.cssText = 'flex:none;font-size:11px;padding:2px 8px;opacity:.75';
-      container.querySelector('#editor-root')?.prepend(label);
-    }
   }
   async function change(next) {
     if (!['full', 'isolated-basic'].includes(next)) throw Error('Unknown HTML editing mode.');

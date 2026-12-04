@@ -70,6 +70,7 @@ function activateGraphicalEditorHostImpl(host, { fromTabContext = false } = {}) 
     }, { rebuildDropdowns: !/\.wav$/i.test(filePath) });
   }
   editorDiv.querySelector('[data-nv-map-editor]')?.__nvMapApi?.activate();
+  editorDiv.querySelector('[data-nv-wav-editor]')?.__nvWavApi?.activate();
   const svgContext = editorDiv.__nvSvgEditorContext || owningCell?.__nvSvgEditorContext || null;
   if (midiActivated) {
     // Restore the MIDI toolbar and action handler when this host becomes active.
@@ -136,7 +137,7 @@ export async function setupPanel(cell, instanceVars = {}) {
   // A tab can be deactivated while its editor is still loading, before the
   // panel loader receives the normal lifecycle hooks from this async function.
   window.NodevisionPanelContentLifecycle?.register?.(cell, {
-    deactivate: () => { container.__nvMidiEditorContext?.deactivate?.(); container.__nvHtmlEditorContext?.deactivate?.(); },
+    deactivate: () => { container.__nvMidiEditorContext?.deactivate?.(); container.__nvHtmlEditorContext?.deactivate?.(); container.querySelector('[data-nv-wav-editor]')?.__nvWavApi?.deactivate(); },
     destroy: () => container.__nvMidiEditorContext?.destroy?.(),
   });
 
@@ -161,6 +162,7 @@ export async function setupPanel(cell, instanceVars = {}) {
     deactivate: () => {
       container.__nvMidiEditorContext?.deactivate?.();
       container.__nvHtmlEditorContext?.deactivate?.();
+      container.querySelector('[data-nv-wav-editor]')?.__nvWavApi?.deactivate();
       // A retained HTML tab still owns an unsaved buffer that neighboring viewers may read.
       if (container.__nvHtmlEditorContext) return;
       const cleanup = container.__nvGraphicalLiveCleanup;

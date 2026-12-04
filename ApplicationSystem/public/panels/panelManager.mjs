@@ -1,5 +1,6 @@
 // Nodevision/ApplicationSystem/public/panels/panelManager.mjs
 // This module creates and manages browser panels dynamically while preserving compatibility with older panel initialization flows.
+import { isPanelIdentifier, isTrustedPanelModulePath } from './PanelModulePolicy.mjs';
 
 export async function createPanel(panelType, instanceVars = {}, panelPath = null, targetElem = null) {
   try {
@@ -11,6 +12,7 @@ export async function createPanel(panelType, instanceVars = {}, panelPath = null
         .appendChild(panelType);
       return panelType;
     }
+    if (!isPanelIdentifier(panelType)) throw new Error('Invalid panel identifier.');
 
     // Create the panel container
     const panel = document.createElement("div");
@@ -31,19 +33,21 @@ export async function createPanel(panelType, instanceVars = {}, panelPath = null
     console.log(`Loading panel module from: ${modulePath}`);
 
     try {
+      if (!isTrustedPanelModulePath(modulePath, import.meta.url)) throw new Error('Invalid panel module path.');
       const panelModule = await import(modulePath);
 
       if (typeof panelModule.setupPanel === "function") {
         // Pass the panel DOM element and vars to the module
         await panelModule.setupPanel(panel, instanceVars);
       } else {
-        panel.innerHTML = `<b>${panelType}</b> (no setupPanel() function found)`;
+        const label = document.createElement('b'); label.textContent = panelType;
+        panel.replaceChildren(label, document.createTextNode(' (no setupPanel() function found)'));
         console.warn(`Module ${panelType} loaded, but no setupPanel() found.`);
       }
 
     } catch (importErr) {
       console.warn(`Failed to import panel module at ${modulePath}:`, importErr);
-      panel.innerHTML = `Panel type: ${panelType}<br>No JS module found.`;
+      panel.textContent = `Panel type: ${panelType}. No JS module found.`;
     }
 
     // 🟩 Determine where to place this panel

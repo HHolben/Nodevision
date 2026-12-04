@@ -25,7 +25,7 @@ import { notebookSaveGuard } from "./server/middleware/notebookSaveGuard.mjs";
 import { registerAuthRoutes } from "./server/routes/authRoutes.mjs";
 
 import { registerNotebookRoutes } from "./server/routes/notebookRoutes.mjs";
-import { applySvgDocumentPolicy } from "./server/middleware/svgDocumentPolicy.mjs";
+import { applyAuthoredDocumentPolicy } from "./server/middleware/authoredDocumentPolicy.mjs";
 import { registerGraphExtras } from "./server/routes/graphExtras.mjs";
 import { registerGamepadRoutes } from "./server/routes/gamepadRoutes.mjs";
 import { registerSoundSettingsRoutes } from "./server/routes/soundSettingsRoutes.mjs";
@@ -52,6 +52,7 @@ import { registerStrokeHandwritingRecognitionRoutes } from "./server/routes/stro
 import { registerPhoneImportRoutes } from "./server/routes/phoneImportRoutes.mjs";
 import { registerNativeHandwritingRoutes } from "./server/handwriting/NativeHandwritingRoutes.mjs";
 import { createServerPerformanceOperation } from "./server/performanceDiagnostics.mjs";
+import { installNotebookMutationGuards } from "./server/middleware/notebookMutationGuard.mjs";
 
 export default async function createApp(runtimeConfig = {}) {
   const perf = createServerPerformanceOperation("server app creation", { runtimeType: runtimeConfig.runtimeType });
@@ -124,6 +125,7 @@ export default async function createApp(runtimeConfig = {}) {
 
 
   installHardwareEndpointGuards(app);
+  installNotebookMutationGuards(app, ctx);
   app.use(['/api/arduino-flash/verify', '/api/arduino-flash/upload'], arduinoSketchGuard(NOTEBOOK_DIR));
   app.use('/api/arduino-flash/libraries/install', arduinoLibraryNameGuard);
   app.use('/api/save', notebookSaveGuard(NOTEBOOK_DIR));
@@ -133,7 +135,7 @@ export default async function createApp(runtimeConfig = {}) {
   app.use('/lib/monaco', express.static(path.join(PUBLIC_DIR, 'lib/monaco')));
 
   app.use('/php', createProxyMiddleware(createPhpProxyOptions(runtimeConfig)));
-  app.use('/public/data', express.static(SHARED_DATA_DIR));
+  app.use('/public/data', express.static(SHARED_DATA_DIR, { setHeaders: applyAuthoredDocumentPolicy }));
   app.use('/Layouts', express.static(APP_LAYOUTS_DIR, {
     etag: false,
     maxAge: 0,
@@ -171,8 +173,8 @@ export default async function createApp(runtimeConfig = {}) {
   app.use('/vendor/requirejs', express.static(path.join(NODE_MODULES_DIR, 'requirejs')));
   app.use('/vendor/babel', express.static(path.join(PUBLIC_DIR, 'vendor/babel')));
   app.use('/vendor/react', express.static(path.join(PUBLIC_DIR, 'vendor/react')));
-  app.use('/UserSettings', express.static(USER_SETTINGS_DIR));
-  app.use('/Notebook', requireAuthentication, requireLanViewPermission(ctx), serveHtmlImagePreview, express.static(NOTEBOOK_DIR, { setHeaders: applySvgDocumentPolicy }));
+  app.use('/UserSettings', express.static(USER_SETTINGS_DIR, { setHeaders: applyAuthoredDocumentPolicy }));
+  app.use('/Notebook', requireAuthentication, requireLanViewPermission(ctx), serveHtmlImagePreview, express.static(NOTEBOOK_DIR, { setHeaders: applyAuthoredDocumentPolicy }));
   app.use(favicon(path.join(PUBLIC_DIR, 'favicon.ico')));
 
   registerNotebookRoutes(app, ctx);

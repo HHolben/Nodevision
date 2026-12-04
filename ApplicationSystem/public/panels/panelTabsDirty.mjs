@@ -2,6 +2,7 @@
 // This module checks tab-owned editor sessions before a panel tab can be closed.
 
 export function tabLooksDirty(tab, state = null) {
+  if (tab.contentElement?.querySelector?.('[data-nv-wav-editor]')?.__nvWavApi?.isDirty()) return true;
   if(tab.contentElement?.querySelector?.("[data-nv-map-editor]")?.__nvMapApi?.isDirty())return true;
   if (tab.contentElement?.querySelector?.("[data-nv-gox]")?.__nvGoxApi?.isDirty()) return true;
   if (tab.contentElement?.querySelector?.('[data-nv-graphical-editor-root]')?.__nvMidiEditorContext?.isDirty?.()) return true;

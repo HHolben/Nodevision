@@ -189,3 +189,14 @@ const opening = createHtmlFrameDocument({ ready: Promise.resolve(), assertCurren
 const open = opening.open(); await new Promise(resolve => setTimeout(resolve, 0)); opening.dispose();
 resolveFetch({ ok: true, arrayBuffer: async () => new TextEncoder().encode(original) });
 await assert.rejects(open, /disposed/); assert.equal(created, false);
+
+let finishResources, resourcesStarted, frameStarts = 0, resourceDisposals = 0;
+const preparing = new Promise(resolve => { resourcesStarted = resolve; });
+const delayed = createHtmlFrameDocument({ start() { frameStarts++; }, ready: Promise.resolve(), assertCurrent() {} }, 'late-resources.html', {
+  request: async () => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode(original) }), digest: async () => 'revision',
+  createImageResources: () => ({ prepare() { resourcesStarted(); return new Promise(resolve => { finishResources = resolve; }); }, dispose() { resourceDisposals++; } })
+});
+const delayedOpen = delayed.open(); await preparing; delayed.dispose(); finishResources();
+await assert.rejects(delayedOpen, /disposed/);
+assert.equal(frameStarts, 0, 'a disposed document cannot create a late editing frame');
+assert.equal(resourceDisposals, 1);

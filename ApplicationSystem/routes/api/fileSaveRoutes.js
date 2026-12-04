@@ -64,15 +64,24 @@ export default function createFileSaveRouter(ctx = BASE_CONTEXT) {
   router.post('/create', async (req, res) => {
     if (await rejectIfLanWriteDenied(req, res, ctx)) return;
 
-    const { path: relativePath } = req.body;
+    const { path: relativePath, wavSettings } = req.body;
     if (!relativePath) return res.status(400).send('File path is required');
+
+    if (/\.wav$/i.test(relativePath)) {
+      if (wavSettings !== undefined && (!wavSettings || typeof wavSettings !== 'object' || Array.isArray(wavSettings) || Object.keys(wavSettings).some(key => !['sampleRate', 'channels'].includes(key)))) return res.status(400).send('Invalid WAV settings');
+      const { sampleRate = 48000, channels = 1 } = wavSettings || {};
+      if (!Number.isSafeInteger(sampleRate) || sampleRate < 1 || sampleRate > 768000 || !Number.isSafeInteger(channels) || channels < 1 || channels > 32) return res.status(400).send('Invalid WAV sample rate or channel count');
+    } else if (wavSettings !== undefined) return res.status(400).send('WAV settings require a WAV filename');
 
     const filePath = resolveNotebookPath({ notebookRoot: NOTEBOOK_ROOT, relativePath });
     try {
       await fs.mkdir(path.dirname(filePath), { recursive: true });
-      const initial = /\.gox$/i.test(filePath)
-        ? await (await import('../../public/Voxels/GoxCodec.mjs')).encodeGox((await import('../../public/Voxels/VoxelModel.mjs')).newModel())
-        : '';
+      let initial = '';
+      if (/\.gox$/i.test(filePath)) initial = await (await import('../../public/Voxels/GoxCodec.mjs')).encodeGox((await import('../../public/Voxels/VoxelModel.mjs')).newModel());
+      if (/\.wav$/i.test(filePath)) {
+        const { encodeWav } = await import('../../public/PanelInstances/Common/Waveform/Wav/EncodeWav.mjs');
+        initial = Buffer.from(encodeWav({ sampleRate: wavSettings?.sampleRate ?? 48000, channels: Array.from({ length: wavSettings?.channels ?? 1 }, () => new Float32Array(0)) }));
+      }
       await fs.writeFile(filePath, initial, { flag: 'wx' });
       res.json({ success: true, path: relativePath });
     } catch (err) {

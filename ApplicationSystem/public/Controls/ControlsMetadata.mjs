@@ -103,6 +103,8 @@ export function mergeControlsRows({ commands = NODEVISION_SHARED_COMMANDS, toolb
     current.label = clean(command.label, current.label);
     current.description = clean(command.description, current.description);
     current.category = clean(command.category, current.category);
+    addSetValue(current.shortcuts, command.defaultShortcut);
+    (command.locations || []).forEach(location => addSetValue(current.locations, location));
     byId.set(id, current);
   });
 

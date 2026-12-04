@@ -103,6 +103,7 @@ export function createHtmlFrameDocument(surface, path, options = {}) {
         try { await resources.prepare(collectHtmlImageReferences(prepared.body)); }
         catch (error) { if (state === 'disposed') throw error; console.warn('Unable to authorize some HTML images:', error); }
       }
+      if (state === 'disposed') throw new Error('The frame editor is disposed.');
       surface.start?.();
       await surface.ready; current(); surface.setBase(url);
       bindFrame(new TextDecoder().decode(bytes)); validate(content()); savedCanonical = content(); diskRevision = hash;

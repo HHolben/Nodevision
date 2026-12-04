@@ -32,6 +32,7 @@ const container = state.container = { dataset: {}, ownerDocument: { createElemen
 const { renderEditor } = await import('./IsSvgEditorSavePath.mjs');
 const dispose = await renderEditor('test.html', container);
 assert.equal(container.dataset.nvHtmlEditingSurface, 'full');
+assert.deepEqual(state.session.wrapper.children, [], 'Full mode does not add a status strip to the editor shell');
 await assert.rejects(container.__nvHtmlEditorContext.switchEditingSurface('isolated-basic'), /save your changes/i);
 assert.equal(state.basicMounts, 0);
 state.session.wysiwyg.__nvHtmlDirty = false;
@@ -45,6 +46,7 @@ assert.equal(container.dataset.nvHtmlEditingSurface, 'isolated-basic');
 await container.__nvHtmlEditorContext.switchEditingSurface('full');
 assert.equal(state.basicCleanups, 1);
 assert.equal(container.dataset.nvHtmlEditingSurface, 'full');
+assert.deepEqual(state.session.wrapper.children, [], 'Switching back does not add a status strip');
 dispose(); dispose();
 assert.equal(state.legacyCleanups, 2);
 const explicitDispose = await renderEditor('test.html', container, { editingSurface: 'isolated-basic' });

@@ -1,0 +1,39 @@
+// Nodevision/ApplicationSystem/Instrumentation/ProtectedBrowserLauncher.mjs
+// This module owns a disposable Chromium profile, protected server, and browser process as one launch lifecycle.
+
+import { fork } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startProtectedInstrumentationServer } from './ProtectedInstrumentationServer.mjs';
+
+export async function launchProtectedBrowser({ browser = 'chromium', browserArguments = [], serverPort = 0, allowMicrophone = false, prebuilt = false } = {}) {
+  const profile = await mkdtemp(join(tmpdir(), 'nodevision-instrumentation-'));
+  const marker = randomBytes(32).toString('hex');
+  let server, watchdog;
+  try {
+    await writeFile(join(profile, '.nodevision-owned'), marker, { flag: 'wx', mode: 0o600 });
+    server = await startProtectedInstrumentationServer({ port: serverPort, allowMicrophone, prebuilt });
+    watchdog = fork(fileURLToPath(new URL('./ProtectedBrowserWatchdog.mjs', import.meta.url)), [profile, marker], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+    let startedResolve, startedReject, closedResolve, closedReject, closedMessage = false;
+    const started = new Promise((resolve, reject) => { startedResolve = resolve; startedReject = reject; });
+    const closed = new Promise((resolve, reject) => { closedResolve = resolve; closedReject = reject; });
+    watchdog.on('message', message => {
+      if (message.type === 'started') startedResolve(message.pid);
+      if (message.type === 'closed') { closedMessage = true; if (message.error || message.cleanupError) { const error = Error(message.error || message.cleanupError); startedReject(error); closedReject(error); } else closedResolve({ code: message.code, signal: message.signal }); }
+    });
+    watchdog.once('error', error => { startedReject(error); closedReject(error); });
+    watchdog.once('exit', () => { if (!closedMessage) { const error = Error('Protected browser watchdog exited unexpectedly'); startedReject(error); closedReject(error); } });
+    closed.catch(() => {});
+    watchdog.send({ browser, args: [`--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', ...browserArguments, `--app=${server.launchUrl}`] });
+    const pid = await started;
+    const done = closed.finally(() => server.close());
+    async function close() { if (watchdog.connected) watchdog.send({ type: 'stop' }); return done; }
+    return Object.freeze({ done, close, profile, url: server.url, launchUrl: server.launchUrl, pid });
+  } catch (error) {
+    if (watchdog?.connected) watchdog.disconnect();
+    await server?.close(); await rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); throw error;
+  }
+}

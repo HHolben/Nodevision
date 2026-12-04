@@ -26,7 +26,12 @@ export function createMediaAuthorization(environment, permissions, isDisposed, r
     catch (error) { return Promise.resolve({ status: error?.name === 'NotAllowedError' ? 'permission-denied' : 'platform-failure' }); }
     return Promise.resolve(pending).then(async result => {
       if (spec.method === 'getUserMedia') {
-        for (const track of result?.getTracks?.() || []) { try { track.stop(); } catch { /* Continue stopping remaining tracks. */ } }
+        let cleanupFailed = false;
+        for (const track of result?.getTracks?.() || []) {
+          try { track.stop(); if (track.readyState === 'live') cleanupFailed = true; }
+          catch { cleanupFailed = true; }
+        }
+        if (cleanupFailed) return { status: 'cleanup-failed' };
       }
       if (isDisposed() || !permissions.isCurrent(grant)) return { status: 'invalidated' };
       permissions.recordPlatformObservation(kind, 'granted');

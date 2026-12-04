@@ -14,6 +14,7 @@ import { createWavPreview } from "/PanelInstances/Common/Waveform/Wav/WavPreview
 import { createWaveformLayersProvider } from "/PanelInstances/Common/Waveform/Layers/WaveformLayersProvider.mjs";
 import { registerWaveformProvider } from "/PanelInstances/Common/Waveform/Layers/WaveformLayerRegistry.mjs";
 import { setupSoundReplacement } from "./SoundReplacement.mjs";
+import { createWavEditorRecording } from "./WavEditorRecording.mjs";
 
 const NOTEBOOK_BASE = "/Notebook";
 
@@ -104,7 +105,7 @@ export async function renderEditor(filePath, container) {
 
   const recordHint = document.createElement("span");
   recordHint.style.cssText = "font:12px monospace;color:#666;";
-  recordHint.textContent = ext === "wav" ? "WAV recording is unavailable until a WAV encoder is supported." : "Records from your microphone and saves over the opened file.";
+  recordHint.textContent = ext === "wav" ? "WAV encoding is available. Recording requires an MDS acquisition adapter, device authorization, an operational session, and WAV editor integration." : "Records from your microphone and saves over the opened file.";
   controlsRow.appendChild(recordHint);
 
   // Keep replacement data and microphone recording resources scoped to this editor.
@@ -112,6 +113,7 @@ export async function renderEditor(filePath, container) {
   let replacementMime = "application/octet-stream";
   const replacement = setupSoundReplacement(panel, status, ext);
   const replaceState = replacement.message;
+  const wavRecording = ext === 'wav' ? createWavEditorRecording({ filePath, panel, recordButton: recordBtn, hint: recordHint, status, audio, updateWaveform, replacement, activateSave: () => { window.saveWYSIWYGFile = saveSoundFile; } }) : null;
 
   let disposed = false;
   let recorder = null;
@@ -127,7 +129,7 @@ export async function renderEditor(filePath, container) {
     });
   }
 
-  recordBtn.addEventListener("click", async () => {
+  if (ext !== 'wav') recordBtn.addEventListener("click", async () => {
     if (recorder && recorder.state === "recording") {
       recordBtn.disabled = true;
       status.textContent = "Stopping recording...";
@@ -136,11 +138,6 @@ export async function renderEditor(filePath, container) {
       } finally {
         recordBtn.disabled = false;
       }
-      return;
-    }
-
-    if (ext === "wav") {
-      status.textContent = "WAV recording is unavailable: the browser recorder does not provide a verified WAV encoder.";
       return;
     }
 
@@ -203,7 +200,9 @@ export async function renderEditor(filePath, container) {
   });
 
   const saveSoundFile = async (path = filePath) => {
+    if (wavRecording?.isDirty() || (wavRecording?.canSave() && !replacement.hasSelection())) return wavRecording.save(path);
     const selected = replacement.get(path);
+    if (wavRecording) return wavRecording.saveReplacement(path, selected);
     await saveBase64(path, selected.base64, selected.mime);
     if (!disposed) refreshAudioSrc();
   };
@@ -214,6 +213,7 @@ export async function renderEditor(filePath, container) {
     disposed = true;
     if (recorder?.state === "recording") recorder.stop();
     recorderStream?.getTracks().forEach(track => track.stop());
+    wavRecording?.dispose();
     wavPreview?.dispose();
     audio.pause(); audio.removeAttribute("src"); audio.load();
     if (window.saveWYSIWYGFile === saveSoundFile) window.saveWYSIWYGFile = undefined;

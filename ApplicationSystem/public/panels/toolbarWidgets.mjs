@@ -1,13 +1,16 @@
 // Nodevision/ApplicationSystem/public/panels/toolbarWidgets.mjs
 // This module loads custom toolbar widgets and disposes their registered cleanup hooks when a toolbar is replaced. It caches widget modules while preventing delayed imports from mounting into discarded hosts.
 
+import { isRegisteredToolbarWidget } from './ToolbarWidgetRegistry.mjs';
+
 const toolbarScriptModuleCache = new Map();
 
 // Resolve and mount optional widgets without allowing stale hosts to regain listeners.
-function resolveToolbarScriptPath(scriptPath) {
-  if (!scriptPath || typeof scriptPath !== "string") return null;
-  if (scriptPath.startsWith("/")) return scriptPath;
-  const clean = scriptPath.replace(/^\.\//, "");
+export function resolveToolbarScriptPath(scriptPath) {
+  if (typeof scriptPath !== 'string' || scriptPath.length > 160) return null;
+  const clean = scriptPath.replace(/^(?:\.\/|\/ToolbarJSONfiles\/)/, '');
+  if (!/^[A-Za-z][A-Za-z0-9_-]*\.(?:mjs|js)$/.test(clean)) return null;
+  if (!isRegisteredToolbarWidget(clean)) return null;
   return `/ToolbarJSONfiles/${clean}`;
 }
 

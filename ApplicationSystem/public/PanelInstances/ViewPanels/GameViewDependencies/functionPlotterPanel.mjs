@@ -2,6 +2,7 @@
 // This file defines browser-side function Plotter Panel logic for the Nodevision UI. It renders interface components and handles user interactions.
 
 import { createFloatingInventoryPanel } from "/PanelInstances/InfoPanels/PlayerInventory.mjs";
+import { compileSafeFunctionCurve } from './SafeFunctionCurve.mjs';
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -174,7 +175,10 @@ export function createFunctionPlotterPanel() {
   }
 
   useBtn.addEventListener("click", () => {
-    pendingConfig = buildConfigFromInputs();
+    const next = buildConfigFromInputs();
+    try { compileSafeFunctionCurve(next.equation); }
+    catch (error) { pendingConfig = null; statusLine.textContent = `Unsupported equation: ${error.message}`; return; }
+    pendingConfig = next;
     statusLine.textContent = "Ready. Press Use/Place in world to place the function.";
   });
 

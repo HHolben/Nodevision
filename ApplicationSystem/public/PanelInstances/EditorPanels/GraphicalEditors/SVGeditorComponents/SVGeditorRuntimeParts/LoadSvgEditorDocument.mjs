@@ -69,10 +69,7 @@ export async function loadSvgEditorDocument(scope) {
     }
   }
   if (scope.svgSession.loadError && scope.filePath) {
-    scope.svgSession.status.textContent = "Failed to load SVG; opened a blank canvas.";
-    scope.svgSession.status.style.display = "block";
-    console.warn("SVG editor: failed to load file, showing blank canvas as fallback.", scope.svgSession.loadError);
-    scope.svgSession.svgText = "";
+    throw new Error('The SVG document could not be loaded. Reopen it to retry; the original file was not changed.', { cause: scope.svgSession.loadError });
   }
   scope.svgSession.parsedSvg = parseEditableSvgRoot(scope.svgSession.svgText);
   if (scope.svgSession.parsedSvg.warning) {

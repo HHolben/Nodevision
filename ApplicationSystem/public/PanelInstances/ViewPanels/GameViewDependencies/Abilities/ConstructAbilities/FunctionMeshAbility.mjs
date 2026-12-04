@@ -2,6 +2,7 @@
 // This file defines math-function mesh construction for Game View worlds. It normalizes user-provided equation configuration and builds a renderable tube mesh for placement.
 
 import { installMovementApi } from "../movementContext.mjs";
+import { safeFunctionCurveOrDefault } from "../../SafeFunctionCurve.mjs";
 
 export function installFunctionMeshAbility(ctx) {
   const { THREE } = ctx;
@@ -33,23 +34,17 @@ export function installFunctionMeshAbility(ctx) {
   }
 
   function evaluateFunctionY(equation, x) {
-    try {
-      const fn = new Function("x", "Math", "\"use strict\"; return (" + equation + ");");
-      const y = fn(x, Math);
-      if (!Number.isFinite(y)) return null;
-      return clamp(y, -100, 100);
-    } catch (_) {
-      return clamp(Math.sin(x), -100, 100);
-    }
+    return safeFunctionCurveOrDefault(equation)(x);
   }
 
   function buildMathFunctionMesh(rawProps) {
     const props = normalizeFunctionConfig(rawProps);
     const [xMin, xMax] = props.limits;
+    const evaluate = safeFunctionCurveOrDefault(props.equation);
     const points = [];
     for (let i = 0; i <= props.resolution; i += 1) {
       const x = xMin + (xMax - xMin) * (i / props.resolution);
-      const y = evaluateFunctionY(props.equation, x);
+      const y = evaluate(x);
       if (y !== null) points.push(new THREE.Vector3(x, y, 0));
     }
     if (points.length < 2) return null;

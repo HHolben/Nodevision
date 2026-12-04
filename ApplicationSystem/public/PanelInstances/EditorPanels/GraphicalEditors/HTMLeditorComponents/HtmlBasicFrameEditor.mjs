@@ -12,7 +12,6 @@ import { activateHtmlFrameContext } from './HtmlFrameActivation.mjs';
 export function mountBasicHtmlFrameEditor(path, container) {
   const owner = container.ownerDocument;
   const controls = owner.createElement('div');
-  const label = owner.createElement('span');
   const save = owner.createElement('button');
   const recovery = owner.createElement('button');
   const rebuild = owner.createElement('button');
@@ -22,8 +21,6 @@ export function mountBasicHtmlFrameEditor(path, container) {
   const status = owner.createElement('span');
   const viewport = owner.createElement('div');
   const shell = owner.createElement('div');
-  label.textContent = 'HTML editor: Isolated (limited editing). ';
-  label.title = 'Single-node typing, plain-text paste, images and limited Layers editing are available. Media, MIDI scores, custom elements and most authored styles are inactive; multiline paste, composition and advanced tools are unavailable.';
   save.type = 'button'; save.textContent = 'Save'; save.disabled = true;
   recovery.type = 'button'; recovery.textContent = 'Show committed HTML for recovery'; recovery.hidden = true;
   rebuild.type = 'button'; rebuild.textContent = 'Discard uncommitted frame changes and rebuild'; rebuild.disabled = true;
@@ -32,7 +29,7 @@ export function mountBasicHtmlFrameEditor(path, container) {
   insertImage.type = 'button'; insertImage.textContent = 'Insert image'; insertImage.disabled = true;
   undo.disabled = redo.disabled = true;
   status.setAttribute('role', 'status'); status.textContent = 'Opening document…';
-  controls.append(label, save, status, recovery, undo, redo, rebuild, replace, insertImage);
+  controls.append(save, status, recovery, undo, redo, rebuild, replace, insertImage);
   shell.style.cssText = 'display:flex;flex-direction:column;width:100%;height:100%;min-height:0';
   viewport.style.cssText = 'flex:1;min-height:0';
   shell.append(controls, viewport);

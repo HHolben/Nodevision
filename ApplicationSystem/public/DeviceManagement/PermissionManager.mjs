@@ -76,6 +76,22 @@ export function createPermissionManager(registry, clock = Date.now) {
     tickets.set(ticket, { generation, rule });
     return { status: 'granted', ticket };
   }
+  function authorizeMany(handle, operations, parameters = {}) {
+    events.assertMutable();
+    if (!Array.isArray(operations) || !operations.length || operations.length > 32) throw new TypeError('one to 32 operations required');
+    const results = operations.map(operation => evaluate(handle, operation, parameters));
+    const denied = results.find(result => result.status !== 'granted');
+    if (denied) return { status: denied.status, reason: denied.reason };
+    expire();
+    if (results.some(result => result.rule.status !== 'granted')) return { status: 'denied', reason: 'grant expired during authorization' };
+    const selected = [...new Set(results.map(result => result.rule))];
+    if (selected.some(rule => rule.duration === 'once')) { for (const rule of selected) if (rule.duration === 'once') rule.used = true; generation++; }
+    const grants = results.map(result => {
+      const ticket = Object.freeze({}); tickets.set(ticket, { generation, rule: result.rule });
+      return { status: 'granted', ticket };
+    });
+    return { status: 'granted', grants };
+  }
   const unsubscribe = registry.subscribe(event => {
     if (event.device && (event.type === 'device.deregistered' || event.type === 'device.descriptor-changed' || event.device.state.availability === 'unavailable')) {
       invalidate(item => item.scope.runtimeId === event.device.descriptor.identity.runtimeId, event.type);
@@ -86,15 +102,21 @@ export function createPermissionManager(registry, clock = Date.now) {
   const admin = Object.freeze({
     createSession(label) { events.assertMutable(); active(); return principals.createSession(label); },
     createPrincipal(session, label) { events.assertMutable(); active(); return principals.createPrincipal(session, label); },
+    isPrincipalActive(handle) { if (disposed) return false; try { principals.resolve(handle); return true; } catch { return false; } },
     disposePrincipal(handle) { events.assertMutable(); principals.disposePrincipal(handle); },
     disposeSession(handle) { events.assertMutable(); principals.disposeSession(handle); }, decide,
+    cancelRequest(id) {
+      events.assertMutable(); active(); const entry = requests.get(id);
+      if (!entry || entry.status !== 'pending') return false;
+      entry.status = 'cancelled'; events.emit({ type: 'permission.request-cancelled', requestId: id }); return true;
+    },
     revoke(id) { events.assertMutable(); active(); const rule = rules.find(item => item.id === id); if (!rule || rule.status === 'revoked') return; rule.status = 'revoked'; generation++; events.emit({ type: 'permission.revoked', ruleId: id }); },
     clearRestriction(id) { events.assertMutable(); active(); const index = rules.findIndex(item => item.id === id && ['denied', 'revoked'].includes(item.status)); if (index >= 0) { rules.splice(index, 1); generation++; events.emit({ type: 'permission.restriction-cleared', ruleId: id }); } },
     expire, subscribe: events.subscribe,
     recordPlatformObservation(kind, status) { events.assertMutable(); active(); if (!['audio', 'video', 'output'].includes(kind) || !['granted', 'denied', 'cancelled', 'unavailable', 'unknown'].includes(status)) throw new TypeError('invalid platform observation'); events.emit({ type: 'platform.permission-observed', kind, status }); },
     inspectRequest(id) { active(); const request = requests.get(id); if (!request) return null; const { expiresAt, reason, ...required } = request; return copyJson({ ...required, ...(expiresAt !== undefined ? { expiresAt } : {}), ...(reason !== undefined ? { reason } : {}) }); },
-    inspect() { active(); return rules.map(rule => ({ id: rule.id, status: rule.status, principalId: rule.principalId, sessionId: rule.sessionId, scope: copyJson(rule.scope) })); },
-    authorize,
+    inspect() { active(); return rules.map(rule => ({ id: rule.id, status: rule.status, used: rule.used, principalId: rule.principalId, sessionId: rule.sessionId, scope: copyJson(rule.scope) })); },
+    authorize, authorizeMany,
     isCurrent(result) { const record = tickets.get(result?.ticket); return !disposed && result?.status === 'granted' && Boolean(record && record.generation === generation && record.rule.status === 'granted' && (!record.rule.expiresAt || record.rule.expiresAt > clock())); }
   });
   return Object.freeze({ consumer, admin, dispose() { if (disposed) return; events.assertMutable(); principals.dispose(); unsubscribe(); disposed = true; requests.clear(); rules.length = 0; events.clear(); } });
