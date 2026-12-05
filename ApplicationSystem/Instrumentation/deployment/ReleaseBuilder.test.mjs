@@ -12,7 +12,7 @@ import { verifyInstrumentationRelease } from './ReleaseVerifier.mjs';
 test('builds a bounded release, rejects modification and makes no authenticity claim', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'nv-release-test-')), root = join(temp, 'release');
   try {
-    const manifest = await buildInstrumentationRelease(root); assert.equal(manifest.files.length, 9);
+    const manifest = await buildInstrumentationRelease(root); assert.equal(manifest.files.length, 16);
     const report = await verifyInstrumentationRelease(root); assert.equal(report.authenticity, 'unverified'); assert.equal(report.physicalEligible, false);
     const file = join(root, 'ApplicationSystem/Instrumentation/client/app.css'), original = await readFile(file);
     await writeFile(file, 'changed'); await assert.rejects(verifyInstrumentationRelease(root), /differs/); await writeFile(file, original);

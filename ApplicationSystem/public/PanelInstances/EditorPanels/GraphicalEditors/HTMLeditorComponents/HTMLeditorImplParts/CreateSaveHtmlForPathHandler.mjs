@@ -6,7 +6,6 @@ import { updateToolbarState } from "../../../../../panels/createToolbar.mjs";
 import { activateHtmlPropertiesContext, removeHtmlPropertiesContext } from "/PanelInstances/Common/HtmlProperties/HtmlPropertiesContexts.mjs";
 import { installPublishedMidi, verifyPublishedMidi } from '/ToolbarJSONfiles/installPublishedMidi.mjs';
 import { documentRevision, saveDocumentRevision, sameDocumentPath } from '/utils/documentRevision.mjs';
-import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
 
 // Create Save Html For Path Handler operations.
 export function createSaveHtmlForPathHandler(owner) {
@@ -32,8 +31,9 @@ export function createSaveHtmlForPathHandler(owner) {
         sourcePath: owner.filePath,
         content,
         editorKind: "html-wysiwyg"
-      }, sameDocumentPath(targetPath, owner.filePath) ? owner.htmlSession.diskRevision : null, { onReload: createGraphicalReload(owner.filePath, () => owner.htmlSession.wysiwyg) });
-    if (saveResult.savedCopy || saveResult.reloaded) return false;
+      }, sameDocumentPath(targetPath, owner.filePath) ? owner.htmlSession.diskRevision : null, { onReload: async () => {} });
+    if (saveResult.reloaded) return { reloaded: true };
+    if (saveResult.savedCopy) return false;
     if (sameDocumentPath(targetPath, owner.filePath)) owner.htmlSession.diskRevision = nextDiskRevision;
     if (owner.htmlSession.htmlEditorDisposed || savedRevision !== owner.htmlSession.htmlEditorContext.revision) return;
     owner.htmlSession.wysiwyg.__nvHtmlDirty = false;
@@ -44,6 +44,7 @@ export function createSaveHtmlForPathHandler(owner) {
       });
     }
     console.log("Saved WYSIWYG file:", targetPath);
+    return true;
   };
 }
 

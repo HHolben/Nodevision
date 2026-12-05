@@ -8,6 +8,7 @@ import { createSaveHtmlForPathHandler, createActivateHtmlEditorContextHandler, c
 import { createHtmlEditorSelection } from "../HtmlEditorSelection.mjs";
 import { createHtmlEditorTransactions } from "../HtmlEditorTransactions.mjs";
 import { markHtmlEditorDirty, insertNodeAtCaret } from "./EnsureHTMLLayoutStyles.mjs";
+import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
 
 // Publish Html Editor Context operations.
 export function publishHtmlEditorContext(scope) {
@@ -51,7 +52,13 @@ export function publishHtmlEditorContext(scope) {
   scope.htmlSession.saveHtmlForPath = async (...args) => {
     if (saving) throw Error('An HTML save is already in progress.');
     saving = true;
-    try { return await saveHtmlForPath(...args); } finally { saving = false; }
+    let result;
+    try { result = await saveHtmlForPath(...args); } finally { saving = false; }
+    if (result?.reloaded) {
+      await createGraphicalReload(scope.filePath, () => scope.htmlSession.wysiwyg)();
+      return false;
+    }
+    return result;
   };
   scope.htmlSession.htmlEditorContext = null;
   scope.htmlSession.htmlEditorDisposed = false;
@@ -91,6 +98,7 @@ export function publishHtmlEditorContext(scope) {
   scope.htmlSession.htmlEditorContext = {
     kind: "html",
     saveKind: "html-wysiwyg",
+    ownsRevisionSave: true,
     filePath: scope.filePath,
     selection: scope.htmlSession.selection,
     transactions: scope.htmlSession.transactions,

@@ -1,0 +1,34 @@
+# Nodevision/ApplicationSystem/Instrumentation/deployment/systemd/nodevision-instrumentation-status.service
+# Run the status-only instrumentation socket without physical device access.
+[Unit]
+Description=Nodevision instrumentation status (simulation only)
+
+[Service]
+Type=simple
+User=nodevision-instrument
+Group=nodevision-instrument
+RuntimeDirectory=nodevision-instrumentation
+RuntimeDirectoryMode=0700
+StateDirectory=nodevision-instrumentation
+StateDirectoryMode=0700
+UMask=0077
+Environment=PATH=/usr/bin:/bin
+Environment=LANG=C
+ExecStart=/usr/bin/python3 -I /opt/nodevision-instrumentation/current/ApplicationSystem/Instrumentation/deployment/ProtectedIpcSocket.py /run/nodevision-instrumentation
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+CapabilityBoundingSet=
+KillMode=control-group
+TimeoutStopSec=5
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

@@ -39,7 +39,8 @@ test('prebuilt release launches and cleans up a disposable headless browser', as
     await buildInstrumentationRelease(root);
     const path = join(root, 'ApplicationSystem/Instrumentation/ProtectedBrowserLauncher.mjs');
     const module = await import(pathToFileURL(path));
-    launch = await module.launchProtectedBrowser({ prebuilt: true, browser: '/usr/bin/chromium', browserArguments: ['--headless=new', '--no-sandbox', '--disable-gpu'] });
-    assert.ok(launch.pid > 0); await launch.close(); await assert.rejects(lstat(launch.profile), error => error.code === 'ENOENT');
+    launch = await module.launchProtectedBrowser({ prebuilt: true, profileRoot: temp, browser: '/usr/bin/chromium', browserArguments: ['--headless=new', '--no-sandbox', '--disable-gpu'] });
+    assert.ok(launch.pid > 0); assert.equal(launch.profile.startsWith(`${temp}/nodevision-instrumentation-`), true);
+    await launch.close(); await assert.rejects(lstat(launch.profile), error => error.code === 'ENOENT');
   } finally { if (launch) await launch.close().catch(() => {}); await rm(temp, { recursive: true, force: true }); }
 });

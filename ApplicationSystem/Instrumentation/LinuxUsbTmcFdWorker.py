@@ -1,0 +1,36 @@
+#!/usr/bin/python3
+# Nodevision/ApplicationSystem/Instrumentation/LinuxUsbTmcFdWorker.py
+# A trusted parent passes an already-open FD 3. This process never resolves or opens a device path.
+import base64
+import json
+import os
+import sys
+
+queries = {'*IDN?', 'ACQUIRE:STATE?', 'ACQUIRE:NUMACQ?', 'DATA:SOURCE?', 'CURVE?'}
+queries.update('WFMOUTPRE:' + field + '?' for field in ('NR_PT', 'BYT_NR', 'BN_FMT', 'BYT_OR', 'PT_FMT', 'PT_OFF', 'XINCR', 'XZERO', 'XUNIT', 'YMULT', 'YOFF', 'YZERO', 'YUNIT', 'ENCDG'))
+try:
+    while True:
+        line = sys.stdin.buffer.readline(513)
+        if not line:
+            break
+        if len(line) > 512 or not line.endswith(b'\n'):
+            break
+        request = json.loads(line)
+        if not isinstance(request, dict):
+            break
+        if set(request) == {'query'} and request['query'] in queries:
+            data = (request['query'] + '\n').encode('ascii')
+            if os.write(3, data) != len(data):
+                raise OSError('Partial USBTMC query write')
+            result = {'ok': True}
+        elif set(request) == {'read'} and type(request['read']) is int and 1 <= request['read'] <= 65536:
+            data = os.read(3, request['read'])
+            result = {'data': base64.b64encode(data).decode('ascii')}
+        else:
+            break
+        sys.stdout.write(json.dumps(result, separators=(',', ':')) + '\n')
+        sys.stdout.flush()
+except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+    pass
+finally:
+    os.close(3)

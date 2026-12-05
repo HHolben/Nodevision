@@ -2,6 +2,7 @@
 // This InfoPanel renders the Settings Control Mappings reference by loading command rows from the reusable Controls metadata resolver and presenting them inside Nodevision's existing panel and overlay lifecycle.
 
 import { loadControlsRows } from "/Controls/ControlsMetadata.mjs";
+import { createSaveMappingControl } from "/Controls/SaveMappingControl.mjs";
 
 const STYLE_ID = "nv-controls-panel-style";
 
@@ -19,6 +20,9 @@ function ensureStyles() {
 .nv-controls-panel th{position:sticky;top:0;z-index:1;background:#f1f5f9}
 .nv-controls-panel code{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#eef3f8;padding:1px 4px;border-radius:4px}
 .nv-controls-panel-empty{padding:16px;color:#526173}
+.nv-controls-save-mapping{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #dbe2ea}
+.nv-controls-save-mapping input{width:160px;padding:5px}
+.nv-controls-save-mapping [data-kind=error]{color:#a12626}
 `;
   document.head.appendChild(style);
 }
@@ -111,6 +115,7 @@ export async function createPanel(contentElem, panelVars = {}, panelRoot = null)
     const { table, tbody } = createTable();
     tableWrap.replaceChildren(table);
     const render = () => renderRows(tbody, rows, filter.value);
+    wrapper.insertBefore(createSaveMappingControl(rows, render), tableWrap);
     filter.addEventListener("input", render);
     render();
     requestAnimationFrame(() => filter.focus());

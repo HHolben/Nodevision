@@ -56,8 +56,10 @@ test('application denial precedes browser capture; stereo PCM, actual settings a
   const c = setup(2); assert.throws(() => c.open(), /authorization denied/); assert.equal(c.fake.requestCount, 0);
   c.grant('ch-0'); c.grant('ch-1'); const delivered = [], session = c.open({ onSamples: batch => delivered.push(batch) });
   assert.equal(await session.start(), 'active'); assert.equal(c.fake.constraints.audio.echoCancellation.ideal, false);
+  assert.deepEqual(c.fake.constraints.audio.channelCount, { exact: 2 });
   assert.equal(c.adapter.status.contextSampleRate, 8000); assert.equal(c.adapter.status.mediaSettings.channelCount, 2);
   emit(c.fake, [[.25, -.5], [.75, -.25]]); await session.stop(); const result = session.takeResult();
+  assert.equal(c.adapter.status.workletChannels, 2);
   assert.equal(result.frames, 2); assert.deepEqual([...result.channels[0]], [.25, -.5]); assert.deepEqual([...result.channels[1]], [.75, -.25]);
   assert.equal(delivered.length, 1); assert.equal(c.fake.track.stops, 1); assert.equal(c.adapter.status.cleanup, 'released'); c.dispose();
 });
@@ -72,6 +74,24 @@ test('rejects unsupported, denied or incompatible browser configuration and stop
     const c = setup(1, fake); c.grant('ch-0'); const session = c.open(); await session.start(); await session.closed;
     assert.equal(session.state, 'faulted'); assert.equal(fake.track.stops, ['channels', 'rate', 'missing-device', 'wrong-device'].includes(cause) ? 1 : 0); c.dispose();
   }
+});
+
+test('rejects browser-reported processing that differs from the reviewed configuration', async () => {
+  const fake = fakeMedia();
+  fake.track.getSettings = () => ({ deviceId: 'fake-device', channelCount: 1, echoCancellation: true });
+  const c = setup(1, fake); c.grant('ch-0'); const session = c.open();
+  await session.start(); await session.closed;
+  assert.equal(session.state, 'faulted'); assert.equal(fake.track.stops, 1);
+  assert.equal(c.adapter.status.cleanup, 'released'); c.dispose();
+});
+
+test('channel mismatch retains only safe browser configuration hints and stops the track', async () => {
+  const fake = fakeMedia({ settingsCount:2 });
+  fake.track.getCapabilities = () => ({ deviceId:'secret', groupId:'secret-group', channelCount:{min:1,max:2}, sampleRate:{min:8000,max:48000} });
+  const c = setup(1, fake); c.grant('ch-0'); const session = c.open(); await session.start(); await session.closed;
+  assert.equal(session.state, 'faulted'); assert.equal(fake.track.stops, 1);
+  assert.deepEqual(c.adapter.status.mediaCapabilities, {channelCount:{min:1,max:2},sampleRate:{min:8000,max:48000}});
+  assert.equal(JSON.stringify(c.adapter.status.mediaCapabilities).includes('secret'), false); c.dispose();
 });
 
 test('revocation, principal disposal, expiry and device removal cut off samples and stop tracks', async () => {

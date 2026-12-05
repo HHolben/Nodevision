@@ -11,6 +11,20 @@
   const generator = new AudioContext({ sampleRate: 48000 }), oscillator = generator.createOscillator(), destination = generator.createMediaStreamDestination();
   oscillator.frequency.value = 440; oscillator.connect(destination); oscillator.start(); await generator.resume();
   const stream = destination.stream, track = stream.getAudioTracks()[0];
+  // A MediaStream graph may initially deliver silence while crossing audio contexts.
+  // Verify the generated source itself is live before starting the finite capture;
+  // this does not discard or alter any acquired PCM samples.
+  const monitor = new AudioContext({ sampleRate: 48000 });
+  const sourceMonitor = monitor.createMediaStreamSource(stream), analyser = monitor.createAnalyser(), muted = monitor.createGain();
+  muted.gain.value = 0; sourceMonitor.connect(analyser); analyser.connect(muted); muted.connect(monitor.destination);
+  await monitor.resume();
+  const sourceSamples = new Float32Array(analyser.fftSize);
+  let sourcePeak = 0;
+  for (let i = 0; i < 200 && sourcePeak < 0.01; i++) {
+    await new Promise(resolve => setTimeout(resolve, 10)); analyser.getFloatTimeDomainData(sourceSamples);
+    sourcePeak = Math.max(...sourceSamples.map(Math.abs));
+  }
+  check(sourcePeak >= 0.01, 'generated MediaStream is nonzero before acquisition');
   const settings = track.getSettings.bind(track);
   track.getSettings = () => ({ ...settings(), deviceId: 'generated-stream', channelCount: 2 });
   let requests = 0;
@@ -22,7 +36,10 @@
   const runtimeId = provider.registerDevice('fixture-adapter', fixture.descriptor, fixture.state).runtimeId;
   const permissions = createPermissionManager(registry.reader), sessions = createSampledSignalSessions(registry.reader, permissions);
   const owner = permissions.admin.createSession('browser test'), principal = permissions.admin.createPrincipal(owner, 'fake microphone');
-  const configuration = { sampleRate: 48000, channelIds: ['ch-0', 'ch-1'], unit: 'normalized', mode: 'finite', maxFrames: 2048, encoding: 'float32' };
+  // The new acquisition context can initially receive silence even when a separate
+  // monitor is already live. Capture enough real frames to include its startup.
+  const captureFrames = 16384;
+  const configuration = { sampleRate: 48000, channelIds: ['ch-0', 'ch-1'], unit: 'normalized', mode: 'finite', maxFrames: captureFrames, encoding: 'float32' };
   const adapter = createMicrophonePcmAdapter({ providerId: 'fixture.provider', adapterId: 'fixture-adapter', runtimeId, deviceId: 'generated-stream', channelIds: configuration.channelIds, environment });
   const open = extra => sessions.open({ principal, runtimeId, configuration, adapter, ...extra });
   try {
@@ -36,15 +53,15 @@
     const doc = createWavRecordingDocument({ id: 'fake-mic.wav', bytes: encodeWav({ sampleRate: 48000, channels: [new Float32Array(16), new Float32Array(16)] }), diskRevision: 'test' });
     let review; const ready = new Promise(resolve => { review = resolve; });
     const controller = createRecordingController(doc, { createSession: ({ onUpdate }) => open({ onUpdate }), onChange: update => { if (update.state === 'review') review(); } });
-    await controller.start({ sampleRate: 48000, duration: 2048 / 48000, channels: 2, destination: 0, mode: 'append', startFrame: 0 });
+    await controller.start({ sampleRate: 48000, duration: captureFrames / 48000, channels: 2, destination: 0, mode: 'append', startFrame: 0 });
     await Promise.race([ready, new Promise((_, reject) => setTimeout(() => reject(Error('Fake microphone capture timed out')), 4000))]);
-    check(requests === 1 && controller.frames === 2048, 'actual AudioWorklet delivered bounded generated stereo PCM');
+    check(requests === 1 && controller.frames === captureFrames, 'actual AudioWorklet delivered bounded generated stereo PCM');
     check(doc.format.frames === 16 && !doc.isDirty, 'fake microphone samples remain temporary until Apply');
-    controller.apply(); check(doc.format.frames === 2064, 'fake microphone PCM applied through shared recording transaction');
+    controller.apply(); check(doc.format.frames === 16 + captureFrames, 'fake microphone PCM applied through shared recording transaction');
     const pcm = new DataView(doc.snapshot()); let nonzero = false;
-    for (let frame = 16; frame < 2064; frame++) if (pcm.getInt16(44 + frame * 4, true) !== 0) { nonzero = true; break; }
+    for (let frame = 16; frame < 16 + captureFrames; frame++) if (pcm.getInt16(44 + frame * 4, true) !== 0) { nonzero = true; break; }
     check(nonzero, 'generated signal contains nonzero PCM samples');
-    check(doc.undo() && doc.format.frames === 16 && doc.redo() && doc.format.frames === 2064, 'fake microphone transaction undo and redo');
+    check(doc.undo() && doc.format.frames === 16 && doc.redo() && doc.format.frames === 16 + captureFrames, 'fake microphone transaction undo and redo');
     check(track.readyState === 'ended', 'generated MediaStream track stopped at capacity');
     controller.dispose(); doc.dispose();
     const secondDestination = generator.createMediaStreamDestination(); oscillator.connect(secondDestination);
@@ -58,6 +75,6 @@
     check(delivered === 1 && revoked.state === 'faulted' && secondTrack.readyState === 'ended', 'real worklet session revocation stops generated stream after authorized delivery');
     let resultRejected = false; try { revoked.takeResult(); } catch { resultRejected = true; }
     check(resultRejected, 'revoked worklet samples are unavailable');
-  } finally { sessions.dispose(); permissions.dispose(); registry.admin.dispose(); oscillator.stop(); await generator.close(); }
+  } finally { sessions.dispose(); permissions.dispose(); registry.admin.dispose(); oscillator.stop(); await monitor.close(); await generator.close(); }
   return { checks, media: 'generated MediaStream; no physical microphone', audibleOutput: 'not tested' };
 })()

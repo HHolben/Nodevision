@@ -71,6 +71,8 @@ function activateGraphicalEditorHostImpl(host, { fromTabContext = false } = {}) 
   }
   editorDiv.querySelector('[data-nv-map-editor]')?.__nvMapApi?.activate();
   editorDiv.querySelector('[data-nv-wav-editor]')?.__nvWavApi?.activate();
+  editorDiv.__nvFamilyTextContext?.activate();
+  editorDiv.__nvFamilyBinaryContext?.activate();
   const svgContext = editorDiv.__nvSvgEditorContext || owningCell?.__nvSvgEditorContext || null;
   if (midiActivated) {
     // Restore the MIDI toolbar and action handler when this host becomes active.

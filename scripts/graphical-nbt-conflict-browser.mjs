@@ -2,7 +2,8 @@
 // This browser expression verifies graphical NBT save and conflict behavior in an authenticated disposable Notebook.
 (async () => {
  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
- const check = (condition, message) => { if (!condition) throw Error(message); };
+ const check = (condition, message) => { if (!condition) throw Error(message); document.body.dataset.m1b5Stage = message; };
+ const alerts = []; window.alert = message => alerts.push(String(message));
  const form = document.querySelector('#login-form'); form.elements.username.value = 'admin'; form.elements.password.value = 'admin'; form.requestSubmit();
  for (let i = 0; i < 400 && document.querySelector('#app-shell')?.classList.contains('hidden'); i++) await wait(50);
  const workspace = await import('/panels/workspace.mjs');
@@ -22,6 +23,7 @@
  check(document.body.dataset.externalDone === 'graph', 'external write missing');
  window.confirm = () => false;
  check(await window.saveFile({ graphicalEditor: true }) === false && editor.blocks.length === 2 && editor.dirty, 'conflict lost graphical edits');
+ check(alerts.some(message => /changed on disk/i.test(message)), 'graphical NBT conflict did not report the save failure');
  window.confirm = () => true; window.prompt = () => 'graph-copy.nbt';
  check(await window.saveFile({ graphicalEditor: true }) === false && editor.dirty, 'copy marked original clean');
  check((await fetch('/Notebook/graph-copy.nbt')).ok, 'graphical copy missing');
@@ -67,6 +69,7 @@
  const frame = document.createElement('iframe'); frame.src = '/'; document.body.append(frame);
  for (let i = 0; i < 400 && !frame.contentWindow?.saveFile; i++) await wait(50);
  const sourceWindow = frame.contentWindow;
+ sourceWindow.alert = message => alerts.push(String(message));
  check(sourceWindow?.saveFile, 'second editor page missing');
  const sourceWorkspace = await sourceWindow.eval("import('/panels/workspace.mjs')");
  await sourceWorkspace.replaceWorkspaceWithPanel('CodeEditor', { panelClass: 'EditorPanel', filePath: 'graph.nbt' });

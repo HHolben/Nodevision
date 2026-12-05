@@ -6,6 +6,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {gzipSync, gunzipSync} from 'node:zlib';
+import {stopBrowser} from './r1/stop-browser.mjs';
 import {parseNBT} from '../ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewNBT/parseNBT.mjs';
 import {fileURLToPath} from 'node:url';
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -35,10 +36,10 @@ const profile=path.join(temp,'browser');
 const browser=spawn('chromium',['--headless','--disable-gpu','--disable-dev-shm-usage','--window-size=1200,900','--remote-debugging-port=0',`--user-data-dir=${profile}`,`http://127.0.0.1:${server.address().port}/`],{stdio:['ignore','ignore','pipe']});
 try {
  const endpoint=await new Promise((resolve,reject)=>{let s='';const timer=setTimeout(()=>reject(Error('Chromium endpoint timeout')),20000);browser.stderr.on('data',d=>{s+=d;const m=s.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(m){clearTimeout(timer);resolve(m[1])}});browser.on('exit',()=>reject(Error('Chromium exited')))});
- console.log('M1C: Chromium endpoint ready'); const ws=new WebSocket(endpoint);await new Promise((ok,fail)=>{const timer=setTimeout(()=>{try{ws.close();}catch{} fail(Error('Chromium DevTools WebSocket timeout'));},10000);ws.onopen=()=>{clearTimeout(timer);ok();};ws.onerror=e=>{clearTimeout(timer);fail(e);};});let seq=0;const pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}};
+ console.log('M1C: Chromium endpoint ready'); const ws=new WebSocket(endpoint);await new Promise((ok,fail)=>{const timer=setTimeout(()=>{try{ws.close();}catch{} fail(Error('Chromium DevTools WebSocket timeout'));},10000);ws.onopen=()=>{clearTimeout(timer);ok();};ws.onerror=e=>{clearTimeout(timer);fail(e);};});let seq=0,unexpectedDialog=null;const pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Page.javascriptDialogOpening'){unexpectedDialog=m.params;void call('Page.handleJavaScriptDialog',{accept:true},m.sessionId); }if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}};
  const call=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}))});
  console.log('M1C: DevTools connected'); const target=(await call('Target.getTargets')).targetInfos.find(t=>t.type==='page');const {sessionId}=await call('Target.attachToTarget',{targetId:target.targetId,flatten:true});
- console.log('M1C: page navigation'); await call('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/`},sessionId);
+ await call('Page.enable',{},sessionId);console.log('M1C: page navigation'); await call('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/`},sessionId);
  for(let i=0;i<200;i++){const r=await call('Runtime.evaluate',{expression:"location.origin !== 'null' && document.readyState === 'complete'",returnByValue:true},sessionId);if(r.result?.value)break;await new Promise(r=>setTimeout(r,50));}
  console.log('M1C: page ready'); const expr=await fs.readFile(new URL('./graphical-nbt-conflict-browser.mjs',import.meta.url),'utf8');
  let timer;
@@ -68,7 +69,8 @@ try {
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('MIDI workspace assertions timed out')),60000);});
  try {
   const res=await Promise.race([call('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true},sessionId),deadline]);
-  if(res.exceptionDetails){const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile('/tmp/nodevision-m1d1-failure.png',Buffer.from(shot.data,'base64'));throw Error(res.exceptionDetails.exception?.description||res.exceptionDetails.text);}
+  if(unexpectedDialog) throw Error(`Unexpected native ${unexpectedDialog.type}: ${unexpectedDialog.message}`);
+  if(res.exceptionDetails){const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile(path.join(temp, 'nodevision-m1d1-failure.png'),Buffer.from(shot.data,'base64'));throw Error(res.exceptionDetails.exception?.description||res.exceptionDetails.text);}
   const walk = async directory => (await Promise.all((await fs.readdir(directory, { withFileTypes: true })).map(async item => item.isDirectory() ? walk(path.join(directory, item.name)) : [path.join(directory, item.name)]))).flat();
   const backups = await walk(path.join(temp, 'UserSettings', 'NotebookBackups'));
   const backupBytes = await Promise.all(backups.map(file => fs.readFile(file)));
@@ -78,11 +80,11 @@ try {
   const compressed = await fs.readFile(path.join(temp, 'Notebook', 'gzip.nbt'));
   assert.equal(compressed[0], 0x1f); assert.equal(compressed[1], 0x8b);
   assert.ok(parseNBT(gunzipSync(compressed)).blocks.length > 0);
-  const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile('/tmp/nodevision-m1d1-workspace.png',Buffer.from(shot.data,'base64'));
+  const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile(path.join(temp, 'nodevision-m1d1-workspace.png'),Buffer.from(shot.data,'base64'));
   console.log('NV_MIDI_RESULT '+JSON.stringify(res.result.value));ws.close();
  } catch(error) {
   const status=await Promise.race([call('Runtime.evaluate',{expression:"document.body.dataset.m1b5Stage",returnByValue:true},sessionId),new Promise(resolve=>setTimeout(()=>resolve(null),2000))]);
   console.error('MIDI workspace stage:',status?.result?.value ?? 'unresponsive'); throw error;
  } finally {clearTimeout(timer);clearInterval(watcher);}
 
-} finally {browser.kill();server.closeAllConnections();await Promise.race([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>setTimeout(resolve,2000))]);await fs.rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:100})}
+} finally {await stopBrowser(browser);server.closeAllConnections();await Promise.race([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>setTimeout(resolve,2000))]);await fs.rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:100})}

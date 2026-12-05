@@ -4,13 +4,13 @@ import {
   resetEditorHooks,
   ensureNodevisionState,
   createBaseLayout,
-  fetchText,
-  saveText,
+  fetchArrayBuffer,
   countWords,
   fileExt,
 } from "./FamilyEditorCommon.mjs";
 import { setWordCount } from "/StatusBar.mjs";
 import { recordEditedFile } from "/RecentFiles.mjs";
+import { createFamilyTextSession } from './FamilyTextSession.mjs';
 import { renderEditor as renderIcsCalendarEditor } from "./ICSCalendarEditor.mjs";
 
 export async function renderEditor(filePath, container) {
@@ -28,7 +28,8 @@ export async function renderEditor(filePath, container) {
   const { status, body } = createBaseLayout(container, `Text Editor — ${filePath}`);
 
   try {
-    const text = await fetchText(filePath);
+    const bytes = await fetchArrayBuffer(filePath);
+    const text = new TextDecoder().decode(bytes);
 
     const textarea = document.createElement("textarea");
     textarea.id = "markdown-editor";
@@ -59,13 +60,11 @@ export async function renderEditor(filePath, container) {
       updateCount();
     });
 
-    window.getEditorMarkdown = () => textarea.value;
-    window.saveMDFile = async (path = filePath) => {
-      await saveText(path, textarea.value);
-    };
+    const session = await createFamilyTextSession({ filePath, host:container, textarea, bytes, mode:'TextFamilyEditing' });
 
     status.textContent = `Text loaded (${text.length.toLocaleString()} chars)`;
     updateCount();
+    return session;
   } catch (err) {
     body.innerHTML = `<div style="color:#b00020;font:13px monospace;">Failed to load text: ${err.message}</div>`;
     status.textContent = "Load failed";

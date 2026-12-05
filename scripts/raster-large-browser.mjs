@@ -3,6 +3,7 @@
 (async()=>{
  const pause=ms=>new Promise(r=>setTimeout(r,ms)),checks=[];
  const check=(ok,message)=>{if(!ok)throw Error(message);checks.push(message);};
+ const visual=async phase=>{if(window.__nvRasterVisualCapture){window.__nvRasterVisualPhase=phase;await new Promise(resolve=>window.__nvRasterVisualResume=resolve);}};
  const form=document.querySelector('#login-form');form.elements.username.value='admin';form.elements.password.value='admin';form.requestSubmit();
  for(let i=0;i<400&&document.querySelector('#app-shell')?.classList.contains('hidden');i++)await pause(50);
  check(!document.querySelector('#app-shell')?.classList.contains('hidden'),'authenticated');
@@ -41,6 +42,14 @@
  pointer(canvas,'pointerdown',at(700,500));pointer(window,'pointermove',at(720,520));pointer(window,'pointerup',at(720,520));await pause(150);
  const bounds=api.getSelectionBounds(),outline=cell.querySelector('[data-raster-selection-outline]');check(bounds?.x===700&&bounds.y===500&&bounds.width===21&&bounds.height===21,'large scrolled selection tracks native image pixels');
  cr=canvas.getBoundingClientRect();let or=outline.getBoundingClientRect();check(Math.abs(cr.left-or.left)<.2&&Math.abs(cr.top-or.top)<.2&&Math.abs(cr.width-or.width)<.2&&Math.abs(cr.height-or.height)<.2,'selection outline aligns with large image');
+ if(window.__nvRasterVisualCapture){
+  await visual('rectangle');
+  for(const [tool,phase] of [['ellipseselect','ellipse'],['lassoselect','lasso']]){
+   selection.selectTool(tool);pointer(canvas,'pointerdown',at(700,500));pointer(window,'pointermove',at(720,500));pointer(window,'pointermove',at(720,520));pointer(window,'pointerup',at(700,520));await pause(150);
+   const selected=api.getSelectionBounds();check(selected?.width>0&&selected.height>0,`${phase} selection has nonempty geometry`);await visual(phase);
+  }
+  selection.selectTool('rectselect');pointer(canvas,'pointerdown',at(700,500));pointer(window,'pointermove',at(720,520));pointer(window,'pointerup',at(720,520));await pause(100);
+ }
  selection.action('transform');await pause(100);const box=cell.querySelector('[data-raster-transform-box]'),br=box.getBoundingClientRect();cr=canvas.getBoundingClientRect();
  check(Math.abs(br.left-(cr.left+700*cr.width/canvas.width))<1&&Math.abs(br.top-(cr.top+500*cr.height/canvas.height))<1,'transform handles align with selected pixels');
  viewport.scrollLeft+=100;viewport.scrollTop+=80;await pause(100);cr=canvas.getBoundingClientRect();const moved=box.getBoundingClientRect();

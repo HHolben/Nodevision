@@ -13,7 +13,18 @@
     "build-portable": "node ApplicationSystem/scripts/build-portable-entry.mjs && pkg --no-bytecode --public --public-packages \"*\" ApplicationSystem/build/nodevision-cli.cjs --targets node18-linux-x64,node18-win-x64,node18-macos-x64 --output nodevision && node ApplicationSystem/scripts/copy-xdg-open.js",
     "test:archery": "node --import ./scripts/register-browser-test-imports.mjs --test ApplicationSystem/public/PanelInstances/ViewPanels/GameViewDependencies/Archery/*.test.mjs",
     "diagnose:persistence": "node ApplicationSystem/routes/api/fileSaveRoutes/persistence/linux/diagnosePersistence.mjs",
-    "test:r1:persistence": "node scripts/test-r1-persistence.mjs"
+    "test:r1:persistence": "node scripts/test-r1-persistence.mjs",
+    "test:r1:preflight": "node scripts/test-r1-persistence.mjs preflight",
+    "test:r1:component": "node scripts/test-r1-persistence.mjs component",
+    "test:r1:worker": "node scripts/test-r1-persistence.mjs worker",
+    "test:r1:browser": "node scripts/test-r1-persistence.mjs browser",
+    "test:r1:filesystem": "node scripts/test-r1-persistence.mjs filesystem",
+    "test:r1": "node scripts/test-r1-campaign.mjs",
+    "test:r1:level0": "node scripts/test-r1-campaign.mjs 0",
+    "test:r1:level1": "node scripts/test-r1-campaign.mjs 1",
+    "test:r1:level2": "node scripts/test-r1-campaign.mjs 2",
+    "test:r1:level3": "node scripts/test-r1-campaign.mjs 3",
+    "test:r1:level4": "node scripts/test-r1-campaign.mjs 4"
   },
   "dependencies": {
     "@serialport/parser-readline": "^13.0.0",

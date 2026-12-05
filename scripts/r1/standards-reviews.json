@@ -1,0 +1,121 @@
+{
+  "ApplicationSystem/Instrumentation/LinuxUsbTmcFdWorker.py": {
+    "sha256": "ee1f8f11e8cfe1782231e6b8ba670275562f6502f616cd6c66b55554f55a9fe7",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-05",
+    "findings": {
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
+      "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
+      "documentation": "The file header and in-file context describe the bounded role; operational guarantees are limited to its stated scope.",
+      "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
+      "architecture": "A separate worker operates only on an inherited descriptor; it does not resolve device paths.",
+      "security": "Commands and read sizes are allowlisted and malformed requests terminate the worker; real hardware is outside this review.",
+      "errors": "Malformed input and descriptor failures terminate the protocol without returning fabricated results.",
+      "cleanup": "The inherited descriptor is closed in finally; process termination also releases operating-system resources.",
+      "privacy": "Only requested bounded responses are returned to the trusted parent; this source does not persist captured samples."
+    }
+  },
+  "ApplicationSystem/Instrumentation/client/index.html": {
+    "sha256": "dd783adbe8a874d2328b76da6909e62271a6d95622b144a310a41d271c73daf0",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-05",
+    "findings": {
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
+      "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
+      "documentation": "The complete updated page was re-inspected, including its simulated synchronized channels and private-storage notices.",
+      "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
+      "architecture": "Markup declares controls for the experimental protected instrumentation surface; application behavior is supplied by its module.",
+      "security": "The page labels simulation and requires approval in its interface; actual authority depends on the separate server and script boundaries.",
+      "errors": "Status regions and review dialogs provide failure and approval surfaces; executable error handling belongs to the linked module.",
+      "cleanup": "This static page owns no worker or stream lifecycle; linked runtime cleanup requires separate tests.",
+      "privacy": "The interface distinguishes unsaved recordings from configured private storage and discloses microphone discovery and approval."
+    }
+  },
+  "ApplicationSystem/Instrumentation/deployment/ProbeStatus.py": {
+    "sha256": "58a84ccf39c428e7aeacebb0f1ca03d8659d49b07267c35065c6dc9a72b7d37f",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-05",
+    "findings": {
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
+      "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
+      "documentation": "The file header and in-file context describe the bounded role; operational guarantees are limited to its stated scope.",
+      "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
+      "architecture": "A status-only client checks a same-identity local socket and does not acquire physical data.",
+      "security": "A five-second timeout, bounded length-prefixed responses, and response ID and outcome checks fail closed.",
+      "errors": "Malformed frames, disconnects, and rejected responses raise errors instead of reporting success.",
+      "cleanup": "The socket context manager closes the local connection on completion or failure.",
+      "privacy": "The output is a status string and does not print captured device data."
+    }
+  },
+  "ApplicationSystem/Instrumentation/deployment/ProtectedIpcSocket.py": {
+    "sha256": "0df581344dd9e9209ec1bfdc1bbf5219e6d5ef2481cccc3e177369855da702ee",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-05",
+    "findings": {
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
+      "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
+      "documentation": "The file header and in-file context describe the bounded role; operational guarantees are limited to its stated scope.",
+      "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
+      "architecture": "A local status-only socket host delegates each connection to a bounded child process.",
+      "security": "It rejects root, requires a private owned runtime directory, checks SO_PEERCRED UID, limits children, and refuses existing socket paths.",
+      "errors": "Invalid connections are rejected; unsupported operating system or runtime permissions cause startup failure.",
+      "cleanup": "Finally closes the socket, terminates and waits for children, and removes only the originally created socket inode.",
+      "privacy": "The service is status-only and routes no physical acquisition data; peer identifiers are used for authorization."
+    }
+  },
+  "ApplicationSystem/Instrumentation/deployment/systemd/nodevision-instrumentation-status.service": {
+    "sha256": "014342f4c0db1681f6d08ec4fa35c335ab570f77ad33e8c7045762ca1c5fec58",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-05",
+    "findings": {
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
+      "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
+      "documentation": "The file header and in-file context describe the bounded role; operational guarantees are limited to its stated scope.",
+      "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
+      "architecture": "The unit launches the explicitly status-only local socket service under its dedicated account.",
+      "security": "It disables privileges and devices, restricts address families, uses private directories, and does not alter system security policy.",
+      "errors": "Startup and process failures propagate to systemd; the unit is configured not to restart automatically.",
+      "cleanup": "Control-group kill mode and bounded stop timeout govern service child cleanup.",
+      "privacy": "Private runtime and state directories restrict status-service data to the service identity."
+    }
+  },
+  "ApplicationSystem/routes/api/fileSaveRoutes/persistence/linux/metadata_policy_test.py": {
+    "sha256": "21402cc9651d0723e45131d7ae25a392d8653a4f1ba20764252f3296313e0c4f",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-05",
+    "findings": {
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
+      "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
+      "documentation": "The file header and in-file context describe the bounded role; operational guarantees are limited to its stated scope.",
+      "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
+      "architecture": "Unit tests isolate metadata policy using patched kernel operations and do not claim real-host coverage.",
+      "security": "The cases assert fail-closed behavior for labels, ACLs, unsupported attributes, and inaccessible metadata.",
+      "errors": "Assertions distinguish unsupported filesystems, permission failures, inherited labels, and mismatches.",
+      "cleanup": "Scoped unittest mocks restore patched functions; the module avoids writing bytecode.",
+      "privacy": "Fixtures use synthetic labels and attributes and do not inspect personal Notebook content."
+    }
+  },
+  "ApplicationSystem/Instrumentation/client/app.css": {
+    "sha256": "12bb57b47abe95e4cfbc954b54ab459817c84b5638e6ad1107301650b3d6e2eb",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-05",
+    "findings": {
+      "architecture": "The stylesheet supplies presentation for the protected instrumentation page without application or device logic.",
+      "security": "Static declarations do not issue requests or grant device permissions; script and server boundaries remain separate.",
+      "errors": "This static stylesheet has no executable error handling; browser rendering degrades through normal CSS fallback.",
+      "cleanup": "The stylesheet does not create resources requiring explicit cleanup.",
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no external asset or separate third-party code appears in the stylesheet.",
+      "privacy": "The stylesheet contains no recording data, network URLs, or private identifiers.",
+      "readability": "All rules were inspected and group page layout and simulated control styling using named selectors.",
+      "documentation": "Required path and purpose comments precede the small set of layout and control rules.",
+      "modularity": "The stylesheet contains 11 nonblank noncomment lines and is under the required 200-line limit."
+    }
+  }
+}

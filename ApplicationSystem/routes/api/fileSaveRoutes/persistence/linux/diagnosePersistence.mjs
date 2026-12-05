@@ -44,7 +44,7 @@ try {
     } catch (error) { console.log(`Server process inspection unavailable: ${error.code}`); }
   } else console.log('Running server revision: unavailable without server instrumentation; pass --pid PID to inspect process identity.');
   for (const key of ['OPENSSL_CONF', 'OPENSSL_MODULES', 'NODE_OPTIONS', 'NODEVISION_NODE_EXECUTABLE']) console.log(`${key}: ${process.env[key] ? 'set' : 'unset'}`);
-  for (const proc of ['/proc/self/attr/current', '/proc/self/status']) {
+  for (const proc of ['/proc/self/status']) {
     try { const value = await fs.readFile(proc, 'utf8'); console.log(`${proc}: ${proc.endsWith('status') ? value.split('\n').filter(x => /^(NoNewPrivs|Seccomp):/.test(x)).join('; ') : value.trim()}`); } catch (error) { console.log(`${proc}: ${error.code}`); }
   }
   await command('Git commit', 'git', ['rev-parse', 'HEAD']);
@@ -54,7 +54,6 @@ try {
   await command('Parent ownership and permissions', 'stat', ['-c', '%U:%G uid=%u gid=%g mode=%a %n', base]);
   await command('Parent ACL (includes default ACL)', 'getfacl', ['-cpn', base]);
   await command('SELinux state', 'getenforce', []);
-  await command('Parent security label', 'ls', ['-Zd', base]);
   await command('Landlock ABI', 'python3', ['-c', "import ctypes; l=ctypes.CDLL(None,use_errno=True); n=l.syscall(444,0,0,1); print('ABI='+str(n)+' errno='+str(ctypes.get_errno()))"]);
   temporary = await fs.mkdtemp(path.join(base, '.nodevision-diagnostic-'));
   const notebookRoot = path.join(temporary, 'Notebook'), userSettingsRoot = path.join(temporary, 'Settings');
@@ -70,13 +69,16 @@ try {
   if (await fs.readFile(file, 'utf8') !== 'first') throw Error('Reopen did not match');
   console.log('PASS new document save and reopen');
   stage = 'metadata probe';
-  await command('Disposable user-xattr capability', 'python3', ['-c', "import errno,os,sys; p=sys.argv[1];\ntry: os.setxattr(p, b'user.nodevision_probe', b'probe'); print('supported')\nexcept OSError as e: print('unavailable: '+errno.errorcode.get(e.errno, str(e.errno)))", file]);
+  const attributeProbe = await exec('python3', ['-c', "import errno,os,sys; p=sys.argv[1];\ntry: os.setxattr(p, b'user.nodevision_probe', b'probe'); print('PASS')\nexcept OSError as e: print(errno.errorcode.get(e.errno, str(e.errno)))", file]);
+  const xattrStatus = attributeProbe.stdout.trim();
+  if (xattrStatus === 'PASS') console.log('PASS disposable user extended attribute creation');
+  else if (['ENOTSUP', 'EOPNOTSUPP'].includes(xattrStatus)) console.log(`UNSUPPORTED disposable user extended attributes (${xattrStatus})`);
+  else throw Object.assign(Error('Cannot create disposable user extended attribute'), { operation: 'setxattr', osCode: xattrStatus });
   const handle = await fs.open(file, 'r+');
   let before;
   try { before = await readMetadata(handle); } finally { await handle.close(); }
   console.log(`Metadata enumeration: ${before === null ? 'unsupported' : Object.keys(before).length ? Object.keys(before).map(x => x === 'security.selinux' ? x : x === 'system.posix_acl_access' ? x : x.startsWith('user.') ? 'user.*' : 'other').join(', ') : 'no attributes'}`);
   await command('Disposable document ACL', 'getfacl', ['-cpn', file]);
-  await command('Disposable document label', 'ls', ['-Z', file]);
   const statBefore = await fs.stat(file);
   stage = 'existing document replacement'; await save('second', hash('first'));
   if (await fs.readFile(file, 'utf8') !== 'second') throw Error('Reopen did not match');
@@ -84,7 +86,9 @@ try {
   try { after = await readMetadata(afterHandle); } finally { await afterHandle.close(); }
   const statAfter = await fs.stat(file);
   if (JSON.stringify(before) !== JSON.stringify(after) || statBefore.uid !== statAfter.uid || statBefore.gid !== statAfter.gid || statBefore.mode !== statAfter.mode) throw Error('Metadata differs after replacement');
-  console.log('PASS existing document replacement, reopen and metadata preservation');
+  console.log('PASS existing document replacement, reopen and enumerated metadata preservation');
+  console.log(before?.['security.selinux'] ? 'PASS inherited SELinux label preserved byte-for-byte' : 'NOT TESTED SELinux label preservation (no label enumerated)');
+  console.log(before?.['system.posix_acl_access'] ? 'PASS inherited access ACL preserved' : 'NOT TESTED extended ACL preservation (none inherited)');
   stage = 'Save As'; await save('copy', null, 'copy.txt');
   if (await fs.readFile(path.join(notebookRoot, 'copy.txt'), 'utf8') !== 'copy') throw Error('Copy did not match');
   console.log('PASS Save As and reopen');
@@ -93,6 +97,8 @@ try {
   try { await save('unsaved edits', hash('stale')); } catch (error) { if (error.code !== 'REVISION_CONFLICT') throw error; rejected = true; }
   if (!rejected || await fs.readFile(file, 'utf8') !== 'second') throw Error('Conflict did not preserve original');
   console.log('PASS stale revision rejected and original retained (editor dirty-state requires browser verification)');
+  console.log('NOT TESTED directory-sync failure after rename; run the deterministic worker regression to exercise uncertain-commit reporting.');
+  console.log('NOT TESTED editor unsaved-state recovery; run authenticated browser checks.');
   console.log('PASS disposable persistence transaction; no existing user document was modified.');
-} catch (error) { reportError(stage, error); process.exitCode = 1; }
+} catch (error) { reportError(stage, error); console.error('NOT TESTED remaining transaction stages after this failure.'); process.exitCode = 1; }
 finally { worker?.close(); if (temporary) await fs.rm(temporary, { recursive: true, force: true }); }

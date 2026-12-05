@@ -75,7 +75,7 @@ export const WORKSPACE_COMMANDS = Object.freeze([
     arguments: [arg("path", "notebookPath", { required: true })], returns: "status", events: ["editor.opened"],
   },
   {
-    id: "editor.save", category: "Editor", label: "Save Active Editor",
+    id: "editor.save", category: "Editor", label: "Save Active Editor", defaultShortcut: "Ctrl/Cmd+S",
     description: "Save the active editor through Nodevision's existing save callback.", sessionSafe: true,
     arguments: [], returns: "status", events: ["editor.saved"],
   },

@@ -1,7 +1,6 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/CodeEditorParts/InitializeMonaco.mjs
 // This module implements initialize monaco operations for CodeEditor, preserving the existing document and instance ownership contracts.
 
-import saveCurrentFile from "/ToolbarCallbacks/file/saveFile.mjs";
 import { moduleState, isLatestEditorLoad, codeEditorFontSize, installCodeEditorFileSavedListener } from "./ModuleState.mjs";
 import { createPerformanceOperation, incrementPerformanceCounter } from "/PerformanceDiagnostics.mjs";
 import { persistCodeEditorAttention, reportCodeEditorAttention } from "./IsCodeEditorActive.mjs";
@@ -127,13 +126,6 @@ export function initializeMonaco(filePath, content, loadRequestId = moduleState.
     if (moduleState.currentLoadedIsBinary) {
       console.warn(`[CodeEditor] "${filePath}" looks binary; text rendering may be lossy.`);
     }
-
-    // 5. Add Keyboard Shortcut Listener (The Fix!)
-    // We use Monaco's built-in command system to listen for Ctrl+S / Cmd+S.
-    moduleState.editorInstance.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, function() {
-        // Monaco handles preventing browser default when command is registered.
-        saveCurrentFile({ path: filePath });
-    });
 
     // Folding markers (#region / #endregion) across common languages
     configureFoldingMarkers();

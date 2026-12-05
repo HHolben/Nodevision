@@ -1,7 +1,7 @@
 // Nodevision/ApplicationSystem/public/Controls/ControlsMetadata.mjs
 // This module resolves user-facing Controls rows from the shared command registry and existing toolbar JSON metadata so Nodevision can display command, shortcut, and toolbar-location information without maintaining a duplicate shortcut list.
 
-import { NODEVISION_SHARED_COMMANDS } from "../Commands/CommandDefinitions.mjs";
+import { getNodevisionCommandDefinitions } from "../Commands/NodevisionCommandRegistry.mjs";
 
 export const TOOLBAR_METADATA_FILES = Object.freeze([
   "/ToolbarJSONfiles/defaultToolbar.json",
@@ -23,6 +23,7 @@ export function clean(value, fallback = "") {
 }
 
 export function commandKeyForToolbarItem(item = {}) {
+  if (!item.command && !item.commandId && item.callbackKey === "saveFile") return "editor.save";
   return clean(item.command || item.commandId || item.callbackKey || item.panelTemplateId || item.panelTemplate || item.script || item.heading);
 }
 
@@ -70,7 +71,7 @@ function addSetValue(set, value) {
   if (text) set.add(text);
 }
 
-export function mergeControlsRows({ commands = NODEVISION_SHARED_COMMANDS, toolbarRows = [] } = {}) {
+export function mergeControlsRows({ commands = getNodevisionCommandDefinitions(), toolbarRows = [] } = {}) {
   const byId = new Map();
 
   toolbarRows.forEach((row) => {
@@ -103,6 +104,7 @@ export function mergeControlsRows({ commands = NODEVISION_SHARED_COMMANDS, toolb
     current.label = clean(command.label, current.label);
     current.description = clean(command.description, current.description);
     current.category = clean(command.category, current.category);
+    if (id === "editor.save") current.shortcuts.clear();
     addSetValue(current.shortcuts, command.defaultShortcut);
     (command.locations || []).forEach(location => addSetValue(current.locations, location));
     byId.set(id, current);
@@ -121,7 +123,7 @@ export function mergeControlsRows({ commands = NODEVISION_SHARED_COMMANDS, toolb
 export async function loadControlsRows({
   fetchImpl = globalThis.fetch?.bind(globalThis),
   toolbarFiles = TOOLBAR_METADATA_FILES,
-  commands = NODEVISION_SHARED_COMMANDS,
+  commands = getNodevisionCommandDefinitions(),
 } = {}) {
   if (typeof fetchImpl !== "function") throw new Error("Controls metadata requires fetch().");
   return mergeControlsRows({ commands, toolbarRows: await loadToolbarRows(fetchImpl, toolbarFiles) });

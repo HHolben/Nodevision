@@ -44,7 +44,7 @@ try {
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('World workspace assertions timed out')),60000);});
  try {
   const res=await Promise.race([call('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true},sessionId),deadline]);
-  if(res.exceptionDetails){const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile('/tmp/nodevision-world-conflict-failure.png',Buffer.from(shot.data,'base64'));throw Error(res.exceptionDetails.exception?.description||res.exceptionDetails.text);}
+  if(res.exceptionDetails){const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile(path.join(temp, 'nodevision-world-conflict-failure.png'),Buffer.from(shot.data,'base64'));throw Error(res.exceptionDetails.exception?.description||res.exceptionDetails.text);}
   const walk = async directory => (await Promise.all((await fs.readdir(directory, { withFileTypes: true })).map(async item => item.isDirectory() ? walk(path.join(directory, item.name)) : [path.join(directory, item.name)]))).flat();
   const backups = await walk(path.join(temp, 'UserSettings', 'NotebookBackups'));
   const backupBytes = await Promise.all(backups.map(file => fs.readFile(file)));
@@ -53,7 +53,7 @@ try {
   assert.match(await fs.readFile(path.join(temp, 'Notebook', 'world.html'), 'utf8'), /Later object/);
   assert.match(await fs.readFile(path.join(temp, 'Notebook', 'sample.stl'), 'utf8'), /vertex 7 0 0/);
   assert.ok(backupBytes.some(bytes => bytes.toString('utf8').includes('solid external')));
-  const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile('/tmp/nodevision-world-conflict-workspace.png',Buffer.from(shot.data,'base64'));
+  const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile(path.join(temp, 'nodevision-world-conflict-workspace.png'),Buffer.from(shot.data,'base64'));
   console.log('NV_WORLD_RESULT '+JSON.stringify(res.result.value));ws.close();
  } catch(error) {
   const status=await Promise.race([call('Runtime.evaluate',{expression:"document.body.dataset.m1b5Stage",returnByValue:true},sessionId),new Promise(resolve=>setTimeout(()=>resolve(null),2000))]);

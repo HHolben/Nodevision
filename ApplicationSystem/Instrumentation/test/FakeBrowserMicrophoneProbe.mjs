@@ -72,7 +72,10 @@ export async function runFakeBrowserMicrophoneProbe(maxFrames = 128, channelCoun
     const controller = createRecordingController(doc, { createSession: options => { update = options.onUpdate; return capture; }, onChange: value => { if (value.state === 'review') resolveReady(); } });
     await controller.start({ sampleRate, duration: maxFrames / sampleRate, channels: channelCount, destination: 0, mode: 'append', startFrame: 0 });
     try { await Promise.race([ready, new Promise((_, reject) => setTimeout(() => reject(Error(`Fake capture timed out: ${capture.state} ${capture.reason}`)), Math.max(8000, maxFrames / sampleRate * 1000 + 10000)))]); }
-    catch (error) { const observed = lastStream?.getAudioTracks()?.[0]?.getSettings?.() || {}; throw new Error(`${error.message}; observed channels=${observed.channelCount}, endpoint matches=${observed.deviceId === selected.deviceId}`); }
+    catch (error) {
+      const track = lastStream?.getAudioTracks()?.[0], observed = track?.getSettings?.() || {}, capabilities = track?.getCapabilities?.() || {}, constraints = track?.getConstraints?.() || {};
+      throw new Error(`${error.message}; track channels=${observed.channelCount}, track rate=${observed.sampleRate}, endpoint matches=${observed.deviceId === selected.deviceId}; reported channel capability=${JSON.stringify(capabilities.channelCount)}, requested channel constraint=${JSON.stringify(constraints.channelCount)}, context rate=${adapter.status.contextSampleRate ?? 'not-created'}`);
+    }
     check(calls === 2 && controller.frames === maxFrames && !doc.isDirty && lastStream.getAudioTracks()[0].getSettings().channelCount === channelCount, `${maxFrames} fake browser PCM frames use the reviewed channels and remain pending until Apply (calls=${calls}, frames=${controller.frames}, dirty=${doc.isDirty}, channels=${lastStream.getAudioTracks()[0].getSettings().channelCount}, state=${capture.state}, reason=${capture.reason})`);
     controller.apply(); check(doc.format.frames === maxFrames && doc.undo() && doc.redo(), 'fake microphone PCM uses shared WAV editing history');
     const signal = inspectSignal(doc.snapshot());

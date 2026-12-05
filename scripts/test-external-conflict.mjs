@@ -6,6 +6,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {stopBrowser} from './r1/stop-browser.mjs';
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const temp=await fs.mkdtemp('/tmp/nv-midi-app-');
 process.env.NODEVISION_ROOT=temp;
@@ -54,18 +55,18 @@ try {
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('MIDI workspace assertions timed out')),30000);});
  try {
   const res=await Promise.race([call('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true},sessionId),deadline]);
-  if(res.exceptionDetails){const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile('/tmp/nodevision-m1d1-failure.png',Buffer.from(shot.data,'base64'));throw Error(res.exceptionDetails.exception?.description||res.exceptionDetails.text);}
+  if(res.exceptionDetails){const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile(path.join(temp, 'nodevision-m1d1-failure.png'),Buffer.from(shot.data,'base64'));throw Error(res.exceptionDetails.exception?.description||res.exceptionDetails.text);}
   assert.match(await fs.readFile(path.join(temp,'Notebook','carols.html'),'utf8'), /Replacement HTML/);
   const walk = async directory => (await Promise.all((await fs.readdir(directory, { withFileTypes: true })).map(async item => item.isDirectory() ? walk(path.join(directory, item.name)) : [path.join(directory, item.name)]))).flat();
   const backups = await walk(path.join(temp, 'UserSettings', 'NotebookBackups'));
   const backupBytes = await Promise.all(backups.map(file => fs.readFile(file)));
   assert.ok(backupBytes.some(bytes => bytes.toString('utf8').includes('External HTML Two')));
   assert.ok(backupBytes.some(bytes => bytes.equals(externalMidiTwo)));
-  const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile('/tmp/nodevision-m1d1-workspace.png',Buffer.from(shot.data,'base64'));
+  const shot=await call('Page.captureScreenshot',{},sessionId);await fs.writeFile(path.join(temp, 'nodevision-m1d1-workspace.png'),Buffer.from(shot.data,'base64'));
   console.log('NV_MIDI_RESULT '+JSON.stringify(res.result.value));ws.close();
  } catch(error) {
   const status=await Promise.race([call('Runtime.evaluate',{expression:"document.body.dataset.m1b5Stage",returnByValue:true},sessionId),new Promise(resolve=>setTimeout(()=>resolve(null),2000))]);
   console.error('MIDI workspace stage:',status?.result?.value ?? 'unresponsive'); throw error;
  } finally {clearTimeout(timer);clearInterval(watcher);}
 
-} finally {browser.kill();server.closeAllConnections();await Promise.race([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>setTimeout(resolve,2000))]);await fs.rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:100})}
+} finally {await stopBrowser(browser);server.closeAllConnections();await Promise.race([new Promise(resolve=>server.close(resolve)),new Promise(resolve=>setTimeout(resolve,2000))]);await fs.rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:100})}

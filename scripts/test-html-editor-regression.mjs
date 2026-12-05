@@ -26,15 +26,25 @@ try {
   const endpoint = await new Promise((resolve, reject) => { let output = ''; const timer = setTimeout(() => reject(Error('Chromium endpoint timeout')), 20000); browser.stderr.on('data', data => { output += data; const match = output.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (match) { clearTimeout(timer); resolve(match[1]); } }); browser.on('exit', () => reject(Error('Chromium exited'))); });
   ws = new WebSocket(endpoint); await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
   let seq = 0; const pending = new Map(), errors = [];
-  ws.onmessage = event => { const message = JSON.parse(event.data); if (message.id && pending.has(message.id)) { const item = pending.get(message.id); pending.delete(message.id); message.error ? item.reject(Error(message.error.message)) : item.resolve(message.result); } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text); };
+  ws.onmessage = event => { const message = JSON.parse(event.data); if (message.id && pending.has(message.id)) { const item = pending.get(message.id); pending.delete(message.id); message.error ? item.reject(Error(message.error.message)) : item.resolve(message.result); } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text); else if (message.method === 'Runtime.consoleAPICalled' && message.params.args[0]?.value === '[R1 HTML]') console.log(message.params.args[1]?.value); };
   const call = (method, params = {}, sessionId) => new Promise((resolve, reject) => { const id = ++seq, timer = setTimeout(() => { pending.delete(id); reject(Error(`${method} timed out`)); }, params.awaitPromise ? 90000 : 20000); pending.set(id, { resolve: value => { clearTimeout(timer); resolve(value); }, reject: error => { clearTimeout(timer); reject(error); } }); ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })); });
   const target = (await call('Target.getTargets')).targetInfos.find(item => item.type === 'page');
   const { sessionId } = await call('Target.attachToTarget', { targetId: target.targetId, flatten: true });
   await call('Runtime.enable', {}, sessionId); await call('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` }, sessionId);
   for (let i = 0; i < 200; i++) { const state = await call('Runtime.evaluate', { expression: "location.origin !== 'null' && document.readyState === 'complete'", returnByValue: true }, sessionId); if (state.result?.value) break; await new Promise(resolve => setTimeout(resolve, 50)); }
   const expression = await fs.readFile(new URL('./html-editor-regression-browser.mjs', import.meta.url), 'utf8');
-  const result = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
-  const screenshot = await call('Page.captureScreenshot', {}, sessionId); await fs.writeFile('/tmp/nodevision-html-editor-regression.png', Buffer.from(screenshot.data, 'base64'));
+  if (process.env.NV_HTML_VISUAL_PREFIX) await call('Runtime.evaluate', { expression:'window.__nvHtmlVisualCapture = true' }, sessionId);
+  const evaluation = call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
+  evaluation.catch(() => {});
+  if (process.env.NV_HTML_VISUAL_PREFIX) for (const phase of ['full', 'isolated']) {
+    let ready = false;
+    for (let i = 0; i < 400 && !ready; i++) { const state = await call('Runtime.evaluate', { expression:`window.__nvHtmlVisualPhase === ${JSON.stringify(phase)}`, returnByValue:true }, sessionId); ready = Boolean(state.result?.value); if (!ready) await new Promise(resolve => setTimeout(resolve, 50)); }
+    if (!ready) throw Error(`HTML ${phase} visual capture timed out`);
+    const shot = await call('Page.captureScreenshot', {}, sessionId); await fs.writeFile(`${process.env.NV_HTML_VISUAL_PREFIX}-${phase}.png`, Buffer.from(shot.data, 'base64'));
+    await call('Runtime.evaluate', { expression:'window.__nvHtmlVisualResume()' }, sessionId);
+  }
+  const result = await evaluation;
+  const screenshot = await call('Page.captureScreenshot', {}, sessionId); await fs.writeFile(path.join(temp, 'nodevision-html-editor-regression.png'), Buffer.from(screenshot.data, 'base64'));
   if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   console.log('NV_HTML_EDITOR_RESULT ' + JSON.stringify({ ...result.result.value, errors }));
 } finally {

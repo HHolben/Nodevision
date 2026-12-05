@@ -24,16 +24,6 @@ export function installMidiScorePointerHandlers(state, actions) {
     const localY = event.clientY - svgRect.top;
     let idx = -1;
 
-    const hitRest = (state.renderedRestHitBoxes || []).find(({box}) => localX >= box.x-3 && localX <= box.x+box.w+3 && localY >= box.y-3 && localY <= box.y+box.h+3);
-    if (hitRest) {
-      selection.selectRest(hitRest.rest, event.ctrlKey || event.metaKey, event.shiftKey);
-      const tick = hitRest.rest.tick + hitRest.rest.ticks;
-      const rank = state.midiDocument.noteOrder.insertionRank({track:state.scoreTrack,id:-1,on:{tick,order:-Infinity}});
-      state.insertionCursor = {...cursorSnapshotAt(rank),tick};
-      state.dragState = null; state.marqueeState = null;
-      refreshNoteHighlights(); syncMIDIToolbarState(); return;
-    }
-
     let nearestHead = Infinity;
     for (const item of state.renderedNoteHitBoxes || []) {
       const bb = item.box;
@@ -50,6 +40,17 @@ export function installMidiScorePointerHandlers(state, actions) {
         idx = i;
         break;
       }
+    }
+
+    // Notehead hit boxes take priority over broad rest glyph bounds.
+    const hitRest = idx < 0 && (state.renderedRestHitBoxes || []).find(({box}) => localX >= box.x-3 && localX <= box.x+box.w+3 && localY >= box.y-3 && localY <= box.y+box.h+3);
+    if (hitRest) {
+      selection.selectRest(hitRest.rest, event.ctrlKey || event.metaKey, event.shiftKey);
+      const tick = hitRest.rest.tick + hitRest.rest.ticks;
+      const rank = state.midiDocument.noteOrder.insertionRank({track:state.scoreTrack,id:-1,on:{tick,order:-Infinity}});
+      state.insertionCursor = {...cursorSnapshotAt(rank),tick};
+      state.dragState = null; state.marqueeState = null;
+      refreshNoteHighlights(); syncMIDIToolbarState(); return;
     }
 
     // Geometry hit boxes select notes; empty staff space belongs to insertion boundaries.

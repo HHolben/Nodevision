@@ -22,6 +22,7 @@ test('same-identity access is reported as accessible, not a protected boundary',
     });
     const result = await probeInstrumentationCanary(details.directory, details.pid);
     assert.equal(result['direct:launch'], true); assert.equal(result['direct:profile/marker'], true); assert.equal(result['unix-socket-connect'], true);
+    assert.equal(result['direct:recordings/marker'], true); assert.equal(result['direct:sample-buffer'], true); assert.equal(result['config-write-open'], true);
   } finally {
     if (child.exitCode === null) { child.kill('SIGTERM'); await new Promise(resolve => child.once('exit', resolve)); }
     await rm(runtime, { recursive: true, force: true });

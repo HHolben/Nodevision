@@ -1,12 +1,13 @@
 // Nodevision/ApplicationSystem/public/DeviceManagement/MicrophonePcmGraph.mjs
 // This module owns the browser media graph, rejects incompatible settings, and stops tracks immediately on abort.
+import { microphoneCapabilities } from './MicrophoneCapabilities.mjs';
 
 export async function startMicrophonePcmGraph({ config, signal, onBatch, onError, deviceId, audioProcessing, environment, update }) {
   const media = environment.navigator?.mediaDevices, Context = environment.AudioContext, WorkletNode = environment.AudioWorkletNode;
   if (environment.isSecureContext === false || typeof media?.getUserMedia !== 'function' || typeof Context !== 'function' || typeof WorkletNode !== 'function') {
     update({ state: 'failed', cleanup: 'not-started' }); throw new Error('Microphone AudioWorklet acquisition is unavailable');
   }
-  let stream, context, source, node, stopped = false, active = false, trackStopFailed = false, closePromise = Promise.resolve();
+  let stream, context, source, node, stopped = false, active = false, reportedChannels = false, trackStopFailed = false, closePromise = Promise.resolve();
   const stopTracks = value => { for (const track of value?.getTracks?.() || []) { try { track.stop(); if (track.readyState === 'live') trackStopFailed = true; } catch { trackStopFailed = true; } } };
   const cleanupResult = value => update({ cleanup: trackStopFailed ? 'track-stop-failed' : value });
   function stop() {
@@ -31,7 +32,7 @@ export async function startMicrophonePcmGraph({ config, signal, onBatch, onError
   signal.addEventListener('abort', onAbort, { once: true });
   try {
     ensureActive();
-    const audio = { deviceId: { exact: deviceId }, channelCount: { ideal: config.channelIds.length }, sampleRate: { ideal: config.sampleRate },
+    const audio = { deviceId: { exact: deviceId }, channelCount: { exact: config.channelIds.length }, sampleRate: { ideal: config.sampleRate },
       echoCancellation: { ideal: audioProcessing.echoCancellation }, noiseSuppression: { ideal: audioProcessing.noiseSuppression }, autoGainControl: { ideal: audioProcessing.autoGainControl } };
     const acquired = await media.getUserMedia({ audio, video: false });
     if (stopped || signal.aborted) { stopTracks(acquired); cleanupResult('released'); throw new Error('Microphone acquisition cancelled'); }
@@ -41,7 +42,11 @@ export async function startMicrophonePcmGraph({ config, signal, onBatch, onError
     const settings = tracks[0].getSettings?.() || {};
     update({ mediaSettings: Object.freeze({ ...settings }) });
     if (settings.deviceId !== deviceId) throw new Error('Actual microphone endpoint does not match the reviewed selection');
+    update({ mediaCapabilities: microphoneCapabilities(tracks[0]) });
     if (settings.channelCount !== config.channelIds.length) throw new Error(`Requested ${config.channelIds.length} microphone channel(s); browser reported ${settings.channelCount ?? 'unknown'}. Select an explicitly compatible configuration.`);
+    for (const [key, requested] of Object.entries(audioProcessing)) {
+      if (settings[key] !== undefined && settings[key] !== requested) throw new Error(`Microphone processing setting ${key} differs from the reviewed configuration`);
+    }
     tracks[0].addEventListener?.('ended', ended);
     context = new Context({ sampleRate: config.sampleRate });
     if (!context.audioWorklet?.addModule || context.sampleRate !== config.sampleRate) throw new Error('Actual AudioContext sample rate is incompatible with acquisition');
@@ -56,6 +61,7 @@ export async function startMicrophonePcmGraph({ config, signal, onBatch, onError
       const data = event.data;
       if (data?.type === 'error') { onError(new Error(data.message || 'Microphone processor failed')); return; }
       if (data?.type !== 'batch') { onError(new Error('Invalid microphone processor message')); return; }
+      if (!reportedChannels && Array.isArray(data.channels) && data.channels.length === config.channelIds.length) { reportedChannels = true; update({ workletChannels: data.channels.length }); }
       onBatch({ sequence: data.sequence, startFrame: data.startFrame, channels: data.channels, sampleRate: config.sampleRate, channelIds: config.channelIds, unit: config.unit, encoding: config.encoding });
     };
     node.onprocessorerror = () => { if (active && !stopped) onError(new Error('Microphone audio processor failed')); };

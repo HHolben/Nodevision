@@ -21,3 +21,8 @@ export function engineeringWaveformCsv(waveform) {
   for (let i = 0; i < waveform.samples.length; i++) rows.push(`${quote(waveform.channel)},${engineeringTime(waveform, i)},${waveform.samples[i]}`);
   return `${rows.join('\r\n')}\r\n`;
 }
+
+export function engineeringWaveformsCsv(waveforms) {
+  if (!Array.isArray(waveforms) || !waveforms.length || waveforms.length > 8 || waveforms.some(waveform => waveform.samples.length !== waveforms[0].samples.length || waveform.interval !== waveforms[0].interval || waveform.origin !== waveforms[0].origin)) throw TypeError('Synchronized waveforms must share timing and sample count.');
+  return waveforms.map((waveform, index) => { const csv = engineeringWaveformCsv(waveform); return index ? csv.slice(csv.indexOf('\r\n') + 2) : csv; }).join('');
+}

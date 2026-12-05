@@ -6,9 +6,9 @@ import {
   createBaseLayout,
   fetchArrayBuffer,
   fileExt,
-  saveText,
-  saveBase64,
 } from "./FamilyEditorCommon.mjs";
+import { createFamilyTextSession } from './FamilyTextSession.mjs';
+import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
 
 function detectText(bytes) {
   if (!bytes || bytes.length === 0) return true;
@@ -60,17 +60,16 @@ export async function renderEditor(filePath, container) {
       ].join(";");
       body.appendChild(textarea);
 
-      window.getEditorMarkdown = () => textarea.value;
-      window.saveMDFile = async (path = filePath) => {
-        if (ext === "geojson" || ext === "json") JSON.parse(textarea.value || "{}");
-        await saveText(path, textarea.value);
-      };
+      const session = await createFamilyTextSession({ filePath, host:container, textarea, bytes:buffer, mode:'GeoFamilyEditing', validate:content => {
+        if (ext === 'geojson' || ext === 'json') JSON.parse(content || '{}');
+      } });
 
       status.textContent = `Geo text mode (${bytes.length.toLocaleString()} bytes)`;
-      return;
+      return session;
     }
 
     let replacementBase64 = "";
+    const session = await createFamilyBinarySession({ filePath, host:container, bytes:buffer, mode:'GeoFamilyEditing', content:() => replacementBase64 });
     const panel = document.createElement("div");
     panel.style.cssText = "border:1px solid #c9c9c9;border-radius:8px;padding:12px;background:#fafafa;font:13px/1.45 monospace;";
     panel.innerHTML = `
@@ -99,15 +98,13 @@ export async function renderEditor(filePath, container) {
         reader.readAsDataURL(f);
       });
       replacementBase64 = String(dataURL).split(",")[1] || "";
+      session.changed();
       msg.textContent = `Ready: ${f.name} (${f.size.toLocaleString()} bytes)`;
       status.textContent = "Replacement loaded. Press Save.";
     });
 
-    window.saveWYSIWYGFile = async (path = filePath) => {
-      if (!replacementBase64) throw new Error("No replacement file selected.");
-      await saveBase64(path, replacementBase64);
-    };
     status.textContent = "Geo binary mode";
+    return session;
   } catch (err) {
     body.innerHTML = `<div style="color:#b00020;font:13px monospace;">Failed to load geofile: ${err.message}</div>`;
     status.textContent = "Load failed";

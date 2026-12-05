@@ -2,11 +2,12 @@
 // This module dispatches save requests to the active native editor while preserving document ownership and editor priority. Shared helpers resolve editor context and SVG serialization, while this entry point coordinates save notifications and failure handling.
 
 import {
-  activeHtmlEditorContext, finishInlineImageSave, htmlEditorPath,
+  activeHtmlEditorContext, activePanelApi, finishInlineImageSave, htmlEditorPath,
   markdownEditorPath, readEditorSaveContext, refuseMismatchedEditorSave,
 } from "./saveFile/EditorContext.mjs";
 import { saveSvgEditor } from "./saveFile/SvgSave.mjs";
 import { saveSourceDocument } from './saveFile/SaveSourceDocument.mjs';
+import { saveFamilyBinary } from './saveFile/FamilyBinarySave.mjs';
 import {
   notifyFileSaved,
   reportSaveFailure,
@@ -15,12 +16,6 @@ import {
   saveRasterCanvas,
   saveViaApi,
 } from "./saveFile/utils.mjs";
-
-// Editors with their own panel API own the complete save operation.
-function activePanelApi(selector, property) {
-  const nodes = window.activeCell?.querySelectorAll?.(selector) || [];
-  return [...nodes].find((node) => !node.closest('[hidden],[aria-hidden="true"]'))?.[property];
-}
 
 // Dispatch saves in the established editor-priority order.
 export default async function saveFile(options = {}) {
@@ -37,6 +32,8 @@ export default async function saveFile(options = {}) {
     if (typeof gox.save !== "function" || (requestedPath && !sameSavePath(requestedPath, gox.filePath))) return false;
     return gox.save();
   }
+  const binary = activePanelApi('[data-nv-graphical-editor-root]', '__nvFamilyBinaryContext');
+  if (binary) return saveFamilyBinary(binary, requestedPath, options);
   const owningHtmlContext = window.activeCell?.__nvHtmlEditorContext || document.activeElement?.closest?.('.panel-cell')?.__nvHtmlEditorContext || window.__nvActiveHtmlEditorContext;
   if (owningHtmlContext?.ownsRevisionSave && requestedPath && !sameSavePath(requestedPath, owningHtmlContext.filePath)) return false;
   const activeHtmlContext = activeHtmlEditorContext(requestedPath);

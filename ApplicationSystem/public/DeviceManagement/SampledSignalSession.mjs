@@ -3,8 +3,9 @@
 
 import { createSampledSignalBuffer } from './SampledSignalBuffer.mjs';
 import { validateSampleBatch } from './SampledSignalContract.mjs';
+import { createSampledSignalTiming } from './SampledSignalTiming.mjs';
 
-export function createSampledSignalSession({ config, adapter, authorize, current, watch, release, onUpdate = () => {}, onSamples }) {
+export function createSampledSignalSession({ config, adapter, authorize, current, watch, release, onUpdate = () => {}, onSamples, timingOptions = {}, schedule = setInterval, unschedule = clearInterval }) {
   let state = 'created', sequence = 0, handle, result, reason, cleanupStarted = false, closedResolve;
   let tickets = [], opening = false, released = false, timer, cleanupTimer, delivering = false, cleanupStatus = 'not-started', startupCleanupFailed = false;
   const abort = new AbortController(), buffer = createSampledSignalBuffer({ ...config, maxValues: config.maxFrames * config.channelIds.length });
@@ -12,7 +13,7 @@ export function createSampledSignalSession({ config, adapter, authorize, current
   const notify = () => { try { onUpdate({ state, frames: buffer.frames, reason, cleanupStatus }); } catch { /* Consumer failures do not affect resource cleanup. */ } };
   const terminal = () => ['completed', 'cancelled', 'faulted', 'disposed'].includes(state);
   const valid = () => tickets.length > 0 && tickets.every(current);
-  let unwatch = () => {};
+  let unwatch = () => {}, timing;
   function finishRelease() { if (released) return; released = true; clearTimeout(cleanupTimer); unwatch(); release(); closedResolve(); }
   async function cleanup() {
     if (cleanupStarted || opening) return;
@@ -24,7 +25,7 @@ export function createSampledSignalSession({ config, adapter, authorize, current
   }
   function end(next, message, preserve) {
     if (terminal()) return;
-    state = next; reason = message; clearInterval(timer);
+    state = next; reason = message; unschedule(timer);
     if (preserve) result = buffer.finish(); else buffer.discard();
     cleanupStatus = 'pending';
     cleanupTimer = setTimeout(() => { cleanupStatus = 'timed-out'; notify(); closedResolve(); }, 1000);
@@ -38,6 +39,8 @@ export function createSampledSignalSession({ config, adapter, authorize, current
   }
   function onBatch(batch) {
     if (!['starting', 'active'].includes(state) || !permitted()) return;
+    const expired = timing?.expired();
+    if (expired) { end('faulted', expired, true); return; }
     if (delivering) { end('faulted', 'Reentrant sample batch', true); return; }
     delivering = true;
     try {
@@ -45,7 +48,7 @@ export function createSampledSignalSession({ config, adapter, authorize, current
       const channels = validateSampleBatch(batch, config, index, startFrame);
       const delivered = onSamples ? channels.map(channel => channel.slice()) : null;
       buffer.append({ channels, startFrame: batch.startFrame });
-      sequence++; notify();
+      timing.batch(); sequence++; notify();
       if (!terminal() && onSamples && permitted()) {
         try { onSamples({ sequence: index, startFrame, sampleRate: config.sampleRate, unit: config.unit, channelIds: [...config.channelIds], channels: delivered }); }
         catch { /* Consumer errors do not change the captured buffer or session lifetime. */ }
@@ -66,16 +69,17 @@ export function createSampledSignalSession({ config, adapter, authorize, current
       if (!valid()) { end('faulted', 'Acquisition authorization denied', false); throw new Error('Acquisition authorization denied'); }
       state = 'starting'; opening = true; notify();
       if (terminal() || !permitted()) { opening = false; await cleanup(); return state; }
-      let startedAt;
-      timer = setInterval(() => {
+      timing = createSampledSignalTiming({ sampleRate: config.sampleRate, maxFrames: config.maxFrames, ...('now' in timingOptions ? { now: timingOptions.now } : {}) });
+      timer = schedule(() => {
         if (!permitted()) return;
-        if (startedAt !== undefined && Date.now() - startedAt > config.maxFrames / config.sampleRate * 1000 + 100) end('faulted', 'Acquisition duration limit reached', true);
+        const expired = timing.expired();
+        if (expired) end('faulted', expired, true);
       }, 50);
       try {
         const opened = await adapter.start({ config, signal: abort.signal, ...callbacks });
         if (!opened || typeof opened.stop !== 'function') throw new TypeError('Adapter must return a stoppable session');
         handle = opened;
-        if (!terminal() && permitted()) { startedAt = Date.now(); state = 'active'; notify(); }
+        if (!terminal() && permitted()) { timing.ready(); state = 'active'; notify(); }
       } catch (error) { if (error?.cleanupFailed === true) startupCleanupFailed = true; if (!terminal()) end('faulted', String(error?.message || error), true); }
       finally { opening = false; if (terminal()) await cleanup(); }
       return state;

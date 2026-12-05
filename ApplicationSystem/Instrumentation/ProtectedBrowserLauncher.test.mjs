@@ -3,11 +3,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { access, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdir, mkdtemp, readFile, rename, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { fork, spawn } from 'node:child_process';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchProtectedBrowser } from './ProtectedBrowserLauncher.mjs';
 
@@ -113,4 +113,38 @@ test('launcher death stops the owned browser and removes its temporary profile',
   }
   assert.equal(removed, true, 'the watchdog removed the profile'); assert.equal(stopped, true, 'Chromium exited after launcher death');
   await assert.rejects(fetch(info.url));
+});
+
+test('private profile root is validated and preserves its parent across normal and abrupt shutdown', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nv-profile-root-')), alias = `${root}-link`;
+  let launch, parent, info;
+  try {
+    await assert.rejects(launchProtectedBrowser({ profileRoot: 'relative' }), /absolute private profile root/);
+    await chmod(root, 0o755);
+    await assert.rejects(launchProtectedBrowser({ profileRoot: root }), /private, owned directory/);
+    await chmod(root, 0o700); await symlink(root, alias);
+    await assert.rejects(launchProtectedBrowser({ profileRoot: alias }), /private, owned directory/);
+    launch = await launchProtectedBrowser({ profileRoot: root, browserArguments: ['--headless', '--disable-gpu', '--remote-debugging-port=0'] });
+    assert.equal(join(root, basename(launch.profile)), launch.profile);
+    await inspectBrowser(launch); await launch.close(); await assert.rejects(access(launch.profile)); await access(root); launch = null;
+    parent = fork(fileURLToPath(new URL('./test/LauncherParentFixture.mjs', import.meta.url)), [root], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+    info = await new Promise((resolve, reject) => { parent.once('message', resolve); parent.once('error', reject); parent.once('exit', () => reject(Error('Fixture launcher exited before startup'))); });
+    assert.equal(join(root, basename(info.profile)), info.profile);
+    await inspectBrowser(info); parent.kill('SIGKILL'); parent = null;
+    let stopped = false;
+    for (let i = 0; i < 200; i++) { let removed = false; try { await access(info.profile); } catch { removed = true; } try { process.kill(info.pid, 0); } catch (error) { if (error.code === 'ESRCH') stopped = true; } if (removed && stopped) break; await new Promise(resolve => setTimeout(resolve, 50)); }
+    assert.equal(stopped, true); await assert.rejects(access(info.profile)); await access(root); await assert.rejects(fetch(info.url));
+  } finally { parent?.kill('SIGKILL'); await launch?.close().catch(() => {}); await rm(alias, { force: true }); await rm(root, { recursive: true, force: true }); }
+});
+
+test('replacement of a private profile root prevents cleanup from deleting the replacement', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nv-profile-swap-')), moved = `${root}-old`;
+  let launch;
+  try {
+    launch = await launchProtectedBrowser({ profileRoot: root, browserArguments: ['--headless', '--disable-gpu'] });
+    await rename(root, moved); await mkdir(root, { mode: 0o700 }); await writeFile(join(root, 'keep'), 'sentinel');
+    await assert.rejects(launch.close(), /Private profile root changed/);
+    assert.equal(await readFile(join(root, 'keep'), 'utf8'), 'sentinel');
+    await access(join(moved, basename(launch.profile)));
+  } finally { await launch?.close().catch(() => {}); await rm(root, { recursive: true, force: true }); await rm(moved, { recursive: true, force: true }); }
 });

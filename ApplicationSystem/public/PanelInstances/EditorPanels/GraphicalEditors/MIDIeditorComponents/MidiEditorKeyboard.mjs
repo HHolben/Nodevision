@@ -1,6 +1,5 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiEditorKeyboard.mjs
 // This module scopes keyboard shortcuts and history replay to the owning active MIDI editor. It delegates document changes, rendering updates, and save requests to editor-provided operations while preserving input focus guards.
-import { normalizeNotebookRelativePath } from '/utils/notebookPath.mjs';
 import { resolvedClef } from './MidiClefs.mjs';
 import { structuralReplaySplices } from './MidiStructuralReplay.mjs';
 
@@ -11,11 +10,10 @@ export function createMidiEditorKeyboard(context, actions) {
     syncMIDIToolbarState, synchronizeTracks, selectMidiTrack, refreshTrackVisibility, notationDuration, restoreSelection,
     invalidateNoteSystems, updateDurationSystems, refreshNoteHighlights, incrementalBatchIsPractical,
     updateStructureView, rebuildScoreView, renderSheetMusic, restoreViewportAnchor,
-    reportMidiEditError, saveMIDIFile, getSelectedIndices, deleteSelectedNotes,
+    reportMidiEditError, getSelectedIndices, deleteSelectedNotes,
     backspaceNote, deleteAtCursor, moveInsertionCursor, jumpInsertionCursor,
   } = actions;
   function registerMIDIHotkeys(filePath) {
-    const normalizedPath = normalizeNotebookRelativePath(filePath);
     if (context.keydownHandler) {
       document.removeEventListener("keydown", context.keydownHandler);
     }
@@ -24,7 +22,7 @@ export function createMidiEditorKeyboard(context, actions) {
       if (e.defaultPrevented) return;
       const target = e.target;
       const key = String(e.key || "").toLowerCase();
-      if (!(key === "delete" || key === "backspace" || key === "arrowleft" || key === "arrowright" || key === "home" || key === "end" || ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y" || key === "s")))) return;
+      if (!(key === "delete" || key === "backspace" || key === "arrowleft" || key === "arrowright" || key === "home" || key === "end" || ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y")))) return;
       if (!isActive() || !context.midiRoot?.isConnected || window.NodevisionState?.currentMode !== "MIDIediting" || context.midiRoot.closest('[hidden], [aria-hidden="true"]')) return;
       if (target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
       if (!context.midiRoot.contains(document.activeElement)) return;
@@ -84,12 +82,6 @@ export function createMidiEditorKeyboard(context, actions) {
         } catch (err) { reportMidiEditError(err); }
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && key === "s") {
-        e.preventDefault();
-        saveMIDIFile(normalizedPath).catch(reportMidiEditError);
-        return;
-      }
-
       if (!e.altKey && !e.shiftKey && (key === 'home' || key === 'end') && context.trackVisibility.isVisible(context.scoreTrack)) { e.preventDefault(); jumpInsertionCursor(key === 'end', Boolean(e.ctrlKey || e.metaKey)); return; }
       if (e.ctrlKey || e.metaKey || e.altKey || !context.trackVisibility.isVisible(context.scoreTrack)) return;
       if (e.shiftKey && (key === 'arrowleft' || key === 'arrowright')) { e.preventDefault(); moveInsertionCursor(key === 'arrowleft' ? -1 : 1, true); return; }

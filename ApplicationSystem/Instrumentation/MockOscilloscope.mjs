@@ -7,7 +7,7 @@ import { validateSimulatedOscilloscope } from './InstrumentAcquisitionContract.m
 export function createMockOscilloscope(input) {
   const configuration = validateSimulatedOscilloscope(input);
   const providerId = 'instrument.mock-scope', adapterId = 'simulated-voltage';
-  const inner = createSimulatedSampledSignalAdapter({ providerId, adapterId, signals: configuration.channels.map(channel => ({ shape: 'sine', amplitude: channel.amplitudeVolts, frequency: channel.frequencyHz, offset: channel.offsetVolts })) });
+  const inner = createSimulatedSampledSignalAdapter({ providerId, adapterId, signals: configuration.channels.map(channel => ({ shape: 'sine', amplitude: channel.amplitudeVolts, frequency: channel.frequencyHz, offset: channel.offsetVolts, phaseDegrees: channel.phaseDegrees })) });
   const expected = configuration.acquisition;
   function verify(actual) {
     if (!actual || actual.unit !== 'V' || actual.mode !== expected.mode || actual.encoding !== expected.encoding || actual.sampleRate !== expected.sampleRate || actual.maxFrames !== expected.maxFrames || actual.channelIds.length !== expected.channelIds.length || actual.channelIds.some((id, index) => id !== expected.channelIds[index])) throw new Error('Oscilloscope configuration does not match the reviewed voltage acquisition');

@@ -6,9 +6,9 @@ import {
   createBaseLayout,
   fetchArrayBuffer,
   fileExt,
-  saveBase64,
   escapeHTML,
 } from "./FamilyEditorCommon.mjs";
+import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
 
 function bytesToHexLines(bytes, bytesPerLine = 16, maxBytes = 1024) {
   const out = [];
@@ -67,6 +67,7 @@ export async function renderEditor(filePath, container) {
     panel.appendChild(pre);
 
     let replacementBase64 = "";
+    const session = await createFamilyBinarySession({ filePath, host:container, bytes:buffer, mode:'BinaryFamilyEditing', content:() => replacementBase64 });
     const input = document.createElement("input");
     input.type = "file";
     input.style.cssText = "max-width:420px;";
@@ -87,16 +88,13 @@ export async function renderEditor(filePath, container) {
         reader.readAsDataURL(file);
       });
       replacementBase64 = String(dataURL).split(",")[1] || "";
+      session.changed();
       replaceState.textContent = `Ready to replace with ${file.name} (${file.size.toLocaleString()} bytes)`;
       status.textContent = "Replacement loaded. Press Save to apply.";
     });
 
-    window.saveWYSIWYGFile = async (path = filePath) => {
-      if (!replacementBase64) throw new Error("No replacement file selected.");
-      await saveBase64(path, replacementBase64);
-    };
-
     status.textContent = "Binary preview ready";
+    return session;
   } catch (err) {
     body.innerHTML = `<div style="color:#b00020;font:13px monospace;">Failed to load binary file: ${err.message}</div>`;
     status.textContent = "Load failed";

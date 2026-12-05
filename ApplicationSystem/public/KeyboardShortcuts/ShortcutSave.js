@@ -1,33 +1,21 @@
 // Nodevision/ApplicationSystem/public/KeyboardShortcuts/ShortcutSave.js
-// This file defines browser-side Shortcut Save logic for the Nodevision UI. It renders interface components and handles user interactions.
-// public/KeyboardShortcuts/ShortcutSave.js
-// Purpose: TODO: Add description of module purpose
+// Install one document-level listener for the shared Save shortcut.
+import { routeSaveShortcut } from './SaveShortcut.mjs';
+import { loadSaveMapping, SAVE_MAPPING_KEY } from '../Controls/SaveMapping.mjs';
 
-(function() {
-    // Global shortcut handler
-    document.addEventListener("keydown", function(e) {
-        if (e.defaultPrevented) return;
-        const isMac = window.navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-        const ctrlOrCmd = isMac ? e.metaKey : e.ctrlKey;
+try { loadSaveMapping(); } catch (error) { console.warn('Unable to load Save shortcut:', error); }
 
-        // Ctrl+S / Cmd+S
-        if (ctrlOrCmd && e.key.toLowerCase() === 's') {
-            e.preventDefault();
-
-            // Prefer a unified save function if present
-            if (typeof window.saveCurrentFile === 'function') {
-                window.saveCurrentFile();
-            }
-            // Or fallback to mode-specific save
-            else if (typeof window.saveCodeFile === 'function' && window.currentActiveFilePath) {
-                window.saveCodeFile(window.currentActiveFilePath);
-            }
-            else if (typeof window.saveWYSIWYGFile === 'function' && window.filePath) {
-                window.saveWYSIWYGFile(window.filePath);
-            }
-            else {
-                console.warn("No save function found for current mode.");
-            }
-        }
-    }, false);
-})();
+const key = Symbol.for('nodevision.saveShortcutListener');
+if (!document[key]) {
+  document[key] = event => routeSaveShortcut(event);
+  // Monaco handles many keys before they bubble; apply the configured Save mapping first.
+  document.addEventListener('keydown', event => {
+    if (event.target?.closest?.('.monaco-editor')) document[key](event);
+  }, true);
+  document.addEventListener('keydown', document[key]);
+  window.addEventListener('storage', event => {
+    if (event.key === SAVE_MAPPING_KEY || event.key === null) {
+      try { loadSaveMapping(); } catch (error) { console.warn('Unable to load Save shortcut:', error); }
+    }
+  });
+}

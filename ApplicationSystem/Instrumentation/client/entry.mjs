@@ -11,6 +11,9 @@ import { createSimulatedScopePanel } from './SimulatedScopePanel.mjs';
 import { createFunctionGeneratorPanel } from './FunctionGeneratorPanel.mjs';
 import { createVirtualSettingsUi } from './VirtualSettingsUi.mjs';
 import { createMicrophoneEnrollmentUi } from './MicrophoneEnrollmentUi.mjs';
+import { showMicrophoneConfiguration } from './MicrophoneConfigurationView.mjs';
+import { createProtectedRecordingUi } from './ProtectedRecordingUi.mjs';
+import { createVirtualControlsPanel } from './VirtualControlsPanel.mjs';
 
 const el = id => document.getElementById(id), service = createApplicationDeviceService(window);
 const authority = service.trusted.permissionAdmin, session = authority.createSession('Protected instrumentation window');
@@ -18,9 +21,10 @@ let principal = authority.createPrincipal(session, 'Protected WAV recorder');
 const source = createSimulatedInstrumentSource(service);
 const generatorPanel = createFunctionGeneratorPanel(service, document);
 const scopePanel = createSimulatedScopePanel(service, document, generatorPanel);
+const virtualControls = createVirtualControlsPanel(service, document);
 createVirtualSettingsUi(document);
 let wav, controller, disposed = false, epoch = 0, review, approvedSession, settings, playbackUrl, cleanupStatus = 'not-started', forwardUpdate = () => {};
-let preparing = false, closing = false, microphoneBinding, microphoneAdapter;
+let preparing = false, closing = false, microphoneBinding, microphoneAdapter, persistence;
 const canUseMicrophone = () => document.featurePolicy?.allowsFeature('microphone') === true;
 el('launch-notice').textContent = canUseMicrophone() ? 'Experimental protected surface · Microphone access requires explicit discovery and recording approvals.' : 'Experimental protected surface · Simulation only · Physical devices are disabled.';
 
@@ -42,8 +46,8 @@ function waveform() {
   context.stroke();
   el('document-info').textContent = `${format.channels} channel(s), ${format.rate} Hz, ${format.frames} frames${wav.isDirty ? ' · edited' : ''}`;
 }
-function replaceDocument(bytes) {
-  const next = createWavRecordingDocument({ id: 'protected-memory', bytes, diskRevision: 'memory-only' });
+function replaceDocument(bytes, identity = null) {
+  const next = createWavRecordingDocument({ id: identity?.id || 'protected-memory', bytes, diskRevision: identity?.diskRevision || 'memory-only' });
   clearPlayback(); review?.dispose(); review = null; microphoneBinding?.dispose(); microphoneBinding = null; controller?.dispose(); wav?.dispose(); epoch++; wav = next;
   controller = createRecordingController(wav, { sourceLabel: 'Recording', createSession(options) {
     if (!approvedSession) throw new Error('A reviewed acquisition is required.');
@@ -54,21 +58,24 @@ function replaceDocument(bytes) {
       status(`${update.state}: ${update.frames} frames${update.reason ? ` · ${update.reason}` : ''}`);
       const elapsed = settings ? `${(update.frames / settings.sampleRate).toFixed(2)} / ${settings.duration.toFixed(2)} s` : '0 s';
       const actual = microphoneAdapter?.status?.mediaSettings;
+      if (settings?.physical) showMicrophoneConfiguration(el('mic-configuration'), microphoneAdapter?.status);
       const phase = settings?.physical && update.state === 'recording' && !actual ? 'initializing / awaiting browser permission' : update.state;
       const remaining = settings ? Math.max(0, settings.duration - update.frames / settings.sampleRate).toFixed(2) : '0.00';
       el('session-info').textContent = `${settings?.source || 'Simulated input'} · ${phase} · ${elapsed}, ${remaining} s capacity left · cleanup ${cleanupStatus}${actual ? ` · browser track: ${actual.channelCount ?? '?'} channel(s), ${actual.sampleRate ?? '?'} Hz; context ${microphoneAdapter.status.contextSampleRate ?? '?'} Hz; reported processing echo ${actual.echoCancellation ?? '?'}, noise ${actual.noiseSuppression ?? '?'}, gain ${actual.autoGainControl ?? '?'}` : ''}`;
     }
   } });
-  waveform();
+  persistence?.setIdentity(identity); waveform();
 }
 function allowReplacement() {
-  if (preparing || closing || controller.state !== 'idle' || review?.state === 'pending') throw new Error('Apply or discard the current recording first.');
+  if (preparing || closing || wav.isSaving || controller.state !== 'idle' || review?.state === 'pending') throw new Error('Apply or discard the current recording and finish saving first.');
   return !wav.isDirty || window.confirm('Discard the edited recording in this window?');
 }
 function run(action) { return async event => { try { await action(event); } catch (error) { status(error.message || 'Operation failed.'); } }; }
 function emptyWav(channels = 1) { return encodeWav({ sampleRate: 48000, channels: Array.from({ length: channels }, () => new Float32Array(0)) }); }
+persistence = createProtectedRecordingUi({ document, getDocument: () => wav, canReplace: allowReplacement, ready: () => !preparing && !closing && controller.state === 'idle' && review?.state !== 'pending', replace: replaceDocument, redraw: waveform, status, run });
 
 async function refreshDevices() {
+  showMicrophoneConfiguration(el('mic-configuration'), null);
   const result = await service.consumer.refresh('browser.media');
   const list = el('devices'), selection = el('device-select'); list.replaceChildren();
   while (selection.options.length > 1) selection.remove(1);
@@ -91,6 +98,7 @@ const canEnroll = () => !preparing && !closing && controller?.state === 'idle' &
 const enrollment = createMicrophoneEnrollmentUi({ service, document, owner: session, status, refresh: refreshDevices, canUseMicrophone, canEnroll });
 el('discover').addEventListener('click', run(() => { if (!canEnroll() || enrollment.pending) throw Error('Finish or discard the current operation before refreshing devices.'); return refreshDevices(); }));
 el('device-select').addEventListener('change', () => {
+  showMicrophoneConfiguration(el('mic-configuration'), null);
   if (el('device-select').value.startsWith('browser:')) status(canUseMicrophone() ? 'Microphone selected. Recording still requires a separate review.' : 'Microphone selected for inspection only. Physical recording remains disabled; selection grants no permission.');
   else status('Simulated input selected.');
 });
@@ -108,6 +116,7 @@ el('record').addEventListener('click', run(async () => {
   settings = { sampleRate: rate, duration, channels, destination: 0, mode: el('placement').value, startFrame: 0, physical, source: physical ? 'Microphone' : 'Simulated input' };
   let channelIds = [source.channelId], adapter = source.createAdapter(), runtimeId = source.runtimeId;
   if (physical) {
+    showMicrophoneConfiguration(el('mic-configuration'), null);
     const processing = { echoCancellation: el('mic-echo').checked, noiseSuppression: el('mic-noise').checked, autoGainControl: el('mic-gain').checked };
     preparing = true; status('Preparing the selected microphone and checking its current endpoint.');
     try {
@@ -127,7 +136,7 @@ el('approve').addEventListener('click', run(async event => {
   if (!review || review.state !== 'pending') throw new Error('No acquisition is awaiting review.');
   const activeReview = review;
   try { approvedSession = activeReview.decide('approve'); el('review').close(); await controller.start(settings); }
-  catch (error) { approvedSession = null; activeReview.dispose(); if (review === activeReview) review = null; microphoneBinding?.dispose(); microphoneBinding = null; throw error; }
+  catch (error) { if (settings?.physical) showMicrophoneConfiguration(el('mic-configuration'), microphoneAdapter?.status); approvedSession = null; activeReview.dispose(); if (review === activeReview) review = null; microphoneBinding?.dispose(); microphoneBinding = null; throw error; }
 }));
 el('deny').addEventListener('click', run(event => {
   if (!event.isTrusted) throw new Error('Denial requires a direct user action.');
@@ -187,6 +196,6 @@ el('export').addEventListener('click', run(event => {
   setTimeout(() => URL.revokeObjectURL(url), 30000); status('Export requested. The in-memory document remains open.');
 }));
 window.addEventListener('pagehide', () => {
-  disposed = true; epoch++; clearPlayback(); review?.dispose(); microphoneBinding?.dispose(); controller?.dispose(); wav?.dispose(); enrollment.dispose(); scopePanel.dispose(); generatorPanel.dispose(); authority.disposePrincipal(principal); authority.disposeSession(session); source.dispose(); service.dispose();
+  disposed = true; epoch++; clearPlayback(); review?.dispose(); microphoneBinding?.dispose(); controller?.dispose(); wav?.dispose(); enrollment.dispose(); virtualControls.dispose(); scopePanel.dispose(); generatorPanel.dispose(); authority.disposePrincipal(principal); authority.disposeSession(session); source.dispose(); service.dispose();
 }, { once: true });
 replaceDocument(emptyWav());

@@ -8,6 +8,7 @@ import { createHtmlFrameLayers } from './HtmlFrameLayers.mjs';
 import { createHtmlFrameImageControl } from './HtmlFrameImageControl.mjs';
 import { removeHtmlPropertiesContext } from '/PanelInstances/Common/HtmlProperties/HtmlPropertiesContexts.mjs';
 import { activateHtmlFrameContext } from './HtmlFrameActivation.mjs';
+import { routeSaveShortcut } from '/KeyboardShortcuts/SaveShortcut.mjs';
 
 export function mountBasicHtmlFrameEditor(path, container) {
   const owner = container.ownerDocument;
@@ -104,6 +105,7 @@ export function mountBasicHtmlFrameEditor(path, container) {
       });
       surface.listen(doc, 'focusin', context.activate, true);
       surface.listen(doc, 'keydown', event => {
+        if (routeSaveShortcut(event, { owner: context, activate: context.activate })) return;
         if (event.isComposing || !(event.ctrlKey || event.metaKey)) return;
         const key = event.key?.toLowerCase();
         if (key === 'z' || key === 'y') {
@@ -111,10 +113,6 @@ export function mountBasicHtmlFrameEditor(path, container) {
           runHistory(key === 'y' || event.shiftKey ? 'redo' : 'undo');
           return;
         }
-        if (key !== 's') return;
-        event.preventDefault(); context.activate();
-        if (typeof window.saveCurrentFile === 'function') window.saveCurrentFile();
-        else status.textContent = 'The application Save command is unavailable; use this editor’s Save button.';
       }, true);
       surface.listen(doc, 'click', event => { if (event.target?.closest?.('a, area')) event.preventDefault(); }, true);
       surface.listen(doc, 'submit', event => event.preventDefault(), true);

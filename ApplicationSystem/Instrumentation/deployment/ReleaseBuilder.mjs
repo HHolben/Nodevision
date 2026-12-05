@@ -14,6 +14,12 @@ const files = [
   'ApplicationSystem/Instrumentation/ProtectedInstrumentationServer.mjs',
   'ApplicationSystem/Instrumentation/deployment/InstalledLauncher.mjs',
   'ApplicationSystem/Instrumentation/deployment/CanaryHost.mjs',
+  'ApplicationSystem/Instrumentation/deployment/ProtectedIpcSession.mjs',
+  'ApplicationSystem/Instrumentation/deployment/ProtectedIpcSocket.py',
+  'ApplicationSystem/Instrumentation/deployment/ProbeStatus.py',
+  'ApplicationSystem/Instrumentation/deployment/ProtectedIpcConnection.mjs',
+  'ApplicationSystem/Instrumentation/deployment/systemd/nodevision-instrumentation-status.service',
+  'ApplicationSystem/Instrumentation/storage/ProtectedRecordingApi.mjs',
   'ApplicationSystem/Instrumentation/client/index.html',
   'ApplicationSystem/Instrumentation/client/app.css',
   'ApplicationSystem/public/DeviceManagement/MicrophonePcmWorklet.js'
@@ -33,6 +39,9 @@ export async function buildInstrumentationRelease(destination) {
   const result = await build({ entryPoints: [fileURLToPath(new URL('ApplicationSystem/Instrumentation/client/entry.mjs', root))], bundle: true, write: false,
     platform: 'browser', format: 'esm', target: 'chrome110', sourcemap: false, logLevel: 'silent', metafile: true });
   await save(bundlePath, result.outputFiles[0].contents);
+  const store = await build({ entryPoints: [fileURLToPath(new URL('ApplicationSystem/Instrumentation/storage/ProtectedRecordingStore.mjs', root))], bundle: true, write: false,
+    platform: 'node', format: 'esm', target: 'node18', sourcemap: false, logLevel: 'silent' });
+  await save('ApplicationSystem/Instrumentation/storage/ProtectedRecordingStore.bundle.mjs', store.outputFiles[0].contents);
   const manifest = { version: 1, purpose: 'simulation-only', createdAt: new Date().toISOString(), files: entries.sort((a, b) => a.path.localeCompare(b.path)), browserInputs: Object.keys(result.metafile.inputs).sort() };
   await writeFile(join(destination, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
   return manifest;

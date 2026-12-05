@@ -1,0 +1,99 @@
+# Deterministic R1 checks only; host Landlock, filesystem and browser gates run separately.
+name: R1 persistence preflight
+on:
+  push:
+    paths:
+      - 'ApplicationSystem/server.mjs'
+      - 'ApplicationSystem/server/middleware/**'
+      - 'ApplicationSystem/server/routes/notebookRoutes.mjs'
+      - 'ApplicationSystem/server/routes/authRoutes.mjs'
+      - 'ApplicationSystem/shared/serverContext.mjs'
+      - 'ApplicationSystem/Auth/**'
+      - 'ApplicationSystem/routes/api/fileSaveRoutes/**'
+      - 'ApplicationSystem/routes/api/recentFiles*'
+      - 'ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/**'
+      - 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor*'
+      - 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/**'
+      - 'ApplicationSystem/public/utils/documentRevision.mjs'
+      - 'ApplicationSystem/public/PanelInstances/**'
+      - 'ApplicationSystem/public/MetaWorld/**'
+      - 'ApplicationSystem/public/utils/**'
+      - 'ApplicationSystem/public/ToolbarCallbacks/**'
+      - 'ApplicationSystem/public/Voxels/**'
+      - 'ApplicationSystem/public/panels/**'
+      - 'ApplicationSystem/public/Controls/**'
+      - 'ApplicationSystem/public/Commands/**'
+      - 'ApplicationSystem/public/KeyboardShortcuts/**'
+      - 'ApplicationSystem/public/DeviceManagement/**'
+      - 'ApplicationSystem/Instrumentation/**'
+      - 'scripts/*browser*.mjs'
+      - 'scripts/test-gox-browser.py'
+      - 'scripts/r1/**'
+      - 'scripts/test-r1-campaign.mjs'
+      - 'scripts/test-r1-mutations.mjs'
+      - 'scripts/test-r1-persistence.mjs'
+      - 'scripts/register-browser-test-imports.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'ApplicationSystem/package.json'
+      - 'ApplicationSystem/package-lock.json'
+      - '.github/workflows/r1-persistence-preflight.yml'
+  pull_request:
+    paths:
+      - 'ApplicationSystem/server.mjs'
+      - 'ApplicationSystem/server/middleware/**'
+      - 'ApplicationSystem/server/routes/notebookRoutes.mjs'
+      - 'ApplicationSystem/server/routes/authRoutes.mjs'
+      - 'ApplicationSystem/shared/serverContext.mjs'
+      - 'ApplicationSystem/Auth/**'
+      - 'ApplicationSystem/routes/api/fileSaveRoutes/**'
+      - 'ApplicationSystem/routes/api/recentFiles*'
+      - 'ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/**'
+      - 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor*'
+      - 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/**'
+      - 'ApplicationSystem/public/utils/documentRevision.mjs'
+      - 'ApplicationSystem/public/PanelInstances/**'
+      - 'ApplicationSystem/public/MetaWorld/**'
+      - 'ApplicationSystem/public/utils/**'
+      - 'ApplicationSystem/public/ToolbarCallbacks/**'
+      - 'ApplicationSystem/public/Voxels/**'
+      - 'ApplicationSystem/public/panels/**'
+      - 'ApplicationSystem/public/Controls/**'
+      - 'ApplicationSystem/public/Commands/**'
+      - 'ApplicationSystem/public/KeyboardShortcuts/**'
+      - 'ApplicationSystem/public/DeviceManagement/**'
+      - 'ApplicationSystem/Instrumentation/**'
+      - 'scripts/*browser*.mjs'
+      - 'scripts/test-gox-browser.py'
+      - 'scripts/r1/**'
+      - 'scripts/test-r1-campaign.mjs'
+      - 'scripts/test-r1-mutations.mjs'
+      - 'scripts/test-r1-persistence.mjs'
+      - 'scripts/register-browser-test-imports.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'ApplicationSystem/package.json'
+      - 'ApplicationSystem/package-lock.json'
+      - '.github/workflows/r1-persistence-preflight.yml'
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: Run deterministic R1 preflight
+        run: npm run test:r1:preflight
+      - name: Verify campaign result classification and review validity
+        run: node --test scripts/r1/campaignClassification.test.mjs scripts/r1/standardsReviews.test.mjs
+      - name: Verify persistence worker failure reporting
+        run: node --test ApplicationSystem/routes/api/fileSaveRoutes/persistence/linux/workerFailure.test.mjs
+      - name: Verify concurrent recent-file writes
+        run: node --test ApplicationSystem/routes/api/recentFiles.test.mjs ApplicationSystem/routes/api/recentFilesConcurrent.test.mjs
+      - name: Verify device contracts and permission lifecycle
+        run: node --test ApplicationSystem/public/DeviceManagement/*.test.mjs

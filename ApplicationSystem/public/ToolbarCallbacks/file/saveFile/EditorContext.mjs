@@ -3,6 +3,12 @@
 
 import { getFileExtension, isRasterContext, sameSavePath } from "./utils.mjs";
 
+// Resolve a visible editor-owned API in the active panel.
+export function activePanelApi(selector, property) {
+  const nodes = window.activeCell?.querySelectorAll?.(selector) || [];
+  return [...nodes].find((node) => !node.closest('[hidden],[aria-hidden="true"]'))?.[property];
+}
+
 // Resolve editor ownership without writing to a different document.
 export function firstSavePath(...paths) {
   return paths.find((path) => String(path || "").trim()) || "";

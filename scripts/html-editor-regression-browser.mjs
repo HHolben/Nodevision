@@ -2,8 +2,9 @@
 // This browser expression checks the production HTML editor's visible canvas and mode controls.
 (async () => {
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms)), checks = [];
-  const check = (value, message) => { if (!value) throw Error(message); checks.push(message); };
+  const check = (value, message) => { if (!value) throw Error(message); checks.push(message); console.log('[R1 HTML]', message); };
   const until = async (predicate, message) => { for (let i = 0; i < 200; i++) { const result = predicate(); if (result) return result; await pause(50); } throw Error(message); };
+  const visual = async phase => { if (window.__nvHtmlVisualCapture) { window.__nvHtmlVisualPhase = phase; await new Promise(resolve => { window.__nvHtmlVisualResume = resolve; }); } };
   const login = document.querySelector('#login-form'); login.elements.username.value = 'admin'; login.elements.password.value = 'admin'; login.requestSubmit();
   for (let i = 0; i < 400 && document.querySelector('#app-shell')?.classList.contains('hidden'); i++) await pause(50);
   check(!document.querySelector('#app-shell')?.classList.contains('hidden'), 'Authentication failed');
@@ -40,6 +41,7 @@
   await until(() => score?.shadowRoot?.querySelector('svg'), 'Published MIDI score did not render in the full editor');
   check(Boolean(score.shadowRoot.querySelector('svg')), 'Full editor displays the MIDI score widget');
   check(!root.querySelector('object') && root.textContent.includes('object'), 'Full editor represents retained embedded content');
+  await visual('full');
   const chooseMode = async name => {
     const edit = document.querySelector('#global-toolbar [data-heading="Edit"] > button'); check(edit, 'Edit menu exists'); edit.click();
     const group = await until(() => document.querySelector('[data-heading="HTML Editor Mode"] > button'), 'HTML editor mode menu missing'); group.click();
@@ -48,6 +50,37 @@
   };
   const alerts = [], previousAlert = window.alert; window.alert = message => alerts.push(message);
   const context = cell.__nvHtmlEditorContext, originalFetch = window.fetch;
+  const registry = await import('/Commands/NodevisionCommandRegistry.mjs');
+  const savedDefinition = registry.getNodevisionCommandDefinition('editor.save');
+  const shortcutSave = async (editor, keyOptions = { key: 's', ctrlKey: true }) => {
+    const element = editor.getEditorElement(), doc = element.ownerDocument;
+    const ownerCell = (doc.defaultView.frameElement || element).closest('.panel-cell');
+    const beforeAlerts = alerts.length, beforeLocation = location.href;
+    let release, requests = 0, invocations = 0, settled = false, saved;
+    const originalSave = window.saveCurrentFile;
+    window.saveCurrentFile = (...args) => { invocations++; const result = originalSave(...args); Promise.resolve(result).then(value => { saved = value; }).finally(() => { settled = true; }); return result; };
+    window.fetch = (url, options) => String(url) === '/api/save' && JSON.parse(options.body).path === editor.filePath ? (requests++, new Promise(resolve => { release = () => resolve(originalFetch(url, options)); })) : originalFetch(url, options);
+    try {
+      element.focus();
+      const send = extra => element.dispatchEvent(new doc.defaultView.KeyboardEvent('keydown', { ...keyOptions, ...extra, bubbles: true, cancelable: true }));
+      check(!send({}), 'Configured Save key is consumed');
+      await until(() => release, `Keyboard save did not start (${JSON.stringify(keyOptions)})`);
+      send({}); send({ repeat: true }); await pause(100);
+      check(requests === 1, 'Repeated keyboard events produce one pending persistence transaction');
+      release(); await until(() => settled, 'Keyboard save did not finish'); await pause(100);
+      check(invocations === 1 && requests === 1 && saved === true && alerts.length === beforeAlerts && location.href === beforeLocation && ownerCell.__nvHtmlEditorContext === editor, 'Keyboard save succeeds once and preserves editor ownership without failure or navigation');
+    } finally { window.fetch = originalFetch; window.saveCurrentFile = originalSave; }
+  };
+  await shortcutSave(context);
+  registry.registerNodevisionCommand({ ...savedDefinition, defaultShortcut: 'Alt+Shift+S' });
+  try {
+    const controls = await import('/Controls/ControlsMetadata.mjs');
+    const saveRow = (await controls.loadControlsRows()).find(row => row.id === 'editor.save');
+    check(saveRow?.shortcuts.join(',') === 'Alt+Shift+S', 'Control Mappings displays the configured Save shortcut');
+    const oldKey = new KeyboardEvent('keydown', { key:'s', ctrlKey:true, bubbles:true, cancelable:true });
+    root.dispatchEvent(oldKey); check(!oldKey.defaultPrevented, 'The old Save shortcut is inactive after remapping');
+    await shortcutSave(context, { key:'s', altKey:true, shiftKey:true });
+  } finally { registry.registerNodevisionCommand(savedDefinition); }
   let releaseSave, startedSave;
   const saveStarted = new Promise(resolve => { startedSave = resolve; });
   let holdSave = true;
@@ -71,10 +104,12 @@
   await chooseMode('Isolated HTML Editor (Limited)');
   const isolated = await until(() => cell.__nvHtmlEditorContext?.editingSurface === 'isolated-basic' && cell.__nvHtmlEditorContext, 'Isolated editor did not open');
   checkModeLayout('isolated-basic');
+  await shortcutSave(isolated);
   const isolatedRoot = isolated.getEditorElement();
   check(isolatedRoot.querySelector('h1')?.textContent === 'Visible heading edited', 'Isolated mode opens saved full-editor content');
   check(cell.querySelector('iframe[title="Isolated HTML editing surface"]')?.getAttribute('sandbox') === 'allow-same-origin', 'Isolated frame retains its script-disabled sandbox');
   check(isolatedRoot.textContent.includes('MIDI score content is inactive') && isolated.getHTML().includes('data-nv-midi-score="score.mid"'), 'Isolated mode identifies inactive MIDI while preserving the widget source');
+  await visual('isolated');
   const live = await import('/LiveFileContent.mjs');
   const paragraph = isolatedRoot.querySelector('p').firstChild;
   isolated.setText(paragraph, 'Changed ');
@@ -112,6 +147,7 @@
     await until(() => cell.__nvHtmlEditorContext?.editingSurface === 'full', 'Repeated switch to full mode did not finish');
     checkModeLayout('full');
   }
+  await shortcutSave(cell.__nvHtmlEditorContext);
   // A failed isolated initialization must leave a visible error and release its partial context.
   window.fetch = (url, options) => String(url).includes('/Notebook/fixture.html') ? Promise.resolve(new Response('unavailable', { status: 503 })) : originalFetch(url, options);
   await chooseMode('Isolated HTML Editor (Limited)');
@@ -153,6 +189,12 @@
   await chooseMode('Isolated HTML Editor (Limited)');
   await until(() => firstHost.__nvHtmlEditorContext?.editingSurface === 'isolated-basic', 'First tab did not finish switching modes');
   const firstIsolated=firstHost.__nvHtmlEditorContext;check(firstIsolated?.editingSurface==='isolated-basic'&&secondHost.__nvHtmlEditorContext?.getEditorElement().textContent.includes('Second document'),'Both HTML tabs retain independent isolated contexts');
+  const inactiveRoot = secondHost.__nvHtmlEditorContext.getEditorElement(), inactiveSave = window.saveCurrentFile;
+  let inactiveCalls = 0; window.saveCurrentFile = (...args) => { inactiveCalls++; return inactiveSave(...args); };
+  inactiveRoot.dispatchEvent(new inactiveRoot.ownerDocument.defaultView.KeyboardEvent('keydown', { key:'s', ctrlKey:true, bubbles:true, cancelable:true }));
+  await pause(50); window.saveCurrentFile = inactiveSave;
+  check(inactiveCalls === 0 && reopened.__nvHtmlEditorContext === firstIsolated, 'Inactive isolated editor cannot dispatch a Save');
+  await shortcutSave(firstIsolated);
   window.alert = previousAlert;
   return { info, checks };
 })()

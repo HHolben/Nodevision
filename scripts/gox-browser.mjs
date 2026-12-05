@@ -2,7 +2,7 @@
 // Exercises the real GOX panels, GPU resources, shortcuts, saves, commands and world references.
 const result=document.querySelector('#result');let checks=0;const ok=(v,message)=>{if(!v)throw Error(message);checks++;};
 try{
- window.NodevisionState={};const toolbar=await import('/panels/createToolbar.mjs');await toolbar.createToolbar();
+ window.NodevisionState={};await import('/ToolbarCallbacks/file/saveFile.mjs');await import('/KeyboardShortcuts/ShortcutSave.js');const toolbar=await import('/panels/createToolbar.mjs');await toolbar.createToolbar();
  const {encodeGox,decodeGox}=await import('/Voxels/GoxCodec.mjs');const {newModel,getVoxel}=await import('/Voxels/VoxelModel.mjs');const files=new Map([['/Notebook/test.gox',await encodeGox(newModel())]]),nativeFetch=window.fetch;let saves=0;
  window.fetch=async(url,options={})=>{const key=new URL(typeof url==='string'?url:url.url,location.href).pathname;if(files.has(key))return new Response(files.get(key));if(url==='/api/save'){const body=JSON.parse(options.body);files.set('/Notebook/'+body.path,new Uint8Array([...atob(body.content)].map(c=>c.charCodeAt(0))));saves++;return new Response(JSON.stringify({success:true}));}return nativeFetch(url,options);};
  const cell=document.createElement('div');cell.className='panel-cell';cell.style.cssText='width:800px;height:600px';document.body.append(cell);window.activeCell=cell;

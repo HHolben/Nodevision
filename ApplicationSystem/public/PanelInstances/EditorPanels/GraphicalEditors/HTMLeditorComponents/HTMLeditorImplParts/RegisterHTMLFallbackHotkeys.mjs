@@ -4,6 +4,7 @@
 import { setStatus } from "/StatusBar.mjs";
 import { markHtmlEditorDirty } from "./EnsureHTMLLayoutStyles.mjs";
 import { renderInlineEquations } from "/Equation/HtmlInlineEquation.mjs";
+import { htmlFallbackKey } from './HTMLFallbackKey.mjs';
 
 // Register HTMLFallback Hotkeys operations.
 export
@@ -29,15 +30,6 @@ function registerHTMLFallbackHotkeys(wysiwyg, filePath, rootElem) {
     return insertTabCallbackPromise;
   };
   const handlers = {
-    "Control+s": e => {
-      e.preventDefault();
-      const context = wysiwyg.__nvHtmlEditorContext;
-      context?.save().catch(error => {
-        console.error("HTML save failed:", error);
-        setStatus("Save failed", error.message);
-      });
-      console.log("🔧 Fallback hotkey: Save");
-    },
     "Control+b": e => {
       e.preventDefault();
       document.execCommand("bold");
@@ -81,7 +73,7 @@ function registerHTMLFallbackHotkeys(wysiwyg, filePath, rootElem) {
     }
   };
   const onKeyDown = e => {
-    const key = (e.ctrlKey ? "Control+" : "") + (e.shiftKey ? "Shift+" : "") + e.key.toLowerCase();
+    const key = htmlFallbackKey(e);
     if (handlers[key]) {
       handlers[key](e);
     }

@@ -2,11 +2,11 @@
 // This child owns Chromium and its temporary profile and terminates them if its launcher disconnects.
 
 import { spawn } from 'node:child_process';
-import { readFile, rm } from 'node:fs/promises';
+import { lstat, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
-const profile = process.argv[2], marker = process.argv[3];
+const profile = process.argv[2], marker = process.argv[3], profileBase = process.argv[4], rootIdentity = process.argv[5];
 let browser, finished = false, stopping = false;
 const send = message => { if (process.connected) process.send(message); };
 function signalBrowser(signal) {
@@ -17,7 +17,9 @@ function signalBrowser(signal) {
 async function finish(result) {
   if (finished) return; finished = true;
   try {
-    if (typeof profile !== 'string' || typeof marker !== 'string' || !/^[a-f0-9]{64}$/.test(marker) || dirname(resolve(profile)) !== resolve(tmpdir()) || !/^nodevision-instrumentation-[A-Za-z0-9]{6}$/.test(basename(profile)) || await readFile(join(profile, '.nodevision-owned'), 'utf8') !== marker) throw Error('Temporary profile ownership could not be verified');
+    if (typeof profile !== 'string' || typeof marker !== 'string' || !/^[a-f0-9]{64}$/.test(marker) || typeof profileBase !== 'string' || dirname(resolve(profile)) !== resolve(profileBase) || (!rootIdentity && resolve(profileBase) !== resolve(tmpdir())) || !/^nodevision-instrumentation-[A-Za-z0-9]{6}$/.test(basename(profile))) throw Error('Temporary profile ownership could not be verified');
+    if (rootIdentity) { const root = await lstat(profileBase, { bigint: true }); if (!root.isDirectory() || root.isSymbolicLink() || `${root.dev}:${root.ino}` !== rootIdentity) throw Error('Private profile root changed during launch'); }
+    if (await readFile(join(profile, '.nodevision-owned'), 'utf8') !== marker) throw Error('Temporary profile ownership could not be verified');
     if (stopping && process.platform !== 'win32') { signalBrowser('SIGKILL'); await new Promise(resolve => setTimeout(resolve, 200)); }
     await rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   }

@@ -1,4 +1,5 @@
-# Deterministic simulated kernel behavior; these do not establish host filesystem support.
+# Nodevision/ApplicationSystem/routes/api/fileSaveRoutes/persistence/linux/metadata_policy_test.py
+# Deterministic simulated kernel behavior does not establish host filesystem support.
 import errno
 import importlib.util
 import pathlib
@@ -43,6 +44,12 @@ class MetadataPolicyTest(unittest.TestCase):
                 m.apply(3, {'security.selinux': 'b3RoZXI='})
             self.assertEqual((caught.exception.operation, caught.exception.category), ('verify_inherited_label', 'security_label'))
             setter.assert_not_called()
+
+    def test_unreadable_selinux_label_is_not_ignored(self):
+        with patch.object(m.os, 'listxattr', return_value=['security.selinux']), patch.object(m.os, 'getxattr', side_effect=OSError(errno.EACCES, 'denied')):
+            with self.assertRaises(m.MetadataError) as caught:
+                m.attributes(3)
+            self.assertEqual((caught.exception.operation, caught.exception.category, caught.exception.error.errno), ('getxattr', 'security_label', errno.EACCES))
 
     def test_inherited_acl_is_removed_when_original_lacks_it(self):
         inherited = {'system.posix_acl_access': 'eA=='}

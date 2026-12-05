@@ -42,10 +42,19 @@ browser.stderr.on('data', data => process.stderr.write(data));
   for (let i = 0; i < 200; i++) { const result = await call('Runtime.evaluate', { expression: "location.origin !== 'null' && document.readyState === 'complete'", returnByValue: true }, sessionId); if (result.result?.value) break; await new Promise(resolve => setTimeout(resolve, 50)); }
   const expression = await fs.readFile(new URL('./raster-large-browser.mjs', import.meta.url), 'utf8');
   console.log('RASTER_STAGE evaluate');
-  const result = await Promise.race([call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId), new Promise((_, reject) => { const timer = setTimeout(() => reject(Error('Raster browser check timed out')), 90000); timer.unref(); })]);
+  if (process.env.NV_RASTER_VISUAL_PREFIX) await call('Runtime.evaluate', { expression:'window.__nvRasterVisualCapture = true' }, sessionId);
+  const evaluation = call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId); evaluation.catch(() => {});
+  if (process.env.NV_RASTER_VISUAL_PREFIX) for (const phase of ['rectangle', 'ellipse', 'lasso']) {
+    let ready = false;
+    for (let i = 0; i < 400 && !ready; i++) { const state = await call('Runtime.evaluate', { expression:`window.__nvRasterVisualPhase === ${JSON.stringify(phase)}`, returnByValue:true }, sessionId); ready = Boolean(state.result?.value); if (!ready) await new Promise(resolve => setTimeout(resolve, 50)); }
+    if (!ready) throw Error(`Raster ${phase} visual capture timed out`);
+    const shot = await call('Page.captureScreenshot', {}, sessionId); await fs.writeFile(`${process.env.NV_RASTER_VISUAL_PREFIX}-${phase}.png`, Buffer.from(shot.data, 'base64'));
+    await call('Runtime.evaluate', { expression:'window.__nvRasterVisualResume()' }, sessionId);
+  }
+  const result = await Promise.race([evaluation, new Promise((_, reject) => { const timer = setTimeout(() => reject(Error('Raster browser check timed out')), 90000); timer.unref(); })]);
   if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   const screenshot = await call('Page.captureScreenshot', {}, sessionId);
-  await fs.writeFile('/tmp/nodevision-raster-large.png', Buffer.from(screenshot.data, 'base64'));
+  await fs.writeFile(process.env.NV_RASTER_SCREENSHOT || path.join(temp, 'nodevision-raster-large.png'), Buffer.from(screenshot.data, 'base64'));
   console.log('NV_RASTER_LARGE_BROWSER ' + JSON.stringify(result.result.value));
 } finally {
   if (browser?.pid) { try { process.kill(-browser.pid, 'SIGKILL'); } catch {} }

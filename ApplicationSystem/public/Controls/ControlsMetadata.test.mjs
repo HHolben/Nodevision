@@ -27,10 +27,14 @@ assert.equal(controls.label, "Control Mappings");
 assert.deepEqual(controls.locations, ["Settings > Control Mappings"]);
 assert.deepEqual(controls.shortcuts, []);
 
-const save = rows.find((row) => row.id === "saveFile");
+const save = rows.find((row) => row.id === "editor.save");
 assert.equal(save.label, "Save File");
 assert.deepEqual(save.shortcuts, ["Ctrl/Cmd+S"]);
 assert.deepEqual(save.locations, ["File > Save File"]);
+
+const remappedSave = mergeControlsRows({ commands: [{ id: "editor.save", label: "Save", defaultShortcut: "Alt+Shift+S" }], toolbarRows }).find(row => row.id === "editor.save");
+assert.deepEqual(remappedSave.shortcuts, ["Alt+Shift+S"]);
+assert.deepEqual(remappedSave.locations, ["File > Save File"]);
 
 const viewer = rows.find((row) => row.id === "viewer.open");
 assert.equal(viewer.label, "Open Viewer");

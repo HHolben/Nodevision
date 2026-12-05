@@ -13,7 +13,8 @@ const directory = await mkdtemp(join(resolve(runtime), 'nodevision-canary-'));
 let server;
 try {
   await mkdir(join(directory, 'profile'), { mode: 0o700 });
-  for (const path of ['launch', 'session', 'config', 'profile/marker']) await writeFile(join(directory, path), 'disposable-canary\n', { flag: 'wx', mode: 0o600 });
+  await mkdir(join(directory, 'recordings'), { mode: 0o700 });
+  for (const path of ['launch', 'session', 'config', 'profile/marker', 'recordings/marker', 'sample-buffer']) await writeFile(join(directory, path), 'disposable-canary\n', { flag: 'wx', mode: 0o600 });
   const socket = join(directory, 'control.sock'); server = createServer(connection => connection.destroy());
   await new Promise((resolvePromise, reject) => { server.once('error', reject); server.listen(socket, resolvePromise); });
   await chmod(socket, 0o600);

@@ -4,11 +4,11 @@ import {
   resetEditorHooks,
   ensureNodevisionState,
   createBaseLayout,
-  fetchText,
-  saveText,
+  fetchArrayBuffer,
   countWords,
 } from "./FamilyEditorCommon.mjs";
 import { setWordCount } from "/StatusBar.mjs";
+import { createFamilyTextSession } from './FamilyTextSession.mjs';
 
 function validateXML(text) {
   const doc = new DOMParser().parseFromString(text, "application/xml");
@@ -74,18 +74,16 @@ export async function renderEditor(filePath, container) {
   textarea.addEventListener("input", updateCount);
 
   try {
-    const text = await fetchText(filePath);
+    const bytes = await fetchArrayBuffer(filePath);
+    const text = new TextDecoder().decode(bytes);
     textarea.value = text;
     runValidation();
 
-    window.getEditorMarkdown = () => textarea.value;
-    window.saveMDFile = async (path = filePath) => {
-      validateXML(textarea.value || "<root/>");
-      await saveText(path, textarea.value);
-    };
+    const session = await createFamilyTextSession({ filePath, host:container, textarea, bytes, mode:'XMLFamilyEditing', validate:content => validateXML(content || '<root/>') });
 
     status.textContent = "XML loaded";
     updateCount();
+    return session;
   } catch (err) {
     body.innerHTML = `<div style="color:#b00020;font:13px monospace;">Failed to load XML: ${err.message}</div>`;
     status.textContent = "Load failed";

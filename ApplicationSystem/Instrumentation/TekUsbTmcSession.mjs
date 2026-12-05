@@ -4,7 +4,7 @@
 import { createFramedInstrumentExchange } from './FramedInstrumentExchange.mjs';
 import { createInstrumentTransport } from './InstrumentTransport.mjs';
 
-const queries = new Set(['*IDN?', 'ACQUIRE:STATE?', 'ACQUIRE:NUMACQ?', 'DATA:SOURCE?', 'CURVE?', ...['NR_PT', 'BYT_NR', 'BN_FMT', 'BYT_OR', 'PT_FMT', 'PT_OFF', 'XINCR', 'XZERO', 'XUNIT', 'YMULT', 'YOFF', 'YZERO', 'YUNIT', 'ENCDG'].map(field => `WFMOUTPRE:${field}?`)]);
+import { isTekReadOnlyQuery } from './TekReadOnlyQueries.mjs';
 
 async function openTekUsbTmcSession({ registry, permissionAdmin, principal, runtimeId, channelId, discovery, endpointId, openEndpoint, identityCurrent, signal, openTimeoutMs = 5000 } = {}) {
   const device = registry?.get(runtimeId), channel = device?.descriptor?.channels?.find(item => item.id === channelId);
@@ -60,7 +60,7 @@ async function openTekUsbTmcSession({ registry, permissionAdmin, principal, runt
     return Object.freeze({
       get state() { return disposed ? 'closed' : transport.state; }, get cleanupStatus() { return cleanupStatus; },
       async request(command, options = {}) {
-        if (!queries.has(command)) throw Error('Only documented read-only Tek queries are allowed.');
+        if (!isTekReadOnlyQuery(command)) throw Error('Only documented read-only Tek queries are allowed.');
         if (!identified && command !== '*IDN?') throw Error('Instrument identity must be verified first.');
         if (abort.signal.aborted || !valid()) { await close(); throw Error('USBTMC authorization ended.'); }
         try { if (await discovery.resolve(endpointId) !== endpoint) throw Error('USBTMC endpoint changed.'); }

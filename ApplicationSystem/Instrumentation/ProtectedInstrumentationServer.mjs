@@ -7,12 +7,18 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const here = new URL('./client/', import.meta.url);
-const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; media-src blob:; connect-src 'none'; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; media-src blob:; connect-src CONNECT; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
-export async function startProtectedInstrumentationServer({ generatedMediaProbe = false, allowMicrophone = false, prebuilt = false, port = 0, clock = Date.now } = {}) {
+export async function startProtectedInstrumentationServer({ generatedMediaProbe = false, allowMicrophone = false, prebuilt = false, port = 0, clock = Date.now, recordingDirectory } = {}) {
   const launchToken = randomBytes(32).toString('hex'), sessionToken = randomBytes(32).toString('hex');
   const launchPath = `/launch/${launchToken}`, base = `/session/${sessionToken}/`;
   let launched = false, documentOpened = false;
+  let recordingApi;
+  if (recordingDirectory !== undefined) {
+    const module = await import(prebuilt ? './storage/ProtectedRecordingStore.bundle.mjs' : './storage/ProtectedRecordingStore.mjs');
+    const { createProtectedRecordingApi } = await import('./storage/ProtectedRecordingApi.mjs');
+    recordingApi = createProtectedRecordingApi(await module.createProtectedRecordingStore({ directory: recordingDirectory }), base);
+  }
   if (prebuilt && generatedMediaProbe) throw Error('Generated media probes are unavailable in the installed release.');
   const build = prebuilt ? null : (await import('esbuild')).build;
   const application = prebuilt ? await readFile(new URL('app.bundle.js', here)) : (await build({ entryPoints: [fileURLToPath(new URL('entry.mjs', here))], bundle: true, write: false,
@@ -30,7 +36,7 @@ export async function startProtectedInstrumentationServer({ generatedMediaProbe 
   }
   const launchDeadline = clock() + 30000;
   const server = http.createServer((req, res) => {
-    const headers = { 'Content-Security-Policy': policy, 'Cross-Origin-Opener-Policy': 'same-origin',
+    const headers = { 'Content-Security-Policy': policy.replace('CONNECT', recordingApi ? "'self'" : "'none'"), 'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Resource-Policy': 'same-origin', 'Origin-Agent-Cluster': '?1', 'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
       'Permissions-Policy': `microphone=${allowMicrophone ? '(self)' : '()'}, camera=(), geolocation=(), display-capture=()` };
@@ -46,6 +52,7 @@ export async function startProtectedInstrumentationServer({ generatedMediaProbe 
       launched = true; res.setHeader('Location', base); return res.writeHead(303).end();
     }
     if (!launched) return res.writeHead(403).end();
+    if (recordingApi && (req.url === `${base}recordings` || req.url.startsWith(`${base}recordings/`))) { recordingApi(req, res).catch(() => { if (!res.destroyed) res.writeHead(500).end(); }); return; }
     const asset = assets.get(req.url);
     if (!['GET', 'HEAD'].includes(req.method) || !asset) return res.writeHead(404).end();
     if (req.url === base && req.method === 'GET' && req.headers['sec-fetch-mode'] === 'navigate') {

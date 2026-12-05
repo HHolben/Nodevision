@@ -1,5 +1,9 @@
 # WAV recording foundation
 
+## INST-0.2 configuration feedback follow-up
+
+The production controls now distinguish the browser track, AudioContext, worklet input and target WAV settings, and show reported channel/rate ranges as non-guaranteed hints when available. In the latest launcher-owned fake-media production-control acceptance, a 44.1 kHz browser track fed a 48 kHz AudioContext; 1,443,840 stereo frames (30.08 seconds) were recorded, exported and independently checked for channel order. A channel mismatch retained useful feedback and did not record or discard a channel. Playback was muted; this is neither audible nor physical-device acceptance. The future manual procedure below remains gated by the unresolved host boundary.
+
 ## INST-0.4 recording and launch status
 
 The simulation-only launch command remains `node scripts/start-protected-instrumentation.mjs`; there is no physical-capable command. Opt-in confinement now exists for new Preview Runtime and managed PHP processes, but it cannot account for existing unconfined processes, independent services or all startup and shutdown races. See [host execution and activation](application-trust-boundaries.md#inst-04-authored-host-execution). The INST-0.2 physical procedure below remains future manual acceptance after that boundary is enforced.
@@ -127,3 +131,17 @@ Physical microphone access remains disabled: the separate-identity deployment an
 ### INST-0.6 checkpoint
 
 The existing fake-media PCM recorder remains the tested path. A separately administered simulation release and a manual future microphone acceptance checklist are described in [instrumentation release installation](instrumentation-release-installation.md). No distinct protected desktop/audio identity, physical-capable launch, spoken recording, or audible-output acceptance was established in this session.
+
+### INST-0.7 microphone negotiation
+
+The trusted microphone graph now rejects a browser-reported echo cancellation, noise suppression or automatic gain control value that conflicts with the reviewed requested value, and stops the acquired track. Processing constraints remain ideals: if a setting is not reported, it is unknown, not evidence that processing is disabled. The requested channel count is an exact browser constraint and the reported value is independently checked. A 44.1 kHz mono fake-browser attempt still reported two channels even with this constraint, and was rejected; this configuration is not verified in this environment. The selected endpoint and AudioContext rate also have to match; the UI reports the track rate and processing settings when available. This check was tested with injected browser interfaces and Chromium fake media only. The production launch remains simulation-only and there is no authorized physical recording or audible playback acceptance.
+
+### INST-0.8 timing and fake-mono observations
+
+Permission review precedes `session.start()`. The session's 60-second monotonic startup clock begins before adapter startup, covering browser permission, stream and AudioContext creation, worklet loading and first delivered batch. The first validated PCM batch starts a separate wall deadline of requested frame duration plus a fixed two-second scheduling/delivery allowance; delivered batches reset a five-second inactivity timer. The exact `maxFrames` limit still bounds PCM signal duration and buffer memory, and the AudioWorklet still rejects frame discontinuities. Abort stops the graph and the existing one-second cleanup timeout reports uncertain cleanup and retains its reservation if the adapter does not settle. A suspended event loop cannot enforce a wall deadline until it runs again. These are distinct limits: the extra wall time is not permission to save extra samples.
+
+Two consecutive Chromium fake-stereo runs each reached 1,440,000 frames at 48 kHz with track cleanup. For the mono 44.1 kHz fake case, Chromium reported `getCapabilities().channelCount` as 1–2 and `getConstraints().channelCount` as exact 1, but `getSettings()` reported two channels and 44.1 kHz. The adapter rejected that track before constructing an AudioContext or worklet, so no mono worklet channel data was observed. This shows an inconsistency in the fake-browser track negotiation; it does not establish physical endpoint capabilities. No downmix is silently performed and native mono remains unverified.
+
+### INST-0.8 protected store component
+
+`ProtectedRecordingStore.mjs` provides a private filesystem store callable by trusted code: opaque generated IDs, PCM16 validation, immutable hash-named revisions, an exclusive process-wide write lock, bounded file/store bytes, conflict checks, exclusive creation, atomic head rename, file and directory sync, and reopen with revision verification. It integrates with the existing WAV document's `save()` callback in tests. It has **no UI, server route or export endpoint**, is not in the release, and does not itself create a protected OS identity. The root directory and its ancestors must be trusted and private; same-UID code can still access it. A crash may leave a stale `.write-lock` or orphan revision; do not remove either until the protected service is stopped and an administrator has reviewed the contents. If directory sync fails after head replacement, `COMMIT_UNCERTAIN` requires reopening and reconciling the revision. Retention of old revisions consumes quota; deletion/retention policy and integration are deferred. Cancellation before commit can leave an orphan immutable revision, never an implicit export.

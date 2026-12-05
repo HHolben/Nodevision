@@ -15,7 +15,7 @@ try {
   const channels = [440, 880].map(frequency => Float32Array.from({ length: 48000 }, (_, i) => 0.2 * Math.sin(2 * Math.PI * frequency * i / 48000)));
   const input = path.join(temp, 'input.wav'); await fs.writeFile(input, new Uint8Array(encodeWav({ sampleRate: 48000, channels })));
   const downloads = path.join(temp, 'downloads'); await fs.mkdir(downloads);
-  launch = await launchProtectedBrowser({ allowMicrophone: true, browserArguments: ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${input}`, '--remote-debugging-port=0', '--window-size=1200,1400'] });
+  launch = await launchProtectedBrowser({ allowMicrophone: true, profileRoot: temp, browserArguments: ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${input}`, '--remote-debugging-port=0', '--window-size=1200,1400'] });
   server = launch; let debugFile;
   for (let i = 0; i < 200 && !debugFile; i++) { try { debugFile = await fs.readFile(path.join(launch.profile, 'DevToolsActivePort'), 'utf8'); } catch { await new Promise(resolve => setTimeout(resolve, 50)); } }
   if (!debugFile) throw Error('Chromium debugging endpoint did not start');
@@ -66,6 +66,8 @@ try {
   await click('record'); await wait("document.getElementById('review').open", 'Third recording review did not open');
   await click('approve');
   await wait(`(()=>{const s=document.getElementById('status').textContent;const m=s.match(/^recording: (\\d+) frames/);return m && Number(m[1])>=${seconds * 48000}})()`, 'Sustained capture did not reach target', (seconds + 20) * 1000);
+  const configuration = await evaluate("document.getElementById('mic-configuration').textContent");
+  check(/Browser track: 2 channel\(s\), \d+ Hz/.test(configuration) && configuration.includes('AudioContext: 48000 Hz') && configuration.includes('worklet input: 2 channel(s)') && configuration.includes('hints, not guarantees'), `protected controls report actual track and worklet configuration and qualify capability hints: ${configuration}`);
   await click('stop'); await wait("document.getElementById('status').textContent.startsWith('review:')", 'Stopped capture did not enter review');
   const captured = await evaluate("Number(document.getElementById('status').textContent.match(/^review: (\\d+) frames/)[1])");
   check(captured >= seconds * 48000 && await evaluate("window.__calls===2 && window.__streams[1].getTracks().every(t=>t.readyState==='ended')"), 'production controls capture sustained PCM and stop fake tracks');
@@ -107,6 +109,7 @@ try {
   await evaluate("document.getElementById('new-channels').value='1';document.getElementById('mic-channels').value='1'"); await click('new');
   await click('record'); await wait("document.getElementById('review').open", 'Mono mismatch review did not open'); await click('approve');
   await wait("document.getElementById('status').textContent.includes('browser reported 2')", 'Actual channel mismatch was not reported');
+  check(await evaluate("(()=>{const t=document.getElementById('mic-configuration').textContent;return t.includes('Browser track: 2 channel(s)') && t.includes('worklet input: not received') && t.includes('hints, not guarantees')})()"), 'channel mismatch preserves actual configuration and capability hints for review');
   check(await evaluate("window.__calls===6 && window.__streams[5].getTracks().every(t=>t.readyState==='ended') && document.getElementById('document-info').textContent.includes('0 frames')"), 'channel mismatch reports the actual count and does not record or discard a channel');
   await evaluate('window.__defer=true'); await click('enroll'); await wait("document.getElementById('enrollment-review').open", 'Late-enrollment review did not open'); await click('enroll-approve');
   await wait("window.__calls===7 && !!window.__releaseStream", 'Deferred enrollment stream did not arrive');

@@ -2,21 +2,28 @@
 // This module owns a disposable Chromium profile, protected server, and browser process as one launch lifecycle.
 
 import { fork } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startProtectedInstrumentationServer } from './ProtectedInstrumentationServer.mjs';
 
-export async function launchProtectedBrowser({ browser = 'chromium', browserArguments = [], serverPort = 0, allowMicrophone = false, prebuilt = false } = {}) {
-  const profile = await mkdtemp(join(tmpdir(), 'nodevision-instrumentation-'));
+export async function launchProtectedBrowser({ browser = 'chromium', browserArguments = [], serverPort = 0, allowMicrophone = false, prebuilt = false, profileRoot, recordingDirectory } = {}) {
+  let profileBase = tmpdir(), rootIdentity = '';
+  if (profileRoot !== undefined) {
+    if (typeof profileRoot !== 'string' || !isAbsolute(profileRoot) || typeof process.getuid !== 'function') throw Error('An absolute private profile root is required.');
+    profileBase = resolve(profileRoot); const root = await lstat(profileBase, { bigint: true });
+    if (!root.isDirectory() || root.isSymbolicLink() || root.uid !== BigInt(process.getuid()) || (root.mode & 0o077n) || await realpath(profileBase) !== profileBase) throw Error('Profile root must be a private, owned directory without symbolic links.');
+    rootIdentity = `${root.dev}:${root.ino}`;
+  }
+  const profile = await mkdtemp(join(profileBase, 'nodevision-instrumentation-'));
   const marker = randomBytes(32).toString('hex');
   let server, watchdog;
   try {
     await writeFile(join(profile, '.nodevision-owned'), marker, { flag: 'wx', mode: 0o600 });
-    server = await startProtectedInstrumentationServer({ port: serverPort, allowMicrophone, prebuilt });
-    watchdog = fork(fileURLToPath(new URL('./ProtectedBrowserWatchdog.mjs', import.meta.url)), [profile, marker], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+    server = await startProtectedInstrumentationServer({ port: serverPort, allowMicrophone, prebuilt, recordingDirectory });
+    watchdog = fork(fileURLToPath(new URL('./ProtectedBrowserWatchdog.mjs', import.meta.url)), [profile, marker, profileBase, rootIdentity], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
     let startedResolve, startedReject, closedResolve, closedReject, closedMessage = false;
     const started = new Promise((resolve, reject) => { startedResolve = resolve; startedReject = reject; });
     const closed = new Promise((resolve, reject) => { closedResolve = resolve; closedReject = reject; });
@@ -34,6 +41,11 @@ export async function launchProtectedBrowser({ browser = 'chromium', browserArgu
     return Object.freeze({ done, close, profile, url: server.url, launchUrl: server.launchUrl, pid });
   } catch (error) {
     if (watchdog?.connected) watchdog.disconnect();
-    await server?.close(); await rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); throw error;
+    await server?.close();
+    try {
+      if (rootIdentity) { const root = await lstat(profileBase, { bigint: true }); if (!root.isDirectory() || root.isSymbolicLink() || `${root.dev}:${root.ino}` !== rootIdentity) throw Error('Private profile root changed during launch'); }
+      await rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    } catch (cleanupError) { throw new AggregateError([error, cleanupError], 'Launch failed; temporary profile cleanup could not be verified.'); }
+    throw error;
   }
 }

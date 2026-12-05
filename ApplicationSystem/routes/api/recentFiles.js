@@ -4,6 +4,7 @@
 import express from "express";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { createServerContext } from "../../shared/serverContext.mjs";
 
 export const RECENT_FILES_MANIFEST_SCHEMA = "nodevision-recent-files/1";
@@ -108,9 +109,15 @@ async function writeManifest(ctx, entries) {
   const filePath = recentManifestPath(ctx);
   const manifest = manifestFromEntries(entries);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  const tempPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  await fs.writeFile(tempPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
-  await fs.rename(tempPath, filePath);
+  const tempPath = `${filePath}.tmp-${randomUUID()}`;
+  let created = false;
+  try {
+    await fs.writeFile(tempPath, `${JSON.stringify(manifest, null, 2)}\n`, { encoding:"utf8", flag:"wx" });
+    created = true;
+    await fs.rename(tempPath, filePath);
+  } finally {
+    if (created) await fs.rm(tempPath, { force:true });
+  }
   return manifest;
 }
 

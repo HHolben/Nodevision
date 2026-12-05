@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { stopBrowser } from './r1/stop-browser.mjs';
 import { startProtectedInstrumentationServer } from '../ApplicationSystem/Instrumentation/ProtectedInstrumentationServer.mjs';
 import { encodeWav } from '../ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/EncodeWav.mjs';
 
@@ -267,7 +268,7 @@ try {
   await call('Target.closeTarget', { targetId: target.targetId });
   console.log('NV_PROTECTED_INSTRUMENTATION ' + JSON.stringify({ ...result, generatedMedia, fakeBrowserMedia, attack, boundary: 'experimental loopback origin', media: 'generated and Chromium fake audio; physical capture denied by production policy' }));
 } finally {
-  ws?.close(); browser?.kill(); ordinary?.closeAllConnections();
+  ws?.close(); await stopBrowser(browser); ordinary?.closeAllConnections();
   if (ordinary?.listening) await new Promise(resolve => ordinary.close(resolve));
   fakeMediaServer?.closeAllConnections(); if (fakeMediaServer?.listening) await new Promise(resolve => fakeMediaServer.close(resolve));
   await protectedServer?.close(); await fs.rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

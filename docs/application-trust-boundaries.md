@@ -1,5 +1,15 @@
 # Application trust boundaries — DMS-4.2 checkpoint
 
+## Private runtime profile groundwork
+
+The simulation launcher can now create its temporary browser profile under an explicitly selected, current-UID-owned private root. Invalid or symlinked roots are refused, and the watchdog detects root replacement before its cleanup and reports failure instead of deleting a replacement. This is not a defense against a same-UID host attacker and does not complete the separate-identity, trusted-desktop or audio boundary. Physical acquisition remains disabled.
+
+## INST-0.2 configuration feedback follow-up
+
+The protected recorder now displays browser-reported track and AudioContext rates, worklet input count, processing settings and sanitized channel/rate capability hints after an approved acquisition request. Hints are not guarantees, are not a new permission or automatic probe, and do not expose browser endpoint identifiers. A launcher-owned fake-media UI run recorded 1,443,840 stereo frames (30.08 seconds at a 48 kHz context); its browser track reported 44.1 kHz, demonstrating why the rates must remain distinct. The same run verified that mismatch feedback remains visible and no channel is silently dropped. This does not resolve the ordinary-workspace host-execution boundary below; the normal launch still denies microphone access.
+
+The read-only deployment diagnostic reports this host ineligible for its separate-identity approach: no verified separate identity or administrator-controlled release, protected IPC, independent desktop/audio session, or device authorization is established. These are observations about that approach, not proof that filesystem ownership or a different UID alone would solve the boundary. An alternative must provide equivalently enforceable, tested exclusion of the relevant same-user host processes.
+
 ## INST-0.4 authored host execution
 
 Physical instrumentation remains disabled. The new shared [`BubblewrapPolicy.mjs`](../ApplicationSystem/HostExecution/BubblewrapPolicy.mjs) supplies an opt-in Linux namespace baseline to Preview Runtime jobs (`NODEVISION_PREVIEW_RUNNER=bubblewrap`) and to the managed PHP server (`NODEVISION_PHP_RUNNER=bubblewrap`). Both retain `local-dev` as their default and neither setting confines an already running service or process. The baseline isolates user, PID, network, IPC, UTS and mount namespaces; supplies a private `/proc`, `/dev` and `/tmp`; clears the child environment; exposes `/usr` and selected system paths read-only; and binds an explicit workspace. It does not supply a seccomp filter, resource cgroups or a complete defense against kernel or runtime vulnerabilities. The writable PHP Notebook is a compatibility surface, not a separate user identity or authorization boundary.

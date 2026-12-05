@@ -6,11 +6,12 @@ import {
   createBaseLayout,
   fetchArrayBuffer,
   fileExt,
-  saveText,
   saveBase64,
   countWords,
 } from "./FamilyEditorCommon.mjs";
 import { setWordCount } from "/StatusBar.mjs";
+import { createFamilyTextSession } from './FamilyTextSession.mjs';
+import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
 
 const NOTEBOOK_BASE = "/Notebook";
 
@@ -29,6 +30,7 @@ export async function renderEditor(filePath, container) {
   try {
     const buffer = await fetchArrayBuffer(filePath);
     const bytes = new Uint8Array(buffer);
+    let textSession;
 
     if (ext === "pdf") {
       const iframe = document.createElement("iframe");
@@ -60,10 +62,7 @@ export async function renderEditor(filePath, container) {
 
       const updateCount = () => setWordCount(countWords(textarea.value));
       textarea.addEventListener("input", updateCount);
-      window.getEditorMarkdown = () => textarea.value;
-      window.saveMDFile = async (path = filePath) => {
-        await saveText(path, textarea.value);
-      };
+      textSession = await createFamilyTextSession({ filePath, host:container, textarea, bytes:buffer, mode:'DocumentFamilyEditing' });
       status.textContent = "Document text mode";
       updateCount();
     } else {
@@ -79,6 +78,7 @@ export async function renderEditor(filePath, container) {
     }
 
     let replacementBase64 = "";
+    const binarySession = textSession ? null : await createFamilyBinarySession({ filePath, host:container, bytes:buffer, mode:'DocumentFamilyEditing', content:() => replacementBase64 });
     const input = document.createElement("input");
     input.type = "file";
     input.style.cssText = "margin-top:10px;max-width:420px;";
@@ -99,14 +99,16 @@ export async function renderEditor(filePath, container) {
         reader.readAsDataURL(f);
       });
       replacementBase64 = String(dataURL).split(",")[1] || "";
+      binarySession?.changed();
       msg.textContent = `Ready: ${f.name} (${f.size.toLocaleString()} bytes)`;
       status.textContent = "Replacement loaded. Press Save.";
     });
 
-    window.saveWYSIWYGFile = async (path = filePath) => {
+    if (!binarySession) window.saveWYSIWYGFile = async (path = filePath) => {
       if (!replacementBase64) throw new Error("No replacement file selected.");
       await saveBase64(path, replacementBase64);
     };
+    return textSession || binarySession;
   } catch (err) {
     body.innerHTML = `<div style="color:#b00020;font:13px monospace;">Failed to load document: ${err.message}</div>`;
     status.textContent = "Load failed";

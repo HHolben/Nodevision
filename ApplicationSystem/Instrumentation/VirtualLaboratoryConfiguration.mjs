@@ -12,7 +12,7 @@ export function validateVirtualLaboratoryConfiguration(input) {
   object(s, ['instrument', 'channel', 'sampleRate', 'frames', 'trigger', 'thresholdVolts', 'pretriggerPercent', 'voltsPerDivision']);
   if (input.version !== 1 || !['sine', 'square', 'triangle', 'sawtooth', 'dc'].includes(g.waveform) || !finite(g.frequencyHz, 0, 100000) || !finite(g.amplitude, 0, 100) || !['peak', 'peak-to-peak', 'rms'].includes(g.amplitudeRepresentation) ||
       (g.amplitudeRepresentation === 'rms' && !['sine', 'square'].includes(g.waveform)) || !finite(g.offsetVolts, -100, 100) || !finite(g.phaseDegrees, -360000, 360000) || !finite(g.dutyPercent, 1, 99) ||
-      !['mock', 'tek-fake', 'virtual'].includes(s.instrument) || !['ch1', 'ch2'].includes(s.channel) || !Number.isSafeInteger(s.sampleRate) || !finite(s.sampleRate, 1000, 768000) || !Number.isSafeInteger(s.frames) || !finite(s.frames, 16, 8192) ||
+      !['mock', 'tek-fake', 'virtual'].includes(s.instrument) || !['ch1', 'ch2', 'both'].includes(s.channel) || (s.channel === 'both' && s.instrument !== 'mock') || !Number.isSafeInteger(s.sampleRate) || !finite(s.sampleRate, 1000, 768000) || !Number.isSafeInteger(s.frames) || !finite(s.frames, 16, 8192) ||
       !['immediate', 'rising', 'falling'].includes(s.trigger) || (s.instrument !== 'virtual' && s.trigger !== 'immediate') || !finite(s.thresholdVolts, -1e6, 1e6) || !finite(s.pretriggerPercent, 0, 99) || !finite(s.voltsPerDivision, 0, 1e6)) throw TypeError('Unsupported laboratory settings.');
   return Object.freeze({ version: 1, generator: Object.freeze({ ...g }), scope: Object.freeze({ ...s }) });
 }

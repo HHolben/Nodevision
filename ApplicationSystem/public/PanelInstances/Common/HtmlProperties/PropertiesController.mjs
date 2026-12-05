@@ -6,6 +6,7 @@ import { activeHtmlPropertiesContext, htmlPropertiesContexts, subscribeHtmlPrope
 import { prepareHtmlCssDocument, discoverHtmlProperties } from './HtmlCssDocument.mjs';
 import { beginPropertiesEdit } from './PropertiesEdit.mjs';
 import { renderFrameProperties } from './FrameProperties.mjs';
+import { matchesSaveShortcut } from '../../../KeyboardShortcuts/SaveShortcut.mjs';
 
 export function mountHtmlProperties(host) {
   const ui = createPropertiesSurface(host);
@@ -135,7 +136,7 @@ export function mountHtmlProperties(host) {
   });
   ui.property.addEventListener('change', () => { try { cancel(); } finally { void refresh(); } });
   for (const [name, button] of Object.entries(ui.buttons)) button.addEventListener('click', () => void invoke(name));
-  const saveKey = event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); event.stopPropagation(); void invoke('save'); } };
+  const saveKey = event => { if (!event.defaultPrevented && matchesSaveShortcut(event)) { event.preventDefault(); event.stopPropagation(); if (!event.repeat) void invoke('save'); } };
   host.addEventListener('keydown', saveKey);
   bind(activeHtmlPropertiesContext());
   return { ui, refresh, invoke,

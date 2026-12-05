@@ -1,5 +1,9 @@
 # Device Management System: DMS-1
 
+## INST-0.2 configuration feedback follow-up
+
+After an approved browser request, the protected controls show the track's reported channel count and rate, AudioContext rate, first validated worklet input count, reported processing and sanitized browser capability ranges. The browser's capability ranges are hints, not a guarantee that a particular combination works. A rejected channel mismatch retains the reported track and ranges so the user can explicitly choose and reapprove a compatible configuration; a new selection, refresh or request clears prior feedback. Some browser rejections occur before a track exists, so capabilities may remain unavailable. The reports omit device and group identifiers. No additional browser permission request or unreviewed hardware probe is made.
+
 ## INST-0.4 instrument groundwork
 
 A query-only Tektronix DPO2004B **candidate** reader and bounded injected-transport contract now accept deterministic fake responses; no USB, VISA, serial or network transport is enabled. The repository contains DPO2004B as example waveform provenance and the request names it as a candidate; neither establishes the user's actual instrument. The reader checks identity, stopped acquisition and the currently configured source, reads a bounded binary block and calibration, and rejects a changed acquisition/source during the transfer. It does not set source, trigger, acquisition or output state. Source and configuration could still change externally between individual queries; this is not an atomic instrument snapshot.

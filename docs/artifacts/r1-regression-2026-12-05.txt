@@ -1,0 +1,158 @@
+Nodevision R1 regression evidence, 2026-12-05
+Host: Linux 7.1.5+kali-amd64 x86_64; Node v24.21.0; Chromium 156.0.8078.47; SELinux Disabled.
+Raw local logs were produced in /tmp; this durable record contains condensed test names, timings, and summaries.
+
+R1 PREFLIGHT
+R1: disposable mutation checks
+R1 duration: disposable mutation checks: 3.152s
+R1: simulated metadata policies
+R1 duration: simulated metadata policies: 0.287s
+R1: MIDI and WAV components
+ℹ tests 21
+ℹ pass 21
+ℹ fail 0
+ℹ skipped 0
+R1 duration: MIDI and WAV components: 0.534s
+R1: shared Save shortcut and controls
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0
+R1 duration: shared Save shortcut and controls: 0.385s
+
+R1 WORKER
+R1: real shared persistence and isolation
+ℹ tests 20
+ℹ pass 20
+ℹ fail 0
+ℹ skipped 0
+R1 duration: real shared persistence and isolation: 10.450s
+
+R1 BROWSER
+R1: HTML full and isolated browser
+R1 duration: HTML full and isolated browser: 29.288s
+R1: persisted Control Mappings browser
+R1 duration: persisted Control Mappings browser: 23.287s
+R1: PNG and JPEG browser
+R1 duration: PNG and JPEG browser: 32.379s
+R1: HTML and MIDI conflict browser
+R1 duration: HTML and MIDI conflict browser: 16.740s
+R1: source, SVG and CSV browser
+R1 duration: source, SVG and CSV browser: 26.097s
+R1: graphical NBT browser
+R1 duration: graphical NBT browser: 37.973s
+R1: MIDI browser
+R1 duration: MIDI browser: 56.232s
+R1: Virtual World browser
+R1 duration: Virtual World browser: 35.825s
+R1: WAV browser (simulated persistence)
+R1 duration: WAV browser (simulated persistence): 8.524s
+R1: WAV authenticated production browser
+R1 duration: WAV authenticated production browser: 11.244s
+R1: GOX browser (simulated persistence)
+R1 duration: GOX browser (simulated persistence): 27.165s
+R1: terrain map production persistence browser
+R1 duration: terrain map production persistence browser: 5.470s
+
+CAMPAIGN LEVEL 0
+BLOCKED L0 environment and worker startup (exit 2, 3.41s)
+
+CAMPAIGN LEVEL 1-FINAL
+PASS L1 existing R1 components and mutation checks (exit 0, 4.35s)
+PASS L1 device contracts and permissions (exit 0, 3.16s)
+BLOCKED L1 dirty source standards audit (exit 2, 1.57s)
+PASS L1 whitespace and conflict markers (exit 0, 0.05s)
+
+CAMPAIGN LEVEL 2
+PASS L2 real persistence and isolation (exit 0, 17.93s)
+PASS L2 worker startup and termination faults (exit 0, 0.56s)
+PASS L2 preview runtime and protected origin (exit 0, 4.13s)
+
+CAMPAIGN LEVEL 4
+PASS L4 large raster browser geometry at DPR 1 (exit 0, 10.46s)
+PASS L4 large raster browser geometry at DPR 2 (exit 0, 11.98s)
+NOT IMPLEMENTED L4 reviewed visual baselines, lifecycle stress and platform matrix
+
+Protected Chromium fake-device and origin test: PASS; no physical media or audible playback.
+Worker fault-injection client tests: 3 PASS (startup, termination, malformed replies).
+Level 1 first run found two missing HTML fallback headers; comments corrected and focused checks rerun.
+At this earlier checkpoint, the complete all-level campaign had not yet run as one invocation; all five levels had been exercised individually.
+Manual non-JavaScript follow-up: inspected the four Python files and one systemd unit identified by the audit. Python AST parsing succeeded and code-line counts were 32, 31, 70 and 61; the unit passed systemd-analyze verify. Added missing path/description comments to metadata_policy_test.py and the unit; 6 metadata policy tests, the release builder test and the focused HTML shortcut test passed. The automated audit continues to mark non-JavaScript review BLOCKED rather than assuming a future edit has been reviewed.
+Visual comparator tests: PASS (one test covering unchanged and changed pixels, alpha, size, missing reference, tolerance bounds and immutable reference). An identical screenshot self-comparison passed; this is not a reviewed baseline.
+
+FINAL CAMPAIGN LEVEL 3
+PASS L3 authenticated application editor workflows (exit 0, 224.99s)
+PASS L3 protected Chromium and fake devices (exit 0, 6.75s)
+NOT IMPLEMENTED L3 complete registered-editor acceptance matrix
+
+FINAL CAMPAIGN LEVEL 4
+PASS L4 visual comparison safety tests (exit 0, 0.90s)
+PASS L4 large raster browser geometry at DPR 1 (exit 0, 7.84s)
+PASS L4 large raster browser geometry at DPR 2 (exit 0, 8.19s)
+NOT IMPLEMENTED L4 reviewed visual baselines, lifecycle stress and platform matrix
+Final dirty-source audit: 52 JavaScript files, zero mechanical failures. It continues to report five non-JavaScript files as BLOCKED for manual review; the current versions were manually inspected as described above.
+
+LATER CHECKPOINT: Two complete campaign invocations followed. The first exposed intermittent capture startup silence in the WAV browser fixture; the fixture was corrected and retains a nonzero-sample assertion. The second completed with blocked/incomplete qualification. Campaign and visual-fixture sources changed during or after that run, so it is not final-tree qualification. Authenticated GOX production-browser coverage and stale-revision conflict handling were added; reviewed visual baselines, cross-installation evidence and the complete format matrix remain outstanding. See the development queue for the refocus checkpoint.
+
+
+COMPLETE CAMPAIGN FOLLOW-UP (2026-12-05)
+npm run test:r1: exit 2. The tree changed during/after the invocation; no candidate certified.
+R1 campaign results:
+BLOCKED L0 environment and worker startup (exit 2, 0.28s)
+PASS L1 existing R1 components and mutation checks (exit 0, 1.57s)
+PASS L1 campaign outcome classification (exit 0, 0.09s)
+PASS L1 device contracts and permissions (exit 0, 2.38s)
+BLOCKED L1 dirty source standards audit (exit 2, 0.49s)
+PASS L1 whitespace and conflict markers (exit 0, 0.02s)
+PASS L2 real persistence and isolation (exit 0, 4.71s)
+PASS L2 worker startup and termination faults (exit 0, 0.18s)
+PASS L2 preview runtime and protected origin (exit 0, 2.08s)
+PASS L3 authenticated application editor workflows (exit 0, 158.55s)
+PASS L3 protected Chromium and fake devices (exit 0, 6.21s)
+PASS L4 visual comparison safety tests (exit 0, 0.68s)
+PASS L4 large raster browser geometry at DPR 1 (exit 0, 6.36s)
+PASS L4 large raster browser geometry at DPR 2 (exit 0, 6.23s)
+NOT IMPLEMENTED L3 complete registered-editor acceptance matrix
+INFO L4 reviewed visual baselines, extended lifecycle stress and optional platform matrix
+
+real	3m10.008s
+user	1m46.975s
+sys	0m27.697s
+Counts: policy 6; MIDI/WAV components 21; shortcut/controls 9; classification 2; device contracts 122; worker 20; worker faults 3; preview/origin 7; 13 browser groups. All passed for named cases.
+Control mappings survived reload and disposable server restart; restoration survived reload. HTML keys synthetic, Monaco DevTools events; no physical-keyboard claim.
+Cleanup: first full invocation left three test-owned profiles; next invocation left one MIDI profile. Removed after process checks. Browser exit is now awaited in the four identified fixtures.
+MIDI bounded stress: NV_MIDI_STRESS=1 NV_MIDI_LISTENERS_ONLY=1 NV_MIDI_STRESS_CYCLES=8 node scripts/test-midi-workspace.mjs; exit 0, 24.428s, 101 check messages, eight open/close cycles and 100 edits. Document keydown 7->7 and click 4->4; window activePanelChanged 5->5 and resize 3->3. Median edit 15.0ms, max 40.3ms; not a benchmark or proof of no leaks. Logged test profile removed.
+Workflow YAML: 34 matching push/PR path filters, 7 steps. Isolated npm ci --dry-run --ignore-scripts --offline returned 0; actual installation and GitHub workflow were not run.
+
+TEXT/XML FAMILY ACCEPTANCE
+Initial node scripts/test-family-production-browser.mjs: exit 1, assertion 'probe.txt publishes dirty state'. Text and XML dirty publication and snapshot-aware save clearing were corrected.
+First retry encountered a Runtime.evaluate timeout because the fixture did not handle the intentionally injected failure alert; the fixture now stubs that dialog during failure injection.
+Final focused retry: exit 0, 26 browser check messages across representative .txt and .xml real-worker cases, including failed save/retry and a later edit during a held write. The fixture dispatches synthetic input and shortcut events; detaching a host is not proof of editor disposal, and it does not test external-change protection or all extensions.
+
+LATEST FULL CAMPAIGN INCLUDING TEXT/XML (2026-12-05)
+npm run test:r1: exit 2; 14 browser groups, including the real-worker text/XML case, passed. 58 dirty JavaScript files checked, zero mechanical failures; six non-JavaScript files require manual review.
+R1 campaign results:
+BLOCKED L0 environment and worker startup (exit 2, 0.27s)
+PASS L1 existing R1 components and mutation checks (exit 0, 1.45s)
+PASS L1 campaign outcome classification (exit 0, 0.09s)
+PASS L1 device contracts and permissions (exit 0, 2.34s)
+BLOCKED L1 dirty source standards audit (exit 2, 0.51s)
+PASS L1 whitespace and conflict markers (exit 0, 0.03s)
+PASS L2 real persistence and isolation (exit 0, 4.67s)
+PASS L2 worker startup and termination faults (exit 0, 0.23s)
+PASS L2 preview runtime and protected origin (exit 0, 2.00s)
+PASS L3 authenticated application editor workflows (exit 0, 151.76s)
+PASS L3 protected Chromium and fake devices (exit 0, 5.72s)
+PASS L4 visual comparison safety tests (exit 0, 0.47s)
+PASS L4 large raster browser geometry at DPR 1 (exit 0, 6.13s)
+PASS L4 large raster browser geometry at DPR 2 (exit 0, 5.93s)
+NOT IMPLEMENTED L3 complete registered-editor acceptance matrix
+INFO L4 reviewed visual baselines, extended lifecycle stress and optional platform matrix
+
+real	3m1.750s
+user	1m46.614s
+sys	0m27.684s
+The HTML/MIDI conflict cleanup fix was made after that group ran; its independent rerun passed. Of 12 disposable roots named in the full log, the old conflict fixture left one profile; it was removed after checking for active processes. This is not a complete forced-timeout cleanup audit.
+The text/XML family helper uses an unconditional save request: these tests do not establish external-change protection. The broad matrix, other editor ownership and actual disposal remain unimplemented.
+Post-gate standards inspection found the already-modified protected instrumentation HTML page lacked the required path and description comments; both were added without changing behavior. node scripts/test-protected-instrumentation.mjs passed afterward with fake/generated media, and its logged disposable profile was absent. The standards tool still requests manual review for six non-JavaScript files.
+The subsequent focused text/XML run added an invalid-XML assertion: 27 check messages passed, including rejection without changing saved bytes. Its logged disposable profile was absent. The complete gate preceded that extra assertion.
