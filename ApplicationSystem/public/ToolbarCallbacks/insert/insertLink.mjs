@@ -54,16 +54,16 @@ function toRelativeNotebookHref(sourcePath = "", targetPath = "", options = {}) 
 }
 
 function cloneSelectionRangeInsideEditor(wysiwyg) {
-  const sel = window.getSelection();
+  const sel = wysiwyg.ownerDocument.defaultView.getSelection();
   if (!sel || sel.rangeCount <= 0) return null;
   const range = sel.getRangeAt(0);
   if (!wysiwyg.contains(range.startContainer) || !wysiwyg.contains(range.endContainer)) return null;
   return range.cloneRange();
 }
 
-function restoreSelectionRange(range) {
+function restoreSelectionRange(range, wysiwyg) {
   if (!range) return false;
-  const sel = window.getSelection();
+  const sel = wysiwyg.ownerDocument.defaultView.getSelection();
   if (!sel) return false;
   sel.removeAllRanges();
   sel.addRange(range);
@@ -71,7 +71,8 @@ function restoreSelectionRange(range) {
 }
 
 function ensureSelectionRangeInsideEditor(wysiwyg) {
-  const sel = window.getSelection();
+  const doc = wysiwyg.ownerDocument;
+  const sel = doc.defaultView.getSelection();
   if (!sel) return null;
   if (sel.rangeCount > 0) {
     const range = sel.getRangeAt(0);
@@ -79,7 +80,7 @@ function ensureSelectionRangeInsideEditor(wysiwyg) {
       return range;
     }
   }
-  const fallback = document.createRange();
+  const fallback = doc.createRange();
   fallback.selectNodeContents(wysiwyg);
   fallback.collapse(false);
   sel.removeAllRanges();
@@ -350,18 +351,18 @@ function edgeTargetFromHref(sourcePath = "", href = "", fallbackTarget = "") {
 }
 
 function insertAnchorAtSelection(wysiwyg, href, linkText, linkType = "external", savedRange = null, fallbacks = []) {
-  const sel = window.getSelection();
+  const doc = wysiwyg.ownerDocument;
+  const sel = doc.defaultView.getSelection();
   if (!sel) return null;
-  restoreSelectionRange(savedRange);
+  restoreSelectionRange(savedRange, wysiwyg);
   const range = ensureSelectionRangeInsideEditor(wysiwyg);
   if (!range) return null;
 
   const selectedText = range.toString();
   const resolvedText = linkText || selectedText || href;
 
-  const a = document.createElement("a");
+  const a = doc.createElement("a");
   a.setAttribute("href", href);
-  a.textContent = resolvedText;
   a.dataset.nvLinkType = linkType;
   if (linkType === "external") {
     a.target = "_blank";
@@ -369,13 +370,18 @@ function insertAnchorAtSelection(wysiwyg, href, linkText, linkType = "external",
   }
   applyFallbackReferencesToElement(a, fallbacks, { primary: href });
 
-  range.deleteContents();
+  if (!range.collapsed && (!linkText || linkText === selectedText)) {
+    a.appendChild(range.extractContents());
+  } else {
+    range.deleteContents();
+    a.textContent = resolvedText;
+  }
   range.insertNode(a);
 
-  const spacer = document.createTextNode("\u00A0");
+  const spacer = doc.createTextNode("\u00A0");
   a.after(spacer);
   sel.removeAllRanges();
-  const caret = document.createRange();
+  const caret = doc.createRange();
   caret.setStart(spacer, 1);
   caret.collapse(true);
   sel.addRange(caret);
@@ -383,7 +389,14 @@ function insertAnchorAtSelection(wysiwyg, href, linkText, linkType = "external",
 }
 
 export default async function insertLink() {
-  const wysiwyg = document.querySelector("#wysiwyg[contenteditable='true']");
+  const activeContext = window.__nvActiveHtmlEditorContext;
+  if (activeContext?.isolatedProperties) {
+    alert("Insert Hyperlink is unavailable in the isolated HTML editor. Switch to the Full HTML Editor to insert a link.");
+    return;
+  }
+  const wysiwyg = activeContext
+    ? (activeContext.transactions ? activeContext.getEditorElement?.() : null)
+    : document.querySelector("#wysiwyg[contenteditable='true']");
   if (!wysiwyg) {
     console.warn("insertLink: No active HTML WYSIWYG editor found.");
     return;
@@ -391,10 +404,10 @@ export default async function insertLink() {
 
   wysiwyg.focus();
   const savedRange = cloneSelectionRangeInsideEditor(wysiwyg);
+  const sourcePath = activeContext?.filePath || getCurrentEditorSourcePath();
   const linkType = await showLinkTypeDialog();
   if (!linkType) return;
 
-  const sourcePath = getCurrentEditorSourcePath();
   let href = "";
   let edgeTarget = "";
 
@@ -454,9 +467,18 @@ export default async function insertLink() {
     primary: href
   });
   const linkText = details.text || "";
-  const resolvedLinkType = /^https?:\/\//i.test(href) ? "external" : linkType;
+  const resolvedLinkType = !href.startsWith("#") && isExternalNotebookReference(href)
+    ? "external" : linkType === "external" ? "internal" : linkType;
 
-  const inserted = insertAnchorAtSelection(wysiwyg, href, linkText, resolvedLinkType, savedRange, fallbacks);
+  if (!wysiwyg.isConnected || (activeContext && window.__nvActiveHtmlEditorContext !== activeContext) ||
+      (savedRange && (!wysiwyg.contains(savedRange.startContainer) || !wysiwyg.contains(savedRange.endContainer)))) {
+    console.warn("insertLink: The original editor or selection is no longer active.");
+    return;
+  }
+  let inserted;
+  const insert = () => { inserted = insertAnchorAtSelection(wysiwyg, href, linkText, resolvedLinkType, savedRange, fallbacks); };
+  if (wysiwyg.__nvHtmlTransactions) wysiwyg.__nvHtmlTransactions.run("Insert hyperlink", insert);
+  else insert();
   if (!inserted) {
     console.warn("insertLink: Could not insert link at current selection.");
     return;

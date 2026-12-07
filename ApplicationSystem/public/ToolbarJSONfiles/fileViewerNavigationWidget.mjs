@@ -20,6 +20,8 @@ import {
   syncFileViewVisitHistory,
 } from "/FileViewNavigation/FileViewVisitHistory.mjs";
 
+let historyListenerInstalled = false;
+
 function button(label, action, title = label) {
   const el = document.createElement("button");
   el.type = "button";
@@ -78,8 +80,8 @@ function setBusy(hostElement, busy) {
   });
 }
 
-function syncButtons(hostElement) {
-  syncFileViewVisitHistory();
+function syncButtons(hostElement, { sync = true } = {}) {
+  if (sync) syncFileViewVisitHistory();
   const state = getFileViewHistoryState();
   const back = hostElement.querySelector('[data-nv-file-view-nav-action="back"]');
   const forward = hostElement.querySelector('[data-nv-file-view-nav-action="forward"]');
@@ -185,6 +187,12 @@ function bind(hostElement) {
 export function initToolbarWidget(hostElement) {
   if (!hostElement || hostElement.dataset.nvFileViewNavigationBound === "true") return;
   hostElement.dataset.nvFileViewNavigationBound = "true";
+  if (!historyListenerInstalled) {
+    historyListenerInstalled = true;
+    window.addEventListener("nv-file-view-history-changed", () => {
+      document.querySelectorAll('[data-nv-file-view-navigation-bound="true"]').forEach(host => syncButtons(host, { sync: false }));
+    });
+  }
   startFileViewVisitTracking();
   render(hostElement);
   bind(hostElement);

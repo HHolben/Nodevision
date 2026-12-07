@@ -22,6 +22,13 @@ function defaultGlobal() {
   return typeof window === "undefined" ? globalThis : window;
 }
 
+function notifyHistoryChanged() {
+  const global = defaultGlobal();
+  if (typeof global.dispatchEvent === "function" && typeof global.Event === "function") {
+    global.dispatchEvent(new global.Event("nv-file-view-history-changed"));
+  }
+}
+
 function readPanelPath(global = defaultGlobal()) {
   const panelPath = global.document?.querySelector?.('[data-id="FileView"] [data-current-file-path]')?.dataset?.currentFilePath;
   const cellPath = global.document?.querySelector?.('[data-id="FileView"]')?.dataset?.currentFilePath;
@@ -51,7 +58,9 @@ export function recordFileViewVisit(pathValue, options = {}) {
   const nextPath = normalizeNotebookPagePath(pathValue);
   if (!nextPath) return state.currentPath;
   if (!state.currentPath || options.replace) {
+    const changed = state.currentPath !== nextPath;
     state.currentPath = nextPath;
+    if (changed) notifyHistoryChanged();
     return state.currentPath;
   }
   if (nextPath === state.currentPath) return state.currentPath;
@@ -59,6 +68,7 @@ export function recordFileViewVisit(pathValue, options = {}) {
   trimStack(state.backStack);
   if (options.clearForward !== false) state.forwardStack = [];
   state.currentPath = nextPath;
+  notifyHistoryChanged();
   return state.currentPath;
 }
 
@@ -89,6 +99,7 @@ export function commitFileViewHistoryMove(direction = "back", targetPath = "") {
   }
   state.currentPath = target;
   state.pendingHistoryPath = target;
+  notifyHistoryChanged();
   return true;
 }
 

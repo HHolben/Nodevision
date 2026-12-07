@@ -16,6 +16,10 @@ try {
   await fs.writeFile(path.join(notebook, 'fixture.html'), fixture);
   await fs.writeFile(path.join(notebook, 'blank.html'), '<!doctype html><html><head><title>Blank</title></head><body></body></html>');
   await fs.writeFile(path.join(notebook, 'second.html'), '<!doctype html><html><body><h1>Second document</h1></body></html>');
+  if (process.env.NV_HTML_HYPERLINK_TEST === '1') {
+    await fs.mkdir(path.join(notebook, 'links'));
+    await fs.writeFile(path.join(notebook, 'links', 'index.html'), '<!doctype html><html><body><h1>Linked destination</h1></body></html>');
+  }
   await fs.writeFile(path.join(notebook, 'picture.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24"><rect width="32" height="24" fill="red"/></svg>');
   const { createCarolFixture } = await import('../ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiCarolFixture.mjs');
   await fs.writeFile(path.join(notebook, 'score.mid'), Buffer.from(createCarolFixture()));
@@ -32,7 +36,7 @@ try {
   const { sessionId } = await call('Target.attachToTarget', { targetId: target.targetId, flatten: true });
   await call('Runtime.enable', {}, sessionId); await call('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` }, sessionId);
   for (let i = 0; i < 200; i++) { const state = await call('Runtime.evaluate', { expression: "location.origin !== 'null' && document.readyState === 'complete'", returnByValue: true }, sessionId); if (state.result?.value) break; await new Promise(resolve => setTimeout(resolve, 50)); }
-  const expression = await fs.readFile(new URL('./html-editor-regression-browser.mjs', import.meta.url), 'utf8');
+  const expression = await fs.readFile(new URL(process.env.NV_HTML_HYPERLINK_TEST === '1' ? './html-editor-hyperlink-browser.mjs' : './html-editor-regression-browser.mjs', import.meta.url), 'utf8');
   if (process.env.NV_HTML_VISUAL_PREFIX) await call('Runtime.evaluate', { expression:'window.__nvHtmlVisualCapture = true' }, sessionId);
   const evaluation = call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
   evaluation.catch(() => {});
