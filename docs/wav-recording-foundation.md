@@ -1,5 +1,11 @@
 # WAV recording foundation
 
+## INST-0.10 optional protected recording storage
+
+The protected recorder now offers Save, Save As, list and open against a configured private directory, using opaque recording IDs and expected revisions. Supply `--recording-directory` to the simulation launcher as described in [release installation](instrumentation-release-installation.md). A disposable packaged-browser test covered simulated recording, undo/redo, save, browser closure, reopening, muted playback, explicit export, independent PCM checks, revision conflict, Save As recovery and an edit made while a previous save was pending. Existing WAV import and export remain explicit. Private storage is opt-in; if it is not configured, the recorder remains memory-only. Older memory-only statements below describe their historical checkpoints.
+
+This storage does not resolve the demonstrated same-UID host-execution threat. A stranded write lock prevents later writes until it is safely inspected after all store users have stopped; the last committed recording remains readable. The store has fixed size limits and retains previous revisions. Physical microphone access and audible acceptance remain disabled and untested.
+
 ## INST-0.2 configuration feedback follow-up
 
 The production controls now distinguish the browser track, AudioContext, worklet input and target WAV settings, and show reported channel/rate ranges as non-guaranteed hints when available. In the latest launcher-owned fake-media production-control acceptance, a 44.1 kHz browser track fed a 48 kHz AudioContext; 1,443,840 stereo frames (30.08 seconds) were recorded, exported and independently checked for channel order. A channel mismatch retained useful feedback and did not record or discard a channel. Playback was muted; this is neither audible nor physical-device acceptance. The future manual procedure below remains gated by the unresolved host boundary.

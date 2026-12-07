@@ -2,7 +2,7 @@
 // Exercise the actual protected origin and disposable on-disk store without physical devices.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { get } from 'node:http';
 import { startProtectedInstrumentationServer } from '../ProtectedInstrumentationServer.mjs';
 import { encodeWav } from '../../public/PanelInstances/Common/Waveform/Wav/EncodeWav.mjs';
@@ -23,8 +23,19 @@ test('protected origin stores bounded revisions and rejects cross-origin request
     assert.equal((await save('new')).status, 409);
     assert.deepEqual(await (await fetch(endpoint, { headers })).json(), [id]);
     const loaded = await fetch(file, { headers }); assert.equal(loaded.headers.get('x-recording-revision'), revision); assert.deepEqual(new Uint8Array(await loaded.arrayBuffer()), new Uint8Array(bytes));
-    const second = await save(revision, encodeWav({ sampleRate: 8000, channels: [Float32Array.of(.5)] })); assert.equal(second.status, 200);
+    const second = await save(revision, encodeWav({ sampleRate: 8000, channels: [Float32Array.of(.5)] })); assert.equal(second.status, 200); const current = (await second.json()).diskRevision;
     assert.equal((await save(revision)).status, 409);
+    const history = new URL(`recordings/${id}/revisions`, server.url), preview = await (await fetch(history, { headers })).json();
+    assert.equal(preview.current, current); assert.deepEqual(preview.entries.map(item => item.revision), [revision]);
+    const prune = (expected, items) => fetch(history, { method: 'DELETE', headers: { ...headers, origin, 'content-type': 'application/json', 'if-match': expected }, body: JSON.stringify(items) });
+    assert.equal((await prune(revision, [current])).status, 409);
+    assert.equal((await prune(current, [current])).status, 400);
+    assert.equal((await fetch(history, { method: 'DELETE', headers: { ...headers, 'content-type': 'application/json', 'if-match': current }, body: JSON.stringify([revision]) })).status, 405);
+    assert.deepEqual(await (await prune(current, [revision])).json(), { removed: 1 });
+    assert.deepEqual((await (await fetch(history, { headers })).json()).entries, []);
+    await mkdir(`${directory}/.write-lock`);
+    const busy = await save('new'); assert.equal(busy.status, 423); assert.match((await busy.json()).error, /busy/);
+    await rm(`${directory}/.write-lock`, { recursive: true });
     assert.equal((await fetch(new URL('recordings/not-an-id', server.url), { headers })).status, 404);
     assert.equal((await fetch(file, { method: 'PUT', headers: { ...headers, 'content-type': 'application/octet-stream', 'if-match': 'new' }, body: bytes })).status, 405);
     assert.equal((await fetch(file, { method: 'PUT', headers: { ...headers, origin, 'content-type': 'text/plain', 'if-match': 'new' }, body: bytes })).status, 405);

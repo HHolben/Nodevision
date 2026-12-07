@@ -107,7 +107,10 @@ export async function renderText(filename, viewPanel, serverBase, options = {}) 
     while (sourceBase.endsWith("/")) sourceBase = sourceBase.slice(0, -1);
     const text = typeof options?.liveContent?.content === "string"
       ? options.liveContent.content
-      : await fetch(sourceBase + "/" + filename).then((response) => response.text());
+      : await fetch(toNotebookAssetUrl(filename, { base: sourceBase })).then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.text();
+      });
     const pre = document.createElement('pre');
     pre.style.cssText = 'background:#f4f4f4; padding:1em; overflow:auto; white-space:pre-wrap;';
     pre.textContent = text;

@@ -35,7 +35,7 @@ function entriesFromServerPayload(payload) {
   const remoteEntries = entriesFromPayload(payload);
   if (remoteEntries.length) return remoteEntries;
   const localEntries = readLegacyLocalEntries();
-  if (localEntries.length) saveRecentManifestEntries(localEntries);
+  if (localEntries.length) saveRecentManifestEntries(localEntries, null, { merge:true });
   return localEntries;
 }
 
@@ -73,14 +73,14 @@ export async function loadRecentManifestEntries() {
   return loadPromise;
 }
 
-export function saveRecentManifestEntries(entries) {
+export function saveRecentManifestEntries(entries, recordedEntry = null, { merge = false } = {}) {
   cachedEntries = cloneEntries(entries);
   if (!canFetch()) return Promise.resolve(false);
   return fetch(RECENT_FILES_MANIFEST_API, {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ files: cachedEntries }),
+    body: JSON.stringify(recordedEntry ? { operation: "record", entry: recordedEntry } : { ...(merge ? { operation:"merge" } : {}), files: cachedEntries }),
   })
     .then((response) => response.ok)
     .catch((err) => {

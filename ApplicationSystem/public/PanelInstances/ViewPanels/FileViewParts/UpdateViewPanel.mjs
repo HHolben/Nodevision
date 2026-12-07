@@ -154,6 +154,7 @@ export async function updateViewPanel(element, {
     liveFileViewerEnabled: FileViewModuleState.liveFileViewerEnabled,
     selectionPath: toolbarSelectedPath,
     selectionIsDirectory: preserveSelectedFolder,
+    pendingAnchor: FileViewModuleState.pendingFileViewAnchor,
     isCurrent
   });
   if (!isCurrent()) return false;

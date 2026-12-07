@@ -17,7 +17,6 @@ let switching = false;
 function normalizePath(value = "") {
   return String(value || "")
     .trim()
-    .replace(/[?#].*$/, "")
     .replace(/\\/g, "/")
     .replace(/^\/+/, "")
     .replace(/^Notebook\/+/, "")

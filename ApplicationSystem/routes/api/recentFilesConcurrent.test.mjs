@@ -18,12 +18,33 @@ test('simultaneous writes in the same millisecond do not collide', async () => {
   try {
     const url = `http://127.0.0.1:${server.address().port}/api/recent-files/manifest`;
     const responses = await Promise.all(Array.from({ length:20 }, (_, index) => fetch(url, {
-      method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ files:[{ path:`file-${index}.txt` }] }),
+      method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ operation:'record', entry:{ path:`file-${index}.txt`, editedAt:index } }),
     })));
     assert.deepEqual(responses.map(response => response.status), Array(20).fill(200));
     const dir = path.join(root, 'RecentFiles');
-    assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'manifest.json'), 'utf8')).files.length, 1);
+    const manifest = JSON.parse(await fs.readFile(path.join(dir, 'manifest.json'), 'utf8'));
+    assert.deepEqual(new Set(manifest.files.map(entry => entry.path)), new Set(Array.from({ length:20 }, (_, index) => `file-${index}.txt`)));
+    const clear = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ files:[] }) });
+    assert.equal(clear.status, 200);
+    const concurrent = await Promise.all([
+      fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ operation:'record', entry:{ path:'new.txt' } }) }),
+      fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ operation:'merge', files:[{ path:'legacy.txt' }] }) }),
+    ]);
+    assert.deepEqual(concurrent.map(response => response.status), [200, 200]);
+    assert.deepEqual(new Set(JSON.parse(await fs.readFile(path.join(dir, 'manifest.json'), 'utf8')).files.map(entry => entry.path)), new Set(['new.txt', 'legacy.txt']));
+    const unknown = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ operation:'unknown' }) });
+    assert.equal(unknown.status, 400);
+    assert.deepEqual(new Set(JSON.parse(await fs.readFile(path.join(dir, 'manifest.json'), 'utf8')).files.map(entry => entry.path)), new Set(['new.txt', 'legacy.txt']));
     assert.deepEqual(await fs.readdir(dir), ['manifest.json']);
+    await fs.rm(path.join(dir, 'manifest.json'));
+    await fs.mkdir(path.join(dir, 'manifest.json'));
+    const failed = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ files:[] }) });
+    assert.equal(failed.status, 500);
+    assert.deepEqual(await fs.readdir(dir), ['manifest.json']);
+    await fs.rm(path.join(dir, 'manifest.json'), { recursive:true });
+    const recovered = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ operation:'record', entry:{ path:'recovered.txt' } }) });
+    assert.equal(recovered.status, 200);
+    assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'manifest.json'), 'utf8')).files[0].path, 'recovered.txt');
   } finally {
     Date.now = now; server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
     await fs.rm(root, { recursive:true, force:true });

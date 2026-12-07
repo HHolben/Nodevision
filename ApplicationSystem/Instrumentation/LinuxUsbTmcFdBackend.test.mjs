@@ -3,8 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer, createConnection } from 'node:net';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { spawn } from 'node:child_process';
 import { createLinuxUsbTmcFdBackend } from './LinuxUsbTmcFdBackend.mjs';
 import { createFramedInstrumentExchange } from './FramedInstrumentExchange.mjs';
 import { createInstrumentTransport } from './InstrumentTransport.mjs';
@@ -12,15 +13,16 @@ import { createApplicationDeviceService } from '../public/DeviceManagement/Appli
 import { createLinuxUsbTmcDiscovery } from './LinuxUsbTmcDiscovery.mjs';
 import { createTekUsbTmcService } from './TekUsbTmcSession.mjs';
 import { readTekDpo2004bWaveform } from './TekDpo2000bReader.mjs';
-import { createTrustedUsbTmcOpener } from './TrustedUsbTmcOpener.mjs';
+import { createLinuxUsbTmcEndpointOpener } from './LinuxUsbTmcDescriptorOperations.mjs';
 
 async function fixture() {
   const dir = await mkdtemp('/tmp/nv-usbtmc-fd-'), server = createServer();
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(join(dir, 'endpoint.sock'), resolve); });
   const incoming = new Promise(resolve => server.once('connection', resolve)), peer = createConnection(join(dir, 'endpoint.sock'));
   const socket = await incoming; socket.pause();
-  const backend = createLinuxUsbTmcFdBackend({ fd: socket._handle.fd }); socket.destroy();
-  return { backend, peer, async dispose() { peer.destroy(); await backend.close(); await new Promise(resolve => server.close(resolve)); await rm(dir, { recursive: true, force: true }); } };
+  let child;
+  const backend = createLinuxUsbTmcFdBackend({ fd: socket._handle.fd, spawnWorker: (...args) => { child = spawn(...args); return child; } }); socket.destroy();
+  return { backend, child, peer, async dispose() { peer.destroy(); await backend.close(); await new Promise(resolve => server.close(resolve)); await rm(dir, { recursive: true, force: true }); } };
 }
 
 test('OS descriptor worker supports partial reads and query-only framed exchange', async () => {
@@ -49,8 +51,65 @@ test('peer disconnect returns an empty bounded read', async () => {
   finally { await f.dispose(); }
 });
 
-test('DMS authorization drives the real Tek reader through the OS descriptor worker', async () => {
-  const f = await fixture(), app = createApplicationDeviceService({}), admin = app.trusted.permissionAdmin;
+test('a worker that cannot start rejects requests and confirms process cleanup', async () => {
+  let child;
+  const backend = createLinuxUsbTmcFdBackend({ fd: 12, spawnWorker: () => { child = spawn('/nonexistent-nodevision-usbtmc-worker'); return child; } });
+  await new Promise(resolve => child.once('close', resolve));
+  await assert.rejects(backend.read({ maxBytes: 8 }), /unavailable/);
+  await backend.close();
+});
+
+test('cancelling before worker readiness terminates the worker', async () => {
+  const backend = createLinuxUsbTmcFdBackend({ fd: 12, spawnWorker: () => spawn('/usr/bin/python3', ['-c', 'import time; time.sleep(30)']) });
+  const abort = new AbortController(), reading = backend.read({ maxBytes: 8, signal: abort.signal });
+  abort.abort(); await assert.rejects(reading, /cancelled/); await backend.close();
+});
+
+test('worker readiness has a bounded startup timeout', async () => {
+  const backend = createLinuxUsbTmcFdBackend({ fd: 12, startupTimeoutMs: 30, spawnWorker: () => spawn('/usr/bin/python3', ['-c', 'import time; time.sleep(30)']) });
+  await assert.rejects(backend.ready, /startup timed out/); await backend.close();
+});
+
+test('physical worker mode refuses a disposable non-USBTMC descriptor', async () => {
+  const dir = await mkdtemp('/tmp/nv-usbtmc-timeout-'), path = join(dir, 'fixture'); let file, worker;
+  try {
+    await writeFile(path, 'disposable'); file = await open(path, 'r+');
+    worker = createLinuxUsbTmcFdBackend({ fd: file.fd, requireUsbTmc: true });
+    await assert.rejects(worker.ready, /worker exited/); await worker.close();
+  } finally { await Promise.allSettled([worker?.close(), file?.close()]); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('separate workers contend for an advisory OS lock until the owner exits', async () => {
+  const dir = await mkdtemp('/tmp/nv-usbtmc-lock-'), path = join(dir, 'fixture');
+  let firstFile, secondFile, thirdFile, first, second, third;
+  try {
+    await writeFile(path, 'disposable'); firstFile = await open(path, 'r+'); secondFile = await open(path, 'r+');
+    first = createLinuxUsbTmcFdBackend({ fd: firstFile.fd }); await first.ready;
+    second = createLinuxUsbTmcFdBackend({ fd: secondFile.fd }); await assert.rejects(second.ready, /already owned/); await second.close();
+    await firstFile.close(); firstFile = undefined; await first.close();
+    thirdFile = await open(path, 'r+'); third = createLinuxUsbTmcFdBackend({ fd: thirdFile.fd }); await third.ready;
+  } finally {
+    await Promise.allSettled([first?.close(), second?.close(), third?.close(), firstFile?.close(), secondFile?.close(), thirdFile?.close()]);
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('a crashed worker releases its advisory lock after the parent descriptor closes', async () => {
+  const dir = await mkdtemp('/tmp/nv-usbtmc-crash-'), path = join(dir, 'fixture');
+  let file, replacementFile, worker, replacement, child;
+  try {
+    await writeFile(path, 'disposable'); file = await open(path, 'r+');
+    worker = createLinuxUsbTmcFdBackend({ fd: file.fd, spawnWorker: (...args) => { child = spawn(...args); return child; } }); await worker.ready;
+    await file.close(); file = undefined; child.kill('SIGKILL'); await worker.close();
+    replacementFile = await open(path, 'r+'); replacement = createLinuxUsbTmcFdBackend({ fd: replacementFile.fd }); await replacement.ready;
+  } finally {
+    await Promise.allSettled([worker?.close(), replacement?.close(), file?.close(), replacementFile?.close()]);
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('DMS authorization drives the real Tek reader and idle worker death closes its session', async () => {
+  const f = await fixture(), app = createApplicationDeviceService({}), admin = app.trusted.permissionAdmin; let current = f, replacement;
   const provider = app.trusted.registryAdmin.registerProvider({ id: 'instrument.fd-test', name: 'Disposable scope', interfaceVersion: '1.0', origins: ['physical'], transports: [], implementationTypes: [], operations: [], discovery: 'none' });
   provider.registerAdapter({ id: 'usbtmc', name: 'FD test', interfaceVersion: '1.0' });
   const identity = { providerId: 'instrument.fd-test', runtimeId: 'fake' }, cap = 'acquisition.sampled-signal';
@@ -67,11 +126,19 @@ test('DMS authorization drives the real Tek reader through the OS descriptor wor
       const id = app.consumer.permissions.request(principal, { target: 'device', runtimeId, channelId, capability: cap, operation, accessMode }, { duration: 'session' }); admin.decide(id, 'granted');
     }
     const [choice] = await discovery.refresh();
-    const openEndpoint = createTrustedUsbTmcOpener({ discovery, endpointId: choice.id, authorize: () => true,
-      openDescriptor: async () => ({ fd: 12, close: async () => {} }), statDescriptor: async () => ({ isCharacterDevice: () => true, dev: 1, ino: 2, rdev: 3 }), createBackend: async () => f.backend });
+    const openEndpoint = createLinuxUsbTmcEndpointOpener({ discovery, endpointId: choice.id, authorize: () => true, deploymentAccepted: () => true,
+      openFile: async () => ({ fd: 12, close: async () => {}, stat: async () => ({ isCharacterDevice: () => true, dev: 1, ino: 2, rdev: 3 }) }), readInfo: async () => 'flags:\t02000002\n', createBackend: async () => current.backend });
     const service = createTekUsbTmcService({ registry: app.consumer, permissionAdmin: admin, discovery, openEndpoint, resolveRegisteredIdentity: () => ({ serial: 'FAKE' }) });
     const binding = await service.bind({ runtimeId, channelId, endpointId: choice.id }), session = await service.open({ binding, principal });
     const result = await readTekDpo2004bWaveform(session, { channel: 'CH1' }); assert.deepEqual([...result.waveform.volts], [1.5, 2, 1, -62.5]);
-    await session.dispose(); assert.equal(session.cleanupStatus, 'closed'); await service.dispose();
-  } finally { discovery.dispose(); app.dispose(); await f.dispose(); }
+    f.child.kill('SIGKILL'); await f.backend.terminated;
+    const deadline = Date.now() + 2000;
+    while (session.cleanupStatus !== 'closed' && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 5));
+    assert.equal(session.state, 'closed'); assert.equal(session.cleanupStatus, 'closed');
+    replacement = await fixture(); current = replacement;
+    replacement.peer.on('data', () => replacement.peer.write('TEKTRONIX,DPO2004B,FAKE,1\n'));
+    const next = await service.open({ binding, principal });
+    assert.equal(new TextDecoder().decode(await next.request('*IDN?')), 'TEKTRONIX,DPO2004B,FAKE,1\n');
+    await next.dispose(); await service.dispose();
+  } finally { discovery.dispose(); app.dispose(); await f.dispose(); await replacement?.dispose(); }
 });

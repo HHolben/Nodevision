@@ -55,7 +55,7 @@ try {
     const message = JSON.parse(data);
     if (message.method === 'Runtime.consoleAPICalled' && message.params.type==='error') console.log('BROWSER_ERROR',message.params.args.map(item=>item.value || item.description || '').join(' '));
     if (message.method === 'Network.loadingFailed') responses.push({ failed: message.params.errorText, blocked: message.params.blockedReason || '' });
-    if (message.method === 'Network.responseReceived' && message.params.response.url.includes('/api/html-image')) responses.push({ url: message.params.response.url.replace(/\/[A-Za-z0-9_-]{24,}(?=\/|\?|$)/g, '/[capability]'), status: message.params.response.status });
+    if (message.method === 'Network.responseReceived' && /\/api\/html-image|\/tone\.wav|\/clip\.webm/.test(message.params.response.url)) responses.push({ url: message.params.response.url.replace(/\/[A-Za-z0-9_-]{24,}(?=\/|\?|$)/g, '/[capability]'), status: message.params.response.status });
     if (message.method === 'Network.requestWillBeSent' && message.params.request.url.startsWith('https://svg-probe.invalid/')) forbidden.push(message.params.request.url);
     if (message.method === 'Fetch.requestPaused') { void cdp('Fetch.fulfillRequest', { requestId: message.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'image/png' }], body: fixture.png.toString('base64') }); return; }
     if (!message.id || !pending.has(message.id)) return;
@@ -96,10 +96,11 @@ try {
     const debug=await cdp('Runtime.evaluate',{expression:'JSON.stringify(window.__previewDiagnostics?.at(-1))',returnByValue:true});
     throw Error(`${compatibility?.error || 'Resource compatibility probe timed out.'}\nPreview: ${debug.result.value}`);
   }
-  for (const kind of ['published','viewer','editor']) {
+  const mediaFailures = ['published','viewer','editor'].filter(kind => {
     const presentation=compatibility[kind];
-    if (!presentation.played || !presentation.videoPlayed || presentation.videoWidth<1 || !presentation.tableVisible) throw Error(`${kind} stored media or table did not render.`);
-  }
+    return !presentation.played || !presentation.videoPlayed || presentation.videoWidth<1 || !presentation.tableVisible;
+  });
+  if (mediaFailures.length) throw Error(`Stored media or table did not render: ${JSON.stringify(Object.fromEntries(mediaFailures.map(kind => [kind, compatibility[kind]])))}; responses: ${JSON.stringify(responses)}`);
   if (!compatibility.published.iframeLoaded || !compatibility.viewer.iframeLoaded || !compatibility.editor.iframePresent || compatibility.isolated.iframe || !compatibility.isolated.preservesIframe || !compatibility.isolated.tableVisible) throw Error('Nested document or canonical table behavior failed.');
   if (!compatibility.published.score || !compatibility.editor.score || !compatibility.viewer.score || !compatibility.viewer.scoreFollowsScroll || !compatibility.viewer.scorePlayable || !compatibility.viewer.scorePlayed || !compatibility.viewer.scoreDisposed || !compatibility.viewer.scoreBlobRevoked || !compatibility.waveform || !compatibility.isolated.preservesScore || !compatibility.isolated.preservesAudio) throw Error('MIDI, waveform or canonical resource preservation failed.');
   const verify = await cdp('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async()=>{

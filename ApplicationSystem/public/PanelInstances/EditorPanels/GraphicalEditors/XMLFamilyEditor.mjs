@@ -81,7 +81,7 @@ export async function renderEditor(filePath, container) {
 
     const session = await createFamilyTextSession({ filePath, host:container, textarea, bytes, mode:'XMLFamilyEditing', validate:content => validateXML(content || '<root/>') });
 
-    status.textContent = "XML loaded";
+    status.textContent = session.formatError() ? `${session.formatError()} Use an encoding-aware editor to edit this file.` : "XML loaded";
     updateCount();
     return session;
   } catch (err) {

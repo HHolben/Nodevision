@@ -12,9 +12,17 @@ async function body(req) {
   if (total !== size) throw Error('Incomplete recording upload.');
   const data = Buffer.concat(chunks, total); return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
 }
+async function revisionBody(req) {
+  const size = Number(req.headers['content-length']);
+  if (!Number.isSafeInteger(size) || size < 2 || size > 70000) throw Object.assign(Error('Invalid revision list size.'), { status: 413 });
+  const chunks = []; let total = 0;
+  for await (const chunk of req) { total += chunk.length; if (total > size) throw Error('Invalid revision list size.'); chunks.push(chunk); }
+  if (total !== size) throw Error('Incomplete revision list.');
+  return JSON.parse(Buffer.concat(chunks, total).toString('utf8'));
+}
 
 export function createProtectedRecordingApi(store, base) {
-  if (!store || typeof store.list !== 'function' || typeof store.load !== 'function' || typeof store.save !== 'function') throw TypeError('Recording store is required.');
+  if (!store || ['list', 'load', 'save', 'revisions', 'prune'].some(name => typeof store[name] !== 'function')) throw TypeError('Recording store is required.');
   const prefix = `${base}recordings`;
   return async (req, res) => {
     if (req.url !== prefix && !req.url.startsWith(`${prefix}/`)) return false;
@@ -22,8 +30,17 @@ export function createProtectedRecordingApi(store, base) {
     const respond = (code, bytes, type) => { if (!res.destroyed) { res.setHeader('Content-Type', type); res.setHeader('Content-Length', bytes.length); res.writeHead(code).end(bytes); } };
     try {
       if (req.url === prefix && req.method === 'GET') { respond(200, Buffer.from(JSON.stringify(await store.list())), 'application/json'); return true; }
-      const id = req.url.slice(prefix.length + 1);
+      const match = /^([a-f0-9]{48})(\/revisions)?$/.exec(req.url.slice(prefix.length + 1)), id = match?.[1];
       if (!idPattern.test(id)) { res.writeHead(404).end(); return true; }
+      if (match[2]) {
+        if (req.method === 'GET') { respond(200, Buffer.from(JSON.stringify(await store.revisions(id))), 'application/json'); return true; }
+        if (req.method === 'DELETE' && req.headers.origin && req.headers['content-type'] === 'application/json' && revisionPattern.test(req.headers['if-match'] || '')) {
+          const controller = new AbortController(); res.once('close', () => { if (!res.writableFinished) controller.abort(); });
+          const selected = await revisionBody(req), result = await store.prune({ id, expected: req.headers['if-match'], revisions: selected, signal: controller.signal });
+          respond(200, Buffer.from(JSON.stringify(result)), 'application/json'); return true;
+        }
+        res.writeHead(405).end(); return true;
+      }
       if (req.method === 'GET') {
         const value = await store.load(id); res.setHeader('X-Recording-Revision', value.diskRevision);
         respond(200, Buffer.from(value.bytes), 'audio/wav'); return true;
@@ -38,8 +55,8 @@ export function createProtectedRecordingApi(store, base) {
       }
       res.writeHead(405).end(); return true;
     } catch (error) {
-      const code = error.code === 'REVISION_CONFLICT' ? 409 : error.status || (error.code === 'ENOENT' ? 404 : 400);
-      const message = error.code === 'COMMIT_UNCERTAIN' ? 'Save durability is unconfirmed; reopen to reconcile.' : code === 409 ? 'Recording revision conflict.' : 'Recording operation failed; the current document remains open.';
+      const code = error.code === 'REVISION_CONFLICT' ? 409 : error.code === 'STORE_BUSY' ? 423 : error.status || (error.code === 'ENOENT' ? 404 : 400);
+      const message = error.code === 'COMMIT_UNCERTAIN' ? 'Save durability is unconfirmed; reopen to reconcile.' : error.code === 'PRUNE_UNCERTAIN' ? 'Revision cleanup is unconfirmed; refresh the revision list.' : code === 409 ? 'Recording revision conflict.' : code === 423 ? 'Private recording storage is busy; the current document remains open.' : 'Recording operation failed; the current document remains open.';
       respond(code, Buffer.from(JSON.stringify({ error: message })), 'application/json'); return true;
     }
   };

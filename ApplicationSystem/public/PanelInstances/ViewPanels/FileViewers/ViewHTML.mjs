@@ -1,10 +1,11 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/ViewHTML.mjs
 // This file defines browser-side View HTML logic for the Nodevision UI. It renders interface components and handles user interactions.
 import { updateToolbarState } from "/panels/createToolbar.mjs";
-import { restrictDocumentFrame } from './UntrustedDocumentFrame.mjs';
-import { normalizeNotebookFilePath, toNotebookAssetUrl } from '../../../utils/notebookPath.mjs';
+import { restrictDocumentFrame, restrictInspectableSvgFrame } from './UntrustedDocumentFrame.mjs';
+import { normalizeNotebookFilesystemPath, toNotebookAssetUrl } from '../../../utils/notebookPath.mjs';
 import { prepareHtmlViewerImages } from './HtmlViewerImageResources.mjs';
 import { mountHtmlViewerScores } from './HtmlViewerScoreHost.mjs';
+import { mountExecutableLinkConfirmation } from './HtmlViewerNavigationBridge.mjs';
 
 export const wantsIframe = true;
 
@@ -15,16 +16,16 @@ export async function renderFile(path, viewPanel, iframe, serverBase, options = 
   viewPanel._dispose?.();
   restrictDocumentFrame(iframe);
   const releaseZoom = installHtmlFrameZoom(viewPanel, iframe);
-  let disposed = false, prepared, previewId, renewalTimer, previewLoaded = false, releaseScores = () => {};
+  let disposed = false, prepared, previewId, renewalTimer, previewLoaded = false, releaseScores = () => {}, releaseNavigation = () => {};
   const controller = new AbortController();
   const releasePreview = id => { if (id) fetch(`/api/html-image-previews/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'same-origin', keepalive: true }).catch(() => {}); };
   const frameLoaded = () => {
     if (!previewId) return;
     if (!previewLoaded) { previewLoaded = true; return; }
-    clearInterval(renewalTimer); releaseScores(); releaseScores = () => {}; prepared?.dispose(); prepared = null; releasePreview(previewId); previewId = null;
+    clearInterval(renewalTimer); releaseScores(); releaseScores = () => {}; releaseNavigation(); releaseNavigation = () => {}; prepared?.dispose(); prepared = null; releasePreview(previewId); previewId = null;
   };
   iframe.addEventListener('load', frameLoaded);
-  viewPanel._dispose = () => { if (disposed) return; disposed = true; clearInterval(renewalTimer); controller.abort(); releaseScores(); prepared?.dispose(); releasePreview(previewId); iframe.removeEventListener('load', frameLoaded); releaseZoom(); iframe.onerror = null; };
+  viewPanel._dispose = () => { if (disposed) return; disposed = true; clearInterval(renewalTimer); controller.abort(); releaseScores(); releaseNavigation(); prepared?.dispose(); releasePreview(previewId); iframe.removeEventListener('load', frameLoaded); releaseZoom(); iframe.onerror = null; };
 
   // Ensure the iframe is attached *inside* the panel
   if (!viewPanel.contains(iframe)) {
@@ -58,7 +59,7 @@ export async function renderFile(path, viewPanel, iframe, serverBase, options = 
   };
 
   try {
-    const documentUrl = toNotebookAssetUrl(normalizeNotebookFilePath(path), { base: serverBase || '/Notebook' });
+    const documentUrl = toNotebookAssetUrl(normalizeNotebookFilesystemPath(path), { base: serverBase || '/Notebook' });
     let content = options?.liveContent?.content;
     if (typeof content !== 'string') {
       const response = await fetch(documentUrl,
@@ -73,27 +74,31 @@ export async function renderFile(path, viewPanel, iframe, serverBase, options = 
     if (disposed) return;
     prepared = await prepareHtmlViewerImages(content, path, { signal:controller.signal });
     if (disposed) { prepared.dispose(); return; }
-    if (!prepared.imageRewritten && typeof options?.liveContent?.content !== 'string') {
+    if (!prepared.passive && !prepared.imageRewritten && typeof options?.liveContent?.content !== 'string') {
       prepared.dispose(); prepared = null;
       iframe.removeAttribute('srcdoc'); iframe.src = documentUrl;
       return;
     }
     const response = await fetch('/api/html-image-previews', { method: 'POST', credentials: 'same-origin', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: normalizeNotebookFilePath(path), html: prepared.html }) });
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: normalizeNotebookFilesystemPath(path), html: prepared.html, passive: prepared.passive }) });
     if (!response.ok) throw new Error(`HTML preview authorization failed (HTTP ${response.status}).`);
     const result = await response.json();
     if (typeof result.id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(result.id)) throw new Error('Invalid HTML preview response.');
     previewId = result.id;
     if (disposed) { releasePreview(previewId); return; }
+    if (prepared.passive) { restrictInspectableSvgFrame(iframe); iframe.__nvPassiveHtml = true; }
+    else releaseNavigation = mountExecutableLinkConfirmation(viewPanel, iframe, path);
     renewalTimer = setInterval(() => {
       fetch(`/api/html-image-previews/${encodeURIComponent(previewId)}/renew`, { method: 'POST', credentials: 'same-origin', signal: controller.signal }).catch(() => {});
     }, 15 * 60 * 1000);
     renewalTimer?.unref?.();
     releaseScores = mountHtmlViewerScores(viewPanel, iframe, path, prepared.scores || []);
     iframe.removeAttribute('srcdoc');
-    iframe.src = `${documentUrl}?__nv_html_preview=${encodeURIComponent(previewId)}`;
+    const pending = options.pendingAnchor;
+    const hash = pending?.path === path && pending.hash ? `#${encodeURIComponent(pending.hash)}` : '';
+    iframe.src = `${documentUrl}?__nv_html_preview=${encodeURIComponent(previewId)}${hash}`;
   } catch (error) {
-    releaseScores(); releaseScores = () => {}; prepared?.dispose(); prepared = null; releasePreview(previewId); previewId = null;
+    releaseScores(); releaseScores = () => {}; releaseNavigation(); releaseNavigation = () => {}; prepared?.dispose(); prepared = null; releasePreview(previewId); previewId = null;
     if (!disposed) { console.error('HTML viewer could not load document images:', error); iframe.srcdoc = '<p style="color:red;">Error loading document.</p>'; }
   }
 }

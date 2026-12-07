@@ -66,7 +66,7 @@ export function resolveExtension(filename) {
   const raw = String(filename || "").trim();
   if (!raw) return "";
   const readExtensionFromPathLike = (pathLike = "") => {
-    const clean = String(pathLike || "").trim().replace(/\\/g, "/").replace(/[?#].*$/, "");
+    const clean = String(pathLike || "").trim().replace(/\\/g, "/");
     if (!clean) return "";
     if (clean.endsWith(".NodevisionSession.js") || clean.endsWith(".NodevisionSession")) return "nodevisionsession";
     if (clean.toLowerCase().endsWith(".nodevisionsession.js") || clean.toLowerCase().endsWith(".nodevisionsession")) return "";

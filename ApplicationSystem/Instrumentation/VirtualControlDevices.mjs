@@ -2,10 +2,16 @@
 // Independent simulated controls expose bounded state and events without owning a graphical view.
 function observable(initial) {
   let value = initial, disposed = false; const listeners = new Set();
+  function notify(event) {
+    const errors = [];
+    for (const listener of [...listeners]) try { listener(event); } catch (error) { errors.push(error); }
+    if (errors.length === 1) throw errors[0];
+    if (errors.length > 1) throw new AggregateError(errors, 'Virtual device listeners failed.');
+  }
   return { get value() { return value; }, get available() { return !disposed; },
-    set(next) { if (disposed) throw Error('Virtual device disposed.'); if (value !== next) { value = next; for (const listener of [...listeners]) listener({ type: 'value', value }); } },
+    set(next) { if (disposed) throw Error('Virtual device disposed.'); if (value !== next) { value = next; notify({ type: 'value', value }); } },
     subscribe(listener) { if (disposed || typeof listener !== 'function') throw Error('Virtual device unavailable.'); listeners.add(listener); return () => listeners.delete(listener); },
-    dispose() { if (disposed) return; disposed = true; for (const listener of [...listeners]) listener({ type: 'disposed' }); listeners.clear(); }
+    dispose() { if (disposed) return; disposed = true; try { notify({ type: 'disposed' }); } finally { listeners.clear(); } }
   };
 }
 
@@ -23,5 +29,5 @@ export function createVirtualLamp({ id, color = '#ffbe32', continuous = true } =
   const state = observable(0), definition = Object.freeze({ kind: 'virtual-lamp', min: 0, max: 100, unit: '%', color, continuous, safeValue: 0 });
   return Object.freeze({ id, definition, get available() { return state.available; }, get value() { return state.value; },
     write(value) { if (!Number.isFinite(value) || value < 0 || value > 100 || (!continuous && value !== 0 && value !== 100)) throw RangeError('Lamp value is unsupported.'); state.set(value); },
-    safe() { if (state.available) state.set(0); }, subscribe: state.subscribe, dispose() { if (state.available) state.set(0); state.dispose(); } });
+    safe() { if (state.available) state.set(0); }, subscribe: state.subscribe, dispose() { try { if (state.available) state.set(0); } finally { state.dispose(); } } });
 }

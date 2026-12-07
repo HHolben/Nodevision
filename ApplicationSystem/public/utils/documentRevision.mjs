@@ -23,6 +23,7 @@ export function sameDocumentPath(a, b) {
 // A rejected conditional write never alters the caller's editor or revision.
 export async function saveDocumentRevision(payload, expectedSha256, { request = fetch, onTooLarge, onReload } = {}) {
   if (expectedSha256 === undefined) throw Error('The loaded file revision is unavailable; reopen the document before saving.');
+  if (expectedSha256 !== null && (typeof expectedSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(expectedSha256))) throw Error('The loaded file revision is invalid; reopen the document before saving.');
   const response = await request('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, expectedSha256 }) });
   const result = await response.json().catch(() => null);
   if (response.status === 413 && onTooLarge) { onTooLarge(result); return { notSaved: true }; }

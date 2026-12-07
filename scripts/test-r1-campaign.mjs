@@ -23,7 +23,7 @@ const checks = [
   { level: 1, name: 'whitespace and conflict markers', command: 'git', args: ['diff', '--check'] },
   { level: 2, name: 'real persistence and isolation', command: node, args: ['scripts/test-r1-persistence.mjs', 'worker'] },
   { level: 2, name: 'worker startup and termination faults', command: node, args: ['--test', 'ApplicationSystem/routes/api/fileSaveRoutes/persistence/linux/workerFailure.test.mjs'] },
-  { level: 2, name: 'recent-files concurrent manifest writes', command: node, args: ['--test', 'ApplicationSystem/routes/api/recentFiles.test.mjs', 'ApplicationSystem/routes/api/recentFilesConcurrent.test.mjs'] },
+  { level: 2, name: 'recent-files concurrent manifest writes', command: node, args: ['--test', 'ApplicationSystem/public/RecentFiles.test.mjs', 'ApplicationSystem/public/RecentFilesManifestClient.test.mjs', 'ApplicationSystem/routes/api/recentFiles.test.mjs', 'ApplicationSystem/routes/api/recentFilesConcurrent.test.mjs'] },
   { level: 2, name: 'preview runtime and protected origin', command: node, args: ['--test', 'ApplicationSystem/Instrumentation/ExistingPreviewProcess.test.mjs', 'ApplicationSystem/Instrumentation/PreviewRuntimeBoundary.test.mjs', 'ApplicationSystem/Instrumentation/ProtectedInstrumentationServer.test.mjs'] },
   { level: 3, name: 'authenticated application editor workflows', command: node, args: ['scripts/test-r1-persistence.mjs', 'browser'], timeoutMs: 3000000 },
   { level: 3, name: 'protected Chromium and fake devices', command: node, args: ['scripts/test-protected-instrumentation.mjs'] },

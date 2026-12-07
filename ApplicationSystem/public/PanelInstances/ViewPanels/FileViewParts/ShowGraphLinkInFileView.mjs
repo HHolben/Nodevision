@@ -11,6 +11,7 @@ import { linkFileViewCss, renderPreviewSection, renderDestinationPreview } from 
 import { linkTargetDisplay, renderLinkOccurrenceSelector } from "./RenderCreateIndexButton.mjs";
 import { renderLinkDescription } from "./RenderLinkDescription.mjs";
 import { renderLinkEditor, renderSourcePreview } from "./RenderLinkEditor.mjs";
+import { normalizeNotebookFilesystemPath } from "/utils/notebookPath.mjs";
 
 // Show Graph Link In File View operations.
 export async function showGraphLinkInFileView(selection = selectedGraphLink()) {
@@ -100,17 +101,10 @@ export function installGraphLinkFileViewHandler() {
 export function normalizeNotebookPath(value) {
   let cleaned = String(value || "").trim();
   if (!cleaned) return "";
-  try {
-    const parsed = new URL(cleaned, window.location.origin);
-    cleaned = parsed.pathname || cleaned;
-  } catch {
-    // Keep raw value when it is not a URL.
+  if (/^https?:\/\//i.test(cleaned)) {
+    try { cleaned = decodeURIComponent(new URL(cleaned).pathname); } catch { return ""; }
   }
-  cleaned = cleaned.replace(/\\/g, "/").replace(/[?#].*$/, "").replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "");
-  if (cleaned.toLowerCase().startsWith("notebook/")) {
-    cleaned = cleaned.slice("Notebook/".length);
-  }
-  return cleaned.trim();
+  return normalizeNotebookFilesystemPath(cleaned);
 }
 
 export function getActiveFilePath(preferredPath = null) {

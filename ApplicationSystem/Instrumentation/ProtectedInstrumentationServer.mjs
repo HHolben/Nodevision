@@ -9,11 +9,12 @@ import { fileURLToPath } from 'node:url';
 const here = new URL('./client/', import.meta.url);
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; media-src blob:; connect-src CONNECT; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
-export async function startProtectedInstrumentationServer({ generatedMediaProbe = false, allowMicrophone = false, prebuilt = false, port = 0, clock = Date.now, recordingDirectory } = {}) {
+export async function startProtectedInstrumentationServer({ generatedMediaProbe = false, allowMicrophone = false, prebuilt = false, port = 0, clock = Date.now, recordingDirectory, fakeUsbTmcOsWorker = false } = {}) {
   const launchToken = randomBytes(32).toString('hex'), sessionToken = randomBytes(32).toString('hex');
   const launchPath = `/launch/${launchToken}`, base = `/session/${sessionToken}/`;
   let launched = false, documentOpened = false;
   let recordingApi;
+  const fakeBroker = fakeUsbTmcOsWorker ? (await import('./FakeUsbTmcBroker.mjs')).createFakeUsbTmcBroker(base) : null;
   if (recordingDirectory !== undefined) {
     const module = await import(prebuilt ? './storage/ProtectedRecordingStore.bundle.mjs' : './storage/ProtectedRecordingStore.mjs');
     const { createProtectedRecordingApi } = await import('./storage/ProtectedRecordingApi.mjs');
@@ -23,8 +24,10 @@ export async function startProtectedInstrumentationServer({ generatedMediaProbe 
   const build = prebuilt ? null : (await import('esbuild')).build;
   const application = prebuilt ? await readFile(new URL('app.bundle.js', here)) : (await build({ entryPoints: [fileURLToPath(new URL('entry.mjs', here))], bundle: true, write: false,
     platform: 'browser', format: 'esm', target: 'chrome110', sourcemap: false, logLevel: 'silent' })).outputFiles[0].contents;
+  let index = await readFile(new URL('index.html', here));
+  if (fakeBroker) index = Buffer.from(index.toString('utf8').replace('</head>', '<meta name="nodevision-fake-usbtmc-os-worker" content="enabled"></head>'));
   const assets = new Map([
-    [base, { type: 'text/html; charset=utf-8', body: await readFile(new URL('index.html', here)) }],
+    [base, { type: 'text/html; charset=utf-8', body: index }],
     [`${base}app.js`, { type: 'text/javascript; charset=utf-8', body: application }],
     [`${base}app.css`, { type: 'text/css; charset=utf-8', body: await readFile(new URL('app.css', here)) }]
   ]);
@@ -33,10 +36,11 @@ export async function startProtectedInstrumentationServer({ generatedMediaProbe 
     const probe = await build({ entryPoints: [fileURLToPath(new URL('./test/GeneratedMediaProbe.mjs', import.meta.url))], bundle: true, write: false,
       platform: 'browser', format: 'esm', target: 'chrome110', sourcemap: false, logLevel: 'silent' });
     assets.set(`${base}generated-probe.js`, { type: 'text/javascript; charset=utf-8', body: probe.outputFiles[0].contents });
+    assets.set(`${base}generated-channel-probe.js`, { type: 'text/javascript; charset=utf-8', body: await readFile(new URL('./test/GeneratedChannelProbe.js', import.meta.url)) });
   }
   const launchDeadline = clock() + 30000;
   const server = http.createServer((req, res) => {
-    const headers = { 'Content-Security-Policy': policy.replace('CONNECT', recordingApi ? "'self'" : "'none'"), 'Cross-Origin-Opener-Policy': 'same-origin',
+    const headers = { 'Content-Security-Policy': policy.replace('CONNECT', recordingApi || fakeBroker ? "'self'" : "'none'"), 'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Resource-Policy': 'same-origin', 'Origin-Agent-Cluster': '?1', 'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
       'Permissions-Policy': `microphone=${allowMicrophone ? '(self)' : '()'}, camera=(), geolocation=(), display-capture=()` };
@@ -52,6 +56,7 @@ export async function startProtectedInstrumentationServer({ generatedMediaProbe 
       launched = true; res.setHeader('Location', base); return res.writeHead(303).end();
     }
     if (!launched) return res.writeHead(403).end();
+    if (fakeBroker && req.url.startsWith(`${base}fake-usbtmc/`)) { fakeBroker.handle(req, res).catch(() => { if (!res.destroyed) res.writeHead(500).end(); }); return; }
     if (recordingApi && (req.url === `${base}recordings` || req.url.startsWith(`${base}recordings/`))) { recordingApi(req, res).catch(() => { if (!res.destroyed) res.writeHead(500).end(); }); return; }
     const asset = assets.get(req.url);
     if (!['GET', 'HEAD'].includes(req.method) || !asset) return res.writeHead(404).end();
@@ -64,5 +69,5 @@ export async function startProtectedInstrumentationServer({ generatedMediaProbe 
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
   return Object.freeze({ url: `http://127.0.0.1:${server.address().port}${base}`, launchUrl: `http://127.0.0.1:${server.address().port}${launchPath}`,
-    async close() { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); } });
+    async close() { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await fakeBroker?.close(); } });
 }

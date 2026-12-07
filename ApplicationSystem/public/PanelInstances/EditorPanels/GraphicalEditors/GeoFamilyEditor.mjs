@@ -64,7 +64,7 @@ export async function renderEditor(filePath, container) {
         if (ext === 'geojson' || ext === 'json') JSON.parse(content || '{}');
       } });
 
-      status.textContent = `Geo text mode (${bytes.length.toLocaleString()} bytes)`;
+      status.textContent = session.formatError() ? `${session.formatError()} Use an encoding-aware editor to edit this file.` : `Geo text mode (${bytes.length.toLocaleString()} bytes)`;
       return session;
     }
 

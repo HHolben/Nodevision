@@ -11,7 +11,7 @@ export function createSimulatedScopePanel(service, document, generatorPanel) {
   const el = id => document.getElementById(id), admin = service.trusted.permissionAdmin;
   const display = createScopeWaveformDisplay(document);
   const owner = admin.createSession('Protected oscilloscope');
-  let principal = admin.createPrincipal(owner, 'Simulated oscilloscope panel'), review, acquisition, disposed = false, generation = 0;
+  let principal = admin.createPrincipal(owner, 'Simulated oscilloscope panel'), review, acquisition, disposed = false, generation = 0, cleanupUnconfirmed = false;
   const providerId = 'instrument.mock-scope', adapterId = 'simulated-voltage';
   const provider = service.trusted.registryAdmin.registerProvider({ id: providerId, name: 'Simulated oscilloscope', interfaceVersion: '1.0', origins: ['simulated'], transports: [], implementationTypes: [], operations: [], discovery: 'none' });
   provider.registerAdapter({ id: adapterId, name: 'Simulated voltage input', interfaceVersion: '1.0' });
@@ -24,34 +24,38 @@ export function createSimulatedScopePanel(service, document, generatorPanel) {
   generatorPanel.setDestination({ runtimeId: registered.runtimeId, channels: registered.channels });
   const fakeIdentity = { providerId, runtimeId: 'fake-tek-dpo2004b' };
   const fakeRegistered = provider.registerDevice('tek-fake-voltage', { ...descriptor, identity: fakeIdentity, name: 'Tek DPO2004B fake-transport test device' }, { ...state, ...fakeIdentity });
-  let fakeScope, virtualScope, reviewedChannel, reviewedKind;
+  let fakeScope, virtualScope, reviewedChannel, reviewedKind, reviewedCalibrations;
   const status = value => { if (!disposed) el('scope-status').textContent = value; };
   const run = fn => async event => { try { await fn(event); } catch (error) { status(error.message || 'Scope operation failed.'); } };
   function plot(result) {
-    const samples = result.channels[0];
     let low = Infinity, high = -Infinity;
-    for (const value of samples) { low = Math.min(low, value); high = Math.max(high, value); }
-    const scale = Math.max(0.1, Math.abs(low), Math.abs(high)) * 1.1;
+    for (const samples of result.channels) for (const value of samples) { low = Math.min(low, value); high = Math.max(high, value); }
     const captured = fakeScope?.capture?.waveform;
-    const waves = result.channels.map((values, index) => createEngineeringWaveform({ samples: values, interval: captured?.calibration.xIncrement ?? 1 / result.sampleRate, origin: captured?.calibration.xZero ?? virtualScope?.capture?.origin ?? 0, channel: captured?.channel ?? (reviewedChannel === 'both' ? `CH${index + 1}` : reviewedChannel.toUpperCase()), metadata: { calibration: captured ? 'fake Tek preamble' : 'synthetic', gain: 1, offsetVolts: 0 } }));
+    const waves = result.channels.map((values, index) => createEngineeringWaveform({ samples: values, interval: captured?.calibration.xIncrement ?? result.timing?.interval ?? 1 / result.sampleRate, origin: captured?.calibration.xZero ?? virtualScope?.capture?.origin ?? result.timing?.origin ?? 0, channel: captured?.channel ?? (reviewedChannel === 'both' ? `CH${index + 1}` : reviewedChannel.toUpperCase()), metadata: captured ? { calibration: 'fake Tek preamble' } : { calibration: 'synthetic', ...(reviewedCalibrations?.[index] || {}) } }));
     display.showMany(waves);
-    el('scope-info').textContent = `${result.frames} samples · ${(result.frames / result.sampleRate * 1000).toFixed(2)} ms · ${low.toFixed(3)} to ${high.toFixed(3)} V · ±${scale.toFixed(2)} V scale · ${reviewedKind === 'tek-fake' ? 'fake Tek preamble calibration' : 'synthetic calibration'}${waves.length === 2 ? ' · simultaneous shared clock · CH2 leads CH1 by 90°' : ''}`;
+    el('scope-calibration').textContent = captured ? 'Calibration: fake Tek waveform preamble.' : `Calibration: ${waves.map(wave => `${wave.channel} gain ${wave.metadata.gain ?? 1} V, offset ${wave.metadata.offsetVolts ?? 0} V`).join(' · ')} (synthetic).`;
+    el('scope-info').textContent = `${result.frames} samples · ${(result.frames / result.sampleRate * 1000).toFixed(2)} ms · ${low.toFixed(3)} to ${high.toFixed(3)} V · ${reviewedKind === 'tek-fake' ? 'fake Tek preamble calibration' : 'synthetic calibration'}${waves.length === 2 ? ' · simultaneous shared clock · CH2 source phase +90° before gain' : ''}`;
   }
   el('scope-start').addEventListener('click', run(() => {
+    if (cleanupUnconfirmed) throw Error('Scope cleanup is unconfirmed; close this instrumentation session before trying again.');
     if (review || acquisition) throw Error('Finish or revoke the current scope acquisition first.');
     const id = el('scope-channel').value, sampleRate = Number(el('scope-rate').value), maxFrames = Number(el('scope-length').value);
     if (![...ids, 'both'].includes(id) || !Number.isSafeInteger(sampleRate) || sampleRate < 1000 || sampleRate > 768000 || !Number.isSafeInteger(maxFrames) || maxFrames < 16 || maxFrames > 8192) throw Error('Choose a sample rate from 1,000 to 768,000 Hz and 16 to 8,192 samples.');
     const selected = el('scope-instrument').value, fake = selected === 'tek-fake', virtual = selected === 'virtual', device = fake ? fakeRegistered : registered;
     if (id === 'both' && (fake || virtual)) throw Error('Synchronized two-channel acquisition is available only for the simulated oscilloscope.');
     reviewedChannel = id; reviewedKind = selected;
-    fakeScope = fake ? createFakeTekDpo2000b({ channel: id.toUpperCase(), channelId: device.channels[id], sampleRate, frames: maxFrames }) : null;
+    const osWorker = document.querySelector('meta[name="nodevision-fake-usbtmc-os-worker"]')?.content === 'enabled';
+    fakeScope = fake ? createFakeTekDpo2000b({ channel: id.toUpperCase(), channelId: device.channels[id], sampleRate, frames: maxFrames, osWorker }) : null;
     const triggerMode = el('scope-trigger').value;
-    if (!virtual && triggerMode !== 'immediate') throw Error('Edge triggering is available only for the virtual generator connection.');
+    if (fake && triggerMode !== 'immediate') throw Error('The fake Tek capture supports immediate triggering only.');
     const trigger = { mode: triggerMode, thresholdVolts: Number(el('scope-threshold').value), pretriggerFrames: Math.floor(maxFrames * Number(el('scope-pretrigger').value) / 100), timeoutFrames: sampleRate };
     virtualScope = virtual ? createVirtualScopeAdapter({ connection: generatorPanel.getConnection(id), providerId, adapterId, channelId: device.channels[id], sampleRate, frames: maxFrames, trigger }) : null;
-    const scope = fake || virtual ? { adapter: fake ? fakeScope.adapter : virtualScope, configuration: { acquisition: { sampleRate, maxFrames, channelIds: [device.channels[id]], unit: 'V', mode: 'finite', encoding: fake ? 'float64' : 'float32', ...(fake ? { timing: { interval: 1 / sampleRate, origin: -maxFrames / sampleRate / 4 } } : {}) } } } : createMockOscilloscope({ sampleRate, maxFrames, trigger: { mode: 'immediate' }, channels: (id === 'both' ? ids : [id]).map(channel => ({ id: device.channels[channel], amplitudeVolts: channel === 'ch1' ? 2 : 1, offsetVolts: channel === 'ch1' ? 1 : -1, frequencyHz: id === 'both' ? 100 : channel === 'ch1' ? 100 : 250, phaseDegrees: id === 'both' && channel === 'ch2' ? 90 : 0 })) });
+    const scope = fake || virtual ? { adapter: fake ? fakeScope.adapter : virtualScope, configuration: { acquisition: { sampleRate, maxFrames, channelIds: [device.channels[id]], unit: 'V', mode: 'finite', encoding: fake ? 'float64' : 'float32', ...(fake ? { timing: { interval: 1 / sampleRate, origin: -maxFrames / sampleRate / 4 } } : {}) } } } : createMockOscilloscope({ sampleRate, maxFrames, trigger: triggerMode === 'immediate' ? { mode: 'immediate' } : trigger, channels: (id === 'both' ? ids : [id]).map(channel => ({ id: device.channels[channel], amplitudeVolts: Number(el(`scope-${channel}-gain`).value), offsetVolts: Number(el(`scope-${channel}-offset`).value), frequencyHz: id === 'both' ? 100 : channel === 'ch1' ? 100 : 250, phaseDegrees: id === 'both' && channel === 'ch2' ? 90 : 0 })) });
+    reviewedCalibrations = scope.configuration.calibrations;
     review = service.trusted.prepareAcquisitionReview({ principal, runtimeId: device.runtimeId, configuration: scope.configuration.acquisition, adapter: scope.adapter });
-    el('scope-review-details').textContent = `${fake ? 'Tek DPO2004B fake-transport test device (query only)' : virtual ? 'Virtual generator connection' : 'Simulated oscilloscope'} · ${id === 'both' ? 'CH1 + CH2 (shared clock)' : id.toUpperCase()} · ${sampleRate} Hz · ${maxFrames} samples · volts · ${fake ? 'fake stopped waveform and preamble' : virtual ? `simulated ${triggerMode} trigger · synthetic calibration` : 'immediate trigger · synthetic calibration'} · one use.`;
+    const calibrationDetails = reviewedCalibrations?.map((value, index) => `${id === 'both' ? `CH${index + 1}` : id.toUpperCase()} gain ${value.gain} V, offset ${value.offsetVolts} V`).join('; ');
+    const triggerDetails = triggerMode === 'immediate' ? '' : ` (threshold ${trigger.thresholdVolts} V, ${trigger.pretriggerFrames} pre-trigger frames)`;
+    el('scope-review-details').textContent = `${fake ? `Tek DPO2004B fake-transport test device (query only${osWorker ? ', simulated OS worker' : ''})` : virtual ? 'Virtual generator connection' : 'Simulated oscilloscope'} · ${id === 'both' ? 'CH1 + CH2 (shared clock)' : id.toUpperCase()} · ${sampleRate} Hz · ${maxFrames} samples · volts · ${fake ? 'fake stopped waveform and preamble' : `simulated ${triggerMode} trigger${id === 'both' && triggerMode !== 'immediate' ? ' on CH1' : ''}${triggerDetails} · synthetic calibration${calibrationDetails ? `: ${calibrationDetails}` : ''}`} · one use.`;
     el('scope-review').showModal(); status('Awaiting one-use simulated acquisition approval.');
   }));
   el('scope-approve').addEventListener('click', run(async event => {
@@ -61,6 +65,7 @@ export function createSimulatedScopePanel(service, document, generatorPanel) {
       const local = acquisition = activeReview.decide('approve'); el('scope-review').close(); status('Acquiring simulated voltage.');
       await local.start(); await local.closed;
       if (disposed || current !== generation) return;
+      if (local.cleanupStatus !== 'adapter-stop-completed') { cleanupUnconfirmed = true; throw Error('Scope cleanup is unconfirmed; close this instrumentation session before trying again.'); }
       if (local.state !== 'completed') throw Error(`Acquisition ${local.state}: ${local.reason}`);
       const result = local.takeResult(); plot(result); status(`Acquisition ${local.state}: ${local.reason}. Cleanup ${local.cleanupStatus}.`);
     } finally {
@@ -77,7 +82,9 @@ export function createSimulatedScopePanel(service, document, generatorPanel) {
   el('scope-revoke').addEventListener('click', run(async event => {
     if (!event.isTrusted || !review) throw Error('Revocation requires a direct user action and an acquisition.');
     generation++; const active = acquisition; review.revoke(); await active?.closed; review = null; acquisition = null;
-    if (el('scope-review').open) el('scope-review').close(); status(`Simulated acquisition revoked. Cleanup ${active?.cleanupStatus || 'not-started'}.`);
+    if (active && active.cleanupStatus !== 'adapter-stop-completed') cleanupUnconfirmed = true;
+    if (!disposed) { admin.disposePrincipal(principal); principal = admin.createPrincipal(owner, 'Simulated oscilloscope panel'); }
+    if (el('scope-review').open) el('scope-review').close(); status(cleanupUnconfirmed ? 'Scope cleanup is unconfirmed; close this instrumentation session before trying again.' : `Simulated acquisition revoked. Cleanup ${active?.cleanupStatus || 'not-started'}.`);
   }));
   return Object.freeze({ dispose() { if (disposed) return; disposed = true; generation++; review?.dispose(); acquisition?.dispose(); admin.disposePrincipal(principal); admin.disposeSession(owner); provider.deregister(); } });
 }

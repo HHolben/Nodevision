@@ -34,3 +34,44 @@ test('cancellation during open closes the descriptor before failing', async () =
   const pending = open(endpoint, { signal: abort.signal }); await started; abort.abort(); release();
   await assert.rejects(pending, /authorization/); assert.equal(closed, 1);
 });
+
+test('independent openers in one process share endpoint ownership until cleanup', async () => {
+  const first = fixture(), second = fixture(), active = await first.open(first.endpoint);
+  await assert.rejects(second.open(second.endpoint), /owned session/);
+  assert.equal(second.counts().opened, 0);
+  await active.close();
+  const next = await second.open(second.endpoint); await next.close();
+  assert.equal(second.counts().backendClosed, 1);
+});
+
+test('authorization must be an explicit synchronous approval', async () => {
+  const endpoint = { node: '/dev/usbtmc0', driver: 'usbtmc', interfaceNumber: '00', nodeDevice: 1, nodeInode: 2, deviceNumber: 3 };
+  let opened = false;
+  const open = createTrustedUsbTmcOpener({ discovery: { resolve: async () => endpoint }, endpointId: 'opaque', authorize: async () => false,
+    openDescriptor: async () => { opened = true; }, statDescriptor: async () => {}, createBackend: async () => {} });
+  await assert.rejects(open(endpoint), /authorization/); assert.equal(opened, false);
+});
+
+test('cancellation while waiting for worker ownership closes both handles', async () => {
+  const endpoint = { node: '/dev/usbtmc0', driver: 'usbtmc', interfaceNumber: '00', nodeDevice: 1, nodeInode: 2, deviceNumber: 3 };
+  const abort = new AbortController(); let descriptorClosed = 0, backendClosed = 0, started;
+  const opening = new Promise(resolve => { started = resolve; });
+  const open = createTrustedUsbTmcOpener({ discovery: { resolve: async () => endpoint }, endpointId: 'opaque', authorize: () => true,
+    openDescriptor: async () => ({ fd: 12, close: async () => { descriptorClosed++; } }),
+    statDescriptor: async () => ({ isCharacterDevice: () => true, dev: 1, ino: 2, rdev: 3 }),
+    createBackend: async () => { started(); return { read() {}, write() {}, close: async () => { backendClosed++; }, ready: new Promise(() => {}) }; } });
+  const pending = open(endpoint, { signal: abort.signal }); await opening; await new Promise(resolve => setImmediate(resolve)); abort.abort();
+  await assert.rejects(pending, /authorization/); assert.equal(descriptorClosed, 1); assert.equal(backendClosed, 1);
+});
+
+test('the descriptor is retained until worker ownership is confirmed', async () => {
+  const endpoint = { node: '/dev/usbtmc0', driver: 'usbtmc', interfaceNumber: '00', nodeDevice: 1, nodeInode: 2, deviceNumber: 3 };
+  let ready, descriptorClosed = 0, backendClosed = 0;
+  const ownership = new Promise(resolve => { ready = resolve; });
+  const open = createTrustedUsbTmcOpener({ discovery: { resolve: async () => endpoint }, endpointId: 'opaque', authorize: () => true,
+    openDescriptor: async () => ({ fd: 12, close: async () => { descriptorClosed++; } }),
+    statDescriptor: async () => ({ isCharacterDevice: () => true, dev: 1, ino: 2, rdev: 3 }),
+    createBackend: async () => ({ read() {}, write() {}, close: async () => { backendClosed++; }, ready: ownership }) });
+  const pending = open(endpoint); await new Promise(resolve => setImmediate(resolve)); assert.equal(descriptorClosed, 0);
+  ready(); const session = await pending; assert.equal(descriptorClosed, 1); await session.close(); assert.equal(backendClosed, 1);
+});

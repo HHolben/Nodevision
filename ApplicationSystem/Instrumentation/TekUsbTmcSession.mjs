@@ -52,6 +52,10 @@ async function openTekUsbTmcSession({ registry, permissionAdmin, principal, runt
       handle = await Promise.race([pendingOpen, cancelled]);
     } finally { opening = false; clearTimeout(openTimer); abort.signal.removeEventListener('abort', onAbort); }
     if (!handle || !['read', 'write', 'close'].every(key => typeof handle[key] === 'function')) throw Error('Invalid USBTMC backend handle.');
+    if (handle.terminated !== undefined) {
+      if (typeof handle.terminated?.then !== 'function') throw Error('Invalid USBTMC worker termination notification.');
+      Promise.resolve(handle.terminated).then(cancel, cancel);
+    }
     if (abort.signal.aborted || !valid()) throw Error('USBTMC connection cancelled or revoked.');
     const checked = await discovery.resolve(endpointId);
     if (checked !== endpoint || abort.signal.aborted || !valid()) throw Error('USBTMC endpoint changed while connecting.');

@@ -1,30 +1,30 @@
 {
   "ApplicationSystem/Instrumentation/LinuxUsbTmcFdWorker.py": {
-    "sha256": "ee1f8f11e8cfe1782231e6b8ba670275562f6502f616cd6c66b55554f55a9fe7",
+    "sha256": "9a86184539b835fd3e2546b24642997fb7e185cdcea6bb611d2ff68dfaeff70f",
     "outcome": "reviewed",
     "reviewer": "Codex",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "findings": {
       "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
       "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
       "documentation": "The file header and in-file context describe the bounded role; operational guarantees are limited to its stated scope.",
       "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
-      "architecture": "A separate worker operates only on an inherited descriptor; it does not resolve device paths.",
-      "security": "Commands and read sizes are allowlisted and malformed requests terminate the worker; real hardware is outside this review.",
-      "errors": "Malformed input and descriptor failures terminate the protocol without returning fabricated results.",
+      "architecture": "A separate worker uses an inherited descriptor and reports readiness after an advisory nonblocking lock; it does not resolve device paths.",
+      "security": "Commands and read sizes are allowlisted; malformed requests terminate the worker. The advisory lock coordinates cooperating processes, not all possible access; real hardware is outside this review.",
+      "errors": "A busy advisory lock reports busy; malformed input and descriptor failures terminate without fabricated results.",
       "cleanup": "The inherited descriptor is closed in finally; process termination also releases operating-system resources.",
       "privacy": "Only requested bounded responses are returned to the trusted parent; this source does not persist captured samples."
     }
   },
   "ApplicationSystem/Instrumentation/client/index.html": {
-    "sha256": "dd783adbe8a874d2328b76da6909e62271a6d95622b144a310a41d271c73daf0",
+    "sha256": "8e0e937431c3dc1b0be346280d8d0c2cdab81a086ed90cddceab6cd59ab04265",
     "outcome": "reviewed",
     "reviewer": "Codex",
     "date": "2026-12-05",
     "findings": {
       "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
       "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
-      "documentation": "The complete updated page was re-inspected, including its simulated synchronized channels and private-storage notices.",
+      "documentation": "The complete page and subsequent simulated scope gain, offset and measurement-channel markup changes were inspected; executable runtime behavior is separate.",
       "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
       "architecture": "Markup declares controls for the experimental protected instrumentation surface; application behavior is supplied by its module.",
       "security": "The page labels simulation and requires approval in its interface; actual authority depends on the separate server and script boundaries.",
@@ -116,6 +116,40 @@
       "readability": "All rules were inspected and group page layout and simulated control styling using named selectors.",
       "documentation": "Required path and purpose comments precede the small set of layout and control rules.",
       "modularity": "The stylesheet contains 11 nonblank noncomment lines and is under the required 200-line limit."
+    }
+  },
+  "ApplicationSystem/Instrumentation/deployment/systemd/nodevision-instrumentation.sysusers.conf": {
+    "sha256": "64672c3c6282153b3c93098f8f5bdb19ea0f7f472dc1409ea1d755d81c08c2df",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-05",
+    "findings": {
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; independent provenance was not established.",
+      "readability": "The complete short declaration and its path and purpose comments were inspected.",
+      "documentation": "The installation documentation describes the optional administrative action and target-host qualification.",
+      "modularity": "The file contains only the related declarative identity or directory entries.",
+      "architecture": "Optional systemd declaration creates the dedicated service identity; installation is a separate administrative action.",
+      "security": "Defines a non-login service account with a dedicated home; actual UID selection and host identity isolation remain installation concerns.",
+      "errors": "systemd-sysusers dry-run accepted the declaration; actual account creation was not performed.",
+      "cleanup": "The declarative file neither creates nor removes an identity until an administrator applies it.",
+      "privacy": "The declaration contains no user recordings or private data."
+    }
+  },
+  "ApplicationSystem/Instrumentation/deployment/systemd/nodevision-instrumentation.tmpfiles.conf": {
+    "sha256": "d8b54b121698830ea69f6b0e808fbfb77a533088aa9ef835a5f63f974f8c7f74",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-05",
+    "findings": {
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; independent provenance was not established.",
+      "readability": "The complete short declaration and its path and purpose comments were inspected.",
+      "documentation": "The installation documentation describes the optional administrative action and target-host qualification.",
+      "modularity": "The file contains only the related declarative identity or directory entries.",
+      "architecture": "Optional systemd declaration creates the service state, recordings and configuration directories.",
+      "security": "Directories request mode 0700 and the dedicated identity; effective ACLs and SELinux labels require target-host verification.",
+      "errors": "systemd-tmpfiles accepted the declaration in a dry run against a disposable root with a test identity.",
+      "cleanup": "There are no removal rules; no target-host directory was created or removed during this review.",
+      "privacy": "Private recording and configuration paths are not world-readable under the declared mode; actual storage security remains host-dependent."
     }
   }
 }

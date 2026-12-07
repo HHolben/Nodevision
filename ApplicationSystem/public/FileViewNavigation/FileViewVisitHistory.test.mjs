@@ -7,6 +7,7 @@ import {
   getFileViewHistoryState,
   getFileViewHistoryTarget,
   recordFileViewVisit,
+  syncFileViewVisitHistory,
 } from "./FileViewVisitHistory.mjs";
 
 recordFileViewVisit("Intro.html", { replace: true });
@@ -18,6 +19,12 @@ assert.equal(getFileViewHistoryTarget("back"), "Chapter1.html");
 assert.equal(commitFileViewHistoryMove("back", "Chapter1.html"), true);
 assert.equal(getFileViewHistoryState().currentPath, "Chapter1.html");
 assert.equal(getFileViewHistoryTarget("forward"), "Chapter2.php");
+const delayed = { NodevisionState: { activeFileViewPath: 'Chapter2.php' }, selectedFilePath: 'Chapter1.html' };
+syncFileViewVisitHistory(delayed);
+assert.equal(getFileViewHistoryTarget('forward'), 'Chapter2.php', 'old Viewer path does not erase forward history while rendering');
+delayed.NodevisionState.activeFileViewPath = 'Chapter1.html';
+syncFileViewVisitHistory(delayed);
+assert.equal(getFileViewHistoryTarget('forward'), 'Chapter2.php');
 assert.equal(commitFileViewHistoryMove("forward", "Chapter2.php"), true);
 assert.equal(getFileViewHistoryState().currentPath, "Chapter2.php");
 

@@ -30,6 +30,18 @@ export function createProtectedRecordingUi({ document, getDocument, canReplace, 
   el('private-refresh').addEventListener('click', run(async event => { direct(event); await refresh(); status('Private recordings refreshed.'); }));
   el('private-save').addEventListener('click', run(async event => { direct(event); await save(false); }));
   el('private-save-as').addEventListener('click', run(async event => { direct(event); await save(true); }));
+  el('private-prune').addEventListener('click', run(async event => {
+    direct(event); if (!ready() || getDocument().isSaving) throw Error('Finish the current acquisition or save before reviewing old revisions.');
+    const id = el('private-recordings').value; if (!/^[a-f0-9]{48}$/.test(id)) throw Error('Select a private recording.');
+    const url = `${endpoint}/${id}/revisions`, preview = await (await request(url)).json();
+    if (!/^[a-f0-9]{64}$/.test(preview?.current || '') || !Array.isArray(preview.entries) || preview.entries.length > 1024 || preview.entries.some(item => !/^[a-f0-9]{64}$/.test(item.revision || '') || !Number.isSafeInteger(item.bytes) || item.bytes < 0)) throw Error('Invalid revision cleanup preview.');
+    if (!preview.entries.length) { status('No old or orphaned revisions are available for cleanup.'); return; }
+    const bytes = preview.entries.reduce((total, item) => total + item.bytes, 0);
+    if (!window.confirm(`Permanently delete ${preview.entries.length} old or orphaned revision(s), freeing approximately ${bytes} bytes? The current saved revision will be kept. This cannot be undone.${preview.hasMore ? ' More revisions remain; review again after cleanup.' : ''}`)) { status('Revision cleanup cancelled.'); return; }
+    const response = await request(url, { method: 'DELETE', headers: { 'Content-Type': 'application/json', 'If-Match': preview.current }, body: JSON.stringify(preview.entries.map(item => item.revision)) });
+    const result = await response.json(); if (result.removed !== preview.entries.length) throw Error('Revision cleanup result is unconfirmed; refresh and inspect the recording.');
+    status(`Removed ${result.removed} old or orphaned revision(s); the current saved revision was kept.`);
+  }));
   el('private-open').addEventListener('click', run(async event => {
     direct(event); if (!canReplace()) return;
     const id = el('private-recordings').value, current = getDocument(), revision = current.revision;

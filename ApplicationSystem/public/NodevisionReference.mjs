@@ -3,6 +3,7 @@
 
 import {
   normalizeNotebookRelativePath,
+  normalizeNotebookFilesystemPath,
   toNotebookAssetUrl,
 } from "./utils/notebookPath.mjs";
 
@@ -16,7 +17,7 @@ export function createNotebookReference(input = {}, defaults = {}) {
   const source = typeof input === "string" ? { path: input } : (input || {});
   const kind = source.kind === "directory" ? "directory" : "file";
   const rootId = String(source.rootId || defaults.rootId || DEFAULT_NOTEBOOK_ROOT_ID);
-  const path = normalizeNodevisionReferencePath(source.path || source.filePath || source.resourcePath || "");
+  const path = normalizeNotebookFilesystemPath(source.path || source.filePath || source.resourcePath || "");
   return Object.freeze({ type: "notebook", rootId, kind, path });
 }
 

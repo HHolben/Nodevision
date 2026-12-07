@@ -60,6 +60,41 @@ test('revocation closes the fake endpoint and denied operations never open it', 
   } finally { f.discovery.dispose(); f.service.dispose(); }
 });
 
+test('a rejected termination notification also closes an idle session', async () => {
+  const f = setup(); let terminate, closed = 0;
+  try {
+    allGrants(f);
+    const terminated = new Promise((resolve, reject) => { terminate = reject; });
+    const backend = { async open() { return { terminated, async write() {}, async read() {}, async close() { closed++; } }; } };
+    const session = await open(f, backend); terminate(Error('worker lost'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(session.state, 'closed'); assert.equal(session.cleanupStatus, 'closed'); assert.equal(closed, 1);
+  } finally { f.discovery.dispose(); f.service.dispose(); }
+});
+
+test('termination during connection prevents a session from being returned', async () => {
+  const f = setup(); let closed = 0;
+  try {
+    allGrants(f);
+    const backend = { async open() { return { terminated: Promise.resolve(), async write() {}, async read() {}, async close() { closed++; } }; } };
+    await assert.rejects(open(f, backend), /cancelled|changed/);
+    assert.equal(closed, 1);
+  } finally { f.discovery.dispose(); f.service.dispose(); }
+});
+
+test('termination with failed cleanup leaves the session closed and cleanup unknown', async () => {
+  const f = setup(); let terminate;
+  try {
+    allGrants(f);
+    const terminated = new Promise(resolve => { terminate = resolve; });
+    const backend = { async open() { return { terminated, async write() {}, async read() {}, async close() { throw Error('cleanup failed'); } }; } };
+    const session = await open(f, backend); terminate();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(session.state, 'closed'); assert.equal(session.cleanupStatus, 'unknown');
+    await assert.rejects(session.dispose(), /cleanup could not be confirmed/);
+  } finally { f.discovery.dispose(); f.service.dispose(); }
+});
+
 test('pending connection times out and a late fake handle is closed', async () => {
   const f = setup(); let resolveOpen, closed = 0;
   try {

@@ -4,8 +4,9 @@ import { documentRevision, sameDocumentPath, saveDocumentRevision } from '/utils
 import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
 import { updateToolbarState } from '/panels/createToolbar.mjs';
 
-export async function createFamilyBinarySession({ filePath, host, bytes, mode, content }) {
-  let revision = await documentRevision(bytes), dirty = false, disposed = false, saving = false;
+export async function createFamilyBinarySession({ filePath, host, bytes, mode, content, onSaved }) {
+  let revision = await documentRevision(bytes), dirty = false, disposed = false, saving = false, hasSelection = false;
+  let selectionVersion = 0;
   const ownsHost = () => host.isConnected !== false && (!host.dataset?.nvGraphicalEditorPath || host.dataset.nvGraphicalEditorPath === filePath);
   if (!ownsHost()) throw Error('The editor was replaced while its document was loading.');
   const active = () => !disposed && ownsHost() && window.__nvActiveFamilyBinaryContext === session &&
@@ -18,25 +19,29 @@ export async function createFamilyBinarySession({ filePath, host, bytes, mode, c
   };
   const save = async (target = filePath) => {
     if (!active() || saving) return false;
-    const snapshot = content();
-    if (!snapshot) throw Error('No replacement file selected.');
+    if (!hasSelection) throw Error('No replacement file selected.');
+    const snapshot = content(target), savedVersion = selectionVersion;
     saving = true;
     try {
       const binary = atob(snapshot), data = Uint8Array.from(binary, character => character.charCodeAt(0));
       const nextRevision = await documentRevision(data), same = sameDocumentPath(target, filePath);
-      const result = await saveDocumentRevision({ path:target, sourcePath:filePath, content:snapshot, encoding:'base64', mimeType:'application/octet-stream' }, same ? revision : null, {
+      const result = await saveDocumentRevision({ path:target, ...(same ? { sourcePath:filePath } : {}), content:snapshot, encoding:'base64', mimeType:'application/octet-stream' }, same ? revision : null, {
         onReload:createGraphicalReload(filePath, () => host),
       });
       if (result.savedCopy || result.reloaded || result.notSaved) return false;
       if (same) revision = nextRevision;
-      if (same && !disposed && content() === snapshot) dirty = false;
+      if (same && !disposed) {
+        dirty = selectionVersion === savedVersion ? false : hasSelection;
+        if (active()) onSaved?.();
+      }
       publish();
       return same && !dirty;
     } finally { saving = false; }
   };
   const session = {
     filePath, save, isDirty:() => dirty,
-    changed() { if (!disposed) { dirty = true; publish(); } },
+    changed() { if (!disposed) { selectionVersion++; hasSelection = true; dirty = true; publish(); } },
+    cleared() { if (!disposed) { selectionVersion++; hasSelection = false; dirty = saving; publish(); } },
     activate() {
       const cell = host.closest('.panel-cell');
       if (disposed || !ownsHost() || (cell && window.activeCell && window.activeCell !== cell) ||

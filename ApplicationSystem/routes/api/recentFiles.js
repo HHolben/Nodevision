@@ -13,6 +13,7 @@ export const RECENT_FILES_LIMIT = 20;
 const BASE_CONTEXT = createServerContext();
 const STORAGE_DIR = "RecentFiles";
 const MANIFEST_FILE = "manifest.json";
+const manifestQueues = new Map();
 const PROTECTED_APP_PREFIXES = [
   "ApplicationSystem/",
   "NativeComponents/",
@@ -110,13 +111,17 @@ async function writeManifest(ctx, entries) {
   const manifest = manifestFromEntries(entries);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   const tempPath = `${filePath}.tmp-${randomUUID()}`;
-  let created = false;
+  let created = false, handle;
   try {
-    await fs.writeFile(tempPath, `${JSON.stringify(manifest, null, 2)}\n`, { encoding:"utf8", flag:"wx" });
+    handle = await fs.open(tempPath, "wx");
     created = true;
+    await handle.writeFile(`${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+    await handle.close();
+    handle = null;
     await fs.rename(tempPath, filePath);
   } finally {
-    if (created) await fs.rm(tempPath, { force:true });
+    try { if (handle) await handle.close(); }
+    finally { if (created) await fs.rm(tempPath, { force:true }); }
   }
   return manifest;
 }
@@ -125,6 +130,15 @@ function entriesFromRequest(body) {
   if (Array.isArray(body?.files)) return body.files;
   if (Array.isArray(body?.entries)) return body.entries;
   return [];
+}
+
+function serializeManifestUpdate(ctx, operation) {
+  const key = recentManifestPath(ctx);
+  const previous = manifestQueues.get(key) || Promise.resolve();
+  const next = previous.catch(() => {}).then(operation);
+  manifestQueues.set(key, next);
+  next.finally(() => { if (manifestQueues.get(key) === next) manifestQueues.delete(key); }).catch(() => {});
+  return next;
 }
 
 export default function createRecentFilesRouter(ctx = BASE_CONTEXT) {
@@ -142,7 +156,21 @@ export default function createRecentFilesRouter(ctx = BASE_CONTEXT) {
 
   router.post("/recent-files/manifest", async (req, res) => {
     try {
-      res.json(await writeManifest(ctx, entriesFromRequest(req.body || {})));
+      const body = req.body || {};
+      const result = await serializeManifestUpdate(ctx, async () => {
+        if (body.operation === "merge") {
+          const current = await readManifest(ctx);
+          return writeManifest(ctx, [...current.files, ...entriesFromRequest(body)]);
+        }
+        if (body.operation && body.operation !== "record") return null;
+        if (body.operation !== "record") return writeManifest(ctx, entriesFromRequest(body));
+        const entry = entryFromValue(body.entry);
+        if (!entry) return null;
+        const current = await readManifest(ctx);
+        return writeManifest(ctx, [entry, ...current.files.filter(item => item.path !== entry.path)]);
+      });
+      if (!result) return res.status(400).json({ error: "Invalid recent file" });
+      res.json(result);
     } catch (err) {
       console.error("[RecentFiles] Failed to write UserData manifest:", err);
       res.status(500).json({ error: "Failed to save recent files manifest" });

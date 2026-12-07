@@ -42,7 +42,7 @@ export function createScopeWaveformDisplay(document) {
     context.fillText(`${start.toPrecision(4)} s`, 100, height - 4); context.fillText(`${finish.toPrecision(4)} s`, width - 115, height - 4);
     if (start <= 0 && finish >= 0 && finish > start) { const x = -start / (finish - start) * width; context.strokeStyle = '#a25717'; context.beginPath(); context.moveTo(x, 0); context.lineTo(x, height); context.stroke(); }
     const periodic = m.frequency === null ? 'frequency unavailable' : `${m.frequency.toPrecision(5)} Hz · duty ${m.dutyCycle === null ? 'unavailable' : `${(100 * m.dutyCycle).toFixed(2)}%`}`;
-    el('scope-measurements').textContent = `Min ${m.min.toFixed(4)} V · Max ${m.max.toFixed(4)} V · Vpp ${m.peakToPeak.toFixed(4)} V · Mean ${m.mean.toFixed(4)} V · RMS ${m.rms.toFixed(4)} V · AC RMS ${m.acRms.toFixed(4)} V · ${periodic}`;
+    el('scope-measurements').textContent = `${waveform.channel} · Min ${m.min.toFixed(4)} V · Max ${m.max.toFixed(4)} V · Vpp ${m.peakToPeak.toFixed(4)} V · Mean ${m.mean.toFixed(4)} V · RMS ${m.rms.toFixed(4)} V · AC RMS ${m.acRms.toFixed(4)} V · ${periodic}`;
     el('scope-view').textContent = `${waveforms.map(value => value.channel).join(' + ')} · origin ${waveform.origin.toPrecision(5)} s · ${waveform.interval.toPrecision(5)} s/sample · ${(waveform.samples.length * waveform.interval).toPrecision(5)} s record · ${zoom.toFixed(1)}× zoom · ±${scale.toPrecision(4)} V · visible ${visibleMin.toPrecision(5)} to ${visibleMax.toPrecision(5)} V`;
   }
   canvas.addEventListener('click', event => {
@@ -55,6 +55,11 @@ export function createScopeWaveformDisplay(document) {
     if (cursors.length === 2) { const delta = measureCursors(waveform, ...cursors); el('scope-cursors').textContent += ` · Δt ${delta.deltaTime.toPrecision(6)} s · ΔV ${delta.deltaVoltage.toPrecision(6)} V`; }
   });
   el('scope-voltage-scale').addEventListener('input', render);
+  el('scope-measure-channel').addEventListener('change', event => {
+    const selected = waveforms[Number(event.target.value)];
+    if (!selected) return;
+    waveform = selected; cursors = []; el('scope-cursors').textContent = 'Click the plot to set two sample cursors.'; spectrum.setWaveform(waveform); render();
+  });
   el('scope-fit').addEventListener('click', () => { zoom = 1; position = 0; render(); });
   el('scope-zoom').addEventListener('click', () => { zoom = Math.min(128, zoom * 2); render(); });
   el('scope-pan').addEventListener('input', event => { position = Number(event.target.value) / 100; render(); });
@@ -65,6 +70,11 @@ export function createScopeWaveformDisplay(document) {
     const link = document.createElement('a'); link.href = url; link.download = 'nodevision-waveform.csv'; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   });
-  function showMany(values) { if (!Array.isArray(values) || !values.length || values.length > 8 || values.some(value => value.samples.length !== values[0].samples.length || value.interval !== values[0].interval || value.origin !== values[0].origin)) throw Error('Waveforms do not share timing.'); waveforms = [...values]; waveform = waveforms[0]; spectrum.setWaveform(waveform); zoom = 1; position = 0; cursors = []; render(); }
+  function showMany(values) {
+    if (!Array.isArray(values) || !values.length || values.length > 8 || values.some(value => value.samples.length !== values[0].samples.length || value.interval !== values[0].interval || value.origin !== values[0].origin)) throw Error('Waveforms do not share timing.');
+    waveforms = [...values]; waveform = waveforms[0]; const selection = el('scope-measure-channel'); selection.replaceChildren();
+    for (const [index, trace] of waveforms.entries()) { const option = document.createElement('option'); option.value = String(index); option.textContent = trace.channel; selection.append(option); }
+    spectrum.setWaveform(waveform); zoom = 1; position = 0; cursors = []; el('scope-cursors').textContent = 'Click the plot to set two sample cursors.'; render();
+  }
   return Object.freeze({ show(value) { showMany([value]); }, showMany });
 }

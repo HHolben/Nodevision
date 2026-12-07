@@ -4,18 +4,26 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import http from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { launchProtectedBrowser } from '../ApplicationSystem/Instrumentation/ProtectedBrowserLauncher.mjs';
 import { encodeWav } from '../ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/EncodeWav.mjs';
+import { buildInstrumentationRelease } from '../ApplicationSystem/Instrumentation/deployment/ReleaseBuilder.mjs';
 
 const seconds = Number(process.env.NODEVISION_UI_TEST_SECONDS || 1);
 if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 30) throw Error('UI test duration must be 1 to 30 seconds');
+const rate = Number(process.env.NODEVISION_UI_TEST_RATE || 48000);
+if (![44100, 48000].includes(rate)) throw Error('UI test rate must be 44100 or 48000 Hz');
+const packaged = process.env.NODEVISION_TEST_PACKAGED === '1';
+const capacityTest = process.env.NODEVISION_UI_TEST_CAPACITY === '1';
 const temp = await fs.mkdtemp('/tmp/nv-protected-mic-ui-');
 let server, launch, socket, attacker;
 try {
   const channels = [440, 880].map(frequency => Float32Array.from({ length: 48000 }, (_, i) => 0.2 * Math.sin(2 * Math.PI * frequency * i / 48000)));
   const input = path.join(temp, 'input.wav'); await fs.writeFile(input, new Uint8Array(encodeWav({ sampleRate: 48000, channels })));
-  const downloads = path.join(temp, 'downloads'); await fs.mkdir(downloads);
-  launch = await launchProtectedBrowser({ allowMicrophone: true, profileRoot: temp, browserArguments: ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${input}`, '--remote-debugging-port=0', '--window-size=1200,1400'] });
+  const downloads = path.join(temp, 'downloads'), storage = path.join(temp, 'recordings'); await fs.mkdir(downloads); await fs.mkdir(storage, { mode: 0o700 });
+  let launchBrowser = launchProtectedBrowser;
+  if (packaged) { const release = path.join(temp, 'release'); await buildInstrumentationRelease(release); ({ launchProtectedBrowser: launchBrowser } = await import(pathToFileURL(path.join(release, 'ApplicationSystem/Instrumentation/ProtectedBrowserLauncher.mjs')))); }
+  launch = await launchBrowser({ prebuilt: packaged, allowMicrophone: true, profileRoot: temp, recordingDirectory: storage, browserArguments: ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${input}`, '--remote-debugging-port=0', '--window-size=1200,1400'] });
   server = launch; let debugFile;
   for (let i = 0; i < 200 && !debugFile; i++) { try { debugFile = await fs.readFile(path.join(launch.profile, 'DevToolsActivePort'), 'utf8'); } catch { await new Promise(resolve => setTimeout(resolve, 50)); } }
   if (!debugFile) throw Error('Chromium debugging endpoint did not start');
@@ -53,7 +61,7 @@ try {
   await click('enroll-approve');
   await wait("window.__calls===1 && window.__streams[0]?.getTracks().every(t=>t.readyState==='ended') && [...document.getElementById('device-select').options].some(o=>o.value.startsWith('browser:')&&!o.disabled)", 'Enrollment did not finish');
   check(true, 'trusted enrollment stops its temporary stream and exposes a specific fake microphone');
-  await evaluate(`(()=>{const s=document.getElementById('device-select');s.value=[...s.options].find(o=>o.value.startsWith('browser:')&&!o.disabled).value;s.dispatchEvent(new Event('change'));document.getElementById('new-channels').value='2';document.getElementById('mic-channels').value='2';document.getElementById('mic-rate').value='48000';document.getElementById('mic-duration').value=${seconds + 3}})()`);
+  await evaluate(`(()=>{const s=document.getElementById('device-select');s.value=[...s.options].find(o=>o.value.startsWith('browser:')&&!o.disabled).value;s.dispatchEvent(new Event('change'));document.getElementById('new-channels').value='2';document.getElementById('mic-channels').value='2';document.getElementById('mic-rate').value='${rate}';document.getElementById('mic-duration').value=${capacityTest ? seconds : seconds + 3}})()`);
   await click('new'); await click('record'); await wait("document.getElementById('review').open", 'Recording review did not open');
   check(await evaluate("document.getElementById('review-details').textContent.includes('input-1, input-2') && window.__calls===1"), 'review identifies both channels before capture');
   await evaluate("document.getElementById('approve').click()");
@@ -65,15 +73,22 @@ try {
   check(await evaluate('window.__calls===1'), 'cancelled review does not request browser capture');
   await click('record'); await wait("document.getElementById('review').open", 'Third recording review did not open');
   await click('approve');
-  await wait(`(()=>{const s=document.getElementById('status').textContent;const m=s.match(/^recording: (\\d+) frames/);return m && Number(m[1])>=${seconds * 48000}})()`, 'Sustained capture did not reach target', (seconds + 20) * 1000);
+  if (capacityTest) await wait("document.getElementById('status').textContent.startsWith('review:')", 'Capacity-limited capture did not complete', (seconds + 20) * 1000);
+  else await wait(`(()=>{const s=document.getElementById('status').textContent;const m=s.match(/^recording: (\\d+) frames/);return m && Number(m[1])>=${seconds * rate}})()`, 'Sustained capture did not reach target', (seconds + 20) * 1000);
   const configuration = await evaluate("document.getElementById('mic-configuration').textContent");
-  check(/Browser track: 2 channel\(s\), \d+ Hz/.test(configuration) && configuration.includes('AudioContext: 48000 Hz') && configuration.includes('worklet input: 2 channel(s)') && configuration.includes('hints, not guarantees'), `protected controls report actual track and worklet configuration and qualify capability hints: ${configuration}`);
-  await click('stop'); await wait("document.getElementById('status').textContent.startsWith('review:')", 'Stopped capture did not enter review');
+  check(/Browser track: 2 channel\(s\), \d+ Hz/.test(configuration) && configuration.includes(`AudioContext: ${rate} Hz`) && configuration.includes('worklet input: 2 channel(s)') && configuration.includes('hints, not guarantees'), `protected controls report actual track and worklet configuration and qualify capability hints: ${configuration}`);
+  if (!capacityTest) { await click('stop'); await wait("document.getElementById('status').textContent.startsWith('review:')", 'Stopped capture did not enter review'); }
   const captured = await evaluate("Number(document.getElementById('status').textContent.match(/^review: (\\d+) frames/)[1])");
-  check(captured >= seconds * 48000 && await evaluate("window.__calls===2 && window.__streams[1].getTracks().every(t=>t.readyState==='ended')"), 'production controls capture sustained PCM and stop fake tracks');
-  await click('apply'); await wait(`document.getElementById('document-info').textContent.includes('${captured} frames')`, 'Apply did not update the WAV');
+  if (capacityTest) check(captured === seconds * rate, 'capacity-limited acquisition accepts exactly the configured frame count');
+  check(captured >= seconds * rate && await evaluate("window.__calls===2 && window.__streams[1].getTracks().every(t=>t.readyState==='ended')"), 'production controls capture sustained PCM and stop fake tracks');
+  const written = Math.round(captured * 48000 / rate);
+  await click('apply'); await wait(`document.getElementById('document-info').textContent.includes('${written} frames')`, 'Apply did not update the WAV');
   await click('undo'); check(await evaluate("document.getElementById('document-info').textContent.includes('0 frames')"), 'undo removes microphone recording');
-  await click('redo'); check(await evaluate(`document.getElementById('document-info').textContent.includes('${captured} frames')`), 'redo restores microphone recording');
+  await click('redo'); check(await evaluate(`document.getElementById('document-info').textContent.includes('${written} frames')`), 'redo restores microphone recording');
+  await click('private-save'); await wait("document.getElementById('status').textContent==='Private recording saved.' && document.getElementById('private-recordings').options.length===1", 'Microphone recording did not save privately');
+  await evaluate('window.confirm=()=>true'); await click('new'); await click('private-open');
+  await wait(`document.getElementById('document-info').textContent.includes('${written} frames') && document.getElementById('status').textContent==='Opened a private recording.'`, 'Microphone recording did not reopen privately');
+  checks.push('microphone recording saves and reopens through the protected controls');
   await click('prepare-playback'); await evaluate("document.getElementById('playback').muted=true"); await click('play');
   await wait("document.getElementById('status').textContent==='Playing the recording in this window.'", 'Muted playback did not start'); await click('pause');
   checks.push('protected recording plays with muted output');
@@ -81,8 +96,8 @@ try {
   await evaluate('window.confirm=()=>true'); await click('export');
   const exported = path.join(downloads, 'nodevision-recording.wav'); let bytes;
   for (let i = 0; i < 200 && !bytes; i++) { try { bytes = await fs.readFile(exported); } catch { await new Promise(resolve => setTimeout(resolve, 25)); } }
-  check(Boolean(bytes) && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.readUInt16LE(22) === 2 && bytes.readUInt32LE(24) === 48000 && bytes.readUInt32LE(40) === captured * 4 && bytes.subarray(44).some(value => value !== 0), 'explicit export contains nonzero stereo PCM with the captured frame count');
-  const start = Math.min(4096, Math.floor(captured / 4)), sampleCount = Math.min(24000, captured - start);
+  check(Boolean(bytes) && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.readUInt16LE(22) === 2 && bytes.readUInt32LE(24) === 48000 && bytes.readUInt32LE(40) === written * 4 && bytes.subarray(44).some(value => value !== 0), 'explicit export contains nonzero stereo PCM with the converted frame count');
+  const start = Math.min(4096, Math.floor(written / 4)), sampleCount = Math.min(24000, written - start);
   const tones = [0, 1].map(channel => [440, 880].map(frequency => {
     let sine = 0, cosine = 0; for (let i = 0; i < sampleCount; i++) { const sample = bytes.readInt16LE(44 + (start + i) * 4 + channel * 2); sine += sample * Math.sin(2 * Math.PI * frequency * i / 48000); cosine += sample * Math.cos(2 * Math.PI * frequency * i / 48000); } return Math.hypot(sine, cosine);
   }));
@@ -91,21 +106,21 @@ try {
   const file = await call('DOM.querySelector', { nodeId: root.root.nodeId, selector: '#open' }, session);
   await call('DOM.setFileInputFiles', { nodeId: file.nodeId, files: [exported] }, session);
   await wait("document.getElementById('status').textContent.includes('Opened an in-memory PCM16 WAV copy')", 'Exported WAV did not reopen');
-  check(await evaluate(`document.getElementById('document-info').textContent.includes('${captured} frames')`), 'explicitly selected exported copy reopens');
+  check(await evaluate(`document.getElementById('document-info').textContent.includes('${written} frames')`), 'explicitly selected exported copy reopens');
   await click('record'); await wait("document.getElementById('review').open", 'Revocation review did not open'); await click('approve');
   await wait("(()=>{const m=document.getElementById('status').textContent.match(/^recording: (\\d+) frames/);return m && Number(m[1])>0})()", 'Revocation capture did not start');
   await click('revoke'); await wait("document.getElementById('status').textContent.includes('Acquisition revoked')", 'Revocation did not finish');
-  check(await evaluate(`window.__calls===3 && window.__streams[2].getTracks().every(t=>t.readyState==='ended') && document.getElementById('document-info').textContent.includes('${captured} frames')`), 'revocation stops fake tracks and discards pending samples');
+  check(await evaluate(`window.__calls===3 && window.__streams[2].getTracks().every(t=>t.readyState==='ended') && document.getElementById('document-info').textContent.includes('${written} frames')`), 'revocation stops fake tracks and discards pending samples');
   await click('record'); await wait("document.getElementById('review').open", 'Discard review did not open'); await click('approve');
   await wait("(()=>{const m=document.getElementById('status').textContent.match(/^recording: (\\d+) frames/);return m && Number(m[1])>0})()", 'Discard capture did not start');
   await click('discard'); await wait("document.getElementById('status').textContent.includes('Recording discarded') && window.__streams[3].getTracks().every(t=>t.readyState==='ended')", 'Discard did not stop the track');
-  check(await evaluate(`window.__calls===4 && document.getElementById('document-info').textContent.includes('${captured} frames')`), 'discard stops fake tracks and preserves the committed document');
+  check(await evaluate(`window.__calls===4 && document.getElementById('document-info').textContent.includes('${written} frames')`), 'discard stops fake tracks and preserves the committed document');
   await click('record'); await wait("document.getElementById('review').open", 'Device-loss review did not open'); await click('approve');
   await wait("(()=>{const m=document.getElementById('status').textContent.match(/^recording: (\\d+) frames/);return m && Number(m[1])>0})()", 'Device-loss capture did not start');
   await evaluate("navigator.mediaDevices.dispatchEvent(new Event('devicechange'))");
   await wait("window.__streams[4]?.getTracks().every(t=>t.readyState==='ended')", 'Device change did not stop the track');
   await wait("document.getElementById('status').textContent.startsWith('idle:')", 'Device-change cleanup did not complete');
-  check(await evaluate(`document.getElementById('document-info').textContent.includes('${captured} frames')`), 'device change stops capture without applying pending samples');
+  check(await evaluate(`document.getElementById('document-info').textContent.includes('${written} frames')`), 'device change stops capture without applying pending samples');
   await evaluate("document.getElementById('new-channels').value='1';document.getElementById('mic-channels').value='1'"); await click('new');
   await click('record'); await wait("document.getElementById('review').open", 'Mono mismatch review did not open'); await click('approve');
   await wait("document.getElementById('status').textContent.includes('browser reported 2')", 'Actual channel mismatch was not reported');
@@ -137,7 +152,7 @@ try {
   await call('Browser.setPermission', { permission: { name: 'microphone' }, setting: 'granted', origin: new URL(server.url).origin });
   await click('enroll'); await wait("document.getElementById('enrollment-review').open", 'Closure-test enrollment review did not open'); await click('enroll-approve');
   await wait("window.__calls===9 && window.__streams[7]?.getTracks().every(t=>t.readyState==='ended') && [...document.getElementById('device-select').options].some(o=>o.value.startsWith('browser:')&&!o.disabled)", 'Closure-test enrollment did not finish');
-  await evaluate("(()=>{const s=document.getElementById('device-select');s.value=[...s.options].find(o=>o.value.startsWith('browser:')&&!o.disabled).value;s.dispatchEvent(new Event('change'));document.getElementById('new-channels').value='2';document.getElementById('mic-channels').value='2';document.getElementById('mic-duration').value='5'})()");
+  await evaluate("(()=>{const s=document.getElementById('device-select');s.value=[...s.options].find(o=>o.value.startsWith('browser:')&&!o.disabled).value;s.dispatchEvent(new Event('change'));document.getElementById('new-channels').value='2';document.getElementById('mic-channels').value='2';document.getElementById('mic-duration').value='30'})()");
   await click('new');
   await evaluate('window.__defer=true;window.__releaseStream=null');
   await click('record'); await wait("document.getElementById('review').open", 'Startup-cancellation review did not open'); await click('approve');
@@ -162,11 +177,12 @@ try {
   }
   check(attack && !attack.read && !attack.frameRead, 'a cross-origin context cannot fetch or inspect the protected window during capture');
   await call('Target.closeTarget', { targetId: adversary.targetId }); await call('Target.activateTarget', { targetId: target.targetId });
-  check(await evaluate("window.opener===null && window.__streams[9].getTracks().every(t=>t.readyState==='live')"), 'protected capture has no opener and remains active after the cross-origin probe');
+  const activeCapture = await evaluate("({noOpener:window.opener===null,tracks:window.__streams[9].getTracks().map(t=>t.readyState),status:document.getElementById('status').textContent})");
+  check(activeCapture.noOpener && activeCapture.tracks.length > 0 && activeCapture.tracks.every(state => state === 'live'), `protected capture has no opener and remains active after the cross-origin probe (${JSON.stringify(activeCapture)})`);
   await call('Target.closeTarget', { targetId: target.targetId });
   for (let i = 0; i < 100 && !trackStops.includes('ended'); i++) await new Promise(resolve => setTimeout(resolve, 50));
   check(trackStops.includes('ended'), 'closing the protected window stops its active fake microphone track');
-  console.log('NV_PROTECTED_MICROPHONE_UI ' + JSON.stringify({ checks, capturedFrames: captured, sampleRate: 48000, channels: 2, seconds: captured / 48000, media: 'Chromium fake microphone', policy: 'launcher-owned protected server enabled for fake-media test', audibleOutput: 'not tested; playback muted' }));
+  console.log('NV_PROTECTED_MICROPHONE_UI ' + JSON.stringify({ checks, packaged, capturedFrames: captured, sampleRate: rate, wavFrames: written, wavRate: 48000, channels: 2, seconds: captured / rate, media: 'Chromium fake microphone', policy: 'launcher-owned protected server enabled for fake-media test', audibleOutput: 'not tested; playback muted' }));
 } finally {
   socket?.close(); attacker?.closeAllConnections(); if (attacker?.listening) await new Promise(resolve => attacker.close(resolve)); await launch?.close(); await fs.rm(temp, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 }

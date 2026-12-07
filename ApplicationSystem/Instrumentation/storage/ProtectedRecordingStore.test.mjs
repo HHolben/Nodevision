@@ -66,8 +66,62 @@ test('a stranded lock does not prevent reopening the last committed recording', 
     const store = await createProtectedRecordingStore({ directory }), id = store.createId(), saved = await store.save({ id, bytes: wav(.25), expected: null });
     await mkdir(join(directory, '.write-lock'));
     assert.equal((await store.load(id)).diskRevision, saved.diskRevision);
-    await assert.rejects(store.save({ id, bytes: wav(.5), expected: saved.diskRevision }), { code: 'EEXIST' });
+    await assert.rejects(store.save({ id, bytes: wav(.5), expected: saved.diskRevision }), { code: 'STORE_BUSY' });
     await rm(join(directory, '.write-lock'), { recursive: true });
     assert.notEqual((await store.save({ id, bytes: wav(.5), expected: saved.diskRevision })).diskRevision, saved.diskRevision);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test('unrecognized lock markers and linked interrupted files are never removed automatically', async () => {
+  const directory = await mkdtemp('/tmp/nv-rec-unknown-lock-');
+  try {
+    const store = await createProtectedRecordingStore({ directory }), id = store.createId();
+    const lock = join(directory, '.write-lock'); await symlink('unknown-writer', lock);
+    await assert.rejects(store.save({ id, bytes: wav(.25), expected: null }), { code: 'STORE_BUSY' });
+    assert.equal((await readdir(directory)).includes('.write-lock'), true); await rm(lock);
+    const temporary = join(directory, `.head-${'a'.repeat(48)}`); await symlink('/etc/passwd', temporary);
+    await assert.rejects(store.save({ id, bytes: wav(.25), expected: null }), /Invalid interrupted/);
+    assert.equal((await readdir(directory)).includes(`.head-${'a'.repeat(48)}`), true);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test('explicit revision cleanup protects the current head and can recover quota', async () => {
+  const directory = await mkdtemp('/tmp/nv-rec-prune-');
+  try {
+    const store = await createProtectedRecordingStore({ directory, maxFileBytes: 128, maxStoreBytes: 240 }), id = store.createId();
+    const first = await store.save({ id, bytes: wav(.25), expected: null });
+    const second = await store.save({ id, bytes: wav(.5), expected: first.diskRevision });
+    await assert.rejects(store.save({ id, bytes: wav(.75), expected: second.diskRevision }), /capacity/);
+    const preview = await store.revisions(id);
+    assert.equal(preview.current, second.diskRevision); assert.deepEqual(preview.entries.map(item => item.revision), [first.diskRevision]);
+    await assert.rejects(store.prune({ id, expected: first.diskRevision, revisions: [second.diskRevision] }), { code: 'REVISION_CONFLICT' });
+    await assert.rejects(store.prune({ id, expected: second.diskRevision, revisions: [second.diskRevision] }), /Invalid/);
+    assert.equal((await store.prune({ id, expected: second.diskRevision, revisions: [first.diskRevision] })).removed, 1);
+    assert.equal((await store.load(id)).diskRevision, second.diskRevision);
+    const third = await store.save({ id, bytes: wav(.75), expected: second.diskRevision });
+    assert.equal((await store.load(id)).diskRevision, third.diskRevision);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test('revision cleanup refuses to discard history when the current file is corrupt', async () => {
+  const directory = await mkdtemp('/tmp/nv-rec-prune-corrupt-');
+  try {
+    const store = await createProtectedRecordingStore({ directory }), id = store.createId();
+    const first = await store.save({ id, bytes: wav(.25), expected: null });
+    const second = await store.save({ id, bytes: wav(.5), expected: first.diskRevision });
+    await writeFile(join(directory, `${id}.${second.diskRevision}.wav`), Buffer.alloc(50));
+    await assert.rejects(store.prune({ id, expected: second.diskRevision, revisions: [first.diskRevision] }), /integrity/);
+    assert.ok((await readdir(directory)).includes(`${id}.${first.diskRevision}.wav`));
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test('a cleanup failure after deletion reports an uncertain outcome and retains the head', async () => {
+  const directory = await mkdtemp('/tmp/nv-rec-prune-uncertain-');
+  try {
+    const store = await createProtectedRecordingStore({ directory, onCheckpoint: stage => { if (stage === 'revision-removed') throw Error('injected cleanup failure'); } }), id = store.createId();
+    const first = await store.save({ id, bytes: wav(.25), expected: null });
+    const second = await store.save({ id, bytes: wav(.5), expected: first.diskRevision });
+    await assert.rejects(store.prune({ id, expected: second.diskRevision, revisions: [first.diskRevision] }), { code: 'PRUNE_UNCERTAIN' });
+    assert.equal((await store.load(id)).diskRevision, second.diskRevision);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

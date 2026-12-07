@@ -7,6 +7,7 @@ import { svgContextPath } from "../../Common/Layers/svgLayersContext.mjs";
 
 import { installDocumentFrameZoom } from '/panels/documentFrameZoom.mjs';
 import { restrictInspectableSvgFrame } from './UntrustedDocumentFrame.mjs';
+import { toNotebookAssetUrl } from '/utils/notebookPath.mjs';
 
 export const wantsIframe = true;
 
@@ -76,7 +77,7 @@ export async function renderFile(filename, viewPanel, iframe, serverBase = "/Not
     if (window.SVGViewLayersContext === context) window.SVGViewLayersContext = null;
     window.dispatchEvent(new CustomEvent("nv-svg-layers-provider-changed"));
   };
-  iframe.src = cleanBase(serverBase) + "/" + String(filename || "").replace(/^\/+/, "");
+  iframe.src = toNotebookAssetUrl(filename, { base: cleanBase(serverBase) });
 }
 
 // Optional global exposure

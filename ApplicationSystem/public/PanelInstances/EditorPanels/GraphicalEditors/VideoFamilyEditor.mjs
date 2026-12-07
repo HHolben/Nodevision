@@ -5,9 +5,10 @@ import {
   ensureNodevisionState,
   createBaseLayout,
   fileExt,
-  saveBase64,
+  fetchArrayBuffer,
   escapeHTML,
 } from "./FamilyEditorCommon.mjs";
+import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
 
 const NOTEBOOK_BASE = "/Notebook";
 
@@ -43,6 +44,8 @@ export async function renderEditor(filePath, container) {
   panel.appendChild(video);
 
   let replacementBase64 = "";
+  const bytes = await fetchArrayBuffer(filePath);
+  const session = await createFamilyBinarySession({ filePath, host:container, bytes, mode:'VideoFamilyEditing', content:() => replacementBase64 });
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "video/*";
@@ -64,14 +67,11 @@ export async function renderEditor(filePath, container) {
       reader.readAsDataURL(file);
     });
     replacementBase64 = String(dataURL).split(",")[1] || "";
+    session.changed();
     replaceState.textContent = `Ready to replace with ${file.name} (${file.size.toLocaleString()} bytes)`;
     status.textContent = "Replacement loaded. Press Save to apply.";
   });
 
-  window.saveWYSIWYGFile = async (path = filePath) => {
-    if (!replacementBase64) throw new Error("No replacement file selected.");
-    await saveBase64(path, replacementBase64);
-  };
-
   status.textContent = "Video preview ready";
+  return session;
 }

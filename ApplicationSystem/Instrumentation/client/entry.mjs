@@ -14,6 +14,7 @@ import { createMicrophoneEnrollmentUi } from './MicrophoneEnrollmentUi.mjs';
 import { showMicrophoneConfiguration } from './MicrophoneConfigurationView.mjs';
 import { createProtectedRecordingUi } from './ProtectedRecordingUi.mjs';
 import { createVirtualControlsPanel } from './VirtualControlsPanel.mjs';
+import { createDeviceManagerView } from './DeviceManagerView.mjs';
 
 const el = id => document.getElementById(id), service = createApplicationDeviceService(window);
 const authority = service.trusted.permissionAdmin, session = authority.createSession('Protected instrumentation window');
@@ -21,11 +22,12 @@ let principal = authority.createPrincipal(session, 'Protected WAV recorder');
 const source = createSimulatedInstrumentSource(service);
 const generatorPanel = createFunctionGeneratorPanel(service, document);
 const scopePanel = createSimulatedScopePanel(service, document, generatorPanel);
-const virtualControls = createVirtualControlsPanel(service, document);
+const virtualControls = createVirtualControlsPanel(service, document, generatorPanel.amplitudeEndpoint);
 createVirtualSettingsUi(document);
 let wav, controller, disposed = false, epoch = 0, review, approvedSession, settings, playbackUrl, cleanupStatus = 'not-started', forwardUpdate = () => {};
 let preparing = false, closing = false, microphoneBinding, microphoneAdapter, persistence;
 const canUseMicrophone = () => document.featurePolicy?.allowsFeature('microphone') === true;
+const deviceManager = createDeviceManagerView(service, document, canUseMicrophone);
 el('launch-notice').textContent = canUseMicrophone() ? 'Experimental protected surface · Microphone access requires explicit discovery and recording approvals.' : 'Experimental protected surface · Simulation only · Physical devices are disabled.';
 
 function status(value) { el('status').textContent = value; }
@@ -77,12 +79,10 @@ persistence = createProtectedRecordingUi({ document, getDocument: () => wav, can
 async function refreshDevices() {
   showMicrophoneConfiguration(el('mic-configuration'), null);
   const result = await service.consumer.refresh('browser.media');
-  const list = el('devices'), selection = el('device-select'); list.replaceChildren();
+  const selection = el('device-select');
   while (selection.options.length > 1) selection.remove(1);
   for (const device of service.consumer.list()) {
-    const item = document.createElement('li'), descriptor = device.descriptor;
-    item.textContent = `${descriptor.name || 'Unnamed browser endpoint'} · ${descriptor.endpoint?.kind || descriptor.classifications[0]} · ${device.state.availability} · ${descriptor.origin} · ${descriptor.channels.length} channel(s) · authorization ${device.state.authorization}`;
-    list.append(item);
+    const descriptor = device.descriptor;
     if (descriptor.identity.providerId === 'browser.media') {
       const option = document.createElement('option');
       const selectable = descriptor.endpoint?.kind === 'audioinput' && descriptor.endpoint?.defaultRole === 'unknown' && device.state.availability === 'available';
@@ -91,7 +91,7 @@ async function refreshDevices() {
       selection.append(option);
     }
   }
-  if (!list.childElementCount) { const item = document.createElement('li'); item.textContent = `No visible endpoints (${result.status}).`; list.append(item); }
+  deviceManager.render();
   status(`Discovery: ${result.status}.${canUseMicrophone() ? ' Select a specific microphone.' : ' Physical acquisition remains disabled.'}`);
 }
 const canEnroll = () => !preparing && !closing && controller?.state === 'idle' && review?.state !== 'pending';
@@ -196,6 +196,6 @@ el('export').addEventListener('click', run(event => {
   setTimeout(() => URL.revokeObjectURL(url), 30000); status('Export requested. The in-memory document remains open.');
 }));
 window.addEventListener('pagehide', () => {
-  disposed = true; epoch++; clearPlayback(); review?.dispose(); microphoneBinding?.dispose(); controller?.dispose(); wav?.dispose(); enrollment.dispose(); virtualControls.dispose(); scopePanel.dispose(); generatorPanel.dispose(); authority.disposePrincipal(principal); authority.disposeSession(session); source.dispose(); service.dispose();
+  disposed = true; epoch++; clearPlayback(); review?.dispose(); microphoneBinding?.dispose(); controller?.dispose(); wav?.dispose(); enrollment.dispose(); deviceManager.dispose(); virtualControls.dispose(); scopePanel.dispose(); generatorPanel.dispose(); authority.disposePrincipal(principal); authority.disposeSession(session); source.dispose(); service.dispose();
 }, { once: true });
 replaceDocument(emptyWav());

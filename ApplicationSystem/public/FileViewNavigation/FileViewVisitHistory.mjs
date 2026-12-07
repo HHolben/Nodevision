@@ -1,7 +1,11 @@
 // Nodevision/ApplicationSystem/public/FileViewNavigation/FileViewVisitHistory.mjs
 // This module records in-memory FileView visit history so the FileView navigation toolbar can move back and forward without changing Notebook files.
 
-import { normalizeNotebookPagePath } from "./NotebookPageTraversal.mjs";
+import { normalizeNotebookFilesystemPath } from "../utils/notebookPath.mjs";
+
+function normalizeNotebookPagePath(value) {
+  return normalizeNotebookFilesystemPath(value);
+}
 
 const MAX_HISTORY = 80;
 const state = {
@@ -11,6 +15,7 @@ const state = {
   started: false,
   timer: 0,
   observer: null,
+  pendingHistoryPath: "",
 };
 
 function defaultGlobal() {
@@ -59,6 +64,11 @@ export function recordFileViewVisit(pathValue, options = {}) {
 
 export function syncFileViewVisitHistory(global = defaultGlobal()) {
   const path = readCurrentFileViewPath(global);
+  if (state.pendingHistoryPath) {
+    if (path === state.pendingHistoryPath) state.pendingHistoryPath = "";
+    else if (normalizeNotebookPagePath(global.selectedFilePath) === state.pendingHistoryPath) return getFileViewHistoryState();
+    else state.pendingHistoryPath = "";
+  }
   if (path) recordFileViewVisit(path);
   return getFileViewHistoryState();
 }
@@ -78,6 +88,7 @@ export function commitFileViewHistoryMove(direction = "back", targetPath = "") {
     trimStack(destination);
   }
   state.currentPath = target;
+  state.pendingHistoryPath = target;
   return true;
 }
 

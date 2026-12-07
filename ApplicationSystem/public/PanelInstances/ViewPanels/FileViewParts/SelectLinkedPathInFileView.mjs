@@ -9,21 +9,26 @@ import { getActiveFilePath } from "./ShowGraphLinkInFileView.mjs";
 import { toNotebookAssetUrl } from "/utils/notebookPath.mjs";
 import { referenceToApiPath, resolveDirectoryIndexReference, createDirectoryReference } from "/NodevisionReference.mjs";
 import { navigationState } from "./CancelScheduledSelectedFileViewRender.mjs";
+import { authorizeLinkedNotebookFile } from "./NotebookFileExists.mjs";
 
 // Select Linked Path In File View operations.
 export function selectLinkedPathInFileView(targetPath, {
   hash = "",
-  isDirectory = false
+  isDirectory = false,
+  isCurrent = () => true
 } = {}) {
   const cleanPath = normalizeResolvedNotebookPath(targetPath);
   if (!cleanPath) return;
   const applySelection = () => {
+    if (!isCurrent()) return;
     setPendingFileViewAnchor(cleanPath, hash);
     window.__nvFileSwitchGuardBypass = true;
+    window.__nvPendingSelectedFileMetadata = { path: cleanPath, isDirectory: Boolean(isDirectory) };
     try {
       window.selectedFilePath = cleanPath;
     } finally {
       window.__nvFileSwitchGuardBypass = false;
+      if (window.__nvPendingSelectedFileMetadata?.path === cleanPath) window.__nvPendingSelectedFileMetadata = null;
     }
     revealLinkedPathInOriginNavigator(cleanPath, {
       isDirectory
@@ -40,7 +45,7 @@ export function selectLinkedPathInFileView(targetPath, {
   }
 }
 
-export function navigateFileViewLink(resolvedLink) {
+export function navigateFileViewLink(resolvedLink, options = {}) {
   if (!resolvedLink?.path) return;
   if (resolvedLink.isSameDocumentAnchor) {
     scrollFileViewToAnchor(resolvedLink.hash);
@@ -53,19 +58,26 @@ export function navigateFileViewLink(resolvedLink) {
   }
   selectLinkedPathInFileView(resolvedLink.path, {
     hash: resolvedLink.hash,
-    isDirectory: resolvedLink.isDirectory
+    isDirectory: resolvedLink.isDirectory,
+    isCurrent: options.isCurrent
   });
 }
 
-export function handleFileViewLinkClick(event) {
+export function handleFileViewLinkClick(event, options = {}) {
   if (!shouldHandleFileViewLinkClick(event)) return;
   const anchor = getAnchorFromClick(event);
   if (!anchor || anchor.hasAttribute("download")) return;
+  if (options.requireTrusted && !event.isTrusted) { event.preventDefault(); return; }
   const rawHref = anchor.getAttribute("href") || "";
-  const resolvedLink = resolveNotebookDocumentLink(rawHref, getActiveFilePath());
+  const resolvedLink = resolveNotebookDocumentLink(rawHref, options.sourcePath || getActiveFilePath());
   if (!resolvedLink) return;
   event.preventDefault();
-  navigateFileViewLink(resolvedLink);
+  const isCurrent = options.isCurrent || (() => true);
+  if (resolvedLink.isSameDocumentAnchor) { if (isCurrent()) navigateFileViewLink(resolvedLink, { isCurrent }); return; }
+  const probe = resolvedLink.isDirectory ? notebookIndexPathForDirectory(resolvedLink.path) : resolvedLink.path;
+  void authorizeLinkedNotebookFile(probe).then(exists => {
+    if (exists && isCurrent()) navigateFileViewLink(resolvedLink, { isCurrent });
+  });
 }
 
 export function installFileViewLinkNavigation(viewDiv) {

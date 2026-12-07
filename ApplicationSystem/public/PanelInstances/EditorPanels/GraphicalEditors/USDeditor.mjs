@@ -6,12 +6,12 @@ import {
   ensureNodevisionState,
   createBaseLayout,
   fetchArrayBuffer,
-  saveText,
-  saveBase64,
   fileExt,
 } from "./FamilyEditorCommon.mjs";
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { createUSDSceneViewer, DEFAULT_USDA_SCENE } from "/PanelInstances/ViewPanels/FileViewers/USDSceneRuntime.mjs";
+import { createFamilyTextSession } from './FamilyTextSession.mjs';
+import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
 
 const USD_TEXT_EXTS = new Set(["usd", "usda"]);
 const textDecoder = new TextDecoder("utf-8", { fatal: false });
@@ -25,17 +25,6 @@ function isLikelyText(bytes) {
     if (byte < 9 || (byte > 13 && byte < 32)) suspicious += 1;
   }
   return suspicious / sample.length < 0.08;
-}
-
-function setDirty(value, message = "") {
-  window.NodevisionState = window.NodevisionState || {};
-  window.NodevisionState.fileIsDirty = Boolean(value);
-  updateToolbarState({ fileIsDirty: Boolean(value) });
-  if (message) {
-    window.dispatchEvent(new CustomEvent("nodevision-editor-dirty", {
-      detail: { filePath: window.__nvMarkdownActivePath || "", message },
-    }));
-  }
 }
 
 function readFileAsDataUrl(file) {
@@ -68,7 +57,7 @@ function buildToolbar({ textarea, viewer, status, filePath }) {
     textarea.value = DEFAULT_USDA_SCENE;
     viewer.loadFromText(textarea.value);
     status.textContent = "Sample USD scene loaded";
-    setDirty(true, "USD sample scene inserted");
+    textarea.dispatchEvent(new Event('input', { bubbles:true }));
   });
 
   const pathLabel = document.createElement("span");
@@ -79,7 +68,7 @@ function buildToolbar({ textarea, viewer, status, filePath }) {
   return bar;
 }
 
-function renderBinaryEditor({ filePath, bytes, body, status }) {
+async function renderBinaryEditor({ filePath, bytes, body, status, host }) {
   body.style.cssText = "flex:1;min-height:0;overflow:auto;";
 
   const panel = document.createElement("section");
@@ -100,27 +89,26 @@ function renderBinaryEditor({ filePath, bytes, body, status }) {
   body.appendChild(panel);
 
   let replacementBase64 = "";
+  let selection = 0;
+  const session = await createFamilyBinarySession({ filePath, host, bytes, mode:'USDediting', content:() => replacementBase64 });
   input.addEventListener("change", async () => {
     const file = input.files?.[0];
     if (!file) return;
-    const dataUrl = await readFileAsDataUrl(file);
-    replacementBase64 = dataUrl.split(",")[1] || "";
-    replaceState.textContent = `Ready to replace with ${file.name} (${file.size.toLocaleString()} bytes)`;
-    status.textContent = "Replacement loaded. Use File -> Save to apply.";
-    setDirty(true, "USD binary replacement loaded");
+    const current = ++selection;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      if (current !== selection || host.__nvFamilyBinaryContext !== session) return;
+      replacementBase64 = dataUrl.split(",")[1] || "";
+      session.changed();
+      replaceState.textContent = `Ready to replace with ${file.name} (${file.size.toLocaleString()} bytes)`;
+      status.textContent = "Replacement loaded. Use File -> Save to apply.";
+    } catch (error) { status.textContent = `Replacement failed: ${error.message}`; }
   });
-
-  window.saveWYSIWYGFile = async (path = filePath) => {
-    if (!replacementBase64) throw new Error("No replacement USD file selected.");
-    await saveBase64(path, replacementBase64, "application/octet-stream");
-    status.textContent = "Saved binary USD replacement";
-    setDirty(false);
-  };
-
   status.textContent = "Binary USD preview unavailable. Replacement editing is active.";
+  return session;
 }
 
-function renderTextEditor({ filePath, text, body, status }) {
+async function renderTextEditor({ filePath, bytes, body, status, host }) {
   body.style.cssText = "flex:1;min-height:0;overflow:hidden;";
 
   const layout = document.createElement("section");
@@ -134,7 +122,7 @@ function renderTextEditor({ filePath, text, body, status }) {
 
   const textarea = document.createElement("textarea");
   textarea.id = "markdown-editor";
-  textarea.value = text || DEFAULT_USDA_SCENE;
+  textarea.value = textDecoder.decode(bytes);
   textarea.spellcheck = false;
   textarea.style.cssText = [
     "flex:1",
@@ -167,17 +155,9 @@ function renderTextEditor({ filePath, text, body, status }) {
   };
 
   textarea.addEventListener("input", () => {
-    setDirty(true, "USD source edited");
     schedulePreview();
   });
-
-  window.__nvMarkdownActivePath = filePath;
-  window.getEditorMarkdown = () => textarea.value;
-  window.saveMDFile = async (path = filePath) => {
-    await saveText(path, textarea.value);
-    status.textContent = "USD source saved";
-    setDirty(false);
-  };
+  const session = await createFamilyTextSession({ filePath, host, textarea, bytes, mode:'USDediting' });
 
   body.closest?.(".panel-cell")?.setAttribute("data-current-file-path", filePath);
   body.__nvUsdEditorDispose = () => {
@@ -185,7 +165,8 @@ function renderTextEditor({ filePath, text, body, status }) {
     viewer.dispose();
   };
   viewer.loadFromText(textarea.value);
-  status.textContent = "USD source loaded";
+  status.textContent = session.formatError() ? `${session.formatError()} Use an encoding-aware editor to edit this file.` : "USD source loaded";
+  return session;
 }
 
 export async function renderEditor(filePath, container) {
@@ -225,21 +206,22 @@ export async function renderEditor(filePath, container) {
     const canEditAsText = USD_TEXT_EXTS.has(ext) || isLikelyText(bytes);
 
     if (!canEditAsText) {
-      renderBinaryEditor({ filePath, bytes, body, status });
+      const session = await renderBinaryEditor({ filePath, bytes, body, status, host:container });
       container.__nvActiveEditorCleanup = () => {
-        if (window.__nvMarkdownActivePath === filePath) window.__nvMarkdownActivePath = "";
+        session.destroy();
         container.__nvUsdEditorCleanup = null;
       };
-      return;
+      return session;
     }
 
-    renderTextEditor({ filePath, text: textDecoder.decode(bytes), body, status });
+    const session = await renderTextEditor({ filePath, bytes, body, status, host:container });
     container.__nvUsdEditorCleanup = () => {
       body.__nvUsdEditorDispose?.();
-      if (window.__nvMarkdownActivePath === filePath) window.__nvMarkdownActivePath = "";
+      session.destroy();
       container.__nvUsdEditorCleanup = null;
     };
     container.__nvActiveEditorCleanup = container.__nvUsdEditorCleanup;
+    return session;
   } catch (err) {
     body.innerHTML = `<div style="color:#b00020;font:13px monospace;">Failed to load USD file: ${err?.message || err}</div>`;
     status.textContent = "Load failed";

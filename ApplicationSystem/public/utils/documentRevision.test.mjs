@@ -4,6 +4,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { saveDocumentRevision } from './documentRevision.mjs';
 
+test('editor saves require a valid loaded revision or an explicit absent destination', async () => {
+  const attempts = [];
+  const request = async (url, options) => { attempts.push(JSON.parse(options.body)); return Response.json({ success:true }); };
+  const payload = { path:'note.txt', sourcePath:'note.txt', content:'editor snapshot' };
+  for (const revision of [undefined, '', 'not-a-hash', 'A'.repeat(64), false, 0]) {
+    await assert.rejects(saveDocumentRevision(payload, revision, { request }), /revision/i);
+  }
+  assert.equal(attempts.length, 0, 'invalid editor revisions never reach the persistence endpoint');
+  await saveDocumentRevision(payload, 'a'.repeat(64), { request });
+  await saveDocumentRevision({ path:'new.txt', content:'new document' }, null, { request });
+  assert.deepEqual(attempts.map(item => item.expectedSha256), ['a'.repeat(64), null]);
+});
+
 // A user-authorized replacement must use the disk revision shown during the decision.
 test('explicit replacement remains conditional and a second conflict is preserved', async t => {
   const savedFetch = globalThis.fetch, savedConfirm = globalThis.confirm;

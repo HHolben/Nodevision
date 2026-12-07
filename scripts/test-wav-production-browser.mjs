@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { pcmWav } from './wav-w4a-fixtures.mjs';
+import { stopBrowser } from './r1/stop-browser.mjs';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const temp = await fs.mkdtemp('/tmp/nv-r1-wav-app-'); process.env.NODEVISION_ROOT = temp;
 let server, browser, ws;
@@ -42,7 +43,7 @@ try {
   assert.equal((await exec('python3', ['-c', "import os,sys; print(os.getxattr(sys.argv[1],b'user.nv_r1').decode())",file])).stdout.trim(),'fixture');
   console.log('R1_WAV_PRODUCTION '+JSON.stringify({ ...result.result.value, independentDecode:decoded }));
 } finally {
-  ws?.close(); browser?.kill(); server?.closeAllConnections();
+  ws?.close(); await stopBrowser(browser); server?.closeAllConnections();
   if(server?.listening)await new Promise(resolve=>server.close(resolve));
   await fs.rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:100});
 }

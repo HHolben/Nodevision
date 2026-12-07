@@ -11,6 +11,7 @@ on:
       - 'ApplicationSystem/Auth/**'
       - 'ApplicationSystem/routes/api/fileSaveRoutes/**'
       - 'ApplicationSystem/routes/api/recentFiles*'
+      - 'ApplicationSystem/public/RecentFiles*'
       - 'ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/**'
       - 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor*'
       - 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/**'
@@ -48,6 +49,7 @@ on:
       - 'ApplicationSystem/Auth/**'
       - 'ApplicationSystem/routes/api/fileSaveRoutes/**'
       - 'ApplicationSystem/routes/api/recentFiles*'
+      - 'ApplicationSystem/public/RecentFiles*'
       - 'ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/**'
       - 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditor*'
       - 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/**'
@@ -94,6 +96,6 @@ jobs:
       - name: Verify persistence worker failure reporting
         run: node --test ApplicationSystem/routes/api/fileSaveRoutes/persistence/linux/workerFailure.test.mjs
       - name: Verify concurrent recent-file writes
-        run: node --test ApplicationSystem/routes/api/recentFiles.test.mjs ApplicationSystem/routes/api/recentFilesConcurrent.test.mjs
+        run: node --test ApplicationSystem/public/RecentFiles.test.mjs ApplicationSystem/public/RecentFilesManifestClient.test.mjs ApplicationSystem/routes/api/recentFiles.test.mjs ApplicationSystem/routes/api/recentFilesConcurrent.test.mjs
       - name: Verify device contracts and permission lifecycle
         run: node --test ApplicationSystem/public/DeviceManagement/*.test.mjs

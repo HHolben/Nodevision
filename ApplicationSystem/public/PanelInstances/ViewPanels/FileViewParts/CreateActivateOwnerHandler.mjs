@@ -46,7 +46,15 @@ export function createTryAttachDocumentHandler(owner) {
       }
       if (doc === owner._editorState.attachedDoc) return;
       owner._editorState.removeDocumentListeners();
-      doc.addEventListener("click", handleFileViewLinkClick, {
+      const sourcePath = owner._editorState.root.dataset.nvFileViewRenderedPath || owner._editorState.root.dataset.currentFilePath;
+      const isCurrent = () => {
+        try { return owner.iframe.isConnected && owner._editorState.root.isConnected &&
+          owner.iframe.contentDocument === doc && owner._editorState.root.contains(owner.iframe) &&
+          (owner._editorState.root.dataset.nvFileViewRenderedPath || owner._editorState.root.dataset.currentFilePath) === sourcePath; }
+        catch { return false; }
+      };
+      const onLink = event => handleFileViewLinkClick(event, { sourcePath, isCurrent, requireTrusted: Boolean(owner.iframe.__nvPassiveHtml) });
+      doc.addEventListener("click", onLink, {
         capture: true
       });
       doc.addEventListener("pointerdown", owner._editorState.onIframeDocumentInteraction, owner._editorState.docActivationOptions);
@@ -56,7 +64,7 @@ export function createTryAttachDocumentHandler(owner) {
       const debugCleanup = installIframeDebugEventDiagnostics(owner.iframe, doc, owner._editorState.root);
       owner._editorState.attachedDoc = doc;
       owner._editorState.documentCleanup = () => {
-        doc.removeEventListener("click", handleFileViewLinkClick, {
+        doc.removeEventListener("click", onLink, {
           capture: true
         });
         doc.removeEventListener("pointerdown", owner._editorState.onIframeDocumentInteraction, owner._editorState.docActivationOptions);

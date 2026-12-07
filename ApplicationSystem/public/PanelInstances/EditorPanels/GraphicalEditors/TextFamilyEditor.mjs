@@ -62,7 +62,7 @@ export async function renderEditor(filePath, container) {
 
     const session = await createFamilyTextSession({ filePath, host:container, textarea, bytes, mode:'TextFamilyEditing' });
 
-    status.textContent = `Text loaded (${text.length.toLocaleString()} chars)`;
+    status.textContent = session.formatError() ? `${session.formatError()} Use an encoding-aware editor to edit this file.` : `Text loaded (${text.length.toLocaleString()} chars)`;
     updateCount();
     return session;
   } catch (err) {

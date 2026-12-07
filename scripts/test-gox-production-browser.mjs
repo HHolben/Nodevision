@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { encodeGox } from '../ApplicationSystem/public/Voxels/GoxCodec.mjs';
 import { newModel } from '../ApplicationSystem/public/Voxels/VoxelModel.mjs';
+import { stopBrowser } from './r1/stop-browser.mjs';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const temp = await fs.mkdtemp(path.join((await import('node:os')).tmpdir(), 'nv-r1-gox-app-')); process.env.NODEVISION_ROOT = temp;
 let server, browser, ws;
@@ -32,7 +33,7 @@ try {
   assert.ok((await fs.readFile(file)).subarray(0,4).equals(Buffer.from('GOX ')));
   console.log('R1_GOX_PRODUCTION '+JSON.stringify(result.result.value));
 } finally {
-  ws?.close(); browser?.kill(); server?.closeAllConnections();
+  ws?.close(); await stopBrowser(browser); server?.closeAllConnections();
   if(server?.listening)await new Promise(resolve=>server.close(resolve));
   await fs.rm(temp,{recursive:true,force:true,maxRetries:5,retryDelay:100});
 }

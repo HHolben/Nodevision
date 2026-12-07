@@ -6,6 +6,25 @@ import assert from 'node:assert/strict';
 import { prepareHtmlViewerImages } from './HtmlViewerImageResources.mjs';
 import { scoreRuntimeDigest } from '../../../ToolbarJSONfiles/publishedMidiIntegrity.mjs';
 
+test('only conservatively passive HTML receives an inspectable preview', async () => {
+  for (const [source, passive] of [
+    ['<p><a href="next.html">Next</a></p>', true],
+    ['<script>void 0</script>', false],
+    ['<p onclick="void 0">Click</p>', false],
+    ['<style>p { background: url(/private) }</style>', false],
+    ['<link rel="stylesheet" href="style.css">', false],
+    ['<iframe srcdoc="hello"></iframe>', false],
+    ['<svg><a href="next.html">Next</a></svg>', false],
+  ]) {
+    const prepared = await prepareHtmlViewerImages(source, 'page.html', {
+      request: async () => { throw Error('unexpected resource request'); }, origin: 'http://nodevision.test',
+    });
+    assert.equal(prepared.passive, passive, source);
+    assert.equal(prepared.html.includes('nodevision-viewer-link-request'), !passive, source);
+    prepared.dispose();
+  }
+});
+
 test('viewer rewrites local image candidates while retaining scripts, data and document base', async () => {
   const calls = [];
   const request = async (url, options = {}) => {

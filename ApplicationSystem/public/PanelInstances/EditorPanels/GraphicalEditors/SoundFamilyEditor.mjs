@@ -5,8 +5,7 @@ import {
   ensureNodevisionState,
   createBaseLayout,
   fileExt,
-  saveBase64,
-  escapeHTML,
+  fetchArrayBuffer,
 } from "./FamilyEditorCommon.mjs";
 import { renderAudioWaveformFromUrl } from "/PanelInstances/Common/AudioWaveform.mjs";
 import { chooseRecordingMimeType, toBase64FromBlob } from "./SoundRecordingHelpers.mjs";
@@ -15,6 +14,8 @@ import { createWaveformLayersProvider } from "/PanelInstances/Common/Waveform/La
 import { registerWaveformProvider } from "/PanelInstances/Common/Waveform/Layers/WaveformLayerRegistry.mjs";
 import { setupSoundReplacement } from "./SoundReplacement.mjs";
 import { createWavEditorRecording } from "./WavEditorRecording.mjs";
+import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
+import { createSoundPanel } from './SoundFamilyView.mjs';
 
 const NOTEBOOK_BASE = "/Notebook";
 
@@ -24,37 +25,8 @@ export async function renderEditor(filePath, container) {
   const { status, body } = createBaseLayout(container, `Sound Editor — ${filePath}`);
 
   const ext = fileExt(filePath);
-  const panel = document.createElement("div");
-  panel.style.cssText = [
-    "display:flex",
-    "flex-direction:column",
-    "gap:10px",
-    "border:1px solid #c9c9c9",
-    "border-radius:8px",
-    "padding:12px",
-    "font:13px/1.45 monospace",
-    "background:#fafafa",
-  ].join(";");
-  body.appendChild(panel);
-
-  const meta = document.createElement("div");
-  meta.innerHTML = `<strong>Type:</strong> audio | <strong>Extension:</strong> ${escapeHTML(ext || "(none)")}`;
-  panel.appendChild(meta);
-
-  const audio = document.createElement("audio");
-  audio.controls = true;
-  audio.style.width = "100%";
-  panel.appendChild(audio);
-
-  const waveformStatus = document.createElement("div");
-  waveformStatus.style.cssText = "font:12px monospace;color:#666;";
-  waveformStatus.textContent = "Loading waveform...";
-  panel.appendChild(waveformStatus);
-
-  const waveform = document.createElement("canvas");
-  waveform.height = 180;
-  waveform.style.cssText = "width:100%;display:block;border:1px solid #333;background:#0a0a0a;";
-  panel.appendChild(waveform);
+  const bytes = ext === 'wav' ? null : await fetchArrayBuffer(filePath);
+  const { panel, audio, waveformStatus, waveform, channelSelector } = createSoundPanel(body, ext);
 
   const resizeWaveform = () => {
     const width = Math.max(300, Math.floor(panel.clientWidth - 26));
@@ -62,9 +34,6 @@ export async function renderEditor(filePath, container) {
   };
   resizeWaveform();
 
-  const channelSelector = document.createElement("select");
-  channelSelector.setAttribute("aria-label", "Waveform channel");
-  channelSelector.hidden = true; panel.appendChild(channelSelector);
   let removeProvider, layersProvider;
   const onLayers = layers => {
     removeProvider?.(); layersProvider?.dispose(); removeProvider = layersProvider = null;
@@ -111,9 +80,11 @@ export async function renderEditor(filePath, container) {
   // Keep replacement data and microphone recording resources scoped to this editor.
   let replacementBase64 = "";
   let replacementMime = "application/octet-stream";
-  const replacement = setupSoundReplacement(panel, status, ext);
+  let binarySession;
+  const replacement = setupSoundReplacement(panel, status, ext, selected => selected ? binarySession?.changed() : binarySession?.cleared());
   const replaceState = replacement.message;
   const wavRecording = ext === 'wav' ? createWavEditorRecording({ filePath, panel, recordButton: recordBtn, hint: recordHint, status, audio, updateWaveform, replacement, activateSave: () => { window.saveWYSIWYGFile = saveSoundFile; } }) : null;
+  if (!wavRecording) binarySession = await createFamilyBinarySession({ filePath, host:container, bytes, mode:'SoundFamilyEditing', content:path => replacement.get(path).base64, onSaved:refreshAudioSrc });
 
   let disposed = false;
   let recorder = null;
@@ -160,20 +131,23 @@ export async function renderEditor(filePath, container) {
       });
 
       recorder.addEventListener("stop", async () => {
+        let staged = false;
         try {
           if (disposed) return;
           const blob = new Blob(recordingChunks, { type: recorder.mimeType || "audio/webm" });
           const base64 = await toBase64FromBlob(blob);
+          if (disposed) return;
           replacementBase64 = base64;
           replacementMime = blob.type || "audio/webm";
           replacement.setRecorded(replacementBase64, replacementMime);
-          await saveBase64(filePath, replacementBase64, replacementMime);
-          replaceState.textContent = `Recorded ${Math.round(blob.size / 1024)} KB and saved over ${filePath}.`;
-          status.textContent = "Recording saved successfully.";
-          refreshAudioSrc();
+          staged = true;
+          replaceState.textContent = `Recorded ${Math.round(blob.size / 1024)} KB; ready to save.`;
+          const saved = await binarySession.save(filePath);
+          replaceState.textContent = saved ? `Recorded ${Math.round(blob.size / 1024)} KB and saved over ${filePath}.` : `Recorded ${Math.round(blob.size / 1024)} KB; replacement remains unsaved.`;
+          status.textContent = saved ? "Recording saved successfully." : "Recording remains unsaved. Activate this editor and use Save.";
         } catch (err) {
           console.warn("Sound record save failed:", err);
-          status.textContent = `Recording failed: ${err?.message || err}`;
+          status.textContent = `${staged ? 'Recording captured but not saved' : 'Recording failed'}: ${err?.message || err}`;
         } finally {
           if (recorderStream) {
             recorderStream.getTracks().forEach((track) => track.stop());
@@ -203,16 +177,16 @@ export async function renderEditor(filePath, container) {
     if (wavRecording?.isDirty() || (wavRecording?.canSave() && !replacement.hasSelection())) return wavRecording.save(path);
     const selected = replacement.get(path);
     if (wavRecording) return wavRecording.saveReplacement(path, selected);
-    await saveBase64(path, selected.base64, selected.mime);
-    if (!disposed) refreshAudioSrc();
+    return binarySession.save(path);
   };
 
-  window.saveWYSIWYGFile = saveSoundFile;
+  if (wavRecording) window.saveWYSIWYGFile = saveSoundFile;
   status.textContent = "Sound editor ready";
   return () => {
     disposed = true;
     if (recorder?.state === "recording") recorder.stop();
     recorderStream?.getTracks().forEach(track => track.stop());
+    binarySession?.destroy();
     wavRecording?.dispose();
     wavPreview?.dispose();
     audio.pause(); audio.removeAttribute("src"); audio.load();

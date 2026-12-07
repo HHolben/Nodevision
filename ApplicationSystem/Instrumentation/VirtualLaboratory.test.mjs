@@ -123,3 +123,16 @@ test('device disappearance disables its simulated output and releases its connec
     connection.disconnect(); output.dispose(); generator.dispose();
   } finally { f.service.dispose(); }
 });
+
+test('sampled routes fail closed on authorization errors and invalid source values', async () => {
+  let allowed = true, value = 1;
+  const source = { snapshot: () => ({ enabled: true, configuration: { frequencyHz: 1 }, sample: () => value }) };
+  const connection = createVirtualInstrumentConnection({ source, sourceDevice: 'generator', sourceChannel: 'out', destinationDevice: 'scope', destinationChannel: 'in', authorized: () => { if (!allowed) throw Error('permission unavailable'); return true; } });
+  const adapter = createVirtualScopeAdapter({ connection, providerId: 'test', adapterId: 'test', channelId: 'in', sampleRate: 10, frames: 2 });
+  let delivered = false, fault;
+  value = Infinity;
+  await adapter.start({ signal: new AbortController().signal, onBatch: () => { delivered = true; }, onComplete: () => {}, onError: error => { fault = error; } });
+  await new Promise(resolve => queueMicrotask(resolve));
+  assert.equal(delivered, false); assert.match(fault.message, /bounds/);
+  allowed = false; assert.throws(() => connection.snapshot(), /authorization ended/); assert.equal(connection.connected, false);
+});

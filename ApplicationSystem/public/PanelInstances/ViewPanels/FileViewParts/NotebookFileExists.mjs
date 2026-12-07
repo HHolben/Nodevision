@@ -14,7 +14,8 @@ export async function notebookFileExists(pathValue = "") {
   try {
     const head = await fetch(url, {
       method: "HEAD",
-      cache: "no-store"
+      cache: "no-store",
+      redirect: "error"
     });
     if (head.ok) return true;
     if (head.status !== 405) return false;
@@ -24,6 +25,7 @@ export async function notebookFileExists(pathValue = "") {
   try {
     const res = await fetch(url, {
       cache: "no-store",
+      redirect: "error",
       headers: {
         Range: "bytes=0-0"
       }
@@ -32,6 +34,18 @@ export async function notebookFileExists(pathValue = "") {
   } catch {
     return false;
   }
+}
+
+export async function authorizeLinkedNotebookFile(pathValue = "") {
+  const cleanPath = normalizeResolvedNotebookPath(pathValue);
+  if (!cleanPath) return false;
+  try {
+    const response = await fetch('/api/notebook-navigation/authorize', {
+      method: 'POST', credentials: 'same-origin', redirect: 'error',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: cleanPath })
+    });
+    return response.ok && await notebookFileExists(cleanPath);
+  } catch { return false; }
 }
 
 export async function resolveDefaultIndexTarget() {

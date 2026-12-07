@@ -11,12 +11,16 @@ const checks = [
   { groups: ['preflight', 'component'], label: 'disposable mutation checks', command: process.execPath, args: ['scripts/test-r1-mutations.mjs'] },
   { groups: ['preflight', 'component'], label: 'simulated metadata policies', command: 'python3', args: [`${linux}metadata_policy_test.py`] },
   { groups: ['preflight', 'component'], label: 'MIDI and WAV components', command: process.execPath, args: ['--import', './scripts/register-browser-test-imports.mjs', '--test', `${midi}MidiEditorSave.test.mjs`, `${midi}MidiScorePointer.test.mjs`, `${wav}DecodeWav.test.mjs`, `${wav}EncodeWav.test.mjs`, `${wav}RecordingEdit.test.mjs`, `${wav}WavRecordingDocument.test.mjs`] },
-  { groups: ['preflight', 'component'], label: 'shared Save shortcut and controls', command: process.execPath, args: ['--import', './scripts/register-browser-test-imports.mjs', '--test', 'ApplicationSystem/public/KeyboardShortcuts/SaveShortcut.test.mjs', 'ApplicationSystem/public/Controls/SaveMapping.test.mjs', 'ApplicationSystem/public/Controls/ControlsMetadata.test.mjs', 'ApplicationSystem/public/PanelInstances/Common/HtmlProperties/FrameProperties.test.mjs', 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlBasicFrameEditor.test.mjs', 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HTMLeditorImplParts/RegisterHTMLFallbackHotkeys.test.mjs'] },
+  { groups: ['preflight', 'component'], label: 'shared Save shortcut and controls', command: process.execPath, args: ['--import', './scripts/register-browser-test-imports.mjs', '--test', 'ApplicationSystem/public/utils/documentRevision.test.mjs', 'ApplicationSystem/public/KeyboardShortcuts/SaveShortcut.test.mjs', 'ApplicationSystem/public/Controls/SaveMapping.test.mjs', 'ApplicationSystem/public/Controls/ControlsMetadata.test.mjs', 'ApplicationSystem/public/PanelInstances/Common/HtmlProperties/FrameProperties.test.mjs', 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/FamilyTextEncoding.test.mjs', 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlBasicFrameEditor.test.mjs', 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HTMLeditorImplParts/RegisterHTMLFallbackHotkeys.test.mjs'] },
   { groups: ['worker', 'filesystem'], label: 'real shared persistence and isolation', command: process.execPath, args: ['--test', `${linux}metadata.test.mjs`, `${linux}wavPersistence.test.mjs`, `${linux}isolation.test.mjs`, `${linux}recovery.test.mjs`, 'ApplicationSystem/routes/api/fileSaveRoutes/persistence/externalChanges.test.mjs', 'ApplicationSystem/routes/api/fileSaveRoutes/persistence/service.test.mjs', 'ApplicationSystem/routes/api/fileSaveRoutes/recoveryRoute.test.mjs'] },
   ...[
     ['HTML full and isolated browser', 'scripts/test-html-editor-regression.mjs'],
     ['persisted Control Mappings browser', 'scripts/test-control-mapping-browser.mjs'],
     ['text and XML family production browser', 'scripts/test-family-production-browser.mjs'],
+    ['Thing Description production browser', 'scripts/test-family-production-browser.mjs', process.execPath, '--thing-description'],
+    ['JSON editor production browser', 'scripts/test-family-production-browser.mjs', process.execPath, '--json-editor'],
+    ['MTL editor production browser', 'scripts/test-family-production-browser.mjs', process.execPath, '--mtl-editor'],
+    ['Universal editor production browser', 'scripts/test-family-production-browser.mjs', process.execPath, '--universal-editor'],
     ['PNG and JPEG browser', 'scripts/test-raster-img1-browser.mjs'],
     ['HTML and MIDI conflict browser', 'scripts/test-external-conflict.mjs'],
     ['source, SVG and CSV browser', 'scripts/test-source-svg-conflict.mjs'],
@@ -28,7 +32,7 @@ const checks = [
     ['GOX browser (simulated persistence)', 'scripts/test-gox-browser.py', 'python3'],
     ['GOX authenticated production browser', 'scripts/test-gox-production-browser.mjs'],
     ['terrain map production persistence browser', 'scripts/test-terrain-map-editor-browser.mjs'],
-  ].map(([label, file, command = process.execPath]) => ({ groups: ['browser'], label, command, args: [file] })),
+  ].map(([label, file, command = process.execPath, ...extra]) => ({ groups: ['browser'], label, command, args: [file, ...extra] })),
 ];
 const group = process.argv[2] || 'all';
 if (!['all', 'preflight', 'component', 'worker', 'browser', 'filesystem'].includes(group) || process.argv.length > 3) {

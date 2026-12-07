@@ -46,10 +46,10 @@ function readRawEntries(storage) {
   }
 }
 
-function writeEntries(entries, storage) {
+function writeEntries(entries, storage, recordedEntry = null) {
   if (!storage) {
     setCachedRecentManifestEntries(entries);
-    saveRecentManifestEntries(entries);
+    saveRecentManifestEntries(entries, recordedEntry);
   }
   const target = safeStorage(storage);
   if (!target) return !storage;
@@ -139,7 +139,7 @@ export function recordEditedFile(pathValue, options = {}) {
     ...getRecentEditedFileEntries(options.storage).filter((entry) => entry.path !== path),
   ].slice(0, MAX_RECENT_EDITED_FILES);
 
-  writeEntries(entries, options.storage);
+  writeEntries(entries, options.storage, entries[0]);
   const target = options.eventTarget || getGlobal();
   if (typeof target.dispatchEvent === "function" && typeof CustomEvent !== "undefined") {
     target.dispatchEvent(new CustomEvent("nodevision-recents-changed", {

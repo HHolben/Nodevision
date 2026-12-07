@@ -17,7 +17,7 @@ let reviews;
 try { reviews = JSON.parse(readFileSync(new URL('./standards-reviews.json', import.meta.url), 'utf8')); }
 catch (error) { console.error(`FAIL standards review record unavailable or invalid: ${error.message}`); process.exit(1); }
 let pending = 0;
-for (const file of report.manualReview) {
+for (const file of new Set([...report.manualReview, ...Object.keys(reviews)])) {
   let reviewed = false;
   try { reviewed = reviewIsCurrent(readFileSync(file), reviews[file]); } catch {}
   if (reviewed) console.log(`PASS manual standards review: ${file}`);

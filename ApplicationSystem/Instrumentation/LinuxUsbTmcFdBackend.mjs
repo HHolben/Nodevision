@@ -4,15 +4,18 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isTekReadOnlyQuery } from './TekReadOnlyQueries.mjs';
 
-export function createLinuxUsbTmcFdBackend({ fd } = {}) {
-  if (!Number.isSafeInteger(fd) || fd < 3) throw TypeError('A trusted, already-open descriptor is required.');
-  const worker = spawn('/usr/bin/python3', ['-I', fileURLToPath(new URL('./LinuxUsbTmcFdWorker.py', import.meta.url))],
+export function createLinuxUsbTmcFdBackend({ fd, spawnWorker = spawn, startupTimeoutMs = 5000, requireUsbTmc = false } = {}) {
+  if (!Number.isSafeInteger(fd) || fd < 3 || typeof spawnWorker !== 'function' || !Number.isSafeInteger(startupTimeoutMs) || startupTimeoutMs < 1 || startupTimeoutMs > 60000 || typeof requireUsbTmc !== 'boolean') throw TypeError('A trusted, already-open descriptor is required.');
+  const worker = spawnWorker('/usr/bin/python3', ['-I', fileURLToPath(new URL('./LinuxUsbTmcFdWorker.py', import.meta.url)), ...(requireUsbTmc ? ['--usbtmc'] : [])],
     { stdio: ['pipe', 'pipe', 'ignore', fd], env: { PATH: '/usr/bin:/bin', LANG: 'C' } });
-  let pending, buffer = '', exited = false, closePromise;
-  const done = new Promise(resolve => worker.once('exit', () => { exited = true; resolve(); }));
-  function fail(error) { if (pending) { const item = pending; pending = undefined; item.reject(error); } }
+  let pending, buffer = '', exited = false, failed = false, closePromise, readyState = 'pending', readyResolve, readyReject;
+  const ready = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; }); ready.catch(() => {});
+  const done = new Promise(resolve => worker.once('close', () => { exited = true; resolve(); }));
+  function fail(error) { failed = true; if (readyState === 'pending') { readyState = 'failed'; readyReject(error); } if (pending) { const item = pending; pending = undefined; item.reject(error); } }
+  const startupTimer = setTimeout(() => { fail(Error('USBTMC worker startup timed out.')); worker.kill('SIGKILL'); }, startupTimeoutMs);
+  startupTimer.unref(); ready.then(() => clearTimeout(startupTimer), () => clearTimeout(startupTimer));
   worker.once('error', error => { fail(error); });
-  worker.once('exit', () => fail(Error('USBTMC I/O worker exited.')));
+  worker.once('exit', () => { exited = true; fail(Error('USBTMC I/O worker exited.')); });
   worker.stdin.on('error', error => { fail(error); if (!exited) worker.kill('SIGKILL'); });
   worker.stdout.on('error', error => { fail(error); if (!exited) worker.kill('SIGKILL'); });
   worker.stdout.setEncoding('utf8');
@@ -20,12 +23,23 @@ export function createLinuxUsbTmcFdBackend({ fd } = {}) {
     buffer += chunk;
     if (buffer.length > 90000) { fail(Error('USBTMC worker response exceeds limit.')); worker.kill('SIGKILL'); return; }
     const end = buffer.indexOf('\n'); if (end < 0) return;
-    if (end !== buffer.length - 1 || !pending) { fail(Error('Unexpected USBTMC worker response.')); worker.kill('SIGKILL'); return; }
+    if (end !== buffer.length - 1 || (readyState !== 'pending' && !pending)) { fail(Error('Unexpected USBTMC worker response.')); worker.kill('SIGKILL'); return; }
     let message; try { message = JSON.parse(buffer); } catch { fail(Error('Malformed USBTMC worker response.')); worker.kill('SIGKILL'); return; }
-    buffer = ''; const item = pending; pending = undefined; item.resolve(message);
+    buffer = '';
+    if (readyState === 'pending') {
+      if (message && Object.keys(message).length === 1 && message.error === 'busy') { fail(Error('USBTMC descriptor is already owned.')); worker.kill('SIGKILL'); return; }
+      if (!message || Object.keys(message).length !== 1 || message.ready !== true) { fail(Error('USBTMC worker ownership is unconfirmed.')); worker.kill('SIGKILL'); return; }
+      readyState = 'ready'; readyResolve(); return;
+    }
+    const item = pending; pending = undefined; item.resolve(message);
   });
   async function exchange(request, signal) {
-    if (exited || closePromise || pending || signal?.aborted) throw Error('USBTMC I/O worker unavailable.');
+    if (exited || failed || closePromise || pending) throw Error('USBTMC I/O worker unavailable.');
+    if (signal?.aborted) throw Error('USBTMC I/O cancelled.');
+    const cancelStartup = () => { fail(Error('USBTMC I/O cancelled.')); worker.kill('SIGKILL'); };
+    signal?.addEventListener('abort', cancelStartup, { once: true });
+    try { if (signal?.aborted) cancelStartup(); await ready; } finally { signal?.removeEventListener('abort', cancelStartup); }
+    if (exited || failed || closePromise || pending || signal?.aborted) throw Error('USBTMC I/O worker unavailable.');
     let cancel;
     try {
       const result = new Promise((resolve, reject) => { pending = { resolve, reject }; });
@@ -56,6 +70,6 @@ export function createLinuxUsbTmcFdBackend({ fd } = {}) {
       const limit = Math.min(maxBytes, 65536), response = await exchange({ read: limit }, signal);
       if (!response || Object.keys(response).length !== 1 || typeof response.data !== 'string' || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(response.data)) throw Error('Invalid USBTMC read response.');
       const bytes = Buffer.from(response.data, 'base64'); if (bytes.length > limit) throw Error('USBTMC read exceeded limit.'); return bytes;
-    }, close
+    }, close, ready, terminated: done
   });
 }

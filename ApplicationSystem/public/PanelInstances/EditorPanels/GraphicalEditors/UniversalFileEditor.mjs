@@ -8,15 +8,17 @@ import {
   escapeHTML,
   extOf,
   likelyTextByExtension,
-  setGlobalBinaryHook,
-  setGlobalTextHooks,
 } from "./UniversalFileEditor/utils.mjs";
 
-const NOTEBOOK_BASE = "/Notebook";
+import { createFamilyTextSession } from './FamilyTextSession.mjs';
+import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
+import { fetchArrayBuffer } from './FamilyEditorCommon.mjs';
 const TEXT_PREVIEW_LIMIT = 2 * 1024 * 1024; // 2 MB
 
 export async function renderEditor(filePath, container) {
   if (!container) throw new Error("Container required");
+  let session, disposed = false;
+  container.__nvActiveEditorCleanup = () => { disposed = true; session?.destroy(); };
   container.innerHTML = "";
   window.NodevisionState = window.NodevisionState || {};
   window.NodevisionState.currentMode = "UniversalEditing";
@@ -52,10 +54,8 @@ export async function renderEditor(filePath, container) {
   wrapper.appendChild(body);
 
   try {
-    const res = await fetch(`${NOTEBOOK_BASE}/${filePath}`);
-    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-
-    const buffer = await res.arrayBuffer();
+    const buffer = await fetchArrayBuffer(filePath);
+    if (disposed) return;
     const bytes = new Uint8Array(buffer);
     const extension = extOf(filePath);
     const textByExt = likelyTextByExtension(extension);
@@ -84,12 +84,15 @@ export async function renderEditor(filePath, container) {
       ].join(";");
       body.appendChild(textarea);
 
-      setGlobalTextHooks(filePath, () => textarea.value);
-      status.textContent = `Text mode (${bytes.byteLength.toLocaleString()} bytes)`;
-      return;
+      session = await createFamilyTextSession({ filePath, host:container, textarea, bytes:buffer, mode:'UniversalEditing' });
+      if (disposed) { session.destroy(); return; }
+      status.textContent = session.formatError() || `Text mode (${bytes.byteLength.toLocaleString()} bytes)`;
+      return session;
     }
 
-    let replacementBase64 = "";
+    let replacementBase64 = '', selectionVersion = 0;
+    session = await createFamilyBinarySession({ filePath, host:container, bytes:buffer, mode:'UniversalEditing', content:() => replacementBase64 });
+    if (disposed) { session.destroy(); return; }
 
     const binaryPanel = document.createElement("div");
     binaryPanel.style.cssText = [
@@ -119,8 +122,9 @@ export async function renderEditor(filePath, container) {
     picked.textContent = "No replacement file loaded.";
 
     fileInput.addEventListener("change", async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
+      if (disposed || window.__nvActiveFamilyBinaryContext !== session) return;
+      const version = ++selectionVersion, file = fileInput.files?.[0];
+      if (!file) { session.cleared(); picked.textContent = 'No replacement file loaded.'; return; }
 
       const dataURL = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -129,8 +133,9 @@ export async function renderEditor(filePath, container) {
         reader.readAsDataURL(file);
       });
 
-      const b64 = String(dataURL).split(",")[1] || "";
-      replacementBase64 = b64;
+      if (disposed || version !== selectionVersion || window.__nvActiveFamilyBinaryContext !== session) return;
+      replacementBase64 = String(dataURL).split(',')[1] || '';
+      session.changed();
       picked.textContent = `Ready to save replacement: ${file.name} (${file.size.toLocaleString()} bytes)`;
       status.textContent = "Replacement loaded. Press Save to write file.";
     });
@@ -139,9 +144,10 @@ export async function renderEditor(filePath, container) {
     binaryPanel.appendChild(picked);
     body.appendChild(binaryPanel);
 
-    setGlobalBinaryHook(filePath, () => replacementBase64);
     status.textContent = `Binary mode (${bytes.byteLength.toLocaleString()} bytes)`;
+    return session;
   } catch (err) {
+    if (disposed) return;
     body.innerHTML = `<div style="color:#b00020;font:13px monospace;">Failed to load file: ${escapeHTML(err.message)}</div>`;
     status.textContent = "Load failed";
   }

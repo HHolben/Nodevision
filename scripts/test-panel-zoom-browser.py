@@ -5,7 +5,10 @@ import pathlib
 import subprocess
 import threading
 import mimetypes
+import json
 import sys
+import urllib.parse
+import uuid
 root = pathlib.Path(__file__).resolve().parents[1]
 public = root / 'ApplicationSystem/public'
 stubs = {
@@ -15,13 +18,18 @@ stubs = {
     '/TemplateSystem/NodevisionOverlayPanel.mjs': 'export function openNodevisionOverlayPanel() {}',
     '/ToolbarJSONfiles/insertMediaPanel.mjs': 'export function registerSvgEditorContextForInsertMedia() {return {dispose(){}}}',
 }
+previews = {}
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
     def do_GET(self):
-        resource = self.path.split('?')[0]
+        parsed = urllib.parse.urlsplit(self.path)
+        resource = parsed.path
+        preview_id = urllib.parse.parse_qs(parsed.query).get('__nv_html_preview', [None])[0]
         mime = 'text/javascript'
-        if resource == '/':
+        if preview_id in previews and resource.startswith('/Notebook/'):
+            content, mime = previews[preview_id], 'text/html'
+        elif resource == '/':
             content = '<!doctype html><pre id="result">RUNNING</pre><script src="/vendor/cytoscape/cytoscape.min.js"></script><script type="module" src="/scripts/panel-zoom-browser.mjs"></script>'
             if '--application-zoom' in sys.argv:
                 content = content.replace('/scripts/panel-zoom-browser.mjs', '/scripts/application-zoom-browser.mjs')
@@ -47,8 +55,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
             mime = 'text/javascript' if file.suffix in ['.js', '.mjs'] else mimetypes.guess_type(str(file))[0] or 'application/octet-stream'
         self.send_response(200)
         self.send_header('Content-Type', mime)
+        if preview_id in previews:
+            self.send_header('Content-Security-Policy', "sandbox allow-same-origin; default-src 'none'; style-src 'unsafe-inline'")
         self.end_headers()
         self.wfile.write(content.encode() if isinstance(content, str) else content)
+    def do_POST(self):
+        if self.path != '/api/html-image-previews':
+            self.send_error(404)
+            return
+        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        preview_id = uuid.uuid4().hex
+        previews[preview_id] = body['html']
+        response = json.dumps({'id': preview_id}).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(response)
+    def do_DELETE(self):
+        previews.pop(self.path.rsplit('/', 1)[-1], None)
+        self.send_response(204)
+        self.end_headers()
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 try:

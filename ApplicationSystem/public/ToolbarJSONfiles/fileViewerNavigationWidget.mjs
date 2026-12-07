@@ -8,8 +8,8 @@ import {
 } from "/RecentFileNavigation.mjs";
 import {
   findAdjacentNotebookPage,
-  normalizeNotebookPagePath,
 } from "/FileViewNavigation/NotebookPageTraversal.mjs";
+import { normalizeNotebookFilesystemPath } from "/utils/notebookPath.mjs";
 import {
   commitFileViewHistoryMove,
   getFileViewHistoryState,
@@ -95,10 +95,10 @@ function publishFileViewSelection(path) {
 }
 
 function requestFileViewPath(pathValue, onAccepted = () => {}) {
-  const path = normalizeNotebookPagePath(pathValue);
+  const path = normalizeNotebookFilesystemPath(pathValue);
   if (!path) return false;
   const accepted = (selectedPath = path) => {
-    const clean = normalizeNotebookPagePath(selectedPath || path);
+    const clean = normalizeNotebookFilesystemPath(selectedPath || path);
     onAccepted(clean);
     publishFileViewSelection(clean);
     if (!window._selectedFileProxyInstalled && typeof window.updateViewPanel === "function") {

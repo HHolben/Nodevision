@@ -1,84 +1,13 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/FileViewParts/ResolveNotebookDocumentLink.mjs
 // This module implements resolve Notebook Document Link behavior for the FileView feature. Its dependencies and instance state are supplied explicitly so other editor instances remain independent.
 
-import { isUnsupportedLinkProtocol, normalizeResolvedNotebookPath, dirnamePath, decodeHashSafely, splitHrefParts, decodeUriSafely, stripNotebookLinkRoot, sameNotebookPath, uniqueValues } from "./RetainFileViewSelectionFollower.mjs";
+import { uniqueValues } from "./RetainFileViewSelectionFollower.mjs";
 import { getActiveFilePath } from "./ShowGraphLinkInFileView.mjs";
 import { navigationState } from "./CancelScheduledSelectedFileViewRender.mjs";
+import { resolveViewerHref } from "./ResolveViewerHref.mjs";
 
-// Resolve Notebook Document Link operations.
 export function resolveNotebookDocumentLink(rawHref, sourcePath) {
-  const href = String(rawHref || "").trim();
-  if (!href || isUnsupportedLinkProtocol(href)) return null;
-  const currentPath = normalizeResolvedNotebookPath(sourcePath || getActiveFilePath());
-  const sourceDir = dirnamePath(currentPath);
-  if (href.startsWith("#")) {
-    return currentPath ? {
-      path: currentPath,
-      hash: decodeHashSafely(href.slice(1)),
-      isDirectory: false,
-      isSameDocumentAnchor: true
-    } : null;
-  }
-  let pathPart = "";
-  let hash = "";
-  let isRootRelative = false;
-  let explicitlyDirectory = false;
-  if (/^https?:\/\//i.test(href)) {
-    let parsed = null;
-    try {
-      parsed = new URL(href);
-    } catch {
-      return null;
-    }
-    if (parsed.origin !== window.location.origin) return null;
-    const lowerPath = parsed.pathname.toLowerCase();
-    if (!lowerPath.startsWith("/notebook/") && !lowerPath.startsWith("/php/") && !parsed.pathname.includes(".") && !parsed.pathname.endsWith("/")) {
-      return null;
-    }
-    pathPart = parsed.pathname;
-    hash = parsed.hash ? decodeHashSafely(parsed.hash.slice(1)) : "";
-    isRootRelative = true;
-    explicitlyDirectory = pathPart.endsWith("/");
-  } else {
-    const parts = splitHrefParts(href);
-    pathPart = parts.path;
-    hash = parts.hash;
-    isRootRelative = pathPart.startsWith("/") || pathPart.toLowerCase().startsWith("notebook/") || pathPart.toLowerCase().startsWith("php/");
-    explicitlyDirectory = pathPart.endsWith("/");
-  }
-  if (!pathPart) {
-    return currentPath && hash ? {
-      path: currentPath,
-      hash,
-      isDirectory: false,
-      isSameDocumentAnchor: true
-    } : null;
-  }
-  let candidate = decodeUriSafely(pathPart).replace(/\\/g, "/");
-  if (candidate.startsWith("/")) {
-    const lowerCandidate = candidate.toLowerCase();
-    if (lowerCandidate.startsWith("/notebook/") || lowerCandidate.startsWith("/php/")) {
-      candidate = stripNotebookLinkRoot(candidate);
-    } else {
-      const rootCandidate = candidate.replace(/^\/+/, "");
-      if (!rootCandidate || !rootCandidate.includes(".") && !candidate.endsWith("/")) {
-        return null;
-      }
-      candidate = rootCandidate;
-    }
-  } else if (isRootRelative) {
-    candidate = stripNotebookLinkRoot(candidate);
-  } else {
-    candidate = sourceDir ? sourceDir + "/" + candidate : candidate;
-  }
-  const targetPath = normalizeResolvedNotebookPath(candidate).replace(/\/+$/, "");
-  if (!targetPath) return null;
-  return {
-    path: targetPath,
-    hash,
-    isDirectory: explicitlyDirectory || !targetPath.includes("."),
-    isSameDocumentAnchor: sameNotebookPath(targetPath, currentPath) && Boolean(hash)
-  };
+  return resolveViewerHref(rawHref, sourcePath || getActiveFilePath(), window.location.origin);
 }
 
 export function getAnchorFromClick(event) {
@@ -110,7 +39,7 @@ export function isNavigatorPanelOpen(panelType) {
 
 export function getLinkNavigatorCandidates() {
   const selectionSource = navigationState.getLastFileSelectionPanelType?.();
-  if (selectionSource) return [selectionSource];
   const activeInfoPanel = window.NodevisionState?.activePanelType;
-  return uniqueValues([navigationState.getLastInfoPanelType?.(), activeInfoPanel === "FileManager" || activeInfoPanel === "GraphManager" ? activeInfoPanel : null, "FileManager", "GraphManager"]);
+  return uniqueValues([activeInfoPanel === "FileManager" || activeInfoPanel === "GraphManager" ? activeInfoPanel : null,
+    navigationState.getLastInfoPanelType?.(), selectionSource, "FileManager", "GraphManager"]);
 }

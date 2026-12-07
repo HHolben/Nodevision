@@ -149,6 +149,7 @@ try {
   result.checks.push('spectrum analysis measures the coherent 1 kHz, 1 V peak sine from acquired samples');
   await evaluate("document.getElementById('generator-destination').value='ch2'", sessionId); await clickTrusted('generator-connect');
   if (!await evaluate("document.getElementById('generator-connection').textContent.includes('CH1') && document.getElementById('generator-connection').textContent.includes('CH2')", sessionId)) throw Error('Both virtual connections were not retained');
+  if (!await evaluate("(()=>{const text=document.getElementById('generator-connection').textContent;return text.includes('sampled signal')&&text.includes('permission granted')&&text.includes('owned by Protected function generator')})()", sessionId)) throw Error('Virtual generator connection details are incomplete');
   await evaluate("document.getElementById('scope-channel').value='ch2'", sessionId); await clickTrusted('scope-start');
   await waitFor("document.getElementById('scope-review').open", 'CH2 virtual review did not open'); await clickTrusted('scope-approve');
   await waitFor("document.getElementById('scope-view').textContent.startsWith('CH2')", 'CH2 virtual acquisition did not complete');
@@ -228,6 +229,8 @@ try {
   result.frames = await evaluate("document.getElementById('document-info').textContent", sessionId);
   const generatedFrames = Number(process.env.NODEVISION_TEST_GENERATED_FRAMES || 2048), generatedRate = Number(process.env.NODEVISION_TEST_GENERATED_RATE || 48000);
   if (!Number.isSafeInteger(generatedFrames) || generatedFrames < 128 || generatedFrames > 1440000 || ![44100, 48000].includes(generatedRate)) throw Error('Invalid generated capture configuration');
+  const generatedCapabilities = await evaluate("({audioData:typeof AudioData,trackGenerator:typeof MediaStreamTrackGenerator,videoTrackGenerator:typeof VideoTrackGenerator})", sessionId);
+  console.log('NV_GENERATED_MEDIA_CAPABILITIES ' + JSON.stringify(generatedCapabilities));
   const generatedMedia = await evaluate(`import('./generated-probe.js').then(module => module.runGeneratedMediaProbe(${generatedFrames}, ${generatedRate}))`, sessionId);
   const fakeProbe = await build({ entryPoints: [path.join(repo, 'ApplicationSystem/Instrumentation/test/FakeBrowserMicrophoneProbe.mjs')], bundle: true, write: false, platform: 'browser', format: 'esm', target: 'chrome110', logLevel: 'silent' });
   const prefix = new URL(protectedServer.url).pathname;

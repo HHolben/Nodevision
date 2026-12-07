@@ -14,8 +14,8 @@ function frameFixture() {
     removeAttribute(name) { attributes.delete(name); },
     addEventListener(name, handler) { if (!events.has(name)) events.set(name, new Set()); events.get(name).add(handler); },
     removeEventListener(name, handler) { events.get(name)?.delete(handler); if (!events.get(name)?.size) events.delete(name); },
-    set src(value) { assert.equal(attributes.get('sandbox'), 'allow-scripts'); this.url = value; },
-    set srcdoc(value) { assert.equal(attributes.get('sandbox'), 'allow-scripts'); this.documentText = value; }
+    set src(value) { assert.ok(['allow-scripts', 'allow-same-origin'].includes(attributes.get('sandbox'))); this.url = value; },
+    set srcdoc(value) { assert.ok(['allow-scripts', 'allow-same-origin'].includes(attributes.get('sandbox'))); this.documentText = value; }
   };
   return { frame, attributes, events };
 }
@@ -38,6 +38,9 @@ globalThis.fetch = async (url, options = {}) => {
   return { ok: true, headers: { get: () => documentPolicy }, text: async () => '<html><head></head><body><img src="image.png"></body></html>' };
 };
 registerHooks({ resolve(specifier, context, nextResolve) {
+  if (specifier === './HtmlViewerNavigationBridge.mjs' && context.parentURL.endsWith('/ViewHTML.mjs')) {
+    return { url: 'data:text/javascript,export function mountExecutableLinkConfirmation() { return () => {}; }', shortCircuit: true };
+  }
   if (specifier === '/panels/createToolbar.mjs' && context.parentURL.endsWith('/ViewHTML.mjs')) {
     return { url: 'data:text/javascript,export function updateToolbarState() {}', shortCircuit: true };
   }
@@ -50,6 +53,8 @@ const normal = frameFixture();
 await renderFile('folder/page.html', panel, normal.frame, '/Notebook', { background: true });
 assert.equal(requests[0].url, '/Notebook/folder/page.html');
 assert.equal(normal.frame.url, '/Notebook/folder/page.html?__nv_html_preview=preview');
+assert.equal(normal.attributes.get('sandbox'), 'allow-same-origin');
+assert.equal(JSON.parse(requests.find(entry => entry.url === '/api/html-image-previews').options.body).passive, true);
 assert.match(JSON.parse(requests.find(entry => entry.url === '/api/html-image-previews').options.body).html, /src="http:\/\/localhost\/api\/html-image-content\/token"/);
 assert.equal(normal.events.has('load'), true);
 for (const listener of normal.events.get('load')) listener();

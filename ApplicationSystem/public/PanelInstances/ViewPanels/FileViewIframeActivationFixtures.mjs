@@ -108,7 +108,7 @@ export function loadFileViewHelpers(source) {
     "updateToolbarState",
     "setStatus",
     "getLiveFileContentForPath",
-    "const incrementPerformanceCounter = () => {};\n" + transformed + "\nreturn { installIframeActivation, cleanupViewIframeActivation, activateFileViewHost };"
+    "const incrementPerformanceCounter = () => {}; const normalizeNotebookFilesystemPath = normalizeNotebookRelativePath;\n" + transformed + "\nreturn { installIframeActivation, cleanupViewIframeActivation, activateFileViewHost };"
   );
 }
 

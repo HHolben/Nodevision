@@ -69,6 +69,6 @@ export async function checkHtmlViewerZoom({ panel, wheel, tick, ok }, timings) {
   await renderFile('second.html',other,second,'/Notebook',{liveContent:{content:'<main id="second">Second viewer</main>'}});await loaded;await tick();window.activeCell=other;
   wheel(second.contentDocument.body);wheel(second.contentDocument.body,{altKey:false});
   ok(getPanelZoomState(other).zoom>1 && getPanelZoomState(other,'semantic').zoom>1 && getPanelZoomState(host).zoom===1 && getPanelZoomState(host,'semantic').zoom===1,'viewer scales isolated');
-  other._dispose();host._dispose();ok(!getPanelZoomCapabilities(host).geometric && !getPanelZoomCapabilities(host).semantic && iframe.__nvHtmlViewerZoomCleanup===null,'both modes clean up');
+  other._dispose();host._dispose();ok(!getPanelZoomCapabilities(host).geometric && !getPanelZoomCapabilities(host).semantic && iframe.__nvZoomBridgeCleanup===null,'both modes clean up');
   ok(iframe.style.transform==='' && iframe.style.zoom==='','disposal restores frame styles');host.remove();other.remove();toolbar.remove();
 }

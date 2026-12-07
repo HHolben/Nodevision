@@ -5,19 +5,16 @@ import {
   resetEditorHooks,
   ensureNodevisionState,
   createBaseLayout,
-  fetchText,
-  saveText,
+  fetchArrayBuffer,
   escapeHTML,
   countWords,
 } from "./FamilyEditorCommon.mjs";
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { setWordCount } from "/StatusBar.mjs";
 import { applyEquationActionToInput } from "/Equation/EquationExpressionEditor.mjs";
+import { createFamilyTextSession } from './FamilyTextSession.mjs';
 
 const EQUATION_MODE = "EquationEditing";
-let textareaRef = null;
-let previewRef = null;
-let filePathRef = null;
 let mathJaxReady = null;
 
 function ensureMathJax() {
@@ -36,7 +33,7 @@ function ensureMathJax() {
   return mathJaxReady.catch(() => {});
 }
 
-function renderPreview(latex = "") {
+function renderPreview(previewRef, latex = "") {
   if (!previewRef) return;
   previewRef.innerHTML = latex.trim()
     ? `\\(${escapeHTML(latex)}\\)`
@@ -49,35 +46,15 @@ function renderPreview(latex = "") {
   }
 }
 
-function markDirty() {
-  if (window.NodevisionState?.fileIsDirty) return;
-  updateToolbarState({ fileIsDirty: true });
-}
-
-function handleEquationToolbarAction(actionKey) {
-  const handled = applyEquationActionToInput(textareaRef, actionKey, { dialect: "latex" });
-  if (!handled) console.warn("Unhandled equation toolbar action:", actionKey);
-}
-
-function handleInput() {
-  if (!textareaRef) return;
-  const value = textareaRef.value || "";
-  renderPreview(value);
-  setWordCount(countWords(value));
-  markDirty();
-}
-
 export async function renderEditor(filePath, container) {
   resetEditorHooks();
   ensureNodevisionState(EQUATION_MODE);
-  filePathRef = filePath;
-
   const { body, status } = createBaseLayout(container, `LaTeX Equation — ${filePath}`);
 
   const editorWrapper = document.createElement("div");
   editorWrapper.style.cssText = "display:flex;gap:12px;height:100%;";
 
-  textareaRef = document.createElement("textarea");
+  const textareaRef = document.createElement("textarea");
   textareaRef.id = "latex-equation-editor";
   textareaRef.style.cssText = [
     "flex:1",
@@ -92,7 +69,7 @@ export async function renderEditor(filePath, container) {
     "color:#111",
   ].join(";");
 
-  previewRef = document.createElement("div");
+  const previewRef = document.createElement("div");
   previewRef.id = "latex-preview";
   previewRef.style.cssText = [
     "flex:1",
@@ -111,7 +88,14 @@ export async function renderEditor(filePath, container) {
   editorWrapper.appendChild(previewRef);
   body.appendChild(editorWrapper);
 
-  textareaRef.addEventListener("input", handleInput);
+  const handleEquationToolbarAction = actionKey => {
+    const handled = applyEquationActionToInput(textareaRef, actionKey, { dialect: "latex" });
+    if (!handled) console.warn("Unhandled equation toolbar action:", actionKey);
+  };
+  textareaRef.addEventListener("input", () => {
+    renderPreview(previewRef, textareaRef.value);
+    setWordCount(countWords(textareaRef.value));
+  });
 
   window.NodevisionState = window.NodevisionState || {};
   window.NodevisionState.activeActionHandler = handleEquationToolbarAction;
@@ -123,22 +107,22 @@ export async function renderEditor(filePath, container) {
     fileIsDirty: false,
   });
 
+  let bytes;
   try {
-    const text = await fetchText(filePath);
-    textareaRef.value = text;
-    status.textContent = `Loaded (${text.length.toLocaleString()} chars)`;
-  } catch {
+    bytes = await fetchArrayBuffer(filePath);
+    textareaRef.value = new TextDecoder().decode(bytes);
+    status.textContent = `Loaded (${textareaRef.value.length.toLocaleString()} chars)`;
+  } catch (error) {
+    if (!String(error.message).startsWith('404 ')) throw error;
+    bytes = null;
     textareaRef.value = "";
     status.textContent = "New equation file";
   }
 
-  renderPreview(textareaRef.value);
+  renderPreview(previewRef, textareaRef.value);
   setWordCount(countWords(textareaRef.value));
-
-  window.getEditorMarkdown = () => textareaRef?.value || "";
-  window.saveMDFile = async (path = filePathRef) => {
-    await saveText(path, textareaRef?.value || "");
-    updateToolbarState({ fileIsDirty: false });
-  };
-  window.saveWYSIWYGFile = window.saveMDFile;
+  const session = await createFamilyTextSession({ filePath, host:container, textarea:textareaRef, bytes, mode:EQUATION_MODE,
+    onActivate:() => updateToolbarState({ activeActionHandler:handleEquationToolbarAction }) });
+  if (session.formatError()) status.textContent = `${session.formatError()} Use an encoding-aware editor to edit this file.`;
+  return session;
 }

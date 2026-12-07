@@ -3,7 +3,7 @@
 
 import { FileViewModuleState, handleNodevisionSelectionChanged, LIVE_FILE_VIEWER_STORAGE_KEY } from "./CancelScheduledSelectedFileViewRender.mjs";
 import { getActiveFilePath } from "./ShowGraphLinkInFileView.mjs";
-import { normalizeNotebookRelativePath } from "/utils/notebookPath.mjs";
+import { normalizeNotebookFilesystemPath } from "/utils/notebookPath.mjs";
 
 // Retain File View Selection Follower operations.
 export function retainFileViewSelectionFollower() {
@@ -90,7 +90,7 @@ export function decodeHashSafely(value = "") {
 }
 
 export function normalizeResolvedNotebookPath(value = "") {
-  const clean = normalizeNotebookRelativePath(value || "");
+  const clean = normalizeNotebookFilesystemPath(value || "");
   const parts = [];
   clean.split("/").forEach(part => {
     if (!part || part === ".") return;

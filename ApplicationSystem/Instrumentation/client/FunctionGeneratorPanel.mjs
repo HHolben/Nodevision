@@ -3,6 +3,7 @@
 
 import { createSimulatedFunctionGenerator } from '../SimulatedFunctionGenerator.mjs';
 import { createVirtualInstrumentConnection } from '../VirtualInstrumentConnection.mjs';
+import { createGeneratorAmplitudeEndpoint } from './GeneratorAmplitudeEndpoint.mjs';
 
 export function createFunctionGeneratorPanel(service, document) {
   const el = id => document.getElementById(id), admin = service.trusted.permissionAdmin, generator = createSimulatedFunctionGenerator();
@@ -37,6 +38,8 @@ export function createFunctionGeneratorPanel(service, document) {
       context.stroke(); el('generator-preview-info').textContent = `Preview only · ${duration.toPrecision(4)} s · ±${span.toPrecision(4)} V`;
     } catch { el('generator-preview-info').textContent = 'Preview unavailable for this configuration.'; }
   }
+  const amplitudeEndpoint = createGeneratorAmplitudeEndpoint({ service, principal, owner, runtimeId: registered.runtimeId, channelId, getOutput: () => output, isDisposed: () => disposed,
+    onChanged(actual) { el('generator-amplitude').value = String(actual.amplitude); el('generator-actual').textContent = `Configured: ${actual.waveform} · ${actual.frequencyHz} Hz · ${actual.amplitude} V ${actual.amplitudeRepresentation} · ${actual.offsetVolts} V offset`; preview(); status('Simulated amplitude updated through reviewed virtual connection.'); } });
   for (const id of ['generator-waveform', 'generator-frequency', 'generator-amplitude', 'generator-amplitude-kind', 'generator-offset', 'generator-phase', 'generator-duty']) el(id).addEventListener('input', preview);
   preview();
   function request(name, value) {
@@ -66,17 +69,19 @@ export function createFunctionGeneratorPanel(service, document) {
   el('generator-review').addEventListener('close', () => { if (pending) { admin.cancelRequest(pending.id); pending = undefined; status('Output review cancelled.'); } });
   el('generator-disable').addEventListener('click', run(() => { output.disable(); status('Simulated output disabled.'); }));
   function describeConnections() {
-    el('generator-connection').textContent = connections.size ? [...connections.keys()].map(id => `Simulated OUT1 → scope ${id.toUpperCase()} · V`).join(' · ') : 'Virtual output disconnected.';
+    const permission = service.consumer.permissions.evaluate(principal, operation('enable-output')).status;
+    el('generator-connection').textContent = connections.size ? [...connections].map(([id, connection]) => `Simulated OUT1 → scope ${id.toUpperCase()} · sampled signal · V to V · permission ${permission} · ${connection.connected ? 'connected' : 'disconnected'} · owned by Protected function generator session`).join(' · ') : 'Virtual output disconnected.';
   }
+  const unwatchPermissions = admin.subscribe(() => { queueMicrotask(() => { if (!disposed) describeConnections(); }); });
   function disconnectAll() { for (const connection of connections.values()) connection.disconnect(); connections.clear(); describeConnections(); }
   el('generator-revoke').addEventListener('click', run(event => { if (!event.isTrusted) throw Error('Revocation requires a direct user action.'); if (enableRule) admin.revoke(enableRule); disconnectAll(); status('Simulated output authorization revoked.'); }));
   el('generator-connect').addEventListener('click', run(() => {
     const target = el('generator-destination').value;
     if (!destination?.channels?.[target]) throw Error('Simulated scope destination unavailable.');
     if (connections.has(target)) throw Error('The selected scope input already has a connection.');
-    connections.set(target, createVirtualInstrumentConnection({ source: generator, sourceDevice: registered.runtimeId, sourceChannel: channelId, destinationDevice: destination.runtimeId, destinationChannel: destination.channels[target] })); describeConnections();
+    connections.set(target, createVirtualInstrumentConnection({ source: generator, sourceDevice: registered.runtimeId, sourceChannel: channelId, destinationDevice: destination.runtimeId, destinationChannel: destination.channels[target], owner, authorized: () => service.consumer.permissions.evaluate(principal, operation('enable-output')).status === 'granted' })); describeConnections();
   }));
   el('generator-disconnect').addEventListener('click', run(() => { const target = el('generator-destination').value; connections.get(target)?.disconnect(); connections.delete(target); describeConnections(); }));
-  return Object.freeze({ setDestination(value) { destination = value; }, getConnection(channel) { const connection = connections.get(channel); if (!connection?.connected) throw Error(`Connect the simulated generator to scope ${channel.toUpperCase()} first.`); return connection; },
-    dispose() { if (disposed) return; clearInterval(stateTimer); if (pending) admin.cancelRequest(pending.id); disconnectAll(); output.dispose(); generator.dispose(); admin.disposePrincipal(principal); admin.disposeSession(owner); provider.deregister(); disposed = true; } });
+  return Object.freeze({ amplitudeEndpoint, setDestination(value) { destination = value; }, getConnection(channel) { const connection = connections.get(channel); if (!connection?.connected) throw Error(`Connect the simulated generator to scope ${channel.toUpperCase()} first.`); return connection; },
+    dispose() { if (disposed) return; clearInterval(stateTimer); if (pending) admin.cancelRequest(pending.id); unwatchPermissions(); disconnectAll(); output.dispose(); generator.dispose(); admin.disposePrincipal(principal); admin.disposeSession(owner); provider.deregister(); disposed = true; } });
 }

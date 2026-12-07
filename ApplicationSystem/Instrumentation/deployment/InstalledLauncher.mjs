@@ -4,10 +4,12 @@
 import { launchProtectedBrowser } from '../ProtectedBrowserLauncher.mjs';
 
 const args = process.argv.slice(2), options = { prebuilt: true };
-for (let i = 0; i < args.length; i += 2) {
-  const key = { '--recording-directory': 'recordingDirectory', '--profile-root': 'profileRoot' }[args[i]];
-  if (!key || !args[i + 1] || options[key]) throw Error('Usage: InstalledLauncher.mjs [--recording-directory PRIVATE_DIRECTORY] [--profile-root PRIVATE_DIRECTORY]');
-  options[key] = args[i + 1];
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === '--simulate-usbtmc-worker' && !options.fakeUsbTmcOsWorker) { options.fakeUsbTmcOsWorker = true; continue; }
+  const key = { '--recording-directory': 'recordingDirectory', '--profile-root': 'profileRoot' }[arg];
+  if (!key || !args[i + 1] || args[i + 1].startsWith('--') || options[key]) throw Error('Usage: InstalledLauncher.mjs [--recording-directory PRIVATE_DIRECTORY] [--profile-root PRIVATE_DIRECTORY] [--simulate-usbtmc-worker]');
+  options[key] = args[++i];
 }
 const launch = await launchProtectedBrowser(options);
 console.log('Installed instrumentation: simulation only; physical devices remain disabled.');

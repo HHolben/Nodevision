@@ -131,3 +131,5 @@ The final run passed 6 simulated policy tests, 21 MIDI/WAV component tests, 8 sh
 | terrain map production persistence browser | 4.727 s |
 
 A passing gate applies only to the listed cases. The [format inventory](r1-editor-format-inventory.md) and [command audit](r1-command-routing-audit.md) record the substantial remaining coverage. No candidate or final release is certified.
+
+The later isolated R1 continuation, including its exact source hashes, current real-worker evidence, blocked enforcing-SELinux check and outstanding unconditional editor writes, is recorded in [R1 regression results](nodevision-regression-results.md) and the [editor inventory](r1-editor-format-inventory.md). For the affected installation, retain `npm run diagnose:persistence -- --dir "$PWD/Notebook"`; physical Ctrl+S, toolbar Save, edited save-and-reopen, and enforcing-SELinux behavior still require actual installation evidence.

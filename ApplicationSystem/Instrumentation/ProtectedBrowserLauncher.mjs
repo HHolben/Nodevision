@@ -9,7 +9,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startProtectedInstrumentationServer } from './ProtectedInstrumentationServer.mjs';
 
-export async function launchProtectedBrowser({ browser = 'chromium', browserArguments = [], serverPort = 0, allowMicrophone = false, prebuilt = false, profileRoot, recordingDirectory } = {}) {
+export async function launchProtectedBrowser({ browser = 'chromium', browserArguments = [], serverPort = 0, allowMicrophone = false, prebuilt = false, profileRoot, recordingDirectory, fakeUsbTmcOsWorker = false } = {}) {
   let profileBase = tmpdir(), rootIdentity = '';
   if (profileRoot !== undefined) {
     if (typeof profileRoot !== 'string' || !isAbsolute(profileRoot) || typeof process.getuid !== 'function') throw Error('An absolute private profile root is required.');
@@ -22,7 +22,7 @@ export async function launchProtectedBrowser({ browser = 'chromium', browserArgu
   let server, watchdog;
   try {
     await writeFile(join(profile, '.nodevision-owned'), marker, { flag: 'wx', mode: 0o600 });
-    server = await startProtectedInstrumentationServer({ port: serverPort, allowMicrophone, prebuilt, recordingDirectory });
+    server = await startProtectedInstrumentationServer({ port: serverPort, allowMicrophone, prebuilt, recordingDirectory, fakeUsbTmcOsWorker });
     watchdog = fork(fileURLToPath(new URL('./ProtectedBrowserWatchdog.mjs', import.meta.url)), [profile, marker, profileBase, rootIdentity], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
     let startedResolve, startedReject, closedResolve, closedReject, closedMessage = false;
     const started = new Promise((resolve, reject) => { startedResolve = resolve; startedReject = reject; });

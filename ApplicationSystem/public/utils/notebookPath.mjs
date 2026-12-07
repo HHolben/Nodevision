@@ -31,6 +31,14 @@ export function normalizeNotebookFilePath(inputPath) {
   return normalizeNotebookRelativePath(inputPath, { stripSuffix: false });
 }
 
+// Filesystem paths are already decoded; percent signs and URL delimiters are names.
+export function normalizeNotebookFilesystemPath(inputPath) {
+  let cleaned = String(inputPath ?? '').replace(/\\/g, '/').trim().replace(/^\/+/, '');
+  if (cleaned.toLowerCase() === 'notebook') return '';
+  if (cleaned.toLowerCase().startsWith('notebook/')) cleaned = cleaned.slice('Notebook/'.length);
+  return normalizeNotebookRelativeParts(cleaned) || '';
+}
+
 export function toNotebookAssetUrl(relativePath, { base = "/Notebook" } = {}) {
   const baseUrl = trimTrailingSlashes(base || "/Notebook");
   const parts = String(relativePath || "")

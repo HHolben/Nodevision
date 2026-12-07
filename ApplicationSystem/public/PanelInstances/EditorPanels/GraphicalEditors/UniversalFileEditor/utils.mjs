@@ -1,7 +1,5 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/UniversalFileEditor/utils.mjs
-// This file defines helper utilities for the UniversalFileEditor module in Nodevision. It detects text content, escapes HTML, and sends save requests to the server API.
-
-const SAVE_ENDPOINT = "/api/save";
+// This file defines helper utilities for the UniversalFileEditor module in Nodevision. It detects text content and escapes HTML.
 
 export function escapeHTML(str = "") {
   return String(str)
@@ -87,44 +85,5 @@ export function likelyTextByExtension(extension) {
     "kml",
   ]);
   return textLike.has(extension);
-}
-
-export async function postSave({ path, content, encoding = "utf8", mimeType }) {
-  const payload = { path, content, encoding };
-  if (mimeType) payload.mimeType = mimeType;
-
-  const res = await fetch(SAVE_ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-
-  const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.success) {
-    throw new Error(json?.error || `${res.status} ${res.statusText}`);
-  }
-}
-
-export function setGlobalTextHooks(filePath, getTextFn) {
-  window.saveWYSIWYGFile = undefined;
-  window.getEditorMarkdown = getTextFn;
-  window.saveMDFile = async (path = filePath) => {
-    await postSave({ path, content: getTextFn(), encoding: "utf8" });
-  };
-}
-
-export function setGlobalBinaryHook(filePath, getBase64Fn) {
-  window.getEditorMarkdown = undefined;
-  window.saveMDFile = undefined;
-  window.saveWYSIWYGFile = async (path = filePath) => {
-    const base64 = getBase64Fn();
-    if (!base64) throw new Error("No replacement binary loaded.");
-    await postSave({
-      path,
-      content: base64,
-      encoding: "base64",
-      mimeType: "application/octet-stream",
-    });
-  };
 }
 

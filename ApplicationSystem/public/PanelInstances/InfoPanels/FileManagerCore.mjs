@@ -1104,7 +1104,7 @@ window.revealPathInFileManager = async function revealPathInFileManager(path = "
   if (isDirectory) {
     const directoryItem = findFileManagerItemByPath(cleanPath);
     if (directoryItem) {
-      markSelectedFileItem(directoryItem);
+      markSelectedFileItem(directoryItem, { silentSelection: options?.selectFile === false });
     }
     return true;
   }
@@ -1112,7 +1112,7 @@ window.revealPathInFileManager = async function revealPathInFileManager(path = "
   if (options?.selectFile === false) {
     const fileItem = findFileManagerItemByPath(cleanPath);
     if (fileItem) {
-      markSelectedFileItem(fileItem);
+      markSelectedFileItem(fileItem, { silentSelection: true });
     }
     return true;
   }
