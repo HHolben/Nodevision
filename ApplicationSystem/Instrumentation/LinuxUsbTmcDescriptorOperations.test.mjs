@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, open, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createLinuxUsbTmcDescriptorOperations } from './LinuxUsbTmcDescriptorOperations.mjs';
+import { createLinuxUsbTmcDescriptorOperations, createLinuxUsbTmcEndpointOpener } from './LinuxUsbTmcDescriptorOperations.mjs';
 
 test('physical descriptor operations require kernel timeout verification by default', () => {
   let options;
@@ -35,4 +35,15 @@ test('real disposable descriptors have close-on-exec and reject a final symlink'
     try { assert.equal((await ops.statDescriptor(handle)).isCharacterDevice(), false); }
     finally { await handle.close(); }
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('unconfirmed descriptor cleanup retains the trusted opener reservation', async () => {
+  const endpoint = { node: '/dev/usbtmc0', driver: 'usbtmc', interfaceNumber: '00', nodeDevice: 1, nodeInode: 2, deviceNumber: 90001 };
+  let opened = 0;
+  const openEndpoint = createLinuxUsbTmcEndpointOpener({ discovery: { resolve: async () => endpoint }, endpointId: 'opaque', authorize: () => true,
+    deploymentAccepted: () => true, openFile: async () => { opened++; return { fd: 12, close: async () => { throw Error('injected close failure'); } }; },
+    readInfo: async () => 'flags:\t00000002\n', createBackend: () => { throw Error('must not create backend'); } });
+  await assert.rejects(openEndpoint(endpoint), error => error.cleanupFailed === true && /cleanup is unconfirmed/.test(error.message));
+  await assert.rejects(openEndpoint(endpoint), /owned session/);
+  assert.equal(opened, 1);
 });

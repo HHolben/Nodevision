@@ -59,7 +59,7 @@ export async function runGeneratedMediaProbe(maxFrames = 2048, sampleRate = 4800
   const checks = [], check = (ok, name) => { if (!ok) throw Error(name); checks.push(name); };
   if (typeof MediaStreamTrackGenerator !== 'function' || typeof AudioData !== 'function') throw Error('Generated mono track APIs are unavailable.');
   const generator = new AudioContext({ sampleRate }); await generator.resume();
-  let stream, track, calls = 0;
+  let stream, track, calls = 0, writes = 0, lastWriteAt = null, writerError = null, monitorSource, monitorAnalyser, monitorSink;
   function newStream() {
     track = new MediaStreamTrackGenerator({ kind: 'audio' }); stream = new MediaStream([track]);
     const writer = track.writable.getWriter(), stop = track.stop.bind(track), settings = track.getSettings.bind(track); let active = true, frame = 0;
@@ -68,10 +68,10 @@ export async function runGeneratedMediaProbe(maxFrames = 2048, sampleRate = 4800
       while (active) {
         const length = Math.round(sampleRate / 100), values = Float32Array.from({ length }, (_, index) => .2 * Math.sin(2 * Math.PI * 440 * (frame + index) / sampleRate));
         const data = new AudioData({ format: 'f32-planar', sampleRate, numberOfFrames: length, numberOfChannels: 1, timestamp: Math.round(frame * 1000000 / sampleRate), data: values });
-        frame += length; try { await writer.write(data); } finally { data.close(); }
+        frame += length; try { await writer.write(data); writes++; lastWriteAt = performance.now(); } finally { data.close(); }
         await new Promise(resolve => setTimeout(resolve, 10));
       }
-    })().catch(() => {});
+    })().catch(error => { if (active) writerError = String(error?.message || error); });
     // Device identity is injected for this generated fixture; channel count is independently checked before acquisition.
     track.getSettings = () => ({ ...settings(), deviceId: 'generated-input', channelCount: 1 });
   }
@@ -93,6 +93,9 @@ export async function runGeneratedMediaProbe(maxFrames = 2048, sampleRate = 4800
   try {
     await waitForGeneratedSignal(generator, stream); const generatedStreamChannels = await verifyUnmixedMono(generator, stream);
     await verifyMonoWorklet(generator); check(true, 'a genuinely mono Web Audio source reaches the production worklet without channel coercion');
+    monitorSource = generator.createMediaStreamSource(stream); monitorAnalyser = generator.createAnalyser(); monitorSink = generator.createMediaStreamDestination();
+    monitorSource.connect(monitorAnalyser); monitorAnalyser.connect(monitorSink);
+    const monitorSamples = new Float32Array(monitorAnalyser.fftSize);
     const binding = await bindings.bind(runtimeId), adapter = binding.createAdapter({ channelIds: [channelId] });
     let rejected = false; try { reviews.prepare({ principal: {}, runtimeId, configuration, adapter }); } catch { rejected = true; }
     check(rejected && calls === 0, 'unissued principal cannot start a review');
@@ -100,18 +103,41 @@ export async function runGeneratedMediaProbe(maxFrames = 2048, sampleRate = 4800
     const denied = reviews.prepare({ principal: deniedPrincipal, runtimeId, configuration, adapter }); denied.decide('deny');
     check(denied.state === 'denied' && calls === 0, 'denial does not open media');
     let update = () => {}, ready; const completed = new Promise(resolve => { ready = resolve; });
-    const review = reviews.prepare({ principal, runtimeId, configuration, adapter, onUpdate: value => update(value) });
+    const captureDiagnostics = { batches:0, firstBatchPeak:null, maxBatchPeak:0, firstBatchAt:null, firstNonzeroFrame:null, firstSourcePeak:null, maxSourcePeak:0, firstTrackState:null, firstAdapterStatus:null, updates:[] };
+    const review = reviews.prepare({ principal, runtimeId, configuration, adapter,
+      onUpdate: value => { if (captureDiagnostics.updates.length < 12) captureDiagnostics.updates.push({ state:value.state, frames:value.frames, at:performance.now() }); update(value); },
+      onSamples: batch => {
+        let batchPeak = 0; for (const sample of batch.channels[0]) batchPeak = Math.max(batchPeak, Math.abs(sample));
+        monitorAnalyser.getFloatTimeDomainData(monitorSamples);
+        let sourcePeak = 0; for (const sample of monitorSamples) sourcePeak = Math.max(sourcePeak, Math.abs(sample));
+        if (!captureDiagnostics.batches) {
+          captureDiagnostics.firstBatchPeak = batchPeak; captureDiagnostics.firstSourcePeak = sourcePeak;
+          captureDiagnostics.firstTrackState = track.readyState; captureDiagnostics.firstAdapterStatus = adapter.status;
+          captureDiagnostics.firstBatchAt = performance.now();
+        }
+        if (batchPeak > .01 && captureDiagnostics.firstNonzeroFrame === null) captureDiagnostics.firstNonzeroFrame = batch.startFrame;
+        captureDiagnostics.batches++; captureDiagnostics.maxBatchPeak = Math.max(captureDiagnostics.maxBatchPeak, batchPeak);
+        captureDiagnostics.maxSourcePeak = Math.max(captureDiagnostics.maxSourcePeak, sourcePeak);
+      },
+    });
     check(review.description.channels[0] === channelId && calls === 0, 'review identifies the exact channel before acquisition');
     const capture = review.decide('approve');
     const doc = createWavRecordingDocument({ id: 'generated', bytes: encodeWav({ sampleRate, channels: [new Float32Array(0)] }), diskRevision: 'memory' });
     const controller = createRecordingController(doc, { createSession: options => { update = options.onUpdate; return capture; }, onChange: value => { if (value.state === 'review') ready(); } });
     await controller.start({ sampleRate, duration: maxFrames / sampleRate, channels: 1, destination: 0, mode: 'append', startFrame: 0 });
+    if (generatedStreamChannels !== 1) {
+      await Promise.race([capture.closed, new Promise((_, reject) => setTimeout(() => reject(Error('Mismatched generated capture did not close')), 6000))]);
+      check(capture.state === 'faulted' && /channel count changed or input was lost/.test(capture.reason) && adapter.status.workletChannels === generatedStreamChannels && !doc.isDirty && track.readyState === 'ended', 'generated stream topology mismatch is reported and rejected without coercion or committed samples');
+      controller.dispose(); doc.dispose(); review.dispose();
+      return { checks, generatedStreamChannels, captureDiagnostics, trackSettings: 'device identity and channel count injected; browser stream topology measured separately; native mono capture not verified' };
+    }
     await Promise.race([completed, new Promise((_, reject) => setTimeout(() => reject(Error(`Generated capture timed out: ${capture.state} ${capture.reason}`)), Math.max(6000, maxFrames / sampleRate * 1000 + 10000)))]);
     check(calls === 1 && controller.frames === maxFrames && !doc.isDirty, `generated fixture has ${maxFrames} pending one-channel frames at ${sampleRate} Hz after explicit channel selection`);
     controller.apply(); check(doc.format.frames === maxFrames && doc.undo() && doc.redo(), 'generated PCM applies through shared WAV history');
     const format = inspectPcm16RecordingFile(doc.snapshot()); let peak = 0;
     for (let i = 0; i < format.frames; i++) peak = Math.max(peak, Math.abs(format.view.getInt16(format.data.start + i * format.align, true)));
-    check(peak > 100, 'generated fixture PCM contains a nonzero signal');
+    if (peak <= 100) throw Error(`generated fixture PCM contains a nonzero signal; diagnostics ${JSON.stringify({ peak, generatorState:generator.state, trackState:track.readyState, writes, lastWriteAt, writerError, adapterStatus:adapter.status, ...captureDiagnostics })}`);
+    check(true, 'generated fixture PCM contains a nonzero signal');
     controller.dispose(); doc.dispose(); review.dispose();
     for (const action of ['cancel', 'revoke', 'track-ended']) {
       newStream(); const other = permissions.admin.createPrincipal(owner, `${action} test`), nextAdapter = binding.createAdapter({ channelIds: [channelId] });
@@ -139,6 +165,6 @@ export async function runGeneratedMediaProbe(maxFrames = 2048, sampleRate = 4800
     const cancelled = waiting.cancel(); releaseStream(); await starting; await cancelled;
     check(waiting.state === 'cancelled' && track.readyState === 'ended' && waiting.cleanupStatus === 'adapter-stop-completed', 'cancellation during startup stops the late generated stream');
     waitingReview.dispose(); permissions.admin.disposePrincipal(waitingPrincipal);
-    return { checks, generatedStreamChannels, trackSettings: 'device identity and channel count injected for generated fixture; browser stream topology measured separately' };
-  } finally { stream?.getTracks().forEach(item => item.stop()); reviews.dispose(); sessions.dispose(); bindings.dispose(); permissions.dispose(); registry.admin.dispose(); await generator.close(); }
+    return { checks, generatedStreamChannels, captureDiagnostics, trackSettings: 'device identity and channel count injected for generated fixture; browser stream topology measured separately' };
+  } finally { monitorSource?.disconnect(); monitorAnalyser?.disconnect(); monitorSink?.stream.getTracks().forEach(item => item.stop()); stream?.getTracks().forEach(item => item.stop()); reviews.dispose(); sessions.dispose(); bindings.dispose(); permissions.dispose(); registry.admin.dispose(); await generator.close(); }
 }

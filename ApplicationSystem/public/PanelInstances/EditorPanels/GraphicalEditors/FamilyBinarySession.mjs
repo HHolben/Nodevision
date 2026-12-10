@@ -26,6 +26,7 @@ export async function createFamilyBinarySession({ filePath, host, bytes, mode, c
       const binary = atob(snapshot), data = Uint8Array.from(binary, character => character.charCodeAt(0));
       const nextRevision = await documentRevision(data), same = sameDocumentPath(target, filePath);
       const result = await saveDocumentRevision({ path:target, ...(same ? { sourcePath:filePath } : {}), content:snapshot, encoding:'base64', mimeType:'application/octet-stream' }, same ? revision : null, {
+        canInteract:active,
         onReload:createGraphicalReload(filePath, () => host),
       });
       if (result.savedCopy || result.reloaded || result.notSaved) return false;

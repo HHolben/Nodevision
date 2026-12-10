@@ -42,7 +42,7 @@ try {
  toolbar.querySelectorAll('button')[3].click();await tick();ok(root.querySelectorAll('iframe').length===2,'Duplicate uses existing HTML transaction history');root.__nvProgrammaticHistory.undo();await tick();ok(root.querySelectorAll('iframe').length===1,'Undo duplicate');
  frame=root.querySelector('iframe');window.dispatchEvent(new CustomEvent('nodevision-html-layer-selected',{detail:{element:frame}}));await tick();root.dispatchEvent(new KeyboardEvent('keydown',{key:'Delete',bubbles:true,cancelable:true}));ok(!root.querySelector('iframe'),'Keyboard Delete removes selected iframe');root.__nvProgrammaticHistory.undo();await tick();ok(root.querySelector('iframe'),'Undo deletion restores iframe');
  for(const src of ['javascript:alert(1)','file:///etc/passwd','data:text/html,x','java\nscript:x']){let threw=false;try{validateIframeValues({...iframeDefaults,src});}catch{threw=true;}ok(threw,'Reject unsafe source '+src.split(':')[0]);}
- cleanup?.();cell.replaceChildren();window.NodevisionState.currentMode='PHPediting';window.activeCell=cell;
+ cleanup?.();cell.replaceChildren();window.NodevisionState.currentMode='PHPediting';window.activeCell=cell;window.activePanel='GraphicalEditor';
  const php='<?php $greeting = "hello"; ?>\n<p>before after</p>\n<?php echo $greeting; ?>';
  const previousFetch=window.fetch;window.fetch=(url,options)=>url==='/Notebook/Pages/test.php'?Promise.resolve(new Response(php)):previousFetch(url,options);
  const {renderInternal}=await import('/PanelInstances/EditorPanels/GraphicalEditors/PHPeditor.mjs');

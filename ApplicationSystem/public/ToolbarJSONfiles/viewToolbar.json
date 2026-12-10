@@ -72,6 +72,14 @@
   {
     "ToolbarCategory": "View",
     "heading": "View Layers",
+    "callbackKey": "wavViewLayers",
+    "preventAutoSubToolbar": true,
+    "modes": ["SoundFamilyEditing", "GraphicalEditing"],
+    "conditions": { "activeFileIsWav": true }
+  },
+  {
+    "ToolbarCategory": "View",
+    "heading": "View Layers",
     "hotkeyText": "",
     "icon": "icons/CanvasIcon.png",
     "callbackKey": "ViewLayers",

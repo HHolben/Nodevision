@@ -13,12 +13,22 @@ import { verifyInstrumentationRelease } from './ReleaseVerifier.mjs';
 test('builds a bounded release, rejects modification and makes no authenticity claim', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'nv-release-test-')), root = join(temp, 'release');
   try {
-    const manifest = await buildInstrumentationRelease(root); assert.equal(manifest.files.length, 36);
+    const manifest = await buildInstrumentationRelease(root); assert.equal(manifest.files.length, 46);
+    assert.ok(manifest.files.some(entry => entry.path === 'ApplicationSystem/Instrumentation/deployment/nodevision-instrumentation-simulation.desktop'));
+    assert.ok(manifest.files.some(entry => entry.path === 'docs/inst-014-fedora-review-checklist.md'));
+    const tekBridge = await import(pathToFileURL(join(root, 'ApplicationSystem/Instrumentation/TekUsbTmcAcquisitionAdapter.mjs')));
+    assert.throws(() => tekBridge.createTekUsbTmcAcquisitionAdapter(), /trusted Tek endpoint/);
     const { createLinuxUsbTmcDescriptorOperations } = await import(pathToFileURL(join(root, 'ApplicationSystem/Instrumentation/LinuxUsbTmcDescriptorOperations.mjs')));
     await assert.rejects(createLinuxUsbTmcDescriptorOperations().openDescriptor('/dev/usbtmc0', { noFollow: true, closeOnExec: true }), /deployment is not accepted/);
     const report = await verifyInstrumentationRelease(root); assert.equal(report.authenticity, 'unverified'); assert.equal(report.physicalEligible, false);
+    const { inspectFedoraPreflight } = await import(pathToFileURL(join(root, 'ApplicationSystem/Instrumentation/deployment/FedoraPreflight.mjs')));
+    const preflight = await inspectFedoraPreflight({ release: root });
+    assert.equal(preflight.physicalEligible, false); assert.equal(preflight.release.integrity.files, 46);
+    assert.equal(typeof (await import(pathToFileURL(join(root, 'ApplicationSystem/Instrumentation/deployment/SignedReleaseVerifier.mjs')))).verifySignedInstrumentationRelease, 'function');
     const file = join(root, 'ApplicationSystem/Instrumentation/client/app.css'), original = await readFile(file);
     await writeFile(file, 'changed'); await assert.rejects(verifyInstrumentationRelease(root), /differs/); await writeFile(file, original);
+    const manifestPath = join(root, 'manifest.json'), manifestBytes = await readFile(manifestPath);
+    await writeFile(manifestPath, Buffer.alloc(1024 * 1024 + 1)); await assert.rejects(verifyInstrumentationRelease(root), /limit/); await writeFile(manifestPath, manifestBytes);
     await symlink('/etc/passwd', join(root, 'unexpected')); await assert.rejects(verifyInstrumentationRelease(root), /symbolic link/);
   } finally { await rm(temp, { recursive: true, force: true }); }
 });

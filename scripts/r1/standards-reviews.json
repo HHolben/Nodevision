@@ -1,32 +1,32 @@
 {
   "ApplicationSystem/Instrumentation/LinuxUsbTmcFdWorker.py": {
-    "sha256": "9a86184539b835fd3e2546b24642997fb7e185cdcea6bb611d2ff68dfaeff70f",
+    "sha256": "71cdbee4b0deec1e63afa8f6a08a3e75ef43da14e6beb849aaf394c09aef9c21",
     "outcome": "reviewed",
     "reviewer": "Codex",
-    "date": "2026-12-06",
+    "date": "2026-12-07",
     "findings": {
       "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
       "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
       "documentation": "The file header and in-file context describe the bounded role; operational guarantees are limited to its stated scope.",
       "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
-      "architecture": "A separate worker uses an inherited descriptor and reports readiness after an advisory nonblocking lock; it does not resolve device paths.",
-      "security": "Commands and read sizes are allowlisted; malformed requests terminate the worker. The advisory lock coordinates cooperating processes, not all possible access; real hardware is outside this review.",
-      "errors": "A busy advisory lock reports busy; malformed input and descriptor failures terminate without fabricated results.",
+      "architecture": "Inherited descriptor worker checks the requested USBTMC mode and confirms a five-second kernel timeout before readiness.",
+      "security": "Allowlisted requests and bounded reads fail closed; ioctl architecture and timeout checks are limited to x86_64 and aarch64. Advisory locking coordinates cooperating processes only.",
+      "errors": "Busy advisory locks and unconfirmed kernel timeout fail before readiness; malformed input and descriptor failures end the worker.",
       "cleanup": "The inherited descriptor is closed in finally; process termination also releases operating-system resources.",
       "privacy": "Only requested bounded responses are returned to the trusted parent; this source does not persist captured samples."
     }
   },
   "ApplicationSystem/Instrumentation/client/index.html": {
-    "sha256": "8e0e937431c3dc1b0be346280d8d0c2cdab81a086ed90cddceab6cd59ab04265",
+    "sha256": "4299972c594f2d58e30e5ce795036af21aaa9b717becdfa7c6bafa3a0c87d57c",
     "outcome": "reviewed",
     "reviewer": "Codex",
-    "date": "2026-12-05",
+    "date": "2026-12-07",
     "findings": {
       "licensing": "ApplicationSystem/LICENSE.md specifies MIT; no separate third-party code is apparent, but external provenance was not independently established.",
       "readability": "The complete file was inspected for names, control flow, and the scope of its responsibility.",
-      "documentation": "The complete page and subsequent simulated scope gain, offset and measurement-channel markup changes were inspected; executable runtime behavior is separate.",
+      "documentation": "Inspected the full page, including virtual connection status and explicit review control for recording revision cleanup.",
       "modularity": "The file is under 200 nonblank noncomment lines and performs a bounded role; language-specific parsing or unit validation was run.",
-      "architecture": "Markup declares controls for the experimental protected instrumentation surface; application behavior is supplied by its module.",
+      "architecture": "Static controls describe experimental simulated and protected features; behavior and authorization belong to linked modules and the server.",
       "security": "The page labels simulation and requires approval in its interface; actual authority depends on the separate server and script boundaries.",
       "errors": "Status regions and review dialogs provide failure and approval surfaces; executable error handling belongs to the linked module.",
       "cleanup": "This static page owns no worker or stream lifecycle; linked runtime cleanup requires separate tests.",
@@ -150,6 +150,57 @@
       "errors": "systemd-tmpfiles accepted the declaration in a dry run against a disposable root with a test identity.",
       "cleanup": "There are no removal rules; no target-host directory was created or removed during this review.",
       "privacy": "Private recording and configuration paths are not world-readable under the declared mode; actual storage security remains host-dependent."
+    }
+  },
+  "ApplicationSystem/Instrumentation/storage/ProtectedRecordingLock.py": {
+    "sha256": "1527cc7f74807290b1ef38a9ecd83c0340d7c6e9d2052a9c06b7a8dd41a4b534",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-07",
+    "findings": {
+      "architecture": "Small Python helper locks an inherited directory descriptor for the parent recording transaction.",
+      "security": "Nonblocking exclusive advisory lock coordinates cooperating writers; it is not mandatory kernel access control.",
+      "errors": "Busy exits 75 and other operating system errors exit 1; the caller rejects unconfirmed lock acquisition.",
+      "cleanup": "Process exit closes its descriptor; the parent retains the same open file description until transaction cleanup.",
+      "licensing": "ApplicationSystem/LICENSE.md specifies MIT; independent third-party provenance was not established.",
+      "privacy": "The helper receives a descriptor and emits no recordings, paths or captured data.",
+      "readability": "The complete short helper and the descriptor ownership in its JavaScript caller were inspected.",
+      "documentation": "Header explains inherited descriptor ownership and the lock lifetime.",
+      "modularity": "The helper performs one bounded operation and Python syntax validation passed."
+    }
+  },
+  "scripts/r1/epub-archive-fixture.py": {
+    "sha256": "9bdc8da0690959a58919d5af5f5b00f8df517127a49ec506a6f7226b2d81d015",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-07",
+    "findings": {
+      "architecture": "Disposable fixture preparation and independent standard-library ZIP, XHTML, package XML and EPUB 2 NCX inspection support browser acceptance.",
+      "security": "Fixture reads only explicitly supplied archive and font paths; it is not a general validator for untrusted archives.",
+      "errors": "Assertions reject missing archives, invalid members, altered resources, invalid XML and changed reading order; unexpected failures propagate.",
+      "cleanup": "ZIP handles use context managers and the caller owns the disposable fixture directory.",
+      "licensing": "Repository test code uses Python standard library; independent provenance was not established.",
+      "privacy": "The fixture operates on synthetic EPUB files and repository font bytes, not user Notebook documents.",
+      "readability": "The complete preparation and inspection functions were inspected, including EPUB 2 and 3 archive snapshots.",
+      "documentation": "Path and purpose comments identify this as a disposable acceptance helper.",
+      "modularity": "Two short functions separately construct fixtures and inspect saved archives; Python syntax validation passed."
+    }
+  },
+  "scripts/r1/pdf-annotation-fixture.py": {
+    "sha256": "abe29db9ab4a9204df35fa45251f54998060160c9ad3d4a5539ccff5fdc69f41",
+    "outcome": "reviewed",
+    "reviewer": "Codex",
+    "date": "2026-12-07",
+    "findings": {
+      "architecture": "The independent Python helper parses a disposable saved PDF annotation sidecar after the browser test.",
+      "security": "The helper reads only the supplied fixture path and uses standard-library XML parsing; it is not a general untrusted-document validator.",
+      "errors": "Assertions fail for malformed XML, missing preserved shapes, changed dimensions, missing declaration or missing byte-order mark.",
+      "cleanup": "The helper writes no files; the caller owns and removes the disposable workspace.",
+      "licensing": "Repository test helper uses the Python standard library; independent source provenance was not established.",
+      "privacy": "The fixture inspects synthetic annotation content, not an actual user PDF or Notebook.",
+      "readability": "The complete short parser and each content and dimension assertion were inspected.",
+      "documentation": "The path and purpose comments describe independent annotation-sidecar inspection.",
+      "modularity": "The helper is a bounded standalone check; Python syntax validation passed."
     }
   }
 }

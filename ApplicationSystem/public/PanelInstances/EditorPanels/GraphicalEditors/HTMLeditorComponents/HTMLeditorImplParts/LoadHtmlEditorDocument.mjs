@@ -16,9 +16,9 @@ import { documentRevision } from '/utils/documentRevision.mjs';
 // Load Html Editor Document operations.
 export async function loadHtmlEditorDocument(scope) {
   scope.htmlSession.notebookUrl = encodeNotebookUrl(scope.filePath);
-  scope.htmlSession.res = await fetch(scope.htmlSession.notebookUrl, {
-    cache: 'no-cache'
-  });
+  scope.htmlSession.res = scope.htmlSession.embeddedOwner?.initialHtml !== undefined
+    ? new Response(scope.htmlSession.embeddedOwner.initialHtml, { status:200 })
+    : await fetch(scope.htmlSession.notebookUrl, { cache:'no-cache' });
   if (!scope.htmlSession.res.ok) throw new Error(scope.htmlSession.res.statusText);
   const sourceBytes = await scope.htmlSession.res.arrayBuffer();
   scope.htmlSession.diskRevision = await documentRevision(sourceBytes);
@@ -112,15 +112,24 @@ export async function loadHtmlEditorDocument(scope) {
       return metadata;
     }
   });
-  window.NodevisionMetadataTools = {
+  const assertMetadataOwner = () => {
+    const cell = scope.htmlSession.wysiwyg.closest?.('.panel-cell');
+    if (scope.htmlSession.htmlEditorDisposed || window.__nvActiveHtmlEditorContext !== scope.htmlSession.htmlEditorContext ||
+        (cell && window.activeCell !== cell) || (window.__nvPanelTabContentIsActive && !window.__nvPanelTabContentIsActive(scope.htmlSession.wysiwyg))) throw Error('This HTML editor is not active.');
+  };
+  scope.htmlSession.metadataTools = {
     owner: scope.htmlSession.wysiwyg,
     formatLabel: scope.htmlSession.editorMode === "EPUBediting" ? "EPUB chapter" : "HTML document",
     fields: ["title", "description", "author", "tags"],
-    readMetadata: () => ({
-      ...readHtmlDocumentMetadata(scope.htmlSession.headClone),
-      formatLabel: scope.htmlSession.editorMode === "EPUBediting" ? "EPUB chapter" : "HTML document"
-    }),
+    readMetadata: () => {
+      assertMetadataOwner();
+      return {
+        ...readHtmlDocumentMetadata(scope.htmlSession.headClone),
+        formatLabel: scope.htmlSession.editorMode === "EPUBediting" ? "EPUB chapter" : "HTML document"
+      };
+    },
     applyMetadata: patch => {
+      assertMetadataOwner();
       const metadata = applyHtmlDocumentMetadata(scope.htmlSession.headClone, patch);
       markHtmlEditorDirty(scope.htmlSession.wysiwyg, scope.filePath);
       return {
@@ -129,6 +138,7 @@ export async function loadHtmlEditorDocument(scope) {
       };
     }
   };
+  window.NodevisionMetadataTools = scope.htmlSession.metadataTools;
   scope.htmlSession.updateWordCount();
 
   // Saving function

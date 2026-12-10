@@ -7,7 +7,7 @@ import { createVirtualScopeAdapter } from '../VirtualInstrumentConnection.mjs';
 import { createEngineeringWaveform } from '../EngineeringWaveform.mjs';
 import { createScopeWaveformDisplay } from './ScopeWaveformDisplay.mjs';
 
-export function createSimulatedScopePanel(service, document, generatorPanel) {
+export function createSimulatedScopePanel(service, document, generatorPanel, onCaptureInvalidated = () => {}) {
   const el = id => document.getElementById(id), admin = service.trusted.permissionAdmin;
   const display = createScopeWaveformDisplay(document);
   const owner = admin.createSession('Protected oscilloscope');
@@ -24,7 +24,7 @@ export function createSimulatedScopePanel(service, document, generatorPanel) {
   generatorPanel.setDestination({ runtimeId: registered.runtimeId, channels: registered.channels });
   const fakeIdentity = { providerId, runtimeId: 'fake-tek-dpo2004b' };
   const fakeRegistered = provider.registerDevice('tek-fake-voltage', { ...descriptor, identity: fakeIdentity, name: 'Tek DPO2004B fake-transport test device' }, { ...state, ...fakeIdentity });
-  let fakeScope, virtualScope, reviewedChannel, reviewedKind, reviewedCalibrations;
+  let fakeScope, virtualScope, reviewedChannel, reviewedKind, reviewedCalibrations, lastCapture;
   const status = value => { if (!disposed) el('scope-status').textContent = value; };
   const run = fn => async event => { try { await fn(event); } catch (error) { status(error.message || 'Scope operation failed.'); } };
   function plot(result) {
@@ -32,13 +32,15 @@ export function createSimulatedScopePanel(service, document, generatorPanel) {
     for (const samples of result.channels) for (const value of samples) { low = Math.min(low, value); high = Math.max(high, value); }
     const captured = fakeScope?.capture?.waveform;
     const waves = result.channels.map((values, index) => createEngineeringWaveform({ samples: values, interval: captured?.calibration.xIncrement ?? result.timing?.interval ?? 1 / result.sampleRate, origin: captured?.calibration.xZero ?? virtualScope?.capture?.origin ?? result.timing?.origin ?? 0, channel: captured?.channel ?? (reviewedChannel === 'both' ? `CH${index + 1}` : reviewedChannel.toUpperCase()), metadata: captured ? { calibration: 'fake Tek preamble' } : { calibration: 'synthetic', ...(reviewedCalibrations?.[index] || {}) } }));
+    lastCapture = { id: crypto.randomUUID(), observedAt: new Date().toISOString(), waves, synchronization: waves.length > 1 && reviewedChannel === 'both' && !fakeScope && !virtualScope ? 'shared-acquisition' : undefined, source: reviewedKind === 'tek-fake' ? 'Tek DPO2004B fake transport' : reviewedKind === 'virtual' ? 'Virtual generator' : 'Simulated oscilloscope', calibration: captured?.calibration ? { ...captured.calibration } : null, identity: fakeScope?.capture?.identity || null, raw: captured?.raw?.slice() || null };
     display.showMany(waves);
     el('scope-calibration').textContent = captured ? 'Calibration: fake Tek waveform preamble.' : `Calibration: ${waves.map(wave => `${wave.channel} gain ${wave.metadata.gain ?? 1} V, offset ${wave.metadata.offsetVolts ?? 0} V`).join(' · ')} (synthetic).`;
-    el('scope-info').textContent = `${result.frames} samples · ${(result.frames / result.sampleRate * 1000).toFixed(2)} ms · ${low.toFixed(3)} to ${high.toFixed(3)} V · ${reviewedKind === 'tek-fake' ? 'fake Tek preamble calibration' : 'synthetic calibration'}${waves.length === 2 ? ' · simultaneous shared clock · CH2 source phase +90° before gain' : ''}`;
+    el('scope-info').textContent = `${result.frames} samples · ${(result.frames / result.sampleRate * 1000).toFixed(2)} ms · ${low.toFixed(3)} to ${high.toFixed(3)} V · ${reviewedKind === 'tek-fake' ? 'fake Tek preamble calibration' : 'synthetic calibration'}${waves.length > 1 ? (lastCapture.synchronization ? ' · simultaneous shared clock · CH2 source phase +90° before gain' : ' · channel synchronization unknown') : ''}`;
   }
   el('scope-start').addEventListener('click', run(() => {
     if (cleanupUnconfirmed) throw Error('Scope cleanup is unconfirmed; close this instrumentation session before trying again.');
     if (review || acquisition) throw Error('Finish or revoke the current scope acquisition first.');
+    lastCapture = null; onCaptureInvalidated(); el('scope-info').textContent = 'Previous plot is historical and cannot be transferred; complete a new acquisition.';
     const id = el('scope-channel').value, sampleRate = Number(el('scope-rate').value), maxFrames = Number(el('scope-length').value);
     if (![...ids, 'both'].includes(id) || !Number.isSafeInteger(sampleRate) || sampleRate < 1000 || sampleRate > 768000 || !Number.isSafeInteger(maxFrames) || maxFrames < 16 || maxFrames > 8192) throw Error('Choose a sample rate from 1,000 to 768,000 Hz and 16 to 8,192 samples.');
     const selected = el('scope-instrument').value, fake = selected === 'tek-fake', virtual = selected === 'virtual', device = fake ? fakeRegistered : registered;
@@ -79,6 +81,14 @@ export function createSimulatedScopePanel(service, document, generatorPanel) {
   }));
   el('scope-review').addEventListener('close', () => { if (review?.state === 'pending') { review.cancel(); review = null; status('Simulated acquisition review cancelled.'); } });
   el('scope-stop').addEventListener('click', run(async () => { if (acquisition) { status('Stopping simulated acquisition.'); await acquisition.stop(); } }));
+  el('scope-export-record').addEventListener('click', run(event => {
+    if (!event.isTrusted || !lastCapture || review || acquisition) throw Error('Finish acquiring a waveform before export.');
+    if (!window.confirm('Export the simulated acquisition record? A file saved to a shared location can be read by other applications.')) return;
+    const capture = lastCapture, record = { version: 1, kind: 'nodevision.simulated-scope-acquisition', id: capture.id, observedAt: capture.observedAt, source: capture.source, synchronization: capture.synchronization || (capture.waves.length === 1 ? 'single-channel' : 'unknown'), instrument: capture.identity, calibration: capture.calibration, rawCodes: capture.raw ? Array.from(capture.raw) : null,
+      channels: capture.waves.map(wave => ({ channel: wave.channel, unit: wave.unit, interval: wave.interval, origin: wave.origin, metadata: wave.metadata, samples: Array.from(wave.samples) })) };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(record) + '\n'], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'nodevision-scope-acquisition.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); status('Simulated acquisition record exported.');
+  }));
   el('scope-revoke').addEventListener('click', run(async event => {
     if (!event.isTrusted || !review) throw Error('Revocation requires a direct user action and an acquisition.');
     generation++; const active = acquisition; review.revoke(); await active?.closed; review = null; acquisition = null;
@@ -86,5 +96,5 @@ export function createSimulatedScopePanel(service, document, generatorPanel) {
     if (!disposed) { admin.disposePrincipal(principal); principal = admin.createPrincipal(owner, 'Simulated oscilloscope panel'); }
     if (el('scope-review').open) el('scope-review').close(); status(cleanupUnconfirmed ? 'Scope cleanup is unconfirmed; close this instrumentation session before trying again.' : `Simulated acquisition revoked. Cleanup ${active?.cleanupStatus || 'not-started'}.`);
   }));
-  return Object.freeze({ dispose() { if (disposed) return; disposed = true; generation++; review?.dispose(); acquisition?.dispose(); admin.disposePrincipal(principal); admin.disposeSession(owner); provider.deregister(); } });
+  return Object.freeze({ getCapture() { if (disposed || !lastCapture || review || acquisition) throw Error('Finish scope acquisition and acquire a waveform first.'); return lastCapture; }, dispose() { if (disposed) return; disposed = true; lastCapture = null; generation++; review?.dispose(); acquisition?.dispose(); admin.disposePrincipal(principal); admin.disposeSession(owner); provider.deregister(); } });
 }

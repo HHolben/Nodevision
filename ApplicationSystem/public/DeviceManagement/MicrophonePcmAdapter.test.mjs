@@ -3,6 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createDeviceRegistry } from './DeviceRegistry.mjs';
 import { createPermissionManager } from './PermissionManager.mjs';
 import { createSampledSignalSessions } from './SampledSignalSessions.mjs';
@@ -11,6 +12,7 @@ import { fixtureProvider, fixtureRecord } from './RegistryFixtures.mjs';
 import { createRecordingController } from '../PanelInstances/Common/Waveform/Wav/RecordingController.mjs';
 import { createWavRecordingDocument } from '../PanelInstances/Common/Waveform/Wav/WavRecordingDocument.mjs';
 import { encodeWav } from '../PanelInstances/Common/Waveform/Wav/EncodeWav.mjs';
+import { createProtectedRecordingStore } from '../../Instrumentation/storage/ProtectedRecordingStore.mjs';
 
 function fakeMedia({ count = 1, rate = 8000, settingsCount = count, contextRate = rate, pending = false, closeFails = false, closeHangs = false } = {}) {
   let resolveStream, requestCount = 0, node, context, constraints;
@@ -139,6 +141,23 @@ test('trusted microphone session enters the shared recording transaction and req
   controller.dispose(); doc.dispose(); c.dispose();
 });
 
+test('reviewed fake microphone recording applies and reopens through the protected revision store', async () => {
+  const directory = await mkdtemp('/tmp/nv-microphone-recording-'), c = setup(); let doc, controller;
+  try {
+    const store = await createProtectedRecordingStore({ directory }), id = store.createId();
+    await store.save({ id, bytes: encodeWav({ sampleRate: 8000, channels: [new Float32Array(0)] }), expected: null });
+    doc = createWavRecordingDocument(await store.load(id)); c.grant('ch-0');
+    let reportReview; const ready = new Promise(resolve => { reportReview = resolve; });
+    controller = createRecordingController(doc, { sourceLabel: 'Microphone recording', onChange: value => { if (value.state === 'review') reportReview(); }, createSession: ({ onUpdate }) => c.open({ onUpdate }) });
+    await controller.start({ sampleRate: 8000, duration: .5, channels: 1, destination: 0, mode: 'append', startFrame: 0 });
+    emit(c.fake, [[.25, -.5, .5]]); await controller.stop(); await ready;
+    assert.equal(doc.format.frames, 0); controller.apply(); assert.equal(doc.format.frames, 3);
+    assert.equal(await doc.save(store.save), true); const reopened = await store.load(id), view = new DataView(reopened.bytes);
+    assert.equal(view.getUint32(24, true), 8000); assert.deepEqual([0, 1, 2].map(i => view.getInt16(44 + i * 2, true)), [8192, -16384, 16384]);
+    assert.equal(c.fake.track.stops, 1); assert.equal(c.adapter.status.cleanup, 'released');
+  } finally { controller?.dispose(); doc?.dispose(); c.dispose(); await rm(directory, { recursive: true, force: true }); }
+});
+
 test('a stalled adapter startup times out logically while retaining its device reservation until cleanup', async () => {
   const c = setup(); c.grant('ch-0'); let resolve, stopped = 0;
   const adapter = { providerId: 'fixture.provider', adapterId: 'fixture-adapter', validate() {}, start: () => new Promise(done => { resolve = done; }) };
@@ -163,5 +182,20 @@ test('failed track release after a late stream retains the device reservation', 
     const starting = session.start(), closing = session.cancel(); fake.resolveStream(); await starting; await closing;
     assert.equal(c.adapter.status.cleanup, 'track-stop-failed'); assert.equal(session.cleanupStatus, 'adapter-stop-failed');
     assert.throws(() => c.open(), /busy/); c.dispose();
+  }
+});
+
+test('microphone cleanup still stops known tracks when browser graph cleanup throws', async () => {
+  for (const failure of ['tracks', 'port']) {
+    const fake = fakeMedia(), c = setup(1, fake); c.grant('ch-0');
+    try {
+      const session = c.open(); await session.start();
+      if (failure === 'tracks') fake.stream.getTracks = () => { throw Error('track list unavailable'); };
+      else fake.node.port.close = () => { throw Error('worklet port close failed'); };
+      await session.cancel();
+      assert.equal(fake.track.stops, 1); assert.equal(fake.track.readyState, 'ended'); assert.equal(fake.context.state, 'closed');
+      assert.equal(c.adapter.status.cleanup, failure === 'tracks' ? 'track-stop-failed' : 'graph-close-failed');
+      assert.equal(session.cleanupStatus, 'adapter-stop-failed'); assert.throws(() => c.open(), /busy/);
+    } finally { c.dispose(); }
   }
 });

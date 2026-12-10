@@ -10,7 +10,7 @@ const stubs={
  '/panels/workspace.mjs':'export function ensureAdjacentPanelCell(){return null;} export function ensureSvgEditorModeLayout(){} export function rebuildLayoutDividersForContainer(){} export async function loadPanelIntoCell(){}',
 };
 const server=http.createServer((req,res)=>{
- const url=new URL(req.url,'http://localhost').pathname;
+ let url;try{url=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400);res.end();return;}
  if(url==='/'){res.setHeader('Content-Type','text/html');res.end('<div id="editor" style="width:900px;height:600px"></div><pre id="result">RUNNING</pre><script type="module" src="/scripts/'+(resourceMode?'resource-drop-browser.mjs':'iframe-browser.mjs')+'"></script>');return;}
  if(url.endsWith('.png')){res.setHeader('Content-Type','image/png');res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64'));return;}
  if(url==='/Notebook/blocked.html'){res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Type','text/html');res.end('blocked');return;}

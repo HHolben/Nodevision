@@ -23,6 +23,14 @@ export function createHtmlImageFilePicker(owner) {
     let endX = 0;
     let endY = 0;
     let selecting = false;
+    function imagePoint(evt) {
+      const rect = canvas.getBoundingClientRect(), borderX = canvas.clientLeft, borderY = canvas.clientTop;
+      const width = Math.max(1, rect.width - 2 * borderX), height = Math.max(1, rect.height - 2 * borderY);
+      return {
+        x: Math.max(0, Math.min(canvas.width, (evt.clientX - rect.left - borderX) * canvas.width / width)),
+        y: Math.max(0, Math.min(canvas.height, (evt.clientY - rect.top - borderY) * canvas.height / height))
+      };
+    }
     function redrawSelection() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(owner.image, 0, 0);
@@ -37,18 +45,18 @@ export function createHtmlImageFilePicker(owner) {
       }
     }
     canvas.addEventListener("mousedown", evt => {
-      const rect = canvas.getBoundingClientRect();
+      const point = imagePoint(evt);
       selecting = true;
-      startX = evt.clientX - rect.left;
-      startY = evt.clientY - rect.top;
+      startX = point.x;
+      startY = point.y;
       endX = startX;
       endY = startY;
     });
     canvas.addEventListener("mousemove", evt => {
       if (!selecting) return;
-      const rect = canvas.getBoundingClientRect();
-      endX = evt.clientX - rect.left;
-      endY = evt.clientY - rect.top;
+      const point = imagePoint(evt);
+      endX = point.x;
+      endY = point.y;
       redrawSelection();
     });
     canvas.addEventListener("mouseup", () => {
@@ -73,9 +81,9 @@ export function createHtmlImageFilePicker(owner) {
       out.width = w;
       out.height = h;
       const outCtx = out.getContext("2d");
-      outCtx.drawImage(canvas, x, y, w, h, 0, 0, w, h);
+      outCtx.drawImage(owner.image, x, y, w, h, 0, 0, w, h);
       document.body.removeChild(overlay);
-      resolve(out.toDataURL("image/png"));
+      resolve(out.toDataURL(owner.outputMime || "image/png"));
     });
     const cancelBtn = document.createElement("button");
     cancelBtn.type = "button";

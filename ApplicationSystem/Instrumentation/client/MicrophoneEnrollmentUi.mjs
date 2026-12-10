@@ -45,11 +45,11 @@ export function createMicrophoneEnrollmentUi({ service, document, owner, status,
   return Object.freeze({
     get enrolled() { return enrolled && !disposed; },
     get pending() { return Boolean(grant) || el('enrollment-review').open; },
-    async prepare(runtimeId, channels, processing) {
+    async prepare(runtimeId, channels, processing, graphMode) {
       if (disposed || !enrolled) throw Error('Enroll microphone discovery before recording.');
       const channelIds = service.trusted.configureMicrophone(principal, runtimeId, channels);
       const binding = await service.trusted.bindMicrophone(runtimeId);
-      return { binding, channelIds, adapter: binding.createAdapter({ channelIds, processing }) };
+      return { binding, channelIds, adapter: binding.createAdapter({ channelIds, processing, graphMode }) };
     },
     dispose() { if (disposed) return; disposed = true; generation++; if (grant) admin.revoke(grant); admin.disposePrincipal(principal); }
   });

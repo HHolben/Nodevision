@@ -1,0 +1,154 @@
+{
+  "description": "One packaged synthetic fake-microphone observation using the production opt-in no-output sink and at least 100 ms discarded warmup.",
+  "browser": "Chromium 156.0.8078.47 built on Debian GNU/Linux forky/sid",
+  "inputFileRateHz": 44100,
+  "audioContextRateHz": 44100,
+  "selectedSink": "none",
+  "requestedWarmupMs": 100,
+  "observedResumeToStartMs": 100.9,
+  "capturedFrames": 44100,
+  "destinationFrames": 48000,
+  "destinationRateHz": 48000,
+  "channels": "stereo input averaged to mono after review",
+  "strictToneCheck": "passed",
+  "traceUnderruns": [
+    {
+      "framesMissing": 441,
+      "msBeforeFirstWorkletMessage": 90.287
+    },
+    {
+      "framesMissing": 441,
+      "msBeforeFirstWorkletMessage": 90.006
+    }
+  ],
+  "limits": "A single traced synthetic run; browser trace timing and worklet-message association are observational. It does not establish a mitigation rate, sample continuity, browser/source equivalence, or physical behavior. At least the first 100 ms are intentionally not recorded. Playback was muted.",
+  "tenSecondSyntheticObservation": {
+    "audioContextRateHz": 48000,
+    "authorizedFrames": 480000,
+    "capturedFrames": 480000,
+    "strictToneCheck": "passed",
+    "longestExactZeroRunMsPerChannel": [
+      8.58,
+      8.58
+    ],
+    "traceUnderruns": [
+      {
+        "msFromStartMarker": -90.66,
+        "framesMissing": 441
+      },
+      {
+        "msFromStartMarker": -90.357,
+        "framesMissing": 441
+      },
+      {
+        "msFromStartMarker": 5990.091,
+        "framesMissing": 441
+      }
+    ],
+    "interpretation": "A sink underrun was traced after the recording start marker, and the live preview reported exact-zero runs during the same synthetic recording. Sample-exact correspondence and physical behavior were not established; a zero run by itself can be legitimate silence."
+  },
+  "separateTenSecondDirectTrackObservation": {
+    "directTrack": {
+      "frames": 446733,
+      "channels": 2,
+      "sampleRate": 44100,
+      "zeroRuns": [
+        0,
+        0
+      ],
+      "longestZeroRuns": [
+        0,
+        0
+      ],
+      "timestampDeviationsOver2Us": 266,
+      "timestampDeviationsOver2Ms": 0,
+      "maxTimestampDeviationUs": 100,
+      "finished": true
+    },
+    "workletFrames": 480000,
+    "audioContextRateHz": 48000,
+    "workletLongestExactZeroMs": [
+      0,
+      0
+    ],
+    "traceUnderruns": [
+      {
+        "msFromStartMarker": -89.605,
+        "framesMissing": 441
+      },
+      {
+        "msFromStartMarker": -89.235,
+        "framesMissing": 441
+      },
+      {
+        "msFromStartMarker": -49.875,
+        "framesMissing": 441
+      }
+    ],
+    "limits": "Different run from the later-underrun observation. The clone and worklet covered different intervals and this extra observer can affect scheduling. Timestamp deviations and exact-zero statistics do not prove direct-track continuity or physical behavior."
+  },
+  "laterZeroProbeRuns": {
+    "count": 2,
+    "framesPerRun": 480000,
+    "recordedZeroRunThresholdFrames": 16,
+    "recordedZeroRunsPerChannel": [
+      [],
+      []
+    ],
+    "sinkUnderrunOffsetsMsFromStart": [
+      [
+        -90.216,
+        -89.86,
+        -50.77
+      ],
+      [
+        -99.883,
+        -30.566
+      ]
+    ],
+    "result": "No qualifying zero run or post-start sink underrun was observed in either separate synthetic run. These runs cannot establish continuity or retroactively align the earlier observation; the observer and tracing may affect scheduling."
+  },
+  "oneSecondUntracedZeroObservation": {
+    "contextRateHz": 48000,
+    "capturedFrames": 48000,
+    "inputChannels": 2,
+    "zeroRunsPerChannel": [
+      {
+        "startFrame": 26150,
+        "lengthFrames": 412
+      },
+      {
+        "startFrame": 26150,
+        "lengthFrames": 412
+      }
+    ],
+    "traceCaptured": false,
+    "strictStereoFrequencyCheck": "passed",
+    "limits": "Generated fake input; no browser trace was recorded, so the cause is unknown. These runs are observed worklet input, not proof of physical behavior."
+  },
+  "shortTracedZeroObservation": {
+    "contextRateHz": 48000,
+    "capturedFrames": 48000,
+    "zeroRunsPerChannel": [
+      {
+        "startFrame": 0,
+        "lengthFrames": 66
+      },
+      {
+        "startFrame": 0,
+        "lengthFrames": 66
+      }
+    ],
+    "sinkUnderrunOffsetsMsFromStart": [
+      -90.151,
+      -89.835,
+      -10.152
+    ],
+    "zeroRunDeliveryMarkerOffsetsMsFromStart": [
+      11.65,
+      11.679
+    ],
+    "frequencyCheck": "passed",
+    "limits": "One synthetic traced run. The trace records an underrun shortly before the start marker and subsequent delivery of zero-valued samples; buffering is a possible explanation but the events are not sample-exactly linked. Physical behavior is unknown."
+  }
+}

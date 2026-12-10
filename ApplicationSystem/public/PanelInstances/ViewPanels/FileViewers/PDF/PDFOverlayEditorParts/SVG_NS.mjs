@@ -2,6 +2,8 @@
 // This module implements svg_ns operations for PDFOverlayEditor, preserving the existing document and instance ownership contracts.
 
 import { updateToolbarState } from "/panels/createToolbar.mjs";
+import { documentRevision, saveDocumentRevision } from '/utils/documentRevision.mjs';
+import { encodeFamilyText } from '/PanelInstances/EditorPanels/GraphicalEditors/FamilyTextEncoding.mjs';
 
 export const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -81,10 +83,19 @@ export function setStatus(workspace, message) {
 
 export function setDirty(workspace, dirty = true) {
   workspace.dirty = Boolean(dirty);
-  if (!workspace.editable) return;
+  if (dirty) workspace.dirtyVersion = (workspace.dirtyVersion || 0) + 1;
+  if (!workspace.editable || !pdfOwnerIsActive(workspace)) return;
   window.NodevisionState = window.NodevisionState || {};
   window.NodevisionState.fileIsDirty = workspace.dirty;
   updateToolbarState({ fileIsDirty: workspace.dirty });
+}
+
+export function pdfOwnerIsActive(workspace) {
+  const cell = workspace.root?.closest?.('.panel-cell');
+  return Boolean(!workspace.disposed && workspace.root?.isConnected && window.__nvActivePdfWorkspace === workspace &&
+    (!window.activePanel || window.activePanel === 'GraphicalEditor') &&
+    (!cell || !window.activeCell || window.activeCell === cell) &&
+    (!window.__nvPanelTabContentIsActive || window.__nvPanelTabContentIsActive(workspace.root)));
 }
 
 export function styleButton(btn, active = false) {
@@ -122,10 +133,11 @@ export function serializeAnnotationDocument(workspace) {
   });
 
   workspace.pages.forEach((page) => {
+    const dimensions = workspace.annotationDimensions?.get(page.pageNumber);
     const group = createSvgEl("g", {
       "data-page": String(page.pageNumber),
-      "data-width": String(page.baseWidth || DEFAULT_FALLBACK_WIDTH),
-      "data-height": String(page.baseHeight || DEFAULT_FALLBACK_HEIGHT),
+      "data-width": dimensions?.width ?? String(page.baseWidth || DEFAULT_FALLBACK_WIDTH),
+      "data-height": dimensions?.height ?? String(page.baseHeight || DEFAULT_FALLBACK_HEIGHT),
     });
     Array.from(page.annotationLayer.childNodes).forEach((node) => {
       if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.TEXT_NODE) return;
@@ -144,26 +156,24 @@ export function serializeAnnotationDocument(workspace) {
 }
 
 export async function saveAnnotations(workspace) {
+  if (!pdfOwnerIsActive(workspace) || workspace.saving) return false;
+  if (!workspace.annotationReady) throw Error('Annotations did not load safely; reopen before saving.');
   const sidecarPath = annotationPathForPdf(workspace.filePath);
-  const content = serializeAnnotationDocument(workspace);
-  const res = await fetch("/api/save", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      path: sidecarPath,
-      sourcePath: sidecarPath,
-      content,
-      encoding: "utf8",
-    }),
-  });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data?.success) {
-    throw new Error(data?.error || `${res.status} ${res.statusText}`);
+  const version = workspace.dirtyVersion;
+  const content = `${workspace.annotationDeclaration ? workspace.annotationDeclaration + '\n' : ''}${serializeAnnotationDocument(workspace)}`;
+  const encoded = encodeFamilyText(content, workspace.annotationFormat);
+  workspace.saving = true;
+  try {
+    const nextRevision = await documentRevision(encoded.bytes);
+    if (!pdfOwnerIsActive(workspace)) return false;
+    const result = await saveDocumentRevision({path:sidecarPath, sourcePath:sidecarPath, content:encoded.content, encoding:'utf8', bom:encoded.bom}, workspace.annotationRevision);
+    if (result.savedCopy || result.reloaded || result.notSaved) return false;
+    workspace.annotationRevision = nextRevision;
+    if (workspace.dirtyVersion === version) setDirty(workspace, false);
+    if (!workspace.disposed) setStatus(workspace, `Saved annotations: ${sidecarPath}`);
+    window.dispatchEvent(new CustomEvent("nodevision-file-saved", { detail: { filePath: sidecarPath } }));
+    return !workspace.dirty;
+  } finally {
+    workspace.saving = false;
   }
-
-  setDirty(workspace, false);
-  setStatus(workspace, `Saved annotations: ${sidecarPath}`);
-  window.dispatchEvent(new CustomEvent("nodevision-file-saved", { detail: { filePath: sidecarPath } }));
-  return true;
 }

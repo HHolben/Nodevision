@@ -6,18 +6,25 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildInstrumentationRelease } from '../ApplicationSystem/Instrumentation/deployment/ReleaseBuilder.mjs';
 
-const sourceLauncher = process.env.NODEVISION_TEST_SOURCE_LAUNCHER === '1', temp = await mkdtemp('/tmp/nv-installed-worker-'), release = join(temp, 'release'), profiles = join(temp, 'profiles'), bin = join(temp, 'bin');
+const sourceLauncher = process.env.NODEVISION_TEST_SOURCE_LAUNCHER === '1', desktopEntry = process.env.NODEVISION_TEST_DESKTOP_ENTRY === '1', temp = await mkdtemp('/tmp/nv-installed-worker-'), release = join(temp, 'release'), profiles = join(temp, 'profiles'), bin = join(temp, 'bin');
 let child, socket;
 try {
   await mkdir(profiles, { mode: 0o700 }); await mkdir(bin, { mode: 0o700 });
   await writeFile(join(bin, 'chromium'), '#!/bin/sh\nexec /usr/bin/chromium --headless --disable-gpu --disable-dev-shm-usage --remote-debugging-port=0 "$@"\n', { mode: 0o700 });
   if (!sourceLauncher) await buildInstrumentationRelease(release);
+  if (sourceLauncher && desktopEntry) throw Error('Desktop entry verification requires a staged release.');
   const launcher = sourceLauncher ? fileURLToPath(new URL('./start-protected-instrumentation.mjs', import.meta.url)) : join(release, 'ApplicationSystem/Instrumentation/deployment/InstalledLauncher.mjs');
+  const runtime = desktopEntry ? '/usr/bin/node' : process.execPath;
+  if (desktopEntry) {
+    const entry = await readFile(join(release, 'ApplicationSystem/Instrumentation/deployment/nodevision-instrumentation-simulation.desktop'), 'utf8');
+    const exec = entry.split('\n').filter(line => line.startsWith('Exec='));
+    if (exec.length !== 1 || exec[0] !== 'Exec=/usr/bin/node /opt/nodevision-instrumentation/releases/0.12.0/ApplicationSystem/Instrumentation/deployment/InstalledLauncher.mjs --simulate-usbtmc-worker' || !entry.includes('Name=Nodevision Instrumentation (Simulation)\n') || !entry.includes('physical devices remain disabled')) throw Error('Unexpected simulation desktop entry.');
+  }
   for (const args of [['--simulate-usbtmc-worker', '--simulate-usbtmc-worker'], ['--recording-directory', '--simulate-usbtmc-worker']]) {
-    const result = spawnSync(process.execPath, [launcher, ...args], { encoding: 'utf8' });
+    const result = spawnSync(runtime, [launcher, ...args], { encoding: 'utf8' });
     if (result.status === 0 || !result.stderr.includes('Usage:')) throw Error('Installed launcher accepted invalid arguments.');
   }
-  child = spawn(process.execPath, [launcher, '--profile-root', profiles, '--simulate-usbtmc-worker'], { env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` }, stdio: ['ignore', 'pipe', 'pipe'] });
+  child = spawn(runtime, [launcher, '--profile-root', profiles, '--simulate-usbtmc-worker'], { env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` }, stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = ''; child.stderr.on('data', chunk => { stderr += chunk; }); child.stdout.resume();
   let debug;
   for (let i = 0; i < 300 && !debug; i++) {
@@ -52,7 +59,7 @@ try {
   const stopped = new Promise(resolve => child.once('exit', (code, signal) => resolve({ code, signal }))); child.kill('SIGTERM');
   const exit = await stopped; child = null; if (exit.code !== 0) throw Error(`Installed launcher shutdown failed: ${JSON.stringify(exit)} ${stderr}`);
   if ((await readdir(profiles)).length) throw Error('Installed launcher did not clean its temporary profile.');
-  console.log('NV_SIMULATION_LAUNCHER ' + JSON.stringify({ stagedRelease: !sourceLauncher, acquisition: 'simulated socket and descriptor worker', physicalDevices: false, cleanup: 'confirmed' }));
+  console.log('NV_SIMULATION_LAUNCHER ' + JSON.stringify({ stagedRelease: !sourceLauncher, desktopEntry, acquisition: 'simulated socket and descriptor worker', physicalDevices: false, cleanup: 'confirmed' }));
 } finally {
   socket?.close();
   if (child && child.exitCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill('SIGTERM'); await stopped; }

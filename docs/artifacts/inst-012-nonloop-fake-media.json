@@ -1,0 +1,70 @@
+{
+  "media": "generated 21-second non-looping fake browser microphone WAV",
+  "sourceMaxAdjacentStep": [
+    0.01153564453125,
+    0.023040771484375
+  ],
+  "inputJumpsAtWorklet": [
+    [
+      {
+        "frame": 962,
+        "delta": -0.05113900452852249
+      },
+      {
+        "frame": 963,
+        "delta": -0.10326567105948925
+      },
+      {
+        "frame": 1923,
+        "delta": 0.09407985955476761
+      },
+      {
+        "frame": 7682,
+        "delta": -0.062051087617874146
+      },
+      {
+        "frame": 7683,
+        "delta": -0.15201534237712622
+      },
+      {
+        "frame": 8162,
+        "delta": 0.06643504276871681
+      },
+      {
+        "frame": 8163,
+        "delta": 0.15577969700098038
+      }
+    ],
+    [
+      {
+        "frame": 962,
+        "delta": 0.07137660682201385
+      },
+      {
+        "frame": 963,
+        "delta": 0.1599286049604416
+      },
+      {
+        "frame": 1922,
+        "delta": -0.06767309829592705
+      },
+      {
+        "frame": 1923,
+        "delta": -0.15365806594491005
+      },
+      {
+        "frame": 7682,
+        "delta": -0.05977949500083923
+      },
+      {
+        "frame": 7683,
+        "delta": -0.11035420000553131
+      },
+      {
+        "frame": 8163,
+        "delta": 0.09223771840333939
+      }
+    ]
+  ],
+  "interpretation": "The generated source file is smooth within the stated maximum steps, yet delivered fake-track samples contain larger jumps even without looping. The exact browser delivery cause and physical behavior remain unverified."
+}

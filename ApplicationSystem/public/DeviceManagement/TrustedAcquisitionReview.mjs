@@ -24,7 +24,8 @@ export function createTrustedAcquisitionReviews({ registry, permissions, acquisi
       sampleRate: config.sampleRate, encoding: config.encoding, unit: config.unit, mode: config.mode, maxFrames: config.maxFrames,
       durationSeconds: config.maxFrames / config.sampleRate, access: 'exclusive', lifetime: 'once',
       ...(config.timing ? { timing: config.timing } : {}),
-      ...(adapter.requestedProcessing ? { processing: Object.freeze({ ...adapter.requestedProcessing }) } : {}) });
+      ...(adapter.requestedProcessing ? { processing: Object.freeze({ ...adapter.requestedProcessing }) } : {}),
+      ...(adapter.requestedGraph ? { graph: Object.freeze({ ...adapter.requestedGraph }) } : {}) });
     let state = 'pending', session;
     function cancelPending() { for (const request of requests) permissions.admin.cancelRequest(request); }
     function revokeRules() { for (const rule of rules) permissions.admin.revoke(rule); }

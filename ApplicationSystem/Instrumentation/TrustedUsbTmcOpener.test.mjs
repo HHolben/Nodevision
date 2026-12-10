@@ -75,3 +75,26 @@ test('the descriptor is retained until worker ownership is confirmed', async () 
   const pending = open(endpoint); await new Promise(resolve => setImmediate(resolve)); assert.equal(descriptorClosed, 0);
   ready(); const session = await pending; assert.equal(descriptorClosed, 1); await session.close(); assert.equal(backendClosed, 1);
 });
+
+test('malformed descriptor or backend without a close function retains its reservation', async () => {
+  for (const [deviceNumber, malformedBackend] of [[90002, false], [90003, true]]) {
+    const endpoint = { node: '/dev/usbtmc0', driver: 'usbtmc', interfaceNumber: '00', nodeDevice: 1, nodeInode: 2, deviceNumber };
+    const open = createTrustedUsbTmcOpener({ discovery: { resolve: async () => endpoint }, endpointId: 'opaque', authorize: () => true,
+      openDescriptor: async () => malformedBackend ? { fd: 12, close: async () => {} } : { fd: 12 },
+      statDescriptor: async () => ({ isCharacterDevice: () => true, dev: 1, ino: 2, rdev: deviceNumber }),
+      createBackend: async () => ({ read() {}, write() {} }) });
+    await assert.rejects(open(endpoint), error => error.cleanupFailed === true);
+    await assert.rejects(open(endpoint), /owned session/);
+  }
+});
+
+test('backend startup with unconfirmed cleanup retains ownership after parent descriptor closes', async () => {
+  const endpoint = { node: '/dev/usbtmc0', driver: 'usbtmc', interfaceNumber: '00', nodeDevice: 1, nodeInode: 2, deviceNumber: 90004 };
+  let descriptorClosed = 0;
+  const open = createTrustedUsbTmcOpener({ discovery: { resolve: async () => endpoint }, endpointId: 'opaque', authorize: () => true,
+    openDescriptor: async () => ({ fd: 12, close: async () => { descriptorClosed++; } }),
+    statDescriptor: async () => ({ isCharacterDevice: () => true, dev: 1, ino: 2, rdev: endpoint.deviceNumber }),
+    createBackend: async () => { throw Object.assign(new Error('worker cleanup unknown'), { cleanupFailed: true }); } });
+  await assert.rejects(open(endpoint), error => error.cleanupFailed === true);
+  assert.equal(descriptorClosed, 1); await assert.rejects(open(endpoint), /owned session/);
+});

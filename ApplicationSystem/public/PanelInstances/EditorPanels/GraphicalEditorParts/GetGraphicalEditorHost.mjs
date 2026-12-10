@@ -70,12 +70,14 @@ function activateGraphicalEditorHostImpl(host, { fromTabContext = false } = {}) 
     }, { rebuildDropdowns: !/\.wav$/i.test(filePath) });
   }
   editorDiv.querySelector('[data-nv-map-editor]')?.__nvMapApi?.activate();
-  editorDiv.querySelector('[data-nv-wav-editor]')?.__nvWavApi?.activate();
-  editorDiv.__nvFamilyTextContext?.activate();
+  const wavApi = editorDiv.querySelector('[data-nv-wav-editor]')?.__nvWavApi;
+  wavApi?.activate();
+  const familyTextActivated = editorDiv.__nvFamilyTextContext?.activate();
   editorDiv.__nvFamilyBinaryContext?.activate();
+  const pdfActivated = editorDiv.__nvPdfWorkspace?.activate();
   const svgContext = editorDiv.__nvSvgEditorContext || owningCell?.__nvSvgEditorContext || null;
-  if (midiActivated) {
-    // Restore the MIDI toolbar and action handler when this host becomes active.
+  if (wavApi || midiActivated || pdfActivated || (familyTextActivated && editorDiv.__nvScadEditorContext)) {
+    // The owning editor already restored its own controls.
   } else if (svgContext?.kind === "svg" && typeof svgContext.activate === "function" && svgContext.activate()) {
     // SVG files need their precise toolbar mode; the generic GraphicalEditing mode hides SVG Draw/Insert items.
   } else {

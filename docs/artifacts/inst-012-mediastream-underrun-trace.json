@@ -1,0 +1,164 @@
+{
+  "description": "Synthetic-only Chromium media-stream FIFO trace; no physical media or audible playback.",
+  "configuration": {
+    "source": "non-looping generated stereo sine WAV",
+    "fileRate": 44100,
+    "reportedTrackRate": 44100,
+    "audioContextRate": 44100,
+    "browserVersion": "Chromium 156.0.8078.47, Debian build",
+    "traceCategories": [
+      "disabled-by-default-audio",
+      "disabled-by-default-mediastream",
+      "devtools.timeline",
+      "blink.console"
+    ],
+    "sourceMaximumAdjacentSteps": [
+      0.012542724609375,
+      0.02508544921875
+    ]
+  },
+  "result": {
+    "strictToneCheck": "passed",
+    "longestExactZeroRunMs": [
+      20,
+      20
+    ],
+    "fifoUnderruns": [
+      {
+        "offsetMs": 0,
+        "missingFrames": 441
+      },
+      {
+        "offsetMs": 0.717,
+        "missingFrames": 441
+      },
+      {
+        "offsetMs": 20.117,
+        "missingFrames": 441
+      },
+      {
+        "offsetMs": 21.15,
+        "missingFrames": 441
+      },
+      {
+        "offsetMs": 123.349,
+        "missingFrames": 441
+      }
+    ],
+    "workletJumpMarkers": [
+      {
+        "offsetMs": 21.98,
+        "message": "nv-fake-jump-370-ch0"
+      },
+      {
+        "offsetMs": 22.006,
+        "message": "nv-fake-jump-370-ch1"
+      },
+      {
+        "offsetMs": 39.706,
+        "message": "nv-fake-jump-1252-ch0"
+      },
+      {
+        "offsetMs": 39.725,
+        "message": "nv-fake-jump-1252-ch1"
+      },
+      {
+        "offsetMs": 43.99,
+        "message": "nv-fake-jump-2134-ch0"
+      },
+      {
+        "offsetMs": 44.019,
+        "message": "nv-fake-jump-2134-ch1"
+      },
+      {
+        "offsetMs": 124.817,
+        "message": "nv-fake-jump-6544-ch0"
+      },
+      {
+        "offsetMs": 124.825,
+        "message": "nv-fake-jump-6544-ch1"
+      },
+      {
+        "offsetMs": 145.05,
+        "message": "nv-fake-jump-6985-ch0"
+      },
+      {
+        "offsetMs": 145.062,
+        "message": "nv-fake-jump-6985-ch1"
+      }
+    ],
+    "workletJumps": [
+      [
+        {
+          "frame": 370,
+          "previous": 0,
+          "current": -0.1175537109375,
+          "delta": -0.1175537109375
+        },
+        {
+          "frame": 1252,
+          "previous": 0.1274758130311966,
+          "current": 0,
+          "delta": -0.1274758130311966
+        },
+        {
+          "frame": 2134,
+          "previous": 0,
+          "current": 0.11755730211734772,
+          "delta": 0.11755730211734772
+        },
+        {
+          "frame": 6544,
+          "previous": 0.1274758130311966,
+          "current": 0,
+          "delta": -0.1274758130311966
+        },
+        {
+          "frame": 6985,
+          "previous": 0,
+          "current": 0.11755730211734772,
+          "delta": 0.11755730211734772
+        }
+      ],
+      [
+        {
+          "frame": 370,
+          "previous": 0,
+          "current": 0.1902218759059906,
+          "delta": 0.1902218759059906
+        },
+        {
+          "frame": 1252,
+          "previous": -0.196441650390625,
+          "current": 0,
+          "delta": 0.196441650390625
+        },
+        {
+          "frame": 2134,
+          "previous": 0,
+          "current": -0.190216064453125,
+          "delta": -0.190216064453125
+        },
+        {
+          "frame": 6544,
+          "previous": -0.196441650390625,
+          "current": 0,
+          "delta": 0.196441650390625
+        },
+        {
+          "frame": 6985,
+          "previous": 0,
+          "current": -0.190216064453125,
+          "delta": -0.190216064453125
+        }
+      ]
+    ],
+    "workerCallbackCount": 108,
+    "workerCallbackIntervalMs": {
+      "min": 9.213,
+      "max": 10.806
+    }
+  },
+  "interpretation": "The trace reports underruns in the WebAudio media-stream sink during a synthetic run with exact-zero sample windows. Chromium upstream source for this named sink zero-fills its audio buffer on FIFO underrun; this is strong evidence for that mechanism in this run, but the installed binary/source match, exact event-to-sample alignment, tracing effects, and physical-device behavior are not independently established.",
+  "source": "https://chromium.googlesource.com/chromium/src/+/d822d154eab843cbcf480eb674093f0db470699f/third_party/blink/renderer/modules/mediastream/webaudio_media_stream_audio_sink.cc"
+}

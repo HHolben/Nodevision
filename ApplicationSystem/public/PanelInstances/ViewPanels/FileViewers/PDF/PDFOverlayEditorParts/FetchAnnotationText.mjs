@@ -1,30 +1,49 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/PDF/PDFOverlayEditorParts/FetchAnnotationText.mjs
 // This module implements fetch annotation text operations for PDFOverlayEditor, preserving the existing document and instance ownership contracts.
 
-import { annotationPathForPdf, notebookUrl, setDirty, UI_ATTR } from "./SVG_NS.mjs";
+import { annotationPathForPdf, notebookUrl, normalizeNotebookPath, setDirty, UI_ATTR } from "./SVG_NS.mjs";
 import { installSvgContext } from "./InstallSvgContext.mjs";
 import { ensureSelectionBox } from "./CreatePageShell.mjs";
+import { documentRevision } from '/utils/documentRevision.mjs';
+import { inspectFamilyTextBytes } from '/PanelInstances/EditorPanels/GraphicalEditors/FamilyTextEncoding.mjs';
 
 export async function fetchAnnotationText(workspace) {
   const sidecarPath = annotationPathForPdf(workspace.filePath);
   const url = `${notebookUrl(sidecarPath)}?t=${Date.now()}`;
   const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) return "";
-  return res.text();
+  if (res.status === 404) { workspace.annotationRevision = null; workspace.annotationFormat = inspectFamilyTextBytes(null); return ""; }
+  if (!res.ok) throw Error(`Annotation load failed (HTTP ${res.status}).`);
+  const bytes = await res.arrayBuffer();
+  const format = inspectFamilyTextBytes(bytes);
+  if (format.error) throw Error(format.error);
+  const text = new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+  workspace.annotationRevision = await documentRevision(bytes);
+  workspace.annotationFormat = format;
+  workspace.annotationDeclaration = text.match(/^\s*(<\?xml\b[^?]*\?>)/i)?.[1] || '';
+  return text;
 }
 
-export function parseAnnotationGroups(text = "") {
+export function parseAnnotationGroups(text = "", filePath = "") {
   if (!String(text || "").trim()) return new Map();
   const parser = new DOMParser();
   const doc = parser.parseFromString(text, "image/svg+xml");
-  if (doc.querySelector("parsererror")) return new Map();
+  if (doc.querySelector("parsererror")) throw Error('Invalid annotation XML.');
+  if ([...doc.childNodes].some(node => node.nodeType !== Node.ELEMENT_NODE && !(node.nodeType === Node.TEXT_NODE && !node.textContent.trim()))) throw Error('Unsupported annotation document metadata.');
   const root = doc.documentElement;
-  if (!root || root.localName?.toLowerCase() !== "svg") return new Map();
+  if (!root || root.localName?.toLowerCase() !== "svg" || root.namespaceURI !== 'http://www.w3.org/2000/svg' || root.getAttribute('data-nodevision-pdf-annotations') !== '1') throw Error('Invalid annotation document.');
+  if ([...root.attributes].some(attr => !['xmlns','data-nodevision-pdf-annotations','data-source-pdf'].includes(attr.name))) throw Error('Unsupported annotation metadata.');
+  if (filePath && normalizeNotebookPath(root.getAttribute('data-source-pdf') || '') !== normalizeNotebookPath(filePath)) throw Error('Annotation document belongs to another PDF.');
 
   const groups = new Map();
-  root.querySelectorAll("g[data-page]").forEach((group) => {
+  groups.dimensions = new Map();
+  [...root.childNodes].forEach(group => {
+    if (group.nodeType === Node.TEXT_NODE && !group.textContent.trim()) return;
+    if (group.nodeType !== Node.ELEMENT_NODE || group.localName !== 'g' || [...group.attributes].some(attr => !['data-page','data-width','data-height'].includes(attr.name))) throw Error('Unsupported annotation structure.');
     const pageNumber = Number.parseInt(group.getAttribute("data-page") || "0", 10);
-    if (!Number.isFinite(pageNumber) || pageNumber <= 0) return;
+    if (!/^[1-9]\d*$/.test(group.getAttribute('data-page') || '') || !Number.isSafeInteger(pageNumber) || groups.has(pageNumber) || [...group.childNodes].some(node => ![Node.ELEMENT_NODE,Node.TEXT_NODE].includes(node.nodeType))) throw Error('Invalid annotation page.');
+    const width = group.getAttribute('data-width'), height = group.getAttribute('data-height');
+    if ([width,height].some(value => value !== null && (!Number.isFinite(Number(value)) || Number(value) <= 0))) throw Error('Invalid annotation dimensions.');
+    groups.dimensions.set(pageNumber, {width,height});
     groups.set(pageNumber, Array.from(group.childNodes).map((node) => node.cloneNode(true)));
   });
   return groups;

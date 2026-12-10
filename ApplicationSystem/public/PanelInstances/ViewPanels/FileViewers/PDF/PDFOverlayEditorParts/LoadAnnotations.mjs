@@ -2,7 +2,7 @@
 // This module implements load annotations operations for PDFOverlayEditor, preserving the existing document and instance ownership contracts.
 
 import { fetchAnnotationText, parseAnnotationGroups, loadAnnotationsIntoPages, loadPdfJs } from "./FetchAnnotationText.mjs";
-import { setStatus, annotationPathForPdf, normalizeNotebookPath, setDirty } from "./SVG_NS.mjs";
+import { setStatus, annotationPathForPdf, normalizeNotebookPath, setDirty, pdfOwnerIsActive } from "./SVG_NS.mjs";
 import { resetPdfListenText } from "../PDFListenTextLayer.mjs";
 import { installStyles, createToolbar, renderFallbackPdfObject, renderWithPdfJs } from "./CreateToolbar.mjs";
 import { installEditorHooks, installSvgContext } from "./InstallSvgContext.mjs";
@@ -13,11 +13,17 @@ import { installPdfZoom } from "../PDFZoom.mjs";
 export async function loadAnnotations(workspace) {
   try {
     const text = await fetchAnnotationText(workspace);
-    const groups = parseAnnotationGroups(text);
+    const groups = parseAnnotationGroups(text, workspace.filePath);
+    if ([...groups.keys()].some(page => !workspace.pages.some(item => item.pageNumber === page))) throw Error('Annotation page is missing from this PDF.');
+    workspace.annotationDimensions = groups.dimensions;
     loadAnnotationsIntoPages(workspace, groups);
+    workspace.annotationReady = true;
     if (groups.size) setStatus(workspace, `Loaded annotations: ${annotationPathForPdf(workspace.filePath)}`);
   } catch (err) {
     console.warn("Failed to load PDF annotations:", err);
+    workspace.annotationReady = false;
+    workspace.annotationLoadError = err;
+    setStatus(workspace, `Annotations could not be loaded: ${err.message}`);
   }
 }
 
@@ -43,6 +49,8 @@ export async function renderPdfWorkspace(filePath, container, options = {}) {
     clipboard: null,
     __nvPdfListenText: "",
     dirty: false,
+    dirtyVersion: 0,
+    annotationReady: false,
     mode: "select",
     styleState: {
       fill: "rgba(128, 192, 255, 0.24)",
@@ -93,9 +101,16 @@ export async function renderPdfWorkspace(filePath, container, options = {}) {
   root.append(toolbar, pagesHost);
   container.appendChild(root);
   container.__nvPdfWorkspace = workspace;
-  window.__nvActivePdfWorkspace = workspace;
+  workspace.activate = () => {
+    const cell = container.closest('.panel-cell');
+    if (!editable || workspace.disposed || !root.isConnected || (window.activePanel && window.activePanel !== 'GraphicalEditor') || (cell && window.activeCell && window.activeCell !== cell) ||
+        (window.__nvPanelTabContentIsActive && !window.__nvPanelTabContentIsActive(container))) return false;
+    window.__nvActivePdfWorkspace = workspace;
+    if (editable) { installEditorHooks(workspace); installSvgContext(workspace); }
+    return true;
+  };
 
-  if (editable) {
+  if (editable && workspace.activate()) {
     window.NodevisionState = window.NodevisionState || {};
     window.NodevisionState.currentMode = "SVG Editing";
     window.NodevisionState.activePanelType = "GraphicalEditor";
@@ -108,8 +123,8 @@ export async function renderPdfWorkspace(filePath, container, options = {}) {
     window.currentActiveFilePath = normalizedPath;
     window.filePath = normalizedPath;
     installEditorHooks(workspace);
-    installKeyboard(workspace);
   }
+  if (editable) installKeyboard(workspace);
 
   try {
     const { pdfjs, label } = await loadPdfJs();
@@ -127,18 +142,26 @@ export async function renderPdfWorkspace(filePath, container, options = {}) {
   await loadAnnotations(workspace);
   setDirty(workspace, false);
   if (workspace.editable) {
-    installSvgContext(workspace);
-    setMode(workspace, window.NodevisionState?.svgDrawTool || "select");
+    if (pdfOwnerIsActive(workspace)) {
+      installSvgContext(workspace);
+      setMode(workspace, window.NodevisionState?.svgDrawTool || "select");
+    }
+    if (workspace.annotationLoadError) setStatus(workspace, `Annotations could not be loaded: ${workspace.annotationLoadError.message}`);
   }
 
   const unregisterZoom = installPdfZoom(workspace, rerenderPages);
   container.__nvActiveEditorCleanup = () => {
+    workspace.disposed = true;
     unregisterZoom();
-    if (window.__nvActivePdfWorkspace === workspace) window.__nvActivePdfWorkspace = null;
+    const wasActive = window.__nvActivePdfWorkspace === workspace;
+    if (wasActive) window.__nvActivePdfWorkspace = null;
     if (container.__nvPdfWorkspace === workspace) container.__nvPdfWorkspace = null;
-    if (window.__nvPdfEditorActivePath === normalizedPath) {
+    if (window.saveWYSIWYGFile === workspace.saveHook) window.saveWYSIWYGFile = undefined;
+    if (window.currentSavePDFAnnotations === workspace.saveHook) window.currentSavePDFAnnotations = undefined;
+    if (window.SVGEditorContext === workspace.svgContext) window.SVGEditorContext = null;
+    if (window.selectSVGElement === workspace.selectHook) window.selectSVGElement = undefined;
+    if (wasActive && window.__nvPdfEditorActivePath === normalizedPath) {
       window.__nvPdfEditorActivePath = null;
-      window.currentSavePDFAnnotations = undefined;
     }
   };
 

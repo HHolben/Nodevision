@@ -92,7 +92,7 @@ export async function renderFile(path, viewPanel, iframe, serverBase, options = 
       fetch(`/api/html-image-previews/${encodeURIComponent(previewId)}/renew`, { method: 'POST', credentials: 'same-origin', signal: controller.signal }).catch(() => {});
     }, 15 * 60 * 1000);
     renewalTimer?.unref?.();
-    releaseScores = mountHtmlViewerScores(viewPanel, iframe, path, prepared.scores || []);
+    releaseScores = mountHtmlViewerScores(viewPanel, iframe, path, prepared.scores || [], { inspectable: prepared.passive });
     iframe.removeAttribute('srcdoc');
     const pending = options.pendingAnchor;
     const hash = pending?.path === path && pending.hash ? `#${encodeURIComponent(pending.hash)}` : '';

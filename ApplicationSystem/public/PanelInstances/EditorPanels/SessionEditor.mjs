@@ -5,6 +5,7 @@ import { renderSessionEditorCommands } from "../../Sessions/SessionEditorCommand
 import { summarizeSessionFlow } from "../../Sessions/SessionFlowModel.mjs";
 import { duplicateBuiltInSession, saveUserSession } from "../../Sessions/SessionApi.mjs";
 import { openSessionEditor, startSession } from "../../Sessions/SessionController.mjs";
+import { encodeFamilyText } from "./GraphicalEditors/FamilyTextEncoding.mjs";
 
 const STYLE_ID = "nv-session-editor-styles";
 
@@ -148,8 +149,16 @@ export function createPanel(contentElem, panelVars = {}, panelRoot = null) {
   textarea.className = "nv-session-source";
   textarea.value = session.source || "";
   textarea.readOnly = Boolean(session.readOnly);
+  let revision = session.revision, saving = false, version = 0, savedDisplay = textarea.value;
+  panelRoot?.querySelector('.panel-close-btn')?.addEventListener('click', event => {
+    if (!session.readOnly && (saving || textarea.value !== savedDisplay) && !window.confirm('Close this Session editor with unsaved changes?')) {
+      event.preventDefault(); event.stopImmediatePropagation();
+    }
+  }, true);
 
   save.addEventListener("click", async () => {
+    if (saving || !wrapper.isConnected) return;
+    saving = true; save.disabled = true;
     try {
       if (session.readOnly) {
         const copy = await duplicateBuiltInSession(session.id, session.title);
@@ -157,14 +166,17 @@ export function createPanel(contentElem, panelVars = {}, panelRoot = null) {
         status.textContent = "Duplicated " + copy.id;
         return;
       }
-      const updated = await saveUserSession(session.id, textarea.value);
-      status.textContent = "Saved " + updated.id;
+      const snapshot = textarea.value, savedVersion = version;
+      const encoded = encodeFamilyText(snapshot, session.textFormat || { error:'The loaded Session encoding is unavailable.' });
+      const updated = await saveUserSession(session.id, (encoded.bom ? '\ufeff' : '') + encoded.content, revision);
+      revision = updated.revision; savedDisplay = snapshot;
+      if (wrapper.isConnected) status.textContent = version === savedVersion && textarea.value === snapshot ? "Saved " + updated.id : "Saved earlier changes; newer edits remain unsaved.";
     } catch (err) {
-      status.textContent = err.message;
-    }
+      if (wrapper.isConnected) status.textContent = err.code === 'REVISION_CONFLICT' ? 'Session changed on disk. Your edits are still open; copy them before reopening.' : err.message;
+    } finally { saving = false; save.disabled = false; }
   });
   run.addEventListener("click", () => startSession(session.scope, session.id));
-  textarea.addEventListener("input", () => renderFlow(flowPanel, textarea.value));
+  textarea.addEventListener("input", () => { version++; status.textContent = textarea.value === savedDisplay ? '' : 'Unsaved changes'; renderFlow(flowPanel, textarea.value); });
   toolbar.append(save, run, status);
   sourcePanel.append(toolbar, textarea);
   renderFlow(flowPanel, textarea.value);

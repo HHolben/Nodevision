@@ -3,7 +3,8 @@
 import { createAssignmentControls } from './WaveformAssignmentControls.mjs';
 import { createTransformControls } from './WaveformTransformControls.mjs';
 import { renderFlatLayerPanel } from '../../Layers/LayerPanelSurface.mjs';
-export function createWaveformLayersProvider(layers) {
+import { renderWaveformRecordingInputs } from './WaveformRecordingInputs.mjs';
+export function createWaveformLayersProvider(layers, recordingSelection = null) {
   const hosts = new Set();
   function render(host) {
     renderFlatLayerPanel({ panelEl: host, layers: layers.list(), titleText: 'Waveform layers', activeLayerId: layers.selected(), reverse: false,
@@ -19,7 +20,9 @@ export function createWaveformLayersProvider(layers) {
       },
     });
     const notice = document.createElement('p'); notice.textContent = layers.document?.provenance?.sourceFormat === 'CSV' ? 'Layers and assignments are temporary. Output assignments do not activate audio.' : 'Layers and assignments are temporary. Output assignments do not play audio; playback uses the original WAV file.'; host.append(notice);
+    if (recordingSelection) renderWaveformRecordingInputs(host, recordingSelection);
   }
   const unsubscribe = layers.subscribe(() => { for (const host of hosts) render(host); });
-  return { id: 'waveform', title: 'Layers — Waveform', attachHost(host) { hosts.add(host); render(host); return () => { hosts.delete(host); host.replaceChildren(); }; }, dispose() { unsubscribe(); hosts.clear(); } };
+  const unsubscribeRecording = recordingSelection?.subscribe(() => { for (const host of hosts) render(host); });
+  return { id: 'waveform', title: 'Layers — Waveform', attachHost(host) { hosts.add(host); render(host); return () => { hosts.delete(host); host.replaceChildren(); }; }, dispose() { unsubscribe(); unsubscribeRecording?.(); hosts.clear(); } };
 }

@@ -41,10 +41,13 @@ export function createSampledSignalSessions(registry, permissions) {
     };
     const watch = invalidate => {
       const a = registry.subscribe(event => {
-        if ((event.device?.descriptor.identity.runtimeId === runtimeId && !sampledSignalDeviceReady(event.device, config)) || event.type === 'registry.disposed') invalidate();
+        if ((event.device?.descriptor.identity.runtimeId === runtimeId && !sampledSignalDeviceReady(event.device, config)) || event.type === 'registry.disposed') invalidate('RUNTIME_UNAVAILABLE: Device or sampled-signal channel became unavailable');
       });
       const b = permissions.admin.subscribe(event => {
-        if (['permission.revoked', 'permission.invalidated', 'permission.expired', 'principal.disposed', 'permission.denied'].includes(event.type)) invalidate();
+        if (['permission.revoked', 'permission.invalidated', 'permission.expired', 'principal.disposed', 'permission.denied'].includes(event.type)) {
+          const category = sampledSignalDeviceReady(registry.get(runtimeId), config) ? 'AUTHORIZATION_INVALIDATION' : 'RUNTIME_UNAVAILABLE';
+          invalidate(`${category}: ${event.type}`);
+        }
       });
       return () => { a(); b(); };
     };

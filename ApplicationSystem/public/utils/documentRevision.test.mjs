@@ -45,3 +45,30 @@ test('reload uses the confirmed content and its matching revision', async t => {
   assert.equal(result.reloaded, true);
   assert.deepEqual(reloaded, { revision: 'c'.repeat(64), content: 'current' });
 });
+
+test('a replaced editor cannot open conflict prompts after an in-flight response', async t => {
+  const savedFetch = globalThis.fetch, savedConfirm = globalThis.confirm;
+  t.after(() => { globalThis.fetch = savedFetch; globalThis.confirm = savedConfirm; });
+  let active = true, release, prompts = 0;
+  globalThis.confirm = () => { prompts++; return false; };
+  globalThis.fetch = () => new Promise(resolve => { release = () => resolve(Response.json({ code:'REVISION_CONFLICT' }, {status:409})); });
+  const pending = saveDocumentRevision({path:'note.txt',content:'unsaved'}, 'a'.repeat(64), {canInteract:() => active});
+  active = false; release();
+  assert.deepEqual(await pending, {notSaved:true});
+  assert.equal(prompts, 0);
+});
+
+test('a replaced editor cannot prompt after waiting for the latest disk revision', async t => {
+  const savedFetch = globalThis.fetch, savedConfirm = globalThis.confirm;
+  t.after(() => { globalThis.fetch = savedFetch; globalThis.confirm = savedConfirm; });
+  let active = true, release, prompts = 0;
+  globalThis.confirm = () => { prompts++; return false; };
+  globalThis.fetch = url => url.startsWith('/api/fileCodeContent')
+    ? new Promise(resolve => { release = () => resolve(Response.json({revision:'b'.repeat(64)})); })
+    : Promise.resolve(Response.json({code:'REVISION_CONFLICT'}, {status:409}));
+  const pending = saveDocumentRevision({path:'note.txt',content:'unsaved'}, 'a'.repeat(64), {canInteract:() => active});
+  while (!release) await new Promise(resolve => setTimeout(resolve, 0));
+  active = false; release();
+  assert.deepEqual(await pending, {notSaved:true});
+  assert.equal(prompts, 1, 'only the initial copy choice was shown while the owner was active');
+});

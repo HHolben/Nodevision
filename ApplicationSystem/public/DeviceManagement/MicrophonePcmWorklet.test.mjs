@@ -31,5 +31,11 @@ test('only explicit start establishes the first context frame and relative sampl
 test('stopping before start prevents capture and channel loss after start faults', async () => {
   const stopped = await fixture(); stopped.send('stop'); stopped.send('start'); assert.equal(stopped.process(0, [[1]]), false); assert.equal(stopped.processor.port.messages.length, 0);
   const active = await fixture(2); active.send('start'); assert.equal(active.process(256, [[1], [2]]), true);
-  assert.equal(active.process(257, [[1]]), false); assert.match(active.processor.port.messages[1].message, /channel count changed/);
+  assert.equal(active.process(257, [[1]]), false); assert.match(active.processor.port.messages[1].message, /expected 2, received 1/); assert.equal(active.processor.port.messages[1].actualChannels, 1);
+});
+
+test('a mono request refuses a stereo graph before publishing samples', async () => {
+  const f = await fixture(1); f.send('start'); assert.equal(f.process(128, [[.1], [.2]]), false);
+  assert.equal(f.processor.port.messages.length, 1); assert.equal(f.processor.port.messages[0].type, 'error');
+  assert.equal(f.processor.port.messages[0].actualChannels, 2); assert.match(f.processor.port.messages[0].message, /expected 1, received 2/);
 });

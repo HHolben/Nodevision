@@ -9,6 +9,7 @@ import { createHtmlEditorSelection } from "../HtmlEditorSelection.mjs";
 import { createHtmlEditorTransactions } from "../HtmlEditorTransactions.mjs";
 import { markHtmlEditorDirty, insertNodeAtCaret } from "./EnsureHTMLLayoutStyles.mjs";
 import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
+import { htmlEditorOwnerIsActive } from './HtmlEditorOwnerIsActive.mjs';
 
 // Publish Html Editor Context operations.
 export function publishHtmlEditorContext(scope) {
@@ -40,7 +41,7 @@ export function publishHtmlEditorContext(scope) {
     if (!validation.ok) throw new Error(validation.error || "Refusing to save unsafe graphical HTML output.");
     return serialized;
   };
-  const saveHtmlForPath = createSaveHtmlForPathHandler({
+  const saveHtmlForPath = scope.htmlSession.embeddedOwner?.save || createSaveHtmlForPathHandler({
     get filePath() {
       return scope.filePath;
     },
@@ -50,6 +51,7 @@ export function publishHtmlEditorContext(scope) {
   });
   let saving = false;
   scope.htmlSession.saveHtmlForPath = async (...args) => {
+    if (!htmlEditorOwnerIsActive(scope.htmlSession)) return false;
     if (saving) throw Error('An HTML save is already in progress.');
     saving = true;
     let result;
@@ -99,7 +101,7 @@ export function publishHtmlEditorContext(scope) {
     kind: "html",
     saveKind: "html-wysiwyg",
     ownsRevisionSave: true,
-    filePath: scope.filePath,
+    filePath: scope.htmlSession.embeddedOwner?.filePath || scope.filePath,
     selection: scope.htmlSession.selection,
     transactions: scope.htmlSession.transactions,
     styleSources: scope.htmlSession.sourceDocument.styleSources,

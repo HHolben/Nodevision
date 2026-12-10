@@ -1,0 +1,88 @@
+{
+  "description": "Synthetic-only independent cloned-track versus Web Audio observation. No physical media or audible playback.",
+  "configuration": {
+    "fileRate": 44100,
+    "reportedTrackRate": 44100,
+    "audioContextRate": 44100,
+    "generatedNonLoopingSines": true,
+    "workletAndDirectObserverHaveDifferentStartAndStopTimes": true
+  },
+  "runs": [
+    {
+      "run": 1,
+      "directTrack": {
+        "frames": 48069,
+        "channels": 2,
+        "sampleRate": 44100,
+        "zeroRuns": [
+          0,
+          0
+        ],
+        "longestZeroRuns": [
+          1,
+          1
+        ],
+        "timestampGaps": 40,
+        "finished": true,
+        "timestampGapsDefinition": "absolute deviation from previous expected end greater than 2 microseconds; maximum was not measured"
+      },
+      "workletLongestExactZeroRunMs": [
+        20,
+        20
+      ],
+      "sinkUnderrunCount": 6,
+      "underrunMissingFrames": [
+        441,
+        441,
+        441,
+        441,
+        441,
+        441
+      ],
+      "strictToneCheck": "failed",
+      "toneMagnitudes": [
+        21342355.557884876,
+        33061404.797659274
+      ]
+    },
+    {
+      "run": 2,
+      "directTrack": {
+        "frames": 46305,
+        "channels": 2,
+        "sampleRate": 44100,
+        "zeroRuns": [
+          0,
+          0
+        ],
+        "longestZeroRuns": [
+          1,
+          1
+        ],
+        "timestampDeviationsOver2Us": 3,
+        "timestampDeviationsOver2Ms": 1,
+        "maxTimestampDeviationUs": 10000,
+        "finished": true
+      },
+      "workletLongestExactZeroRunMs": [
+        20,
+        20
+      ],
+      "sinkUnderrunCount": 6,
+      "underrunMissingFrames": [
+        441,
+        441,
+        441,
+        441,
+        441,
+        441
+      ],
+      "strictToneCheck": "failed",
+      "toneMagnitudes": [
+        11103562.38603684,
+        27805851.831198193
+      ]
+    }
+  ],
+  "interpretation": "Both direct observers had at most one consecutive exact-zero sample, while the worklet recorded 20 ms exact-zero runs and the browser traced media-stream sink underruns. The direct track timestamps also deviated, including one measured 10 ms deviation in run 2; separate observer timing, possible timestamp jitter or loss, tracing overhead and unknown physical behavior prevent a claim that the upstream track was continuous. The direct-track processor is a test-only observer, not a production capture path."
+}

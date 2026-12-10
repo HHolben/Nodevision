@@ -48,20 +48,20 @@ export function createCloseInlineImageEditorHandler(owner) {
         const ext = inferExtensionFromPath(session.editorPath);
         if (RASTER_IMAGE_EXTENSIONS.has(ext)) {
           const canvas = session.inlineRasterCanvas || window.rasterCanvas;
-          if (canvas instanceof HTMLCanvasElement && session.host.contains(canvas)) {
-            await saveNotebookImageFromDataUrl(session.editorPath, canvas.toDataURL("image/png"));
-          }
+          if (!(canvas instanceof HTMLCanvasElement) || !session.host.contains(canvas)) throw Error('The image editor canvas is unavailable.');
+          await saveNotebookImageFromDataUrl(session.editorPath, canvas.toDataURL("image/png"));
         } else if (SVG_IMAGE_EXTENSIONS.has(ext)) {
           const serializer = session.inlineGetEditorHTML || (typeof window.getEditorHTML === "function" ? window.getEditorHTML : null);
-          if (typeof serializer === "function") {
-            const svgMarkup = serializer();
-            if (typeof svgMarkup === "string" && svgMarkup.trim()) {
-              await saveNotebookText(session.editorPath, svgMarkup, "image/svg+xml");
-            }
-          }
+          if (typeof serializer !== "function") throw Error('The SVG editor content is unavailable.');
+          const svgMarkup = serializer();
+          if (typeof svgMarkup !== "string" || !svgMarkup.trim()) throw Error('The SVG editor content is empty.');
+          await saveNotebookText(session.editorPath, svgMarkup, "image/svg+xml");
         }
       } catch (err) {
         console.warn("Failed to save inline image editor changes:", err);
+        owner.imageToolsState.inlineEditorSession = session;
+        alert(`Could not save the image; your edits are still open: ${err.message}`);
+        return false;
       }
     }
     if (typeof session.editorCleanup === "function") {

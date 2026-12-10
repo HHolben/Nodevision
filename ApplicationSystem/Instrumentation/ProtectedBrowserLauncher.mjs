@@ -6,10 +6,11 @@ import { lstat, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startProtectedInstrumentationServer } from './ProtectedInstrumentationServer.mjs';
 
-export async function launchProtectedBrowser({ browser = 'chromium', browserArguments = [], serverPort = 0, allowMicrophone = false, prebuilt = false, profileRoot, recordingDirectory, fakeUsbTmcOsWorker = false } = {}) {
+export async function launchProtectedBrowser({ browser = 'chromium', browserArguments = [], serverPort = 0, allowMicrophone = false, prebuilt = false, profileRoot, recordingDirectory, fakeUsbTmcOsWorker = false, privateBootstrap = false, childEnvironment } = {}) {
+  if (typeof privateBootstrap !== 'boolean' || (privateBootstrap && !profileRoot) || (childEnvironment !== undefined && (!childEnvironment || typeof childEnvironment !== 'object' || Array.isArray(childEnvironment)))) throw TypeError('Invalid protected browser launch configuration.');
   let profileBase = tmpdir(), rootIdentity = '';
   if (profileRoot !== undefined) {
     if (typeof profileRoot !== 'string' || !isAbsolute(profileRoot) || typeof process.getuid !== 'function') throw Error('An absolute private profile root is required.');
@@ -23,7 +24,13 @@ export async function launchProtectedBrowser({ browser = 'chromium', browserArgu
   try {
     await writeFile(join(profile, '.nodevision-owned'), marker, { flag: 'wx', mode: 0o600 });
     server = await startProtectedInstrumentationServer({ port: serverPort, allowMicrophone, prebuilt, recordingDirectory, fakeUsbTmcOsWorker });
-    watchdog = fork(fileURLToPath(new URL('./ProtectedBrowserWatchdog.mjs', import.meta.url)), [profile, marker, profileBase, rootIdentity], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+    let appUrl = server.launchUrl;
+    if (privateBootstrap) {
+      const path = join(profile, 'nodevision-launch.html');
+      await writeFile(path, `<!doctype html><meta http-equiv="refresh" content="0;url=${server.launchUrl}">`, { flag: 'wx', mode: 0o600 });
+      appUrl = pathToFileURL(path).href;
+    }
+    watchdog = fork(fileURLToPath(new URL('./ProtectedBrowserWatchdog.mjs', import.meta.url)), [profile, marker, profileBase, rootIdentity], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'], ...(childEnvironment ? { env: childEnvironment } : {}) });
     let startedResolve, startedReject, closedResolve, closedReject, closedMessage = false;
     const started = new Promise((resolve, reject) => { startedResolve = resolve; startedReject = reject; });
     const closed = new Promise((resolve, reject) => { closedResolve = resolve; closedReject = reject; });
@@ -34,7 +41,7 @@ export async function launchProtectedBrowser({ browser = 'chromium', browserArgu
     watchdog.once('error', error => { startedReject(error); closedReject(error); });
     watchdog.once('exit', () => { if (!closedMessage) { const error = Error('Protected browser watchdog exited unexpectedly'); startedReject(error); closedReject(error); } });
     closed.catch(() => {});
-    watchdog.send({ browser, args: [`--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', ...browserArguments, `--app=${server.launchUrl}`] });
+    watchdog.send({ browser, args: [`--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', ...browserArguments, `--app=${appUrl}`] });
     const pid = await started;
     const done = closed.finally(() => server.close());
     async function close() { if (watchdog.connected) watchdog.send({ type: 'stop' }); return done; }

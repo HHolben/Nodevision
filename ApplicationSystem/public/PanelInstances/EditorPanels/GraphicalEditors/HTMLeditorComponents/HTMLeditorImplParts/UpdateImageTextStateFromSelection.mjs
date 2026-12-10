@@ -130,7 +130,7 @@ export function updateSelectedCircuitState(context) {
   });
 }
 
-export async function openCropModalForImage(sourceUrl) {
+export async function openCropModalForImage(sourceUrl, { outputMime = "image/png" } = {}) {
   const image = new Image();
   image.crossOrigin = "anonymous";
   image.src = sourceUrl;
@@ -141,6 +141,9 @@ export async function openCropModalForImage(sourceUrl) {
   return new Promise(createHtmlImageFilePicker({
     get image() {
       return image;
+    },
+    get outputMime() {
+      return outputMime;
     }
   }));
 }

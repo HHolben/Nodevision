@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nodevision Instrumentation (Simulation)
+Comment=Open simulated instruments as the current user; physical devices remain disabled
+Exec=/usr/bin/node /opt/nodevision-instrumentation/releases/0.12.0/ApplicationSystem/Instrumentation/deployment/InstalledLauncher.mjs --simulate-usbtmc-worker
+Icon=utilities-system-monitor
+Terminal=false
+Categories=Science;
+StartupNotify=false

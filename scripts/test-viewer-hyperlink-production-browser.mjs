@@ -5,8 +5,10 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { stopBrowser } from './r1/stop-browser.mjs';
+import { createCarolFixture } from '../ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiCarolFixture.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
+const requireNoExecutableConfirm = process.env.NV_REQUIRE_NO_EXECUTABLE_CONFIRM === '1' || process.argv.includes('--require-no-executable-confirm');
 const temp = await fs.mkdtemp('/tmp/nv-link-repro-');
 process.env.NODEVISION_ROOT = temp;
 await fs.mkdir(path.join(temp, 'Notebook'), { recursive: true });
@@ -24,6 +26,7 @@ await fs.writeFile(path.join(temp, 'Notebook', 'index.html'), `<!DOCTYPE html><h
 await fs.writeFile(path.join(temp, 'Notebook', 'other', 'index.html'), '<h1>Other directory index</h1>');
 for (const directory of ['sub', 'other']) await fs.writeFile(path.join(temp, 'Notebook', directory, 'directory.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/9WQAAAAASUVORK5CYII=', 'base64'));
 await fs.writeFile(path.join(temp, 'Notebook', 'source.html'), '<a href="target.html" style="display:block;padding:30px">Destination</a>');
+await fs.writeFile(path.join(temp, 'Notebook', 'score.mid'), Buffer.from(createCarolFixture()));
 await fs.writeFile(path.join(temp, 'Notebook', 'target.html'), '<h1>Target document</h1>');
 await fs.writeFile(path.join(temp, 'Notebook', 'special.html'), '<a href="sub/name%20%23%20%25%20%C3%A9.txt" style="display:block;padding:30px">Special</a>');
 await fs.writeFile(path.join(temp, 'Notebook', 'sub', 'name # % é.txt'), 'Special destination');
@@ -35,6 +38,10 @@ await fs.writeFile(path.join(temp, 'Notebook', 'external.html'), '<a href="https
 await fs.writeFile(path.join(temp, 'Notebook', 'percent.html'), '<a href="literal%2523.txt" style="display:block;padding:30px">Literal percent</a>');
 await fs.writeFile(path.join(temp, 'Notebook', 'literal%23.txt'), 'Literal percent destination');
 await fs.writeFile(path.join(temp, 'Notebook', 'active.html'), '<a href="target.html" style="display:block;padding:30px">Executable destination</a><script>window.example = true</script>');
+await fs.mkdir(path.join(temp, 'Notebook', 'Journal and Notebook', 'deep'), { recursive: true });
+await fs.writeFile(path.join(temp, 'Notebook', 'Journal and Notebook', 'deep', 'index.html'), '<h1>Nested journal index</h1>');
+await fs.writeFile(path.join(temp, 'Notebook', 'active-journal.html'), '<a href="Journal%20and%20Notebook/deep/index.html" data-nv-link-type="external" target="_blank" style="display:block;padding:30px">Nested journal index</a><script>window.example = true</script>');
+await fs.writeFile(path.join(temp, 'Notebook', 'active-attack.html'), '<button style="display:block;padding:30px" onclick="parent.postMessage({kind:\'nodevision-viewer-link-request\',href:\'target.html\'},\'*\')">Unrelated control</button>');
 await fs.writeFile(path.join(temp, 'Notebook', 'active-external.html'), '<a href="https://example.invalid/path" target="_blank" style="display:block;padding:30px">External</a><script>window.example=true</script>');
 await fs.writeFile(path.join(temp, 'Notebook', 'active-escape.html'), '<a href="escape.txt" target="_blank" style="display:block;padding:30px">Escape</a><script>window.example=true</script>');
 await fs.writeFile(path.join(temp, 'Notebook', 'active-fragment.html'), '<a href="#part" style="display:block;padding:30px">Fragment</a><div style="height:1800px"></div><h1 id="part">Anchor</h1><script>window.example = true</script>');
@@ -95,39 +102,29 @@ try {
   await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...rootIndexPoint}, sessionId);
   await wait("window.NodevisionState?.activeFileViewPath==='index.html' && !!document.querySelector('[data-nv-file-view-root] iframe')", 'root index Viewer');
   await new Promise(r => setTimeout(r, 1000));
-  const rootFrame = (await call('Target.getTargets')).targetInfos.find(item => item.type === 'iframe' && item.parentId === target.targetId && item.url.includes('/Notebook/index.html'));
-  assert.ok(rootFrame, 'saved-layout root index is an opaque executable preview');
-  const rootSession = (await call('Target.attachToTarget', {targetId:rootFrame.targetId,flatten:true})).sessionId;
-  assert.equal((await call('Runtime.evaluate', {expression:'document.querySelector("a")?.getAttribute("href")',returnByValue:true}, rootSession)).result.value, 'sub/index.html');
-  assert.equal((await call('Runtime.evaluate', {expression:'document.elementFromPoint(30,30)?.tagName',returnByValue:true}, rootSession)).result.value, 'IMG', 'physical click hits the image inside the user-style link');
+  assert.equal(await evaluate(`document.querySelector('[data-nv-file-view-root] iframe').contentDocument.querySelector('a').getAttribute('href')`), 'sub/index.html');
+  assert.equal(await evaluate(`document.querySelector('[data-nv-file-view-root] iframe').contentDocument.elementFromPoint(30,30)?.tagName`), 'IMG', 'physical click hits the image inside the user-style link');
   const framePolicy = await evaluate(`(async()=>{const f=document.querySelector('[data-nv-file-view-root] iframe');return {sandbox:f.getAttribute('sandbox'),csp:(await fetch(f.src)).headers.get('content-security-policy')}})()`, true);
-  assert.equal(framePolicy.sandbox, 'allow-scripts');
-  assert.equal(framePolicy.csp, 'sandbox allow-scripts');
-  await call('Runtime.evaluate', {expression:'document.querySelector("a img").click()'}, rootSession);
+  assert.equal(framePolicy.sandbox, 'allow-same-origin');
+  assert.match(framePolicy.csp, /^sandbox allow-same-origin; default-src 'none'/);
+  await evaluate(`document.querySelector('[data-nv-file-view-root] iframe').contentDocument.querySelector('a img').click()`);
   await new Promise(r => setTimeout(r, 200));
   assert.equal(await evaluate("!!document.querySelector('[data-nv-viewer-link-confirmation]')"), false, 'synthetic user-style image click cannot navigate');
   const rootLinkPoint = await evaluate(`(()=>{const f=document.querySelector('[data-nv-file-view-root] iframe'),r=f.getBoundingClientRect();return {x:r.x+30,y:r.y+30}})()`);
+  await evaluate("window.__nvCodeEditorActivePath='index.html';window.__nvCodeEditorDirty=true");
   await call('Input.dispatchMouseEvent', {type:'mousePressed',button:'left',buttons:1,clickCount:1,...rootLinkPoint}, sessionId);
   await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...rootLinkPoint}, sessionId);
-  await wait("!!document.querySelector('[data-nv-viewer-link-confirmation][open]')", 'saved-layout executable link confirmation', 60);
-  await evaluate("window.__nvCodeEditorActivePath='index.html';window.__nvCodeEditorDirty=true");
-  const rootConfirmPoint = await evaluate(`(()=>{const e=[...document.querySelectorAll('[data-nv-viewer-link-confirmation] button')].find(b=>b.textContent==='Open'),r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-  await call('Input.dispatchMouseEvent', {type:'mousePressed',button:'left',buttons:1,clickCount:1,...rootConfirmPoint}, sessionId);
-  await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...rootConfirmPoint}, sessionId);
   await wait("!!document.querySelector('dialog[data-instance-name=\"UnsavedPrompt\"][open]')", 'user-style link unsaved guard', 60);
+  assert.equal(await evaluate("!!document.querySelector('[data-nv-viewer-link-confirmation]')"), false, 'no extra navigation confirmation precedes the unsaved guard');
   const rootCancelPoint = await evaluate(`(()=>{const e=[...document.querySelectorAll('dialog[data-instance-name="UnsavedPrompt"] button')].find(b=>b.textContent==='Cancel'),r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
   await call('Input.dispatchMouseEvent', {type:'mousePressed',button:'left',buttons:1,clickCount:1,...rootCancelPoint}, sessionId);
   await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...rootCancelPoint}, sessionId);
   assert.equal(await evaluate("window.__nvCodeEditorDirty && window.selectedFilePath==='index.html'"), true, 'cancel preserves edits and selection');
   await evaluate('window.__nvCodeEditorDirty=false;window.__nvCodeEditorActivePath=null');
-  await new Promise(r => setTimeout(r, 1600));
   await call('Input.dispatchMouseEvent', {type:'mousePressed',button:'left',buttons:1,clickCount:1,...rootLinkPoint}, sessionId);
   await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...rootLinkPoint}, sessionId);
-  await wait("!!document.querySelector('[data-nv-viewer-link-confirmation][open]')", 'user-style link confirmation after cancelled guard', 60);
-  const rootRetryPoint = await evaluate(`(()=>{const e=[...document.querySelectorAll('[data-nv-viewer-link-confirmation] button')].find(b=>b.textContent==='Open'),r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-  await call('Input.dispatchMouseEvent', {type:'mousePressed',button:'left',buttons:1,clickCount:1,...rootRetryPoint}, sessionId);
-  await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...rootRetryPoint}, sessionId);
   await wait("window.selectedFilePath==='sub/index.html' && window.NodevisionState?.activeFileViewPath==='sub/index.html' && document.querySelector('[data-nv-file-view-root] iframe')?.contentDocument?.body?.innerText.includes('Directory index')", 'saved-layout root to subdirectory index', 60);
+  assert.equal(await evaluate("!!document.querySelector('[data-nv-viewer-link-confirmation]')"), false, 'JSON-only document navigates in one click');
   await wait("window.currentDirectoryPath==='sub' && document.querySelector('#file-list [data-full-path=\"sub/index.html\"]')?.classList.contains('selected')", 'saved-layout File Manager follows index link', 60);
   const clickSavedLayoutControl = async expression => {
     const point = await evaluate(`(()=>{const e=${expression},r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
@@ -142,18 +139,15 @@ try {
     await new Promise(r => setTimeout(r, 500));
   };
   const clickUserImage = async (index, expectedHref) => {
-    const frame = (await call('Target.getTargets')).targetInfos.find(item => item.type === 'iframe' && item.parentId === target.targetId && item.url.includes('/Notebook/index.html'));
-    assert.ok(frame, 'root index preview is loaded');
-    const frameSession = (await call('Target.attachToTarget', {targetId:frame.targetId,flatten:true})).sessionId;
-    const result = await call('Runtime.evaluate', {expression:`(()=>{const a=document.querySelectorAll('a')[${index}],img=a.querySelector('img');img.scrollIntoView({block:'center',inline:'center'});const r=img.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,href:a.getAttribute('href'),hit:document.elementFromPoint(x,y)?.tagName}})()`,returnByValue:true}, frameSession);
-    assert.equal(result.result.value.href, expectedHref);
-    assert.equal(result.result.value.hit, 'IMG', 'click must hit the link image');
+    const result = await evaluate(`(()=>{const doc=document.querySelector('[data-nv-file-view-root] iframe').contentDocument,a=doc.querySelectorAll('a')[${index}],img=a.querySelector('img');img.scrollIntoView({block:'center',inline:'center'});const r=img.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,href:a.getAttribute('href'),hit:doc.elementFromPoint(x,y)?.tagName}})()`);
+    assert.equal(result.href, expectedHref);
+    assert.equal(result.hit, 'IMG', 'click must hit the link image');
     const frameRect = await evaluate(`(()=>{const r=document.querySelector('[data-nv-file-view-root] iframe').getBoundingClientRect();return {x:r.x,y:r.y}})()`);
-    const point = {x:frameRect.x+result.result.value.x,y:frameRect.y+result.result.value.y};
+    const point = {x:frameRect.x+result.x,y:frameRect.y+result.y};
     await call('Input.dispatchMouseEvent', {type:'mousePressed',button:'left',buttons:1,clickCount:1,...point}, sessionId);
     await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...point}, sessionId);
-    await wait("!!document.querySelector('[data-nv-viewer-link-confirmation][open]')", 'user-style link confirmation', 60);
-    await clickSavedLayoutControl("[...document.querySelectorAll('[data-nv-viewer-link-confirmation] button')].find(b=>b.textContent==='Open')");
+    await wait(`window.selectedFilePath===${JSON.stringify(expectedHref)}`, 'one-click destination', 60);
+    assert.equal(await evaluate("!!document.querySelector('[data-nv-viewer-link-confirmation]')"), false, 'routine link has no confirmation');
   };
   await backToUserIndex();
   await clickUserImage(1, 'other/index.html');
@@ -221,6 +215,19 @@ try {
     await call('Input.dispatchMouseEvent', {type:'mousePressed',button:'left',buttons:1,clickCount:1,...point}, sessionId);
     await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...point}, sessionId);
   };
+  const scoreRuntime = await evaluate("import('/ToolbarJSONfiles/installPublishedMidi.mjs').then(m=>m.installPublishedMidi('score-page.html'))", true);
+  await fs.writeFile(path.join(temp, 'Notebook', 'score-page.html'), `<a href="target.html" style="display:block;padding:30px">Score page link</a><div data-nv-midi-score="score.mid" style="width:100%;max-width:800px"></div><div style="height:1800px"></div><script>/* nodevision-published-midi */ import(${JSON.stringify('./' + scoreRuntime)});</script>`);
+  await openFile('score-page.html');
+  await wait("!!document.querySelector('[data-nv-file-view-root] iframe')?.contentDocument?.querySelector('[data-nv-view-score]') && !!document.querySelector('[data-nv-file-view-root] [data-nv-midi-score]')?.shadowRoot?.querySelector('svg')", 'verified score hosted in passive preview', 150);
+  const scoreTop = await evaluate("document.querySelector('[data-nv-file-view-root] [data-nv-midi-score]').getBoundingClientRect().top");
+  await evaluate("document.querySelector('[data-nv-file-view-root] iframe').contentWindow.scrollTo(0,80)");
+  await wait(`document.querySelector('[data-nv-file-view-root] [data-nv-midi-score]')?.getBoundingClientRect().top < ${scoreTop-20}`, 'score follows passive frame scroll');
+  await evaluate("document.querySelector('[data-nv-file-view-root] iframe').contentWindow.scrollTo(0,0)");
+  await wait("document.querySelector('[data-nv-file-view-root] iframe').contentDocument.scrollingElement.scrollTop===0", 'score frame scroll reset');
+  assert.equal(await evaluate("!!document.querySelector('[data-nv-file-view-root] [data-nv-midi-score]')?.shadowRoot?.querySelector('button:not(:disabled)')"), true, 'hosted score remains interactive');
+  await clickFrame();
+  await wait("window.selectedFilePath==='target.html' && document.querySelector('[data-nv-file-view-root] iframe')?.contentDocument?.body?.innerText.includes('Target document')", 'score document single-click destination');
+  assert.equal(await evaluate("!!document.querySelector('[data-nv-viewer-link-confirmation]')"), false, 'verified score does not require navigation confirmation');
   await openFile('special.html');
   await evaluate(`window.__viewerSelections=[];window.addEventListener('nodevision-selection-changed',e=>window.__viewerSelections.push(e.detail.path))`);
   await evaluate("document.querySelector('[data-nv-file-view-root] iframe').contentDocument.querySelector('a').click()");
@@ -273,6 +280,27 @@ try {
   assert.ok(fragment.result.value.scroll > 100, 'executable fragment scrolls within its own document');
   assert.equal(await evaluate('window.selectedFilePath'), 'active-fragment.html');
 
+  await openFile('active-attack.html'); await clickFrame();
+  await new Promise(resolve => setTimeout(resolve, 350));
+  assert.equal(await evaluate("window.selectedFilePath"), 'active-attack.html', 'authored script cannot turn an unrelated physical click into navigation');
+  if (await evaluate("!!document.querySelector('[data-nv-viewer-link-confirmation][open]')")) {
+    const cancelAttack = await evaluate(`(()=>{const b=[...document.querySelectorAll('[data-nv-viewer-link-confirmation] button')].find(b=>b.textContent==='Cancel'),r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+    await call('Input.dispatchMouseEvent', {type:'mousePressed',button:'left',buttons:1,clickCount:1,...cancelAttack}, sessionId);
+    await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...cancelAttack}, sessionId);
+  }
+
+  if (requireNoExecutableConfirm) {
+    await openFile('active-journal.html');
+    const journalFrame = (await call('Target.getTargets')).targetInfos.find(item => item.type === 'iframe' && item.parentId === target.targetId);
+    assert.ok(journalFrame, 'the representative journal uses an opaque executable preview');
+    const journalSession = (await call('Target.attachToTarget', {targetId:journalFrame.targetId,flatten:true})).sessionId;
+    assert.equal((await call('Runtime.evaluate', {expression:'window.example === true',returnByValue:true}, journalSession)).result.value, true, 'the authored widget script executes');
+    await clickFrame();
+    await wait("window.selectedFilePath==='Journal and Notebook/deep/index.html' || !!document.querySelector('[data-nv-viewer-link-confirmation][open]')", 'executable nested journal one-click navigation');
+    assert.equal(await evaluate("!!document.querySelector('[data-nv-viewer-link-confirmation][open]')"), false, 'an ordinary nested journal link must not require confirmation');
+    assert.equal(await evaluate('window.selectedFilePath'), 'Journal and Notebook/deep/index.html', 'the original click opens the nested journal');
+  }
+
   await openFile('active.html');
   const activeFrame = (await call('Target.getTargets')).targetInfos.find(item => item.type === 'iframe' && item.parentId === target.targetId);
   assert.ok(activeFrame, 'executable document retains opaque-origin isolation');
@@ -284,6 +312,11 @@ try {
   await new Promise(r => setTimeout(r, 250));
   assert.equal(await evaluate("!!document.querySelector('[data-nv-viewer-link-confirmation]')"), false, 'synthetic link activation cannot initiate navigation');
   await clickFrame();
+  if (requireNoExecutableConfirm) {
+    await wait("window.selectedFilePath==='target.html' || !!document.querySelector('[data-nv-viewer-link-confirmation][open]')", 'executable one-click navigation');
+    assert.equal(await evaluate("!!document.querySelector('[data-nv-viewer-link-confirmation][open]')"), false, 'ordinary executable-document links must not require confirmation');
+    assert.equal(await evaluate("window.selectedFilePath"), 'target.html', 'executable-document link must navigate on the original click');
+  } else {
   await wait("!!document.querySelector('[data-nv-viewer-link-confirmation][open]')", 'executable link confirmation');
   await call('Runtime.evaluate', {expression:'for(let i=0;i<20;i++) parent.postMessage({kind:"nodevision-viewer-link-request",href:"target.html"},"*");parent.postMessage({kind:"arbitrary-command",command:"delete"},"*")'}, activeSession);
   await new Promise(r => setTimeout(r, 100));
@@ -307,6 +340,7 @@ try {
   await call('Input.dispatchMouseEvent', {type:'mousePressed',button:'left',buttons:1,clickCount:1,...openAgain}, sessionId);
   await call('Input.dispatchMouseEvent', {type:'mouseReleased',button:'left',buttons:0,clickCount:1,...openAgain}, sessionId);
   await wait("window.NodevisionState?.activeFileViewPath==='target.html' && document.querySelector('[data-nv-file-view-root] iframe')?.contentDocument?.body?.innerText.includes('Target document')", 'confirmed executable navigation');
+  }
   await evaluate("window.dispatchEvent(new MessageEvent('message',{origin:'null',source:window.__oldViewerFrame,data:{kind:'nodevision-viewer-link-request',href:'source.html'}}))");
   await new Promise(r => setTimeout(r, 100));
   assert.equal(await evaluate("window.selectedFilePath==='target.html' && !document.querySelector('[data-nv-viewer-link-confirmation]')"), true, 'disposed Viewer cannot request navigation');

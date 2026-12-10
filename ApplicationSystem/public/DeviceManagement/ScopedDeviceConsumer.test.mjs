@@ -43,11 +43,26 @@ test('revocation or principal disposal invalidates inventory and subscriptions',
   let calls = 0; const close = c.consumer.subscribe(() => { calls++; });
   c.admin.revoke(rule);
   assert.throws(() => c.consumer.list(), /denied/);
+  await Promise.resolve(); assert.equal(calls, 1);
   c.fake.set([endpoint('audioinput', 'secret-id', 'new name')]);
-  await c.consumer.refresh(); assert.equal(calls, 0);
+  await c.consumer.refresh(); assert.equal(calls, 1);
   close(); c.admin.disposePrincipal(c.principal);
   await assert.rejects(() => c.consumer.refresh(), /denied/);
   assert.throws(() => c.consumer.requestInventory(), /principal/);
+  c.service.dispose();
+});
+
+test('an unrelated principal revocation does not close an authorized inventory subscription', async () => {
+  const c = setup();
+  approve(c.admin, c.consumer.requestDiscovery()); approve(c.admin, c.consumer.requestInventory());
+  await c.consumer.refresh();
+  const other = c.admin.createPrincipal(c.session, 'other consumer');
+  const otherConsumer = c.service.trusted.createBoundConsumer(other, 'browser.media');
+  const rule = approve(c.admin, otherConsumer.requestInventory());
+  let calls = 0; c.consumer.subscribe(() => { calls++; });
+  c.admin.revoke(rule); await Promise.resolve(); assert.equal(calls, 0);
+  c.fake.set([endpoint('audioinput', 'secret-id', 'renamed')]);
+  await c.consumer.refresh(); assert.ok(calls > 0);
   c.service.dispose();
 });
 

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = new URL('./client/', import.meta.url);
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; media-src blob:; connect-src CONNECT; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
-export async function startProtectedInstrumentationServer({ generatedMediaProbe = false, allowMicrophone = false, prebuilt = false, port = 0, clock = Date.now, recordingDirectory, fakeUsbTmcOsWorker = false } = {}) {
+export async function startProtectedInstrumentationServer({ generatedMediaProbe = false, allowMicrophone = false, prebuilt = false, port = 0, clock = Date.now, recordingDirectory, fakeUsbTmcOsWorker = false, testOnlyPortAudioFixture = false } = {}) {
   const launchToken = randomBytes(32).toString('hex'), sessionToken = randomBytes(32).toString('hex');
   const launchPath = `/launch/${launchToken}`, base = `/session/${sessionToken}/`;
   let launched = false, documentOpened = false;
@@ -21,9 +21,11 @@ export async function startProtectedInstrumentationServer({ generatedMediaProbe 
     recordingApi = createProtectedRecordingApi(await module.createProtectedRecordingStore({ directory: recordingDirectory }), base);
   }
   if (prebuilt && generatedMediaProbe) throw Error('Generated media probes are unavailable in the installed release.');
+  if (prebuilt && testOnlyPortAudioFixture) throw Error('Test-only PortAudio fixture is unavailable in the installed release.');
   const build = prebuilt ? null : (await import('esbuild')).build;
   const application = prebuilt ? await readFile(new URL('app.bundle.js', here)) : (await build({ entryPoints: [fileURLToPath(new URL('entry.mjs', here))], bundle: true, write: false,
-    platform: 'browser', format: 'esm', target: 'chrome110', sourcemap: false, logLevel: 'silent' })).outputFiles[0].contents;
+    platform: 'browser', format: 'esm', target: 'chrome110', sourcemap: false, logLevel: 'silent',
+    plugins: testOnlyPortAudioFixture ? [{ name: 'injected-simulated-portaudio', setup(b) { b.onResolve({ filter: /^\.\/PortAudioSurfaceProvider\.mjs$/ }, () => ({ path: fileURLToPath(new URL('./test/InjectedPortAudioSurface.mjs', import.meta.url)) })); } }] : [] })).outputFiles[0].contents;
   let index = await readFile(new URL('index.html', here));
   if (fakeBroker) index = Buffer.from(index.toString('utf8').replace('</head>', '<meta name="nodevision-fake-usbtmc-os-worker" content="enabled"></head>'));
   const assets = new Map([

@@ -1,0 +1,13 @@
+# Nodevision/ApplicationSystem/Instrumentation/deployment/systemd/nodevision-instrumentation-physical.service
+# Optional review template only. It neither creates an account nor installs or enables policy.
+[Unit]
+Description=Nodevision protected microphone candidate
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/node /opt/nodevision-instrumentation/physical/releases/0.15.0/ApplicationSystem/Instrumentation/deployment/PhysicalLauncher.mjs
+UnsetEnvironment=NODE_OPTIONS NODE_PATH LD_PRELOAD LD_LIBRARY_PATH
+NoNewPrivileges=yes
+KillMode=control-group
+TimeoutStopSec=10
+Restart=no

@@ -36,18 +36,18 @@ async function openTekUsbTmcSession({ registry, permissionAdmin, principal, runt
       try {
         await Promise.race([Promise.resolve().then(() => handle.close()), new Promise((resolve, reject) => { timer = setTimeout(() => reject(Error('Cleanup timed out.')), 1000); })]);
         cleanupStatus = 'closed';
-      } catch { cleanupStatus = 'unknown'; throw Error('USBTMC cleanup could not be confirmed.'); }
+      } catch { cleanupStatus = 'unknown'; throw Object.assign(new Error('USBTMC cleanup could not be confirmed.'), { cleanupFailed: true }); }
       finally { clearTimeout(timer); }
     })();
     return closePromise;
   }
-  abort.signal.addEventListener('abort', () => { if (handle) queueMicrotask(() => close().catch(() => {})); }, { once: true });
+  abort.signal.addEventListener('abort', () => { if (handle) { cleanupStatus = 'pending'; queueMicrotask(() => close().catch(() => {})); } }, { once: true });
   try {
     let opening = true, openTimer, onAbort;
     const pendingOpen = Promise.resolve().then(() => openEndpoint(endpoint, { signal: abort.signal }));
     pendingOpen.then(late => { if (!opening && late?.close) Promise.resolve().then(() => late.close()).catch(() => {}); }, () => {});
     try {
-      const cancelled = new Promise((resolve, reject) => { onAbort = () => reject(Error('USBTMC connection cancelled or timed out; cleanup is unconfirmed.')); abort.signal.addEventListener('abort', onAbort, { once: true }); });
+      const cancelled = new Promise((resolve, reject) => { onAbort = () => reject(Object.assign(new Error('USBTMC connection cancelled or timed out; cleanup is unconfirmed.'), { cleanupFailed: true })); abort.signal.addEventListener('abort', onAbort, { once: true }); });
       openTimer = setTimeout(() => abort.abort(), openTimeoutMs);
       handle = await Promise.race([pendingOpen, cancelled]);
     } finally { opening = false; clearTimeout(openTimer); abort.signal.removeEventListener('abort', onAbort); }
@@ -63,6 +63,7 @@ async function openTekUsbTmcSession({ registry, permissionAdmin, principal, runt
     transport = createInstrumentTransport(exchange);
     return Object.freeze({
       get state() { return disposed ? 'closed' : transport.state; }, get cleanupStatus() { return cleanupStatus; },
+      get authorizationCurrent() { const latest = registry.get(runtimeId); return valid() && latest?.descriptorRevision === device.descriptorRevision && latest.state.availability === 'available' && latest.state.connection === 'connected'; },
       async request(command, options = {}) {
         if (!isTekReadOnlyQuery(command)) throw Error('Only documented read-only Tek queries are allowed.');
         if (!identified && command !== '*IDN?') throw Error('Instrument identity must be verified first.');
@@ -93,7 +94,7 @@ async function openTekUsbTmcSession({ registry, permissionAdmin, principal, runt
 
 export function createTekUsbTmcService({ registry, permissionAdmin, discovery, openEndpoint, resolveRegisteredIdentity }) {
   if (!registry || !permissionAdmin || !discovery || typeof openEndpoint !== 'function' || typeof resolveRegisteredIdentity !== 'function') throw TypeError('Trusted USBTMC service dependencies required.');
-  const bindings = new WeakMap(), sessions = new Set(); let disposed = false, opening = 0, disposal;
+  const bindings = new WeakMap(), sessions = new Set(), owners = new WeakMap(), uncertain = new Set(), openingDevices = new Set(); let disposed = false, opening = 0, disposal;
   return Object.freeze({
     async bind({ runtimeId, channelId, endpointId }) {
       if (disposed) throw Error('USBTMC service disposed.');
@@ -103,25 +104,30 @@ export function createTekUsbTmcService({ registry, permissionAdmin, discovery, o
       if (disposed || endpoint.vendor !== '0699' || endpoint.product !== '039b' || !endpoint.serial || endpoint.serial !== registeredIdentity?.serial || device.descriptor.manufacturer?.toUpperCase() !== 'TEKTRONIX' || device.descriptor.model?.toUpperCase() !== 'DPO2004B') throw Error('Selected endpoint does not match the registered Tek identity.');
       const token = Object.freeze({}); bindings.set(token, { runtimeId, channelId, endpointId, endpoint, revision: device.descriptorRevision }); return token;
     },
-    async open({ binding, principal, signal, openTimeoutMs }) {
+    async open({ binding, principal, signal, openTimeoutMs, expectedRuntimeId, expectedChannelId }) {
       const record = bindings.get(binding);
       if (disposed || !record) throw Error('USBTMC endpoint binding unavailable.');
-      opening++;
+      if ((expectedRuntimeId !== undefined || expectedChannelId !== undefined) && (record.runtimeId !== expectedRuntimeId || record.channelId !== expectedChannelId)) throw Error('USBTMC binding differs from the reviewed device or channel.');
+      if (uncertain.has(record.runtimeId) || [...sessions].some(session => owners.get(session) === record.runtimeId && session.cleanupStatus === 'unknown')) { uncertain.add(record.runtimeId); throw Error('USBTMC cleanup is unconfirmed; close the instrumentation service.'); }
+      if ([...sessions].some(session => owners.get(session) === record.runtimeId && session.cleanupStatus === 'pending')) throw Error('USBTMC cleanup is still pending.');
+      if (openingDevices.has(record.runtimeId) || [...sessions].some(session => owners.get(session) === record.runtimeId && session.state !== 'closed')) throw Error('USBTMC endpoint already has an owned session.');
+      opening++; openingDevices.add(record.runtimeId);
       try {
         const device = registry.get(record.runtimeId), endpoint = await discovery.resolve(record.endpointId);
         if (disposed || device?.descriptorRevision !== record.revision || endpoint !== record.endpoint || resolveRegisteredIdentity(record.runtimeId)?.serial !== endpoint.serial) throw Error('USBTMC endpoint binding is stale.');
         const session = await openTekUsbTmcSession({ registry, permissionAdmin, discovery, openEndpoint, identityCurrent: () => resolveRegisteredIdentity(record.runtimeId)?.serial === record.endpoint.serial, principal, signal, openTimeoutMs, runtimeId: record.runtimeId, channelId: record.channelId, endpointId: record.endpointId });
         if (disposed) { await session.dispose(); throw Error('USBTMC service disposed during connection.'); }
-        const wrapped = Object.freeze({ get state() { return session.state; }, get cleanupStatus() { return session.cleanupStatus; }, request: session.request,
-          async dispose() { try { await session.dispose(); } finally { sessions.delete(wrapped); } } });
-        sessions.add(wrapped); return wrapped;
-      } finally { opening--; }
+        const wrapped = Object.freeze({ get state() { return session.state; }, get cleanupStatus() { return session.cleanupStatus; }, get authorizationCurrent() { return !disposed && session.authorizationCurrent; }, request: session.request,
+          async dispose() { try { await session.dispose(); } catch (error) { uncertain.add(record.runtimeId); throw error; } finally { sessions.delete(wrapped); } } });
+        owners.set(wrapped, record.runtimeId); sessions.add(wrapped); return wrapped;
+      } catch (error) { if (error?.cleanupFailed === true) uncertain.add(record.runtimeId); throw error;
+      } finally { opening--; openingDevices.delete(record.runtimeId); }
     },
     dispose() {
       if (disposal) return disposal; disposed = true;
       const pendingOpen = opening > 0;
       disposal = (async () => { const results = await Promise.allSettled([...sessions].map(session => session.dispose())); sessions.clear();
-        return Object.freeze({ cleanup: pendingOpen || results.some(item => item.status === 'rejected') ? 'unknown' : 'confirmed' }); })();
+        return Object.freeze({ cleanup: pendingOpen || uncertain.size > 0 || results.some(item => item.status === 'rejected') ? 'unknown' : 'confirmed' }); })();
       return disposal;
     }
   });

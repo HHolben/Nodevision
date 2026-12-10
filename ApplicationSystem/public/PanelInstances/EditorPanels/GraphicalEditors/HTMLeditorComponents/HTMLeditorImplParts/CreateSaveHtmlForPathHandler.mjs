@@ -6,6 +6,7 @@ import { updateToolbarState } from "../../../../../panels/createToolbar.mjs";
 import { activateHtmlPropertiesContext, removeHtmlPropertiesContext } from "/PanelInstances/Common/HtmlProperties/HtmlPropertiesContexts.mjs";
 import { installPublishedMidi, verifyPublishedMidi } from '/ToolbarJSONfiles/installPublishedMidi.mjs';
 import { documentRevision, saveDocumentRevision, sameDocumentPath } from '/utils/documentRevision.mjs';
+import { htmlEditorOwnerIsActive } from './HtmlEditorOwnerIsActive.mjs';
 
 // Create Save Html For Path Handler operations.
 export function createSaveHtmlForPathHandler(owner) {
@@ -26,6 +27,7 @@ export function createSaveHtmlForPathHandler(owner) {
     const content = owner.htmlSession.getHtmlForSave();
     const savedRevision = owner.htmlSession.htmlEditorContext.revision;
     const nextDiskRevision = await documentRevision(new TextEncoder().encode(content));
+    if (!htmlEditorOwnerIsActive(owner.htmlSession)) return false;
     const saveResult = await saveDocumentRevision({
         path: targetPath,
         sourcePath: owner.filePath,
@@ -52,31 +54,34 @@ export function createActivateHtmlEditorContextHandler(owner) {
   return () => {
     if (owner.htmlSession.htmlEditorDisposed || !owner.htmlSession.isCurrentRender() || !owner.container.isConnected || !owner.htmlSession.wysiwyg.isConnected) return false;
     if (window.__nvActiveHtmlEditorContext !== owner.htmlSession.htmlEditorContext) window.__nvActiveHtmlEditorContext?.editorElement?.__nvProgrammaticHistory?.flush?.();
+    const displayPath = owner.htmlSession.embeddedOwner?.filePath || owner.filePath;
     const alreadyActive = window.__nvActiveHtmlEditorContext === owner.htmlSession.htmlEditorContext && window.NodevisionState?.currentMode === owner.htmlSession.editorMode;
     window.NodevisionState = window.NodevisionState || {};
     window.NodevisionState.fileIsDirty = Boolean(owner.htmlSession.wysiwyg.__nvHtmlDirty);
     window.NodevisionState.currentMode = owner.htmlSession.editorMode;
-    window.NodevisionState.selectedFile = owner.filePath;
-    window.NodevisionState.activeEditorFilePath = owner.filePath;
-    window.currentActiveFilePath = owner.filePath;
-    window.filePath = owner.filePath;
-    window.selectedFilePath = owner.filePath;
-    window.__nvWysiwygActivePath = owner.filePath;
-    window.__nvHtmlEditorActivePath = owner.filePath;
+    window.NodevisionState.selectedFile = displayPath;
+    window.NodevisionState.activeEditorFilePath = displayPath;
+    window.currentActiveFilePath = displayPath;
+    window.filePath = displayPath;
+    window.selectedFilePath = displayPath;
+    window.__nvWysiwygActivePath = displayPath;
+    window.__nvHtmlEditorActivePath = displayPath;
     window.__nvActiveHtmlEditorContext = owner.htmlSession.htmlEditorContext;
     const owningCell = owner.container.closest?.(".panel-cell");
     if (owningCell) owningCell.__nvHtmlEditorContext = owner.htmlSession.htmlEditorContext;
     window.__nvTableEditorRoot = owner.htmlSession.wysiwyg;
     window.HTMLWysiwygTools = owner.htmlSession.ownedTools;
     window.HTMLLayersContext = owner.htmlSession.layersContext;
+    window.NodevisionMetadataTools = owner.htmlSession.metadataTools;
     if (owner.htmlSession.setEditorHtmlForPath) window.setEditorHTML = owner.htmlSession.setEditorHtmlForPath;
     window.getEditorHTML = owner.htmlSession.getHtmlForSave;
     window.saveWYSIWYGFile = owner.htmlSession.saveHtmlForPath;
     activateHtmlPropertiesContext(owner.htmlSession.htmlEditorContext);
+    owner.htmlSession.embeddedOwner?.onActivate?.();
     if (!alreadyActive) updateToolbarState({
       currentMode: owner.htmlSession.editorMode,
-      selectedFile: owner.filePath,
-      activeEditorFilePath: owner.filePath
+      selectedFile: displayPath,
+      activeEditorFilePath: displayPath
     });
     return true;
   };

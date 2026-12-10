@@ -56,6 +56,16 @@ test('each protected browser gets a private disposable profile and shutdown clos
   await assert.rejects(access(second.profile), 'second profile removed'); await assert.rejects(fetch(second.url), 'second origin closed');
 });
 
+test('private bootstrap reaches the protected origin without enabling microphone policy', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nv-private-bootstrap-')); let launch;
+  try {
+    launch = await launchProtectedBrowser({ profileRoot: root, privateBootstrap: true, browserArguments: ['--headless', '--disable-gpu', '--remote-debugging-port=0'] });
+    assert.equal((await stat(join(launch.profile, 'nodevision-launch.html'))).mode & 0o777, 0o600);
+    await inspectBrowser(launch);
+    assert.match((await fetch(launch.url)).headers.get('permissions-policy'), /microphone=\(\)/);
+  } finally { await launch?.close(); await rm(root, { recursive: true, force: true }); }
+});
+
 test('a service worker left on the same loopback origin in another profile cannot intercept the new launch', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'nodevision-stale-profile-'));
   const fixture = http.createServer((req, res) => {

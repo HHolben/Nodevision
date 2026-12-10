@@ -3,7 +3,7 @@
 
 async function readJson(response) {
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error || `Session API request failed with ${response.status}.`);
+  if (!response.ok) throw Object.assign(new Error(data?.error || `Session API request failed with ${response.status}.`), { code:data?.code });
   return data;
 }
 
@@ -26,11 +26,11 @@ export async function createUserSession(name) {
   return data.session;
 }
 
-export async function saveUserSession(id, source) {
+export async function saveUserSession(id, source, expectedSha256) {
   const data = await readJson(await fetch("/api/sessions/save", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id, source }),
+    body: JSON.stringify({ id, source, expectedSha256 }),
   }));
   return data.session;
 }

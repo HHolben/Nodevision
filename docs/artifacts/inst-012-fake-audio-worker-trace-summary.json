@@ -1,0 +1,130 @@
+{
+  "description": "Synthetic-only Chromium trace of a failed matched-rate fake microphone tone check; no physical media and playback muted.",
+  "configuration": {
+    "generatedFileRate": 44100,
+    "reportedTrackRate": 44100,
+    "audioContextRate": 44100,
+    "longNonLoopingSource": true,
+    "traceCategories": [
+      "disabled-by-default-audio",
+      "devtools.timeline",
+      "blink.console"
+    ],
+    "browserVersion": "Chromium 156.0.8078.47, Debian build"
+  },
+  "result": {
+    "strictToneCheck": "failed",
+    "toneMagnitudes": [
+      14196850.657277703,
+      31497327.74029561
+    ],
+    "longestExactZeroRunMs": [
+      10.02,
+      10.02
+    ],
+    "jumps": [
+      [
+        {
+          "frame": 370,
+          "previous": 0,
+          "current": -0.1175537109375,
+          "delta": -0.1175537109375
+        },
+        {
+          "frame": 1693,
+          "previous": 0.1274758130311966,
+          "current": 0,
+          "delta": -0.1274758130311966
+        },
+        {
+          "frame": 2134,
+          "previous": 0,
+          "current": 0.11755730211734772,
+          "delta": 0.11755730211734772
+        },
+        {
+          "frame": 2575,
+          "previous": -0.193695068359375,
+          "current": 0,
+          "delta": 0.193695068359375
+        },
+        {
+          "frame": 3016,
+          "previous": 0,
+          "current": -0.190216064453125,
+          "delta": -0.190216064453125
+        },
+        {
+          "frame": 12277,
+          "previous": 0.18597979843616486,
+          "current": 0,
+          "delta": -0.18597979843616486
+        },
+        {
+          "frame": 12718,
+          "previous": 0,
+          "current": 0.1902218759059906,
+          "delta": 0.1902218759059906
+        }
+      ],
+      [
+        {
+          "frame": 370,
+          "previous": 0,
+          "current": 0.1902218759059906,
+          "delta": 0.1902218759059906
+        },
+        {
+          "frame": 1693,
+          "previous": -0.196441650390625,
+          "current": 0,
+          "delta": 0.196441650390625
+        },
+        {
+          "frame": 2134,
+          "previous": 0,
+          "current": -0.190216064453125,
+          "delta": -0.190216064453125
+        },
+        {
+          "frame": 2575,
+          "previous": -0.096405029296875,
+          "current": 0,
+          "delta": 0.096405029296875
+        },
+        {
+          "frame": 3016,
+          "previous": 0,
+          "current": -0.1175537109375,
+          "delta": -0.1175537109375
+        },
+        {
+          "frame": 12277,
+          "previous": 0.13687551021575928,
+          "current": 0,
+          "delta": -0.13687551021575928
+        },
+        {
+          "frame": 12718,
+          "previous": 0,
+          "current": 0.11755730211734772,
+          "delta": 0.11755730211734772
+        }
+      ]
+    ],
+    "trace": {
+      "fakeWorkerReadEvents": 110,
+      "workerThreadCount": 1,
+      "minCallbackIntervalMs": 9.739,
+      "maxCallbackIntervalMs": 10.239,
+      "maxReportedLagMs": 1,
+      "reportedLagResolution": "integer milliseconds",
+      "diagnosticMarkerCount": 14
+    }
+  },
+  "interpretation": "The captured worker trace does not show a missed 10 ms worker interval or a reported lag above 1 ms in this run, weakening a simple late-worker explanation. Worklet diagnostic markers reach the main thread asynchronously; tracing may perturb timing. The browser insertion point, installed source equivalence, and physical-device behavior remain unverified.",
+  "sources": [
+    "https://chromium.googlesource.com/chromium/src/+/HEAD/media/base/fake_audio_worker.cc",
+    "https://chromium.googlesource.com/chromium/src/+/HEAD/media/audio/fake_audio_input_stream.cc"
+  ]
+}

@@ -12,9 +12,9 @@ import {
 } from "./SessionRegistry.mjs";
 
 function sendError(res, err) {
-  const status = Number(err?.status || err?.statusCode || 500);
+  const status = Number(err?.status || err?.statusCode || (err?.code === 'REVISION_CONFLICT' ? 409 : 500));
   if (status >= 500) console.error("[sessions] Request failed:", err);
-  res.status(status).json({ error: err?.message || "Session request failed." });
+  res.status(status).json({ error: err?.message || "Session request failed.", ...(err?.code ? { code:err.code } : {}) });
 }
 
 function requireIdentity(req, res, next) {
@@ -52,7 +52,7 @@ export default function createSessionRoutes(ctx) {
 
   router.post("/sessions/save", async (req, res) => {
     try {
-      res.json({ session: await saveUserSession(req.body?.id, req.body?.source, ctx) });
+      res.json({ session: await saveUserSession(req.body?.id, req.body?.source, req.body?.expectedSha256, ctx) });
     } catch (err) {
       sendError(res, err);
     }

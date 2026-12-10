@@ -1,0 +1,123 @@
+[
+  {
+    "cache": "nodevision-r1-20261206",
+    "files": 6611,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "bf7fb9c7a6c2db0253dfe836b3a9010f63d89508b1d70dfd193cdbbf5428e633",
+    "seconds": 4.96
+  },
+  {
+    "cache": "nodevision-r1-20261206-json",
+    "files": 6623,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "37b12dd22f6d045c7fda6537cf35b8d3fc2cdabd5e4351f5b47a160de6050e5d",
+    "seconds": 4.48
+  },
+  {
+    "cache": "nodevision-r1-20261206-mtl-universal",
+    "files": 6629,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "7b1b11f26a09f418855e5018349d303000e97921c251deb886e0545313cb6d5a",
+    "seconds": 5.25
+  },
+  {
+    "cache": "nodevision-r1-20261206-td",
+    "files": 6615,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "07ac6cc3079075bc0798bb95a8298445f2e1cb636e5eaf668d44b07664f9284c",
+    "seconds": 4.56
+  },
+  {
+    "cache": "nodevision-r1-20261207-current",
+    "files": 6657,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "1c39a4da65974ca7b297104616858592e679660febe8472e637c52c010ecc3ce",
+    "seconds": 4.98
+  },
+  {
+    "cache": "nodevision-r1-20261207-integrated",
+    "files": 6653,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "ecf18f771801c7fe97695ca4b9ec9e921b3c891166bbf00d99ad76c1ac2d3fb1",
+    "seconds": 4.81
+  },
+  {
+    "cache": "nodevision-r1-20261207-latest",
+    "files": 6658,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "6aac30c9443ff453ca07c9b27f9505dc67ee390c1f0a2755cb8c4c64ab34b85d",
+    "seconds": 5.75
+  },
+  {
+    "cache": "nodevision-r1-20261207-pdf",
+    "files": 6660,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "a12b9afba934423cb4d440060a945ec92e205d1b2d317488432d987d6485c950",
+    "seconds": 4.78
+  },
+  {
+    "cache": "nodevision-r1-20261208-audio",
+    "files": 6664,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "5388ddd75576e439f54b0a3b832c78ecf470dd022d9ded1a3ba3a1392a9ce9b0",
+    "seconds": 6.45
+  },
+  {
+    "cache": "nodevision-r1-20261208-current",
+    "files": 6663,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "dea1c1572de0eb4b86e44b372fcc14a16c9434e7b1ff0fc4e56c596b5e5779b6",
+    "seconds": 5.2
+  },
+  {
+    "cache": "nodevision-r1-20261208-guard",
+    "files": 6663,
+    "checkout_missing": [],
+    "checkout_mismatch": [],
+    "checkout_extra": [],
+    "archive_mismatch": [],
+    "archive_missing": [],
+    "archive_sha256": "6cbd9bcce1f7ae78b86b201af5729c6dc5a6ae57b23b0a1d686a89ea4db43128",
+    "seconds": 5.22
+  }
+]

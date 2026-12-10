@@ -9,6 +9,12 @@ import { scoreRuntimeDigest } from '../../../ToolbarJSONfiles/publishedMidiInteg
 test('only conservatively passive HTML receives an inspectable preview', async () => {
   for (const [source, passive] of [
     ['<p><a href="next.html">Next</a></p>', true],
+    ['<script type="application/json">{"worldMode":"3d"}</script>', true],
+    ['<script>{"worldMode":"3d"}</script>', true],
+    ['<script type="application/json" src="/evil.js">{}</script>', false],
+    ['<script type="application/json" onload="evil()">{}</script>', false],
+    ['<script type="module">window.evil = true</script>', false],
+    ['<script>{"worldMode":"3d"};evil()</script>', false],
     ['<script>void 0</script>', false],
     ['<p onclick="void 0">Click</p>', false],
     ['<style>p { background: url(/private) }</style>', false],
@@ -84,15 +90,19 @@ test('viewer hosts score layouts only for an exact verified current publication 
   const request=async url=>({ok:true,arrayBuffer:async()=>new TextEncoder().encode(url==='/api/published-midi-runtime'?runtime:installed).buffer});
   const prepared=await prepareHtmlViewerImages(source,'notes/deep/page.html',{request,origin:'http://nodevision.test'});
   assert.equal(prepared.scores.length,1);assert.equal(prepared.scores[0].reference,'score.mid');
-  assert.match(prepared.html,/data-nv-view-score=/);assert.match(prepared.html,/nodevision-score-layout/);assert.ok(prepared.imageRewritten);
+  assert.match(prepared.html,/data-nv-view-score=/);assert.ok(!prepared.html.includes('nodevision-score-layout'));assert.ok(prepared.imageRewritten);assert.equal(prepared.passive,true);
   assert.ok(source.includes('data-nv-midi-score="score.mid"'));prepared.dispose();
+  const authored=await prepareHtmlViewerImages(source+'<script>window.attack=true</script>','notes/deep/page.html',{request,origin:'http://nodevision.test'});
+  assert.equal(authored.passive,false);assert.equal(authored.scores.length,1);authored.dispose();
+  const forged=await prepareHtmlViewerImages(source.replace(');</script>',');window.attack=true</script>'),'notes/deep/page.html',{request,origin:'http://nodevision.test'});
+  assert.equal(forged.passive,false);assert.equal(forged.scores.length,0);forged.dispose();
   installed='modified runtime';
   const rejected=await prepareHtmlViewerImages(source,'notes/deep/page.html',{request,origin:'http://nodevision.test'});
-  assert.equal(rejected.scores.length,0);assert.ok(!rejected.html.includes('nodevision-score-layout'));rejected.dispose();
+  assert.equal(rejected.scores.length,0);assert.equal(rejected.passive,false);assert.ok(!rejected.html.includes('nodevision-score-layout'));rejected.dispose();
   installed=runtime;
   const wrongHeader=async url=>({ok:true,headers:{get:()=>url==='/api/published-midi-runtime'?'0'.repeat(64):null},arrayBuffer:async()=>new TextEncoder().encode(runtime).buffer});
   const mismatched=await prepareHtmlViewerImages(source,'notes/deep/page.html',{request:wrongHeader,origin:'http://nodevision.test'});
-  assert.equal(mismatched.scores.length,0);mismatched.dispose();
+  assert.equal(mismatched.scores.length,0);assert.equal(mismatched.passive,false);mismatched.dispose();
   const outside=source.replace('score.mid','../../../private.mid');
   const unsafe=await prepareHtmlViewerImages(outside,'notes/deep/page.html',{request,origin:'http://nodevision.test'});
   assert.equal(unsafe.scores.length,0);unsafe.dispose();

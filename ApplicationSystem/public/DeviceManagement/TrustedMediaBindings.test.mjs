@@ -58,6 +58,9 @@ test('selection resolves a discovered runtime to one exact browser endpoint with
   assert.throws(() => binding.createAdapter({ channelIds: ['unrelated'] }), /do not belong/);
   const adapter = binding.createAdapter({ channelIds: [c.channelId] }); assert.equal(adapter.providerId, 'browser.media');
   assert.deepEqual(adapter.requestedProcessing, { echoCancellation: false, noiseSuppression: false, autoGainControl: false });
+  assert.deepEqual(adapter.requestedGraph, { mode: 'standard', warmupMs: 0 });
+  assert.deepEqual(binding.createAdapter({ channelIds: [c.channelId], graphMode: 'silent-warmup' }).requestedGraph, { mode: 'silent-warmup', warmupMs: 100 });
+  assert.throws(() => binding.createAdapter({ channelIds: [c.channelId], graphMode: 'unknown' }), /graph mode/);
   assert.equal(c.requests, 0); binding.dispose(); assert.throws(() => binding.createAdapter({ channelIds: [c.channelId] }), /stale/); c.dispose();
 });
 
@@ -72,10 +75,13 @@ test('default aliases, mismatched or duplicate endpoint IDs and stale runtimes f
 test('device change, descriptor replacement and removal invalidate selections permanently', async () => {
   for (const cause of ['devicechange', 'descriptor', 'remove']) {
     const c = fixture(), binding = await c.bindings.bind(c.runtimeId);
+    let invalidations = 0; binding.subscribeInvalidation(() => { invalidations++; });
     if (cause === 'devicechange') c.media.dispatchEvent(new Event('devicechange'));
     if (cause === 'descriptor') c.observe('endpoint-one', 'Changed label');
     if (cause === 'remove') c.provider.deregisterDevice(c.runtimeId);
-    assert.equal(binding.valid, false); assert.throws(() => binding.createAdapter({ channelIds: [c.channelId] }), /stale/); c.dispose();
+    assert.equal(binding.valid, false); assert.equal(invalidations, 1);
+    assert.throws(() => binding.subscribeInvalidation(() => {}), /stale/);
+    assert.throws(() => binding.createAdapter({ channelIds: [c.channelId] }), /stale/); c.dispose();
   }
 });
 

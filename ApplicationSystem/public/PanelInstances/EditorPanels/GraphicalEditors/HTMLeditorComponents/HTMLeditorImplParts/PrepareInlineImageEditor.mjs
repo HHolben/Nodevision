@@ -25,9 +25,10 @@ export async function prepareInlineImageEditor(scope) {
     };
   }
   if (scope.owner.imageToolsState.inlineEditorSession) {
-    await scope.owner.imageToolsState.closeInlineImageEditor({
+    const closed = await scope.owner.imageToolsState.closeInlineImageEditor({
       applyChanges: true
     });
+    if (closed === false) return { value: void 0 };
   }
   scope.inlineImageState.prepared = null;
   try {

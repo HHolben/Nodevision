@@ -81,6 +81,7 @@ export function mountHtmlEditorShell(scope) {
 
   // Set mode
   scope.htmlSession.editorMode = scope.options?.mode || "HTMLediting";
+  scope.htmlSession.embeddedOwner = scope.options?.embeddedOwner || null;
   window.NodevisionState = window.NodevisionState || {};
   window.NodevisionState.currentMode = scope.htmlSession.editorMode;
   window.NodevisionState.selectedFile = scope.filePath;

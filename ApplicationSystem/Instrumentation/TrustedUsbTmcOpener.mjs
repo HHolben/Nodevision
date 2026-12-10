@@ -14,11 +14,13 @@ export function createTrustedUsbTmcOpener({ discovery, endpointId, authorize, op
     reservedDevices.add(reservation); let descriptor, backend;
     try {
       descriptor = await openDescriptor(expected.node, { noFollow: true, closeOnExec: true, signal }); check(signal);
+      if (descriptor && Number.isSafeInteger(descriptor.fd) && descriptor.fd >= 0 && typeof descriptor.close !== 'function') throw Object.assign(new Error('Opened USBTMC descriptor has no confirmed cleanup.'), { cleanupFailed: true });
       if (!descriptor || !Number.isSafeInteger(descriptor.fd) || descriptor.fd < 3 || typeof descriptor.close !== 'function') throw Error('Invalid opened descriptor.');
       const stat = await statDescriptor(descriptor); check(signal);
       if (!stat?.isCharacterDevice?.() || stat.dev !== expected.nodeDevice || stat.ino !== expected.nodeInode || stat.rdev !== expected.deviceNumber) throw Error('Opened USBTMC descriptor differs from discovery.');
       if (await discovery.resolve(endpointId) !== expected) throw Error('USBTMC endpoint changed during open.');
       check(signal); backend = await createBackend({ fd: descriptor.fd });
+      if (backend && typeof backend.close !== 'function') throw Object.assign(new Error('USBTMC backend has no confirmed cleanup.'), { cleanupFailed: true });
       if (!backend || !['read', 'write', 'close'].every(key => typeof backend[key] === 'function')) throw Error('Invalid USBTMC descriptor backend.');
       if (backend.terminated !== undefined && typeof backend.terminated?.then !== 'function') throw Error('Invalid USBTMC worker termination notification.');
       if (backend.ready !== undefined) {
@@ -32,8 +34,8 @@ export function createTrustedUsbTmcOpener({ discovery, endpointId, authorize, op
         close() { if (!closing) closing = Promise.resolve().then(() => backend.close()).then(() => { reservedDevices.delete(reservation); }); return closing; } });
     } catch (error) {
       const cleanup = await Promise.allSettled([...(backend?.close ? [Promise.resolve().then(() => backend.close())] : []), ...(descriptor?.close ? [Promise.resolve().then(() => descriptor.close())] : [])]);
-      if (cleanup.every(result => result.status === 'fulfilled')) reservedDevices.delete(reservation);
-      else throw new AggregateError([error, ...cleanup.filter(result => result.status === 'rejected').map(result => result.reason)], 'USBTMC open failed and cleanup is unconfirmed.');
+      if (error?.cleanupFailed !== true && cleanup.every(result => result.status === 'fulfilled')) reservedDevices.delete(reservation);
+      else throw Object.assign(new AggregateError([error, ...cleanup.filter(result => result.status === 'rejected').map(result => result.reason)], 'USBTMC open failed and cleanup is unconfirmed.'), { cleanupFailed: true });
       throw error;
     }
   };

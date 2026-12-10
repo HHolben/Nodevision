@@ -50,6 +50,11 @@ test('rate conversion preserves duration and attenuates a tone above the new Nyq
   assert.ok([...constant].every(x => Math.abs(x - .5) < 1e-10));
 });
 
+test('resampling uses the same rounded frame count as edit validation at a half-frame boundary', () => {
+  assert.equal(resampleRecording(new Float64Array(300), 1000, 1595).length, 479);
+  assert.equal(resampleRecording(Float64Array.of(.1, .2), 1e308, 1e308).length, 2);
+});
+
 test('physical amplitudes require an explicit scale and clipping is rejected', () => {
   const destination = { sampleRate: 4, channels: [new Float32Array(2)] };
   const signal = { sampleRate: 4, unit: 'V', channels: [Float64Array.of(1, -2)] };

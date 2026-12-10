@@ -3,7 +3,9 @@
 
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { ensureScadEditorModeLayout } from "/panels/workspace.mjs";
-import { fetchText, resetEditorHooks, saveText } from "./GraphicalEditors/FamilyEditorCommon.mjs";
+import { fetchArrayBuffer } from "./GraphicalEditors/FamilyEditorCommon.mjs";
+import { createFamilyTextSession } from "./GraphicalEditors/FamilyTextSession.mjs";
+import { numberOrZero, scadVertexWorldPoint, scadVertexPathWorldPoints, scadShapeWorldPoints, scadVerticesAreCoplanar, polygonArea } from "./GraphicalEditors/ScadGeometryHelpers.mjs";
 import { parseScadText } from "/ScadEditor/ScadParser.mjs";
 import { serializeScadModel } from "/ScadEditor/ScadSerializer.mjs";
 import { addObject, addTimelineStep, removeObject, renameTimelineStep, setTimelineStepDisabled, deleteTimelineStep, isObjectEditable, scadObjectTypeLabel } from "/ScadEditor/ScadModel.mjs";
@@ -160,101 +162,11 @@ function isTypingTarget(target) {
   return ["input", "textarea", "select"].includes(tag) || Boolean(target?.isContentEditable);
 }
 
-function numberOrZero(value) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : 0;
-}
-
-function scadVertexWorldPoint(obj) {
-  if (obj?.type !== "vertexPath" && obj?.type !== "line") return null;
-  const points = Array.isArray(obj.params?.points) ? obj.params.points : [];
-  if (points.length !== 1 || !Array.isArray(points[0])) return null;
-  const point = points[0];
-  const translate = Array.isArray(obj.transform?.translate) ? obj.transform.translate : [0, 0, 0];
-  const scale = Array.isArray(obj.transform?.scale) ? obj.transform.scale : [1, 1, 1];
-  return {
-    id: obj.id,
-    x: numberOrZero(translate[0]) + numberOrZero(point[0]) * (Number(scale[0]) || 1),
-    y: numberOrZero(translate[1]) + numberOrZero(point[1]) * (Number(scale[1]) || 1),
-    z: numberOrZero(translate[2]) + numberOrZero(point[2]) * (Number(scale[2]) || 1),
-  };
-}
-
-function scadVertexPathWorldPoints(obj) {
-  if (obj?.type !== "vertexPath" && obj?.type !== "line") return [];
-  const points = Array.isArray(obj.params?.points) ? obj.params.points : [];
-  const translate = Array.isArray(obj.transform?.translate) ? obj.transform.translate : [0, 0, 0];
-  const scale = Array.isArray(obj.transform?.scale) ? obj.transform.scale : [1, 1, 1];
-  return points
-    .filter((point) => Array.isArray(point))
-    .map((point) => ({
-      id: obj.id,
-      x: numberOrZero(translate[0]) + numberOrZero(point[0]) * (Number(scale[0]) || 1),
-      y: numberOrZero(translate[1]) + numberOrZero(point[1]) * (Number(scale[1]) || 1),
-      z: numberOrZero(translate[2]) + numberOrZero(point[2]) * (Number(scale[2]) || 1),
-    }));
-}
-
-function scadShapeWorldPoints(obj) {
-  if (!obj) return [];
-  if (obj.type === "vertexPath" || obj.type === "line") return scadVertexPathWorldPoints(obj);
-  let points = null;
-  if (obj.type === "circle") {
-    const radius = Math.max(0.1, numberOrZero(obj.params?.radius || obj.params?.r || 5));
-    points = Array.from({ length: 32 }, (_, index) => {
-      const angle = (Math.PI * 2 * index) / 32;
-      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-    });
-  } else if (obj.type === "rectangle") {
-    const width = Math.max(0.1, numberOrZero(obj.params?.width || 20));
-    const height = Math.max(0.1, numberOrZero(obj.params?.height || 10));
-    points = [[0, 0], [width, 0], [width, height], [0, height]];
-  } else if (obj.type === "square") {
-    const size = Math.max(0.1, numberOrZero(obj.params?.size || 12));
-    points = [[0, 0], [size, 0], [size, size], [0, size]];
-  } else if (obj.type === "text") {
-    const size = Math.max(1, numberOrZero(obj.params?.size || 10));
-    const text = String(obj.params?.text || "Text");
-    const width = Math.max(size, text.length * size * 0.62);
-    const height = size;
-    points = [[-width / 2, -height / 2], [width / 2, -height / 2], [width / 2, height / 2], [-width / 2, height / 2]];
-  } else if (obj.type === "polygon" || obj.type === "triangle") {
-    points = Array.isArray(obj.params?.points) ? obj.params.points : [];
-  } else {
-    return [];
-  }
-  const translate = Array.isArray(obj.transform?.translate) ? obj.transform.translate : [0, 0, 0];
-  const scale = Array.isArray(obj.transform?.scale) ? obj.transform.scale : [1, 1, 1];
-  return points
-    .filter((point) => Array.isArray(point))
-    .map((point) => ({
-      id: obj.id,
-      x: numberOrZero(translate[0]) + numberOrZero(point[0]) * (Number(scale[0]) || 1),
-      y: numberOrZero(translate[1]) + numberOrZero(point[1]) * (Number(scale[1]) || 1),
-      z: numberOrZero(translate[2]) + numberOrZero(point[2]) * (Number(scale[2]) || 1),
-    }));
-}
-
-function scadVerticesAreCoplanar(vertices, epsilon = 1e-5) {
-  if (!Array.isArray(vertices) || vertices.length < 3) return false;
-  const z = vertices[0]?.z ?? 0;
-  return vertices.every((vertex) => Math.abs((vertex?.z ?? 0) - z) <= epsilon);
-}
-
-function polygonArea(points) {
-  let area = 0;
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i];
-    const b = points[(i + 1) % points.length];
-    area += (a.x * b.y) - (b.x * a.y);
-  }
-  return Math.abs(area) / 2;
-}
-
 export async function renderEditor(filePath, container) {
-  resetEditorHooks();
   const scadPath = normalizePath(filePath);
   let disposed = false;
+  let session = null;
+  let preSessionDirty = false;
   let renderer = null;
   let exactSTLExportUnavailable = false;
   let activeTool = "select";
@@ -281,12 +193,8 @@ export async function renderEditor(filePath, container) {
   container.style.flexDirection = "column";
   container.style.overflow = "hidden";
 
-  let sourceText = "";
-  try {
-    sourceText = await fetchText(scadPath);
-  } catch {
-    sourceText = "";
-  }
+  const sourceBytes = await fetchArrayBuffer(scadPath);
+  const sourceText = new TextDecoder().decode(sourceBytes);
   const parseResult = parseScadText(sourceText);
   if (parseResult.source === "unsupported" && String(sourceText || "").trim() && typeof window.openCodeEditor === "function") {
     container.innerHTML = "";
@@ -298,6 +206,9 @@ export async function renderEditor(filePath, container) {
     return { destroy() { container.innerHTML = ""; } };
   }
   const model = parseResult.model;
+  const modelInput = new EventTarget();
+  Object.defineProperty(modelInput, 'value', { get:() => serializeScadModel(model, { preserveUnsupportedSource:true }) });
+  const readScadContent = () => modelInput.value;
   activeLayerId = model.layers[0]?.id || null;
 
   const shell = document.createElement("div");
@@ -1586,6 +1497,7 @@ export async function renderEditor(filePath, container) {
   }
 
   function applyScadDocumentMetadata(patch = {}) {
+    if (!session?.isActive()) return false;
     const metadata = model.metadata && typeof model.metadata === "object" && !Array.isArray(model.metadata)
       ? model.metadata
       : {};
@@ -1602,9 +1514,8 @@ export async function renderEditor(filePath, container) {
 
   function markDirty(options = {}) {
     if (!options.preserveTimelinePreview) activeTimelineStepId = null;
-    window.NodevisionState = window.NodevisionState || {};
-    window.NodevisionState.fileIsDirty = true;
-    updateToolbarState({ fileIsDirty: true, currentMode: SCAD_MODE });
+    if (!session) preSessionDirty = true;
+    modelInput.dispatchEvent(new Event('input'));
   }
 
   function activeTimelineStep() {
@@ -1631,11 +1542,13 @@ export async function renderEditor(filePath, container) {
     if (typeof renderer?.setSelectedIds === "function") renderer.setSelectedIds(selectedIds);
     else renderer?.setSelectedId(selectedIds[0] || null);
     renderer?.setSelectedFaceRefs?.(selectedFaceRefs);
-    notifyScadLayersChanged();
-    notifyScadSelectionChanged();
-    window.NodevisionState.scadShapeSelected = selectedIds.length > 0;
-    updateToolbarState({ currentMode: SCAD_MODE, scadShapeSelected: selectedIds.length > 0 });
-    window.dispatchEvent(new CustomEvent("nv-scad-model-changed", { detail: { model, previewModel, selectedIds, selectedFaceRefs, activeTimelineStepId } }));
+    if (session?.isActive()) {
+      notifyScadLayersChanged();
+      notifyScadSelectionChanged();
+      window.NodevisionState.scadShapeSelected = selectedIds.length > 0;
+      updateToolbarState({ currentMode: SCAD_MODE, scadShapeSelected: selectedIds.length > 0 });
+      window.dispatchEvent(new CustomEvent("nv-scad-model-changed", { detail: { model, previewModel, selectedIds, selectedFaceRefs, activeTimelineStepId } }));
+    }
   }
 
   function runExtrude() {
@@ -1807,15 +1720,14 @@ export async function renderEditor(filePath, container) {
   };
 
   async function saveCurrent(path = scadPath) {
+    if (!session?.isActive()) return false;
     if (model.unsupportedSource && !model.objects.length) {
       const ok = confirm("This SCAD file was not graphically importable. Saving graphical mode will replace it with generated Nodevision SCAD metadata. Continue?");
-      if (!ok) return;
+      if (!ok) return false;
     }
-    const content = serializeScadModel(model, { preserveUnsupportedSource: true });
-    await saveText(path, content);
-    window.NodevisionState.fileIsDirty = false;
-    updateToolbarState({ fileIsDirty: false, currentMode: SCAD_MODE });
-    setStatus(`Saved ${path}`);
+    const saved = await session.save(path);
+    if (saved && session.isActive()) setStatus(`Saved ${path}`);
+    return saved;
   }
 
   function previewExportRoot() {
@@ -1831,6 +1743,7 @@ export async function renderEditor(filePath, container) {
   }
 
   async function exportSTL() {
+    if (!session?.isActive()) return false;
     const scadCode = serializeScadModel(model, { preserveUnsupportedSource: true });
     if (exactSTLExportUnavailable && previewExportRoot()) return exportPreviewSTL();
 
@@ -1860,6 +1773,7 @@ export async function renderEditor(filePath, container) {
   }
 
   async function export2DPattern(options = {}) {
+    if (!session?.isActive()) return false;
     const scadCode = serializeScadModel(model, { preserveUnsupportedSource: true });
     if (exactSTLExportUnavailable && previewExportRoot()) return exportPreview2DPattern(options);
 
@@ -1890,6 +1804,7 @@ export async function renderEditor(filePath, container) {
   }
 
   function handleToolbarAction(callbackKey) {
+    if (!session?.isActive()) return false;
     const key = String(callbackKey || "");
     const insertMap = {
       scadInsertVertex: "vertex",
@@ -1931,7 +1846,7 @@ export async function renderEditor(filePath, container) {
   }
 
   function handleEditorKeyDown(event) {
-    if (disposed || window.GraphicalScadEditorContext?.handleToolbarAction !== handleToolbarAction) return;
+    if (disposed || !session?.isActive() || window.GraphicalScadEditorContext?.handleToolbarAction !== handleToolbarAction) return;
     const rawKey = String(event.key || "");
     const key = rawKey.toLowerCase();
     const commandKey = event.ctrlKey || event.metaKey;
@@ -2040,7 +1955,6 @@ export async function renderEditor(filePath, container) {
       updateGrab(event);
     }
   });
-
   previewMount.addEventListener("pointerdown", (event) => {
     previewMount.focus?.();
     lastModelPoint = clientToModelPoint(event, previewMount);
@@ -2086,25 +2000,14 @@ export async function renderEditor(filePath, container) {
   renderer.setPickHandler(selectObject);
   renderer.setBoxSelectHandler?.(selectObjects);
 
-  window.NodevisionState = window.NodevisionState || {};
-  window.NodevisionState.currentMode = SCAD_MODE;
-  window.NodevisionState.activePanelType = "GraphicalEditor";
-  window.NodevisionState.selectedFile = scadPath;
-  window.NodevisionState.activeEditorFilePath = scadPath;
-  window.NodevisionState.activeActionHandler = handleToolbarAction;
-  window.NodevisionState.scadShapeSelected = selectedIds.length > 0;
   const exportToken = Symbol("nv-scad-export-context");
-  window.NodevisionModelExportContext = {
+  const exportContext = {
     token: exportToken,
     kind: "scad-editor",
     filePath: scadPath,
     exportSTL,
     export2DPattern,
   };
-  updateToolbarState({ currentMode: SCAD_MODE, selectedFile: scadPath, activeEditorFilePath: scadPath, activeActionHandler: handleToolbarAction, scadShapeSelected: false, modelCanExportSTL: true, modelCanExport2DPattern: true });
-  window.dispatchEvent(new CustomEvent("nv-show-subtoolbar", {
-    detail: { heading: "SCAD Primitive", force: true, toggle: false },
-  }));
 
   const scadController = {
     getModel: () => model,
@@ -2131,36 +2034,52 @@ export async function renderEditor(filePath, container) {
     deleteTimelineStep: timelineActions.deleteStep,
   };
 
-  window.GraphicalScadEditorContext = scadController;
-  window.NodevisionMetadataTools = {
+  const metadataTools = {
     owner: scadController,
     formatLabel: "SCAD model",
     fields: ["title", "description", "author", "tags"],
     readMetadata: readScadDocumentMetadata,
     applyMetadata: applyScadDocumentMetadata,
   };
-  ensureScadLayersContext(scadController);
+  container.__nvScadEditorContext = scadController;
+  session = await createFamilyTextSession({ filePath:scadPath, host:container, textarea:modelInput, bytes:sourceBytes, mode:SCAD_MODE, getLiveContent:readScadContent,
+    onActivate: () => {
+      window.GraphicalScadEditorContext = scadController;
+      window.NodevisionMetadataTools = metadataTools;
+      window.NodevisionModelExportContext = exportContext;
+      window.NodevisionState.activeActionHandler = handleToolbarAction;
+      window.NodevisionState.scadShapeSelected = selectedIds.length > 0;
+      window.getEditorHTML = window.getEditorMarkdown;
+      window.saveMDFile = saveCurrent;
+      window.saveWYSIWYGFile = saveCurrent;
+      ensureScadLayersContext(scadController);
+      updateToolbarState({ currentMode:SCAD_MODE, selectedFile:scadPath, activeEditorFilePath:scadPath, activeActionHandler:handleToolbarAction, scadShapeSelected:selectedIds.length > 0, modelCanExportSTL:true, modelCanExport2DPattern:true });
+    },
+  });
+  if (preSessionDirty) modelInput.dispatchEvent(new Event('input'));
+  if (session.isActive()) window.dispatchEvent(new CustomEvent("nv-show-subtoolbar", { detail: { heading: "SCAD Primitive", force: true, toggle: false } }));
   window.addEventListener("keydown", handleEditorKeyDown, true);
 
   try {
     const editorCell = container?.closest?.(".panel-cell");
-    if (editorCell) {
+    if (editorCell && session.isActive()) {
       await ensureScadEditorModeLayout({ editorCell });
     }
   } catch (err) {
     console.warn("SCAD editor: failed to apply SCAD editor mode layout:", err);
   }
 
-  window.getEditorMarkdown = () => serializeScadModel(model);
-  window.getEditorHTML = () => serializeScadModel(model);
-  window.saveMDFile = async (path = scadPath) => saveCurrent(path);
-  window.saveWYSIWYGFile = async (path = scadPath) => saveCurrent(path);
-
   refresh();
 
   return {
     destroy() {
       disposed = true;
+      session?.destroy();
+      if (container.__nvScadEditorContext === scadController) delete container.__nvScadEditorContext;
+      if (window.saveMDFile === saveCurrent) window.saveMDFile = undefined;
+      if (window.saveWYSIWYGFile === saveCurrent) window.saveWYSIWYGFile = undefined;
+      if (window.getEditorHTML === readScadContent) window.getEditorHTML = undefined;
+      if (window.NodevisionMetadataTools === metadataTools) window.NodevisionMetadataTools = undefined;
       closeScadPlacementPanel();
       window.removeEventListener("keydown", handleEditorKeyDown, true);
       previewMount.removeEventListener("pointerdown", handleScadSlicePointerDown, true);

@@ -65,10 +65,17 @@ export function createScopedDeviceConsumer(consumer, permissionAdmin, principal,
         try {
           requireGrant(inventory);
           listener({ type: event.type, device: redact(event.device) });
-        } catch { close(); }
+        } catch { close(); try { listener({ type: 'inventory.invalidated' }); } catch { /* Observer errors do not restore authority. */ } }
       });
       offPermissions = permissionAdmin.subscribe(event => {
-        if (['permission.revoked', 'permission.invalidated', 'permission.expired', 'principal.disposed'].includes(event.type)) close();
+        if (!['permission.revoked', 'permission.invalidated', 'permission.expired', 'principal.disposed'].includes(event.type)) return;
+        // Permission events are delivered under the manager's mutation guard. Recheck
+        // afterward: an unrelated principal's revocation must not close this view.
+        queueMicrotask(() => {
+          if (closed) return;
+          try { requireGrant(inventory); }
+          catch { close(); try { listener({ type: 'inventory.invalidated' }); } catch { /* Observer errors do not restore authority. */ } }
+        });
       });
       return close;
     }

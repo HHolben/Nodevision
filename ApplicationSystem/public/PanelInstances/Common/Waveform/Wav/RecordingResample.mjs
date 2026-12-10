@@ -6,7 +6,8 @@ export function resampleRecording(input, sourceRate, targetRate) {
   const ratio = sourceRate / targetRate;
   if (ratio > 16 || ratio < 1 / 16) throw new RangeError('Sample-rate conversion ratio exceeds supported range');
   for (const value of input) if (!Number.isFinite(value)) throw new RangeError('Samples must be finite');
-  const length = Math.round(input.length / ratio);
+  const scaledLength = input.length * targetRate;
+  const length = Math.round(Number.isFinite(scaledLength) ? scaledLength / sourceRate : input.length / ratio);
   if (!Number.isSafeInteger(length) || length > 4_000_000) throw new RangeError('Converted recording exceeds sample limit');
   if (ratio === 1) return Float64Array.from(input);
   const output = new Float64Array(length), cutoff = Math.min(1, 1 / ratio), radius = Math.ceil(16 / cutoff);

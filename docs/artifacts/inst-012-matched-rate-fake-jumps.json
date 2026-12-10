@@ -1,0 +1,143 @@
+{
+  "description": "Synthetic-only matched-rate fake microphone worklet jump observations; no physical audio or audible playback.",
+  "configuration": "Packaged Chromium fake media, generated non-looping stereo PCM file, 44.1 kHz source, track and AudioContext, explicit stereo-to-mono, muted playback; diagnostic threshold 0.05.",
+  "interpretation": "All recorded jumps in these two runs lie at the same offset modulo 441 frames in both channels. This is consistent with a 10 ms boundary but does not identify the browser component, prove source-sample continuity, or establish physical-device behavior.",
+  "runs": [
+    {
+      "run": 1,
+      "inputFileRate": 44100,
+      "contextRate": 44100,
+      "trackSettings": "protected controls report actual track and worklet configuration and qualify capability hints: Browser track: 2 channel(s), 44100 Hz; AudioContext: 44100 Hz; worklet input: 2 channel(s). Browser capability hints: channels 1–2, rate 44100–48000 Hz. Reported processing: echo false, noise false, gain false. Capabilities are hints, not guarantees; choose a compatible configuration and approve a new request.",
+      "sourceMaximumAdjacentSteps": [
+        0.012542724609375,
+        0.02508544921875
+      ],
+      "jumps": [
+        [
+          {
+            "frame": 811,
+            "delta": -0.18597979843616486
+          },
+          {
+            "frame": 2134,
+            "delta": 0.1902218759059906
+          },
+          {
+            "frame": 6544,
+            "delta": -0.18597979843616486
+          },
+          {
+            "frame": 6985,
+            "delta": 0.1902218759059906
+          }
+        ],
+        [
+          {
+            "frame": 811,
+            "delta": -0.13687551021575928
+          },
+          {
+            "frame": 2134,
+            "delta": 0.11755730211734772
+          },
+          {
+            "frame": 6544,
+            "delta": -0.13687551021575928
+          },
+          {
+            "frame": 6985,
+            "delta": 0.11755730211734772
+          }
+        ]
+      ],
+      "jumpFrameRemainders441": [
+        [
+          370,
+          370,
+          370,
+          370
+        ],
+        [
+          370,
+          370,
+          370,
+          370
+        ]
+      ],
+      "toneCheckPassed": true
+    },
+    {
+      "run": 2,
+      "inputFileRate": 44100,
+      "contextRate": 44100,
+      "trackSettings": "protected controls report actual track and worklet configuration and qualify capability hints: Browser track: 2 channel(s), 44100 Hz; AudioContext: 44100 Hz; worklet input: 2 channel(s). Browser capability hints: channels 1–2, rate 44100–48000 Hz. Reported processing: echo false, noise false, gain false. Capabilities are hints, not guarantees; choose a compatible configuration and approve a new request.",
+      "sourceMaximumAdjacentSteps": [
+        0.012542724609375,
+        0.02508544921875
+      ],
+      "jumps": [
+        [
+          {
+            "frame": 370,
+            "delta": -0.1175537109375
+          },
+          {
+            "frame": 1252,
+            "delta": -0.1274758130311966
+          },
+          {
+            "frame": 2134,
+            "delta": 0.11755730211734772
+          },
+          {
+            "frame": 6544,
+            "delta": -0.1274758130311966
+          },
+          {
+            "frame": 6985,
+            "delta": 0.11755730211734772
+          }
+        ],
+        [
+          {
+            "frame": 370,
+            "delta": 0.1902218759059906
+          },
+          {
+            "frame": 1252,
+            "delta": 0.196441650390625
+          },
+          {
+            "frame": 2134,
+            "delta": -0.190216064453125
+          },
+          {
+            "frame": 6544,
+            "delta": 0.196441650390625
+          },
+          {
+            "frame": 6985,
+            "delta": -0.190216064453125
+          }
+        ]
+      ],
+      "jumpFrameRemainders441": [
+        [
+          370,
+          370,
+          370,
+          370,
+          370
+        ],
+        [
+          370,
+          370,
+          370,
+          370,
+          370
+        ]
+      ],
+      "toneCheckPassed": true
+    }
+  ]
+}

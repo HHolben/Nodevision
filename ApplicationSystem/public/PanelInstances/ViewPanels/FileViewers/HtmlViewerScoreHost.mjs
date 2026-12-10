@@ -3,8 +3,9 @@
 
 import { installHtmlMidiScores } from '../../EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlMidiScores.mjs';
 import { createHtmlViewerScoreResources } from './HtmlViewerScoreResources.mjs';
+import { observeInspectableScoreLayout } from './HtmlViewerScoreFrameLayout.mjs';
 
-export function mountHtmlViewerScores(panel, frame, sourcePath, scores, { install = installHtmlMidiScores, createResources = createHtmlViewerScoreResources } = {}) {
+export function mountHtmlViewerScores(panel, frame, sourcePath, scores, { install = installHtmlMidiScores, createResources = createHtmlViewerScoreResources, inspectable = false } = {}) {
   if (!scores.length) return () => {};
   const oldPosition=panel.style.position;
   if (getComputedStyle(panel).position==='static') panel.style.position='relative';
@@ -23,11 +24,11 @@ export function mountHtmlViewerScores(panel, frame, sourcePath, scores, { instal
     if (disposed) return;
     const host=entries.get(score.id);cleanups.push(install(host,{sourcePath,assetUrl:()=>url}));
   }).catch(()=>{if(!disposed)entries.get(score.id).textContent='Score resource is unavailable.';});
-  function message(event) {
-    if (event.source!==frame.contentWindow || event.data?.kind!=='nodevision-score-layout' || !Array.isArray(event.data.items) || event.data.items.length>scores.length) return;
+  function apply(items) {
+    if (!Array.isArray(items) || items.length>scores.length) return;
     const bounds=frame.getBoundingClientRect(), owner=panel.getBoundingClientRect(), scaleX=frame.clientWidth ? bounds.width/frame.clientWidth : 1, scaleY=frame.clientHeight ? bounds.height/frame.clientHeight : 1;
     for (const host of entries.values()) host.style.display='none';
-    for (const item of event.data.items) {
+    for (const item of items) {
       const host=entries.get(item?.id), values=[item?.x,item?.y,item?.width,item?.height];
       if (!host || !values.every(Number.isFinite) || item.width<1 || item.height<1 || item.width>100000 || item.height>100000) continue;
       const left=bounds.left-owner.left+item.x*scaleX, top=bounds.top-owner.top+item.y*scaleY;
@@ -35,6 +36,8 @@ export function mountHtmlViewerScores(panel, frame, sourcePath, scores, { instal
       Object.assign(host.style,{display:'block',left:`${left}px`,top:`${top}px`,width:`${Math.min(item.width*scaleX,owner.width)}px`,maxHeight:`${Math.min(item.height*scaleY,owner.height)}px`});
     }
   }
-  window.addEventListener('message',message);
-  return () => { if(disposed)return;disposed=true;window.removeEventListener('message',message);for(const cleanup of cleanups)cleanup();resources.dispose();layer.remove();panel.style.position=oldPosition; };
+  function message(event) { if (event.source===frame.contentWindow && event.data?.kind==='nodevision-score-layout') apply(event.data.items); }
+  if (!inspectable) window.addEventListener('message',message);
+  const releaseLayout = inspectable ? observeInspectableScoreLayout(frame, scores, apply) : () => window.removeEventListener('message',message);
+  return () => { if(disposed)return;disposed=true;releaseLayout();for(const cleanup of cleanups)cleanup();resources.dispose();layer.remove();panel.style.position=oldPosition; };
 }

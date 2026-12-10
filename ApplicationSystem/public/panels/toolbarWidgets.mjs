@@ -36,7 +36,7 @@ export async function attachToolbarScript(item, hostElement) {
 export function cleanupToolbarWidgets(toolbar) {
   for (const child of toolbar?.children || []) {
     child.__nvToolbarDiscarded = true;
-    for (const key of ['__nvCleanupCursorFamilyWidget', '__nvCleanupSvgDrawingAssistWidget', '__nvCleanupLiveFileViewerToggle', '__nvDirectoryAppearanceCleanup', '__nvCleanupRasterTransformWidget']) {
+    for (const key of ['__nvCleanupCursorFamilyWidget', '__nvCleanupSvgDrawingAssistWidget', '__nvCleanupLiveFileViewerToggle', '__nvDirectoryAppearanceCleanup', '__nvCleanupRasterTransformWidget', '__nvCleanupWavRecordWidget']) {
       const cleanup = child[key];
       if (typeof cleanup !== "function") continue;
       delete child[key];

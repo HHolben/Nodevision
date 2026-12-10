@@ -21,6 +21,7 @@ export function getToolbarItemState(item, state = window.NodevisionState || {}) 
     activeFileIsHtml: activeHtml,
     activeFileIsPdf: activePdf,
     activeFileIsCsv: isToolbarActiveFileCsv(state, activePatternPath),
+    activeFileIsWav: activePatternPath.toLowerCase().endsWith('.wav'),
     activeAnalysisToolsAvailable: Boolean(getActiveAnalysisTools()),
     activeFileIsSvg: activePatternPath.toLowerCase().endsWith(".svg"),
     activeFileIsReadablePage: activeHtml || activePdf,

@@ -2,8 +2,6 @@
 // This module shares notebook paths, text persistence and legacy save hooks for the PHP editor.
 
 
-export const SAVE_ENDPOINT = "/api/save";
-
 export const NOTEBOOK_PREFIX = "/Notebook/";
 
 export function normalizePath(filePath = "") {
@@ -31,43 +29,4 @@ export function buildNotebookBaseHref(filePath = "") {
     .map((segment) => encodeURIComponent(segment));
   const pathSegment = segments.length ? `${segments.join("/")}/` : "";
   return `${NOTEBOOK_PREFIX}${pathSegment}`;
-}
-
-export async function fetchTextFile(filePath) {
-  const res = await fetch(toNotebookUrl(filePath), { cache: "no-store" });
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-  return res.text();
-}
-
-export async function saveTextFile(filePath, content) {
-  const res = await fetch(SAVE_ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ path: normalizePath(filePath), content })
-  });
-  const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.success) {
-    throw new Error(json?.error || `${res.status} ${res.statusText}`);
-  }
-  return true;
-}
-
-export function bindSaveHooks(state) {
-  window.getEditorMarkdown = () => state.code;
-  window.setEditorMarkdown = (next) => {
-    state.code = String(next || "");
-  };
-  window.saveMDFile = async (path) => saveTextFile(path || state.filePath, state.code);
-}
-
-export function cleanupSaveHooks() {
-  try {
-    delete window.getEditorMarkdown;
-    delete window.setEditorMarkdown;
-    delete window.saveMDFile;
-  } catch (_) {
-    window.getEditorMarkdown = undefined;
-    window.setEditorMarkdown = undefined;
-    window.saveMDFile = undefined;
-  }
 }

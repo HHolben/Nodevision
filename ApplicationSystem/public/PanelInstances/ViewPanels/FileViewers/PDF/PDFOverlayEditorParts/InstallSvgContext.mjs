@@ -4,9 +4,10 @@
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 import { setMode, insertShape, applyCurrentStyleToSelection, duplicateSelection, copySelection, pasteSelection, arrangeSelection } from "./DuplicateSelection.mjs";
 import { appendAnnotation, currentStyle, clearSelection, deleteSelection, updateSelectionBox, selectElement } from "./FetchAnnotationText.mjs";
-import { setDirty, UI_ATTR, saveAnnotations } from "./SVG_NS.mjs";
+import { setDirty, UI_ATTR, saveAnnotations, pdfOwnerIsActive } from "./SVG_NS.mjs";
 
 export function installSvgContext(workspace) {
+  if (!workspace.editable || !pdfOwnerIsActive(workspace)) return false;
   window.NodevisionState = window.NodevisionState || {};
   window.NodevisionState.currentMode = workspace.editable ? "SVG Editing" : "PDF Viewing";
   if (workspace.editable) {
@@ -74,13 +75,21 @@ export function installSvgContext(workspace) {
     },
   };
 
+  for (const [key, value] of Object.entries(ctx)) {
+    if (typeof value === 'function') ctx[key] = (...args) => pdfOwnerIsActive(workspace) ? value(...args) : false;
+  }
+  const append = ctx.layers.appendToActiveLayer;
+  ctx.layers.appendToActiveLayer = (...args) => pdfOwnerIsActive(workspace) ? append(...args) : false;
   window.SVGEditorContext = ctx;
-  window.selectSVGElement = (element) => selectElement(workspace, element);
+  workspace.svgContext = ctx;
+  workspace.selectHook = element => pdfOwnerIsActive(workspace) ? selectElement(workspace, element) : false;
+  window.selectSVGElement = workspace.selectHook;
 }
 
 export function installEditorHooks(workspace) {
   if (!workspace.editable) return;
   window.__nvPdfEditorActivePath = workspace.filePath;
-  window.saveWYSIWYGFile = async () => saveAnnotations(workspace);
-  window.currentSavePDFAnnotations = async () => saveAnnotations(workspace);
+  workspace.saveHook ||= async () => saveAnnotations(workspace);
+  window.saveWYSIWYGFile = workspace.saveHook;
+  window.currentSavePDFAnnotations = workspace.saveHook;
 }

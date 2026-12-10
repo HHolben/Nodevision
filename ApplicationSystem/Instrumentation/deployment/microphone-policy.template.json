@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "purpose": "physical-microphone",
+  "protectedUid": null,
+  "ordinaryUid": null,
+  "profileRoot": "/var/lib/nodevision-instrumentation-interactive/profiles",
+  "recordingDirectory": "/var/lib/nodevision-instrumentation-interactive/recordings",
+  "reviewKeySha256": "REPLACE_WITH_INDEPENDENTLY_VERIFIED_REVIEW_KEY_FINGERPRINT",
+  "releaseKeySha256": "REPLACE_WITH_INDEPENDENTLY_VERIFIED_RELEASE_KEY_FINGERPRINT"
+}

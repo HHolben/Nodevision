@@ -81,6 +81,13 @@ test('mismatched adapters are rejected before a review or grant is created', () 
   assert.equal(c.permissions.admin.inspect().length, 0); c.dispose();
 });
 
+test('review describes an explicitly selected microphone graph warmup', () => {
+  const c = fixture(), adapter = { ...c.adapter, requestedGraph: { mode: 'silent-warmup', warmupMs: 100 } };
+  const review = c.prepare({ adapter });
+  assert.deepEqual(review.description.graph, { mode: 'silent-warmup', warmupMs: 100 }); assert.equal(Object.isFrozen(review.description.graph), true);
+  review.cancel(); c.dispose();
+});
+
 test('adapter validation and start do not run while the acquisition is unapproved', () => {
   const c = fixture(); let validations = 0, starts = 0;
   const adapter = { providerId: 'fixture.provider', adapterId: 'fixture-adapter', validate() { validations++; }, start() { starts++; } };

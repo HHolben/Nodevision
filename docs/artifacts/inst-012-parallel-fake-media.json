@@ -1,0 +1,122 @@
+{
+  "media": "generated fake browser microphone; silent test-only parallel worklet",
+  "sampleRate": 48000,
+  "productionJumps": [
+    [
+      {
+        "frame": 483,
+        "delta": -0.09763134270906448
+      },
+      {
+        "frame": 7682,
+        "delta": 0.06994029879570007
+      },
+      {
+        "frame": 7683,
+        "delta": 0.15776524506509304
+      },
+      {
+        "frame": 8162,
+        "delta": -0.0672433190047741
+      },
+      {
+        "frame": 8163,
+        "delta": -0.15441276878118515
+      }
+    ],
+    [
+      {
+        "frame": 482,
+        "delta": 0.06606475263834
+      },
+      {
+        "frame": 483,
+        "delta": 0.15637389570474625
+      },
+      {
+        "frame": 7683,
+        "delta": 0.08023614250123501
+      },
+      {
+        "frame": 8163,
+        "delta": -0.09936453774571419
+      }
+    ]
+  ],
+  "parallelFrames": 53248,
+  "parallelJumps": [
+    [
+      {
+        "frame": 995,
+        "delta": -0.09763134270906448
+      },
+      {
+        "frame": 8194,
+        "delta": -0.062051087617874146
+      },
+      {
+        "frame": 8195,
+        "delta": -0.15201534237712622
+      },
+      {
+        "frame": 8674,
+        "delta": 0.06643504276871681
+      },
+      {
+        "frame": 8675,
+        "delta": 0.15577969700098038
+      },
+      {
+        "frame": 31714,
+        "delta": -0.05113900452852249
+      },
+      {
+        "frame": 31715,
+        "delta": -0.1032656691968441
+      },
+      {
+        "frame": 32195,
+        "delta": 0.09407986141741276
+      }
+    ],
+    [
+      {
+        "frame": 994,
+        "delta": 0.06606475263834
+      },
+      {
+        "frame": 995,
+        "delta": 0.15637389570474625
+      },
+      {
+        "frame": 8194,
+        "delta": -0.05977949500083923
+      },
+      {
+        "frame": 8195,
+        "delta": -0.11035420000553131
+      },
+      {
+        "frame": 8675,
+        "delta": 0.09223771840333939
+      },
+      {
+        "frame": 31714,
+        "delta": 0.07137663662433624
+      },
+      {
+        "frame": 31715,
+        "delta": 0.1599285751581192
+      },
+      {
+        "frame": 32194,
+        "delta": -0.06767309829592705
+      },
+      {
+        "frame": 32195,
+        "delta": -0.15365806221961975
+      }
+    ]
+  ],
+  "interpretation": "The two independent worklet consumers observed an identical abrupt jump on each channel at frame offsets of 512. This locates this instance before the two consumers but does not identify the underlying browser or fake-source cause."
+}

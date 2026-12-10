@@ -77,6 +77,33 @@
   font-family: var(--nv-ui-mono-font-family, monospace);
 }
 
+/* The recording controls are a full contextual panel, not a 30-pixel compact widget. */
+#sub-toolbar .nv-subtoolbar-widget.nv-subtoolbar-widget--compact-script.nv-wav-record-toolbar {
+  display: block;
+  flex: 1 1 100%;
+  height: auto;
+  max-height: 42vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 4px 6px;
+}
+
+#sub-toolbar .nv-wav-record-toolbar [data-wav-recording="controls"]:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+#sub-toolbar .nv-wav-record-toolbar label:not([hidden]) { display: inline-flex; align-items: center; gap: 4px; }
+#sub-toolbar .nv-wav-record-toolbar [data-wav-recording="status"],
+#sub-toolbar .nv-wav-record-toolbar [data-wav-recording="preview"],
+#sub-toolbar .nv-wav-record-toolbar [data-wav-recording="manifest-status"],
+#sub-toolbar .nv-wav-record-toolbar p { flex-basis: 100%; margin: 2px 0; }
+#sub-toolbar .nv-wav-record-toolbar canvas { max-width: 100%; height: 80px; }
+
 /* Analysis commands share the real toolbar's wrapping rows instead of a fixed-height widget box. */
 #sub-toolbar .nv-subtoolbar-widget.nv-image-analysis-toolbar,
 #sub-toolbar .nv-image-analysis-toolbar [data-png-analysis]:not([hidden]),

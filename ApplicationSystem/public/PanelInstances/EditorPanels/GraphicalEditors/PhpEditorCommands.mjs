@@ -1,13 +1,13 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/PhpEditorCommands.mjs
 // This module routes PHP toolbar commands and owns their window listener.
 import { openPhpToolPanel } from './PhpEditorToolPanels.mjs';
-import { saveTextFile } from './PhpEditorFiles.mjs';
 
 export const PHP_EDITOR_COMMAND_EVENT = "nv-php-editor-command";
 export function installPhpEditorCommands(state, status, renderPreview, runtimePanelState) {
   let commandHandler = null;
 
   async function executeCommand(command) {
+    if (!state.session?.isActive()) return;
     if (command === "device-manager") {
       await openPhpToolPanel("devices", state);
       status.textContent = "Opened Device Management panel.";
@@ -39,8 +39,8 @@ export function installPhpEditorCommands(state, status, renderPreview, runtimePa
     }
     if (command === "save") {
       try {
-        await saveTextFile(state.filePath, state.code);
-        status.textContent = `Saved ${state.filePath}`;
+        const saved = await state.session.save(state.filePath);
+        if (saved) status.textContent = `Saved ${state.filePath}`;
       } catch (err) {
         status.textContent = `Save failed: ${err.message}`;
         console.error("PHP editor save failed:", err);

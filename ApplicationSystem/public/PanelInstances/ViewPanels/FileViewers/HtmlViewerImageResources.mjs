@@ -8,6 +8,7 @@ import { createHtmlImageResources } from '../../EditorPanels/GraphicalEditors/HT
 import { createDocumentMediaResources } from '../../../Resources/DocumentMediaResources.mjs';
 import { prepareViewerScores, viewerScoreBridge } from './HtmlViewerScores.mjs';
 import { executableLinkBridge } from './HtmlViewerLinkMarkup.mjs';
+import { scoreRuntimeReferences } from '../../../ToolbarJSONfiles/publishedMidiIntegrity.mjs';
 
 const escapeAttribute = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;');
 
@@ -20,13 +21,6 @@ export async function prepareHtmlViewerImages(content, path, { request = fetch, 
     if (node.content) stack.push(node.content);
     for (let i = (node.childNodes?.length || 0) - 1; i >= 0; i--) stack.push(node.childNodes[i]);
   }
-  // Conservative classification preserves executable documents in their opaque frame.
-  // The server CSP independently disables scripts in every inspectable preview.
-  const passive = !nodes.some(node => ['script', 'iframe', 'frame', 'object', 'embed', 'link', 'svg'].includes(node.tagName) ||
-    (node.tagName === 'meta' && node.attrs?.some(attr => attr.name === 'http-equiv' && /refresh/i.test(attr.value))) ||
-    (node.tagName === 'style' && node.childNodes?.some(child => /url\s*\(|@import/i.test(child.value || ''))) ||
-    node.attrs?.some(attr => /^on/i.test(attr.name) || /^\s*javascript:/i.test(attr.value) ||
-      attr.name === 'background' || attr.name === 'poster' || (attr.name === 'style' && /url\s*\(|@import/i.test(attr.value))));
   const html = nodes.find(node => node.tagName === 'html');
   const head = html?.childNodes?.find(node => node.tagName === 'head');
   const base = nodes.find(node => node.tagName === 'base' && node.parentNode === head && node.attrs?.some(attr => attr.name === 'href'));
@@ -59,20 +53,40 @@ export async function prepareHtmlViewerImages(content, path, { request = fetch, 
       }
     }
   }
+  let scores;
+  try { [,,scores] = await Promise.all([resources.prepare(references), media.prepare(mediaReferences), prepareViewerScores(nodes,path,request,signal)]); }
+  catch (error) { resources.dispose(); media.dispose(); throw error; }
+  const inertScript = node => {
+    if (node.attrs?.some(attr => attr.name === 'src')) return false;
+    const type = node.attrs?.find(attr => attr.name === 'type')?.value.trim().toLowerCase() || '';
+    if (type === 'application/json' || type === 'application/ld+json') return true;
+    const source = (node.childNodes || []).map(child => child.value || '').join('');
+    if (!type || type === 'text/javascript' || type === 'application/javascript' || type === 'module') {
+      try { JSON.parse(source); return true; } catch {}
+      if (scores.length) {
+        try { return scoreRuntimeReferences([{dataset:{script:source}}], path).length === 1; } catch {}
+      }
+    }
+    return false;
+  };
+  // Classification preserves authored behavior; the response CSP is the script boundary.
+  const passive = !nodes.some(node => (node.tagName === 'script' && !inertScript(node)) ||
+    ['iframe', 'frame', 'object', 'embed', 'link', 'svg'].includes(node.tagName) ||
+    (node.tagName === 'meta' && node.attrs?.some(attr => attr.name === 'http-equiv' && /refresh/i.test(attr.value))) ||
+    (node.tagName === 'style' && node.childNodes?.some(child => /url\s*\(|@import/i.test(child.value || ''))) ||
+    node.attrs?.some(attr => /^on/i.test(attr.name) || /^\s*javascript:/i.test(attr.value) ||
+      attr.name === 'background' || attr.name === 'poster' || (attr.name === 'style' && /url\s*\(|@import/i.test(attr.value))));
   if (!passive) {
     const position = head?.sourceCodeLocation?.startTag?.endOffset ?? html?.sourceCodeLocation?.startTag?.endOffset ??
       tree.childNodes.find(node => node.nodeName === '#documentType')?.sourceCodeLocation?.endOffset ?? 0;
     changes.push({ start: position, end: position, insertion: executableLinkBridge(documentUrl) });
   }
-  let scores;
-  try { [,,scores] = await Promise.all([resources.prepare(references), media.prepare(mediaReferences), prepareViewerScores(nodes,path,request,signal)]); }
-  catch (error) { resources.dispose(); media.dispose(); throw error; }
   for (const score of scores) {
     let position=score.node.sourceCodeLocation.startTag.endOffset-1;
     if (text[position-1]==='/') position--;
     changes.push({start:position,end:position,insertion:` data-nv-view-score="${score.id}"`});
   }
-  if (scores.length) {
+  if (scores.length && !passive) {
     const position=head?.sourceCodeLocation?.startTag?.endOffset ?? html?.sourceCodeLocation?.startTag?.endOffset ??
       tree.childNodes.find(node=>node.nodeName==='#documentType')?.sourceCodeLocation?.endOffset ?? 0;
     changes.push({start:position,end:position,insertion:viewerScoreBridge(scores.map(score=>score.id))});

@@ -2,7 +2,8 @@
 // This module exposes the PHP editor entry points and coordinates initial state, toolbar integration and disposal.
 import { updateToolbarState } from '/panels/createToolbar.mjs';
 import { createEditorState, ensureDefaultBlocks, ensureDefaultWidgets } from './PhpEditorState.mjs';
-import { fetchTextFile, bindSaveHooks, cleanupSaveHooks } from './PhpEditorFiles.mjs';
+import { fetchArrayBuffer } from './FamilyEditorCommon.mjs';
+import { createFamilyTextSession } from './FamilyTextSession.mjs';
 import { createDeviceNode } from './PhpEditorDevices.mjs';
 import { setupEditorUI } from './PhpEditorUI.mjs';
 
@@ -18,13 +19,13 @@ export function setupEditorGlobals(state) {
     selectedFile: state.filePath
   });
 
-  bindSaveHooks(state);
 }
 
 export async function renderInternal(filePath, container, options = {}) {
   if (!container) throw new Error("Container required");
   const state = createEditorState(filePath, options.serverBase || "");
-  state.code = await fetchTextFile(filePath);
+  const bytes = await fetchArrayBuffer(filePath);
+  state.code = new TextDecoder().decode(bytes);
   setupEditorGlobals(state);
   ensureDefaultBlocks(state);
   ensureDefaultWidgets(state);
@@ -32,14 +33,35 @@ export async function renderInternal(filePath, container, options = {}) {
     axes: [0, 0, 0, 0], buttons: [false, false, false, false], triggerL: 0, triggerR: 0
   };
   const instance = setupEditorUI(state, container, options);
+  state.code = instance.input.value;
+  let session;
+  const setMarkdown = next => {
+    if (!session?.isActive()) return false;
+    instance.input.value = String(next ?? '');
+    instance.input.dispatchEvent(new Event('input', { bubbles:true }));
+    return true;
+  };
+  try {
+    session = await createFamilyTextSession({ filePath, host:container, textarea:instance.input, bytes, mode:'PHPediting',
+      onActivate: active => {
+        state.session = active;
+        window.saveWYSIWYGFile = active.save;
+        window.setEditorMarkdown = setMarkdown;
+      },
+    });
+  } catch (error) { instance.dispose(); throw error; }
 
-  return {
-    state,
+  const result = {
+    state, session,
     dispose() {
       instance?.dispose?.();
-      cleanupSaveHooks();
+      session.destroy();
+      if (window.saveWYSIWYGFile === session.save) window.saveWYSIWYGFile = undefined;
+      if (window.setEditorMarkdown === setMarkdown) window.setEditorMarkdown = undefined;
     }
   };
+  result.destroy = result.dispose;
+  return result;
 }
 
 export async function renderEditor(filePath, container) {

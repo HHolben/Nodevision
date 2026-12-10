@@ -46,13 +46,18 @@ export function createTrustedMediaBindings({ registry, reconciler, environment =
     return Object.freeze({
       get valid() { return valid && !disposed; },
       selection: Object.freeze({ runtimeId, label: expected.label, channelIds: Object.freeze([...expected.channelIds]) }),
-      createAdapter({ channelIds, processing } = {}) {
+      subscribeInvalidation(listener) {
+        if (typeof listener !== 'function') throw new TypeError('Invalidation listener required');
+        assertValid(); listeners.add(listener); return () => listeners.delete(listener);
+      },
+      createAdapter({ channelIds, processing, graphMode } = {}) {
         assertValid();
         if (!Array.isArray(channelIds) || !channelIds.length || channelIds.some(id => !expected.channelIds.includes(id))) throw new Error('Microphone channels do not belong to the selected device');
-        const adapter = createMicrophonePcmAdapter({ providerId: 'browser.media', adapterId: 'media-endpoints', runtimeId, deviceId: expected.endpointId, channelIds, processing, environment });
+        const adapter = createMicrophonePcmAdapter({ providerId: 'browser.media', adapterId: 'media-endpoints', runtimeId, deviceId: expected.endpointId, channelIds, processing, graphMode, environment });
         return Object.freeze({
           providerId: adapter.providerId, adapterId: adapter.adapterId,
           get requestedProcessing() { return adapter.requestedProcessing; },
+          get requestedGraph() { return adapter.requestedGraph; },
           get status() {
             const { mediaSettings, ...status } = adapter.status;
             if (!mediaSettings) return Object.freeze(status);

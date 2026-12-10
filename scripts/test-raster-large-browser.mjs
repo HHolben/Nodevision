@@ -3,10 +3,11 @@
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
+import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const temp = await fs.mkdtemp('/tmp/nv-raster-large-'); process.env.NODEVISION_ROOT = temp;
+const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'nv-raster-large-')); process.env.NODEVISION_ROOT = temp;
 let server, browser;
 try {
 await fs.mkdir(path.join(temp, 'Notebook'), { recursive: true });

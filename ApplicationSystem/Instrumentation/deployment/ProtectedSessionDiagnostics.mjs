@@ -19,17 +19,22 @@ async function privateSocket(runtime, name, uid) {
     return info.isSocket() && info.uid === uid && !(info.mode & 0o077) ? 'observed' : 'failed';
   } catch { return 'unavailable'; }
 }
-export async function inspectProtectedSession({ release, environment = process.env, uid = process.getuid?.() } = {}) {
-  if (typeof release !== 'string' || !isAbsolute(release) || !Number.isSafeInteger(uid)) throw TypeError('Absolute release directory and identity required.');
+export async function inspectSessionEnvironment({ environment = process.env, uid = process.getuid?.() } = {}) {
+  if (!Number.isSafeInteger(uid)) throw TypeError('Session identity required.');
   const runtime = environment.XDG_RUNTIME_DIR, runtimeState = await privateDirectory(runtime, uid);
   const wayland = runtimeState === 'observed' && environment.XDG_SESSION_TYPE === 'wayland' ? await privateSocket(runtime, environment.WAYLAND_DISPLAY, uid) : 'unavailable';
   const pipewire = runtimeState === 'observed' ? await privateSocket(runtime, environment.PIPEWIRE_REMOTE || 'pipewire-0', uid) : 'unavailable';
   const bus = runtimeState === 'observed' && environment.DBUS_SESSION_BUS_ADDRESS === `unix:path=${join(runtime, 'bus')}` ? await privateSocket(runtime, 'bus', uid) : 'unavailable';
   let selinux = 'unavailable';
   try { const value = (await readFile('/sys/fs/selinux/enforce', 'utf8')).trim(); selinux = value === '1' ? 'enforcing' : value === '0' ? 'permissive' : 'unknown'; } catch {}
+  return Object.freeze({ uid, nonRoot: uid !== 0, runtime: runtimeState, waylandSocket: wayland, pipewireSocket: pipewire, sessionBus: bus, selinux });
+}
+export async function inspectProtectedSession({ release, environment = process.env, uid = process.getuid?.() } = {}) {
+  if (typeof release !== 'string' || !isAbsolute(release) || !Number.isSafeInteger(uid)) throw TypeError('Absolute release directory and identity required.');
+  const session = await inspectSessionEnvironment({ environment, uid });
   let ownership;
   try { ownership = await inspectReleaseOwnership(release); } catch { ownership = { status: 'unavailable', reason: 'Release ownership could not be inspected.' }; }
-  return Object.freeze({ physicalEligible: false, uid, nonRoot: uid !== 0, runtime: runtimeState, waylandSocket: wayland, pipewireSocket: pipewire, sessionBus: bus, selinux, releaseOwnership: ownership,
+  return Object.freeze({ physicalEligible: false, ...session, releaseOwnership: ownership,
     limitation: 'Observations only: provenance, ACLs, compositor and audio isolation, portals, peer identity, hardware policy and cross-identity acceptance are unverified.' });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

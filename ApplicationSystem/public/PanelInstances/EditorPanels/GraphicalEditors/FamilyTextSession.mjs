@@ -38,6 +38,7 @@ export async function createFamilyTextSession({ filePath, host, textarea, bytes,
       const nextRevision = await documentRevision(data);
       const same = sameDocumentPath(target, filePath);
       const result = await saveDocumentRevision({ path:target, ...(same ? { sourcePath:filePath } : {}), content:selected ? content : encoded.content, encoding:selected ? 'base64' : 'utf8', bom:encoded?.bom || false }, same ? revision : null, {
+        canInteract:isActive,
         onReload:createGraphicalReload(filePath, () => host),
       });
       if (result.savedCopy || result.reloaded || result.notSaved) return false;

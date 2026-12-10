@@ -35,7 +35,7 @@ export function createSampledSignalSession({ config, adapter, authorize, current
   }
   function permitted() {
     if (valid()) return true;
-    end('faulted', 'Authorization expired or was revoked', false); return false;
+    end('faulted', 'AUTHORIZATION_INVALIDATION: Authorization expired or was revoked', false); return false;
   }
   function onBatch(batch) {
     if (!['starting', 'active'].includes(state) || !permitted()) return;
@@ -59,7 +59,7 @@ export function createSampledSignalSession({ config, adapter, authorize, current
   }
   const callbacks = Object.freeze({ onBatch, onComplete() { if (!terminal() && permitted()) end('completed', 'Acquisition completed', true); },
     onError(error) { if (!terminal() && permitted()) end('faulted', String(error?.message || error || 'Adapter failure'), error?.discardSamples !== true); } });
-  unwatch = watch(() => { if (!terminal()) end('faulted', 'Device or authorization became unavailable', false); });
+  unwatch = watch(reason => { if (!terminal()) end('faulted', reason || 'Device or authorization became unavailable', false); });
   return Object.freeze({
     get state() { return state; }, get frames() { return buffer.frames; }, get reason() { return reason; }, get cleanupStatus() { return cleanupStatus; }, closed,
     async start() {

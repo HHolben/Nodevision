@@ -101,6 +101,7 @@ export function setupEditorUI(state, container, options = {}) {
   renderPreview(true);
 
   return {
+    input,
     dispose() {
       releaseResourceDrops();
       releaseIframeObjects();

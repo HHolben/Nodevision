@@ -142,7 +142,7 @@ test('revocation, expiry, principal disposal and device removal prevent further 
     if (cause === 'principal') c.permissions.admin.disposePrincipal(c.principal);
     if (cause === 'device') c.provider.deregisterDevice(c.device);
     adapter.emit(batch(c, 1, 1)); await session.closed;
-    assert.equal(session.state, 'faulted'); assert.throws(() => session.takeResult(), /unavailable/); assert.equal(adapter.stops, 1); c.dispose();
+    assert.equal(session.state, 'faulted'); assert.match(session.reason, cause === 'device' ? /RUNTIME_UNAVAILABLE/ : /AUTHORIZATION_INVALIDATION/); assert.throws(() => session.takeResult(), /unavailable/); assert.equal(adapter.stops, 1); c.dispose();
   }
 });
 

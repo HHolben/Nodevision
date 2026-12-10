@@ -1,0 +1,66 @@
+{
+  "description": "Two synthetic-only Chromium latency-hint traces; no physical media and playback muted.",
+  "configuration": {
+    "fileRate": 44100,
+    "reportedTrackRate": 44100,
+    "audioContextRate": 44100,
+    "longNonLoopingSource": true
+  },
+  "results": [
+    {
+      "hint": "playback",
+      "baseLatencySeconds": 0.023219954648526078,
+      "fifoUnderrunCount": 7,
+      "missingFrames": [
+        441,
+        441,
+        441,
+        441,
+        441,
+        441,
+        441
+      ],
+      "workletJumps": [
+        7,
+        7
+      ],
+      "strictToneCheck": "passed"
+    },
+    {
+      "hint": "interactive",
+      "baseLatencySeconds": 0.010680272108843538,
+      "fifoUnderrunCount": 5,
+      "missingFrames": [
+        441,
+        441,
+        441,
+        441,
+        441
+      ],
+      "workletJumps": [
+        5,
+        5
+      ],
+      "strictToneCheck": "passed"
+    },
+    {
+      "hint": "low",
+      "requestedLatencySeconds": 0.003,
+      "baseLatencySeconds": 0.010680272108843538,
+      "fifoUnderrunCount": 5,
+      "missingFrames": [
+        441,
+        441,
+        441,
+        441,
+        441
+      ],
+      "workletJumps": [
+        5,
+        5
+      ],
+      "strictToneCheck": "passed"
+    }
+  ],
+  "interpretation": "All three individual latency hints produced media-stream sink FIFO underruns. The requested 3 ms hint was reported as about 10.68 ms. These are single traced runs and do not establish comparative rates, a production mitigation, or physical-device behavior."
+}

@@ -22,7 +22,7 @@ class NodevisionMicrophonePcmProcessor extends AudioWorkletProcessor {
     if (!this.started) return true;
     const input = inputs[0];
     if (!input || input.length !== this.channels || !input[0]?.length || input.some(channel => channel.length !== input[0].length)) {
-      this.port.postMessage({ type: 'error', message: 'Microphone channel count changed or input was lost' });
+      this.port.postMessage({ type: 'error', actualChannels: input?.length || 0, message: `Microphone channel count changed or input was lost: expected ${this.channels}, received ${input?.length || 0}` });
       return false;
     }
     if (this.lastFrame !== null && currentFrame !== this.lastFrame) {

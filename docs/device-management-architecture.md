@@ -1,5 +1,9 @@
 # Device Management System: DMS-1
 
+## WAV-REC.8 authorized recording inventory
+
+`AuthorizedRecordingCatalog.mjs` projects a previously granted provider-scoped consumer into recording choices without granting or initiating discovery or capture. The protected instrumentation application owns its inventory-only grant and uses the projection and the shared recording-selection model for browser microphones. Descriptor revisions, runtime capability and channel state, disappearance, endpoint binding invalidation, and inventory revocation invalidate affected pending work. Ordinary workspace code does not receive this inventory. The current ordinary WAV catalog remains simulation-only; the protected path remains subject to separate enrollment, browser permission and acquisition review. See [the physical input checkpoint](wav-rec8-physical-input.md).
+
 ## INST-0.11 reliability and deployment continuation
 
 The protected Device Manager observes registered instance origins, channel capabilities and state without granting authority. Virtual value routes expose their source, destination, conversion, permission and owner; a destination instance accepts one writer, and chained or cyclic value routes are rejected. Unconfirmed route cleanup retains the destination reservation. These are in-process virtual-object rules, not physical-device ownership against wrapper aliases or outside applications.

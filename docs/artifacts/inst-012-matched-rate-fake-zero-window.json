@@ -1,0 +1,144 @@
+{
+  "description": "Synthetic-only failed matched-rate fake microphone run. Generated stereo input and muted playback; no physical media.",
+  "configuration": {
+    "fileRate": 44100,
+    "trackRate": 44100,
+    "audioContextRate": 44100,
+    "source": "continuous generated non-looping 440/880 Hz WAV",
+    "destinationRate": 48000,
+    "channelMix": "equal stereo average",
+    "workletRmsWindowFrames": 480
+  },
+  "result": {
+    "strictToneCheck": "failed",
+    "measuredOutputToneMagnitudes": [
+      14255240.734850278,
+      31583516.2340559
+    ],
+    "workletJumps": [
+      [
+        {
+          "frame": 370,
+          "previous": 0,
+          "current": -0.1175537109375,
+          "delta": -0.1175537109375
+        },
+        {
+          "frame": 1252,
+          "previous": 0.1274758130311966,
+          "current": 0,
+          "delta": -0.1274758130311966
+        },
+        {
+          "frame": 2134,
+          "previous": 0,
+          "current": 0.11755730211734772,
+          "delta": 0.11755730211734772
+        },
+        {
+          "frame": 12277,
+          "previous": -0.107177734375,
+          "current": 0,
+          "delta": 0.107177734375
+        },
+        {
+          "frame": 12718,
+          "previous": 0,
+          "current": -0.1175537109375,
+          "delta": -0.1175537109375
+        }
+      ],
+      [
+        {
+          "frame": 370,
+          "previous": 0,
+          "current": 0.1902218759059906,
+          "delta": 0.1902218759059906
+        },
+        {
+          "frame": 1252,
+          "previous": -0.196441650390625,
+          "current": 0,
+          "delta": 0.196441650390625
+        },
+        {
+          "frame": 2134,
+          "previous": 0,
+          "current": -0.190216064453125,
+          "delta": -0.190216064453125
+        },
+        {
+          "frame": 12277,
+          "previous": 0.18100528419017792,
+          "current": 0,
+          "delta": -0.18100528419017792
+        },
+        {
+          "frame": 12718,
+          "previous": 0,
+          "current": 0.1902218759059906,
+          "delta": 0.1902218759059906
+        }
+      ]
+    ],
+    "fullyZeroRmsWindows": [
+      [
+        {
+          "index": 3,
+          "rms": 0
+        }
+      ],
+      [
+        {
+          "index": 3,
+          "rms": 0
+        }
+      ]
+    ],
+    "phaseBoundaryComparison": [
+      {
+        "zeroEntryFrame": 1252,
+        "zeroExitFrame": 2134,
+        "elapsedFrames": 882,
+        "previousSamples": [
+          0.1274758130311966,
+          -0.196441650390625
+        ],
+        "resumedSamples": [
+          0.11755730211734772,
+          -0.190216064453125
+        ],
+        "predictedIfNextSourceSample": [
+          0.11757529216677642,
+          -0.19022523441913763
+        ],
+        "predictedIfPhaseContinuedAcrossElapsedFrames": [
+          0.19020433405217277,
+          0.11759353238051679
+        ]
+      },
+      {
+        "zeroEntryFrame": 12277,
+        "zeroExitFrame": 12718,
+        "elapsedFrames": 441,
+        "previousSamples": [
+          -0.107177734375,
+          0.18100528419017792
+        ],
+        "resumedSamples": [
+          -0.1175537109375,
+          0.1902218759059906
+        ],
+        "predictedIfNextSourceSample": [
+          -0.11753477445987358,
+          0.190194279551732
+        ],
+        "predictedIfPhaseContinuedAcrossElapsedFrames": [
+          -2.7533271616333665e-05,
+          -5.5066542710856037e-05
+        ]
+      }
+    ]
+  },
+  "interpretation": "Both worklet input channels had exact-zero sample transitions and at least one fully zero 480-frame window. This precedes WAV encoding and stereo averaging. The fake-media/browser cause and physical-device behavior remain unestablished. The resumed sample pairs closely match the next generated-tone sample, consistent with inserted silence and paused or resynchronized source phase; periodic signals do not prove the source timeline or identify the component."
+}
