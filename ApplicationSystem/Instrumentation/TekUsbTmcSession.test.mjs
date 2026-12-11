@@ -13,6 +13,8 @@ import { createTekUsbTmcAcquisitionAdapter } from './TekUsbTmcAcquisitionAdapter
 import { convertScopeForWav } from './ScopeWavConversion.mjs';
 import { encodeWav } from '../public/PanelInstances/Common/Waveform/Wav/EncodeWav.mjs';
 import { createProtectedRecordingStore } from './storage/ProtectedRecordingStore.mjs';
+import { createWavRecordingDocument } from '../public/PanelInstances/Common/Waveform/Wav/WavRecordingDocument.mjs';
+import { createReviewedRecordingController } from '../public/PanelInstances/Common/Waveform/Wav/ReviewedRecordingController.mjs';
 
 const text = new TextEncoder();
 function fakeBackend() {
@@ -29,6 +31,31 @@ async function open(f, backend, extra = {}) {
   return manager.open({ binding, principal: f.principal, ...extra });
 }
 function allGrants(f) { return [f.grant('command', 'execute'), f.grant('inspection', 'read'), f.grant('acquisition', 'read')]; }
+
+test('trusted reviewed WAV controller uses the real Tek adapter with a fake USBTMC endpoint', async () => {
+  const f = setup(), backend = fakeBackend(); let manager, controller, manifest;
+  const doc = createWavRecordingDocument({ id: 'fake-scope.wav', bytes: encodeWav({ sampleRate: 1_000_000, channels: [new Float32Array(0)] }), diskRevision: 'initial' });
+  try {
+    allGrants(f); const [choice] = await f.discovery.refresh();
+    manager = createTekUsbTmcService({ registry: f.service.consumer, permissionAdmin: f.admin, discovery: f.discovery, openEndpoint: backend.open, resolveRegisteredIdentity: () => ({ serial: 'FAKE' }) });
+    const binding = await manager.bind({ runtimeId: f.runtimeId, channelId: f.channelId, endpointId: choice.id });
+    const bridge = createTekUsbTmcAcquisitionAdapter({ providerId: 'instrument.tek-test', adapterId: 'usbtmc', runtimeId: f.runtimeId, channelId: f.channelId, channel: 'CH1', service: manager, binding, servicePrincipal: f.principal });
+    const owner = f.admin.createSession('WAV editor test'), principal = f.admin.createPrincipal(owner, 'WAV editor');
+    let done; const finished = new Promise(resolve => { done = resolve; });
+    controller = createReviewedRecordingController(doc, { onChange: update => { if (update.state === 'review' || (update.state === 'idle' && update.reason)) done(update); }, onMetadata: value => { manifest = value; },
+      provider: { prepare({ settings, frames, onUpdate, onSamples }) { return f.service.trusted.prepareAcquisitionReview({ principal, runtimeId: f.runtimeId, adapter: bridge.adapter, onUpdate, onSamples,
+        configuration: { sampleRate: settings.sampleRate, channelIds: settings.channelIds, unit: 'V', mode: 'finite', maxFrames: frames, encoding: 'float64', timing: settings.timing } }); },
+        captureMetadata(session) { const result = bridge.getCapture(session); return { instrumentIdentity: result.identity, calibration: result.waveform.calibration }; } } });
+    const settings = { sampleRate: 1_000_000, duration: 4 / 1_000_000, channels: 1, channelIds: [f.channelId], destination: 0, mode: 'append', startFrame: 0,
+      unit: 'V', timing: { interval: .000001, origin: -.000002 }, unitsPerFullScale: 100, rateMode: 'preserve' };
+    const description = controller.prepare(settings); assert.equal(description.device, 'Fake candidate'); assert.equal(backend.opened, 0);
+    await controller.approve(); const result = await finished; assert.equal(result.state, 'review', result.reason); assert.equal(backend.closed, 1);
+    assert.equal(manifest.sourceTimeOrigin, -.000002); assert.equal(manifest.calibration.yMultiplier, .5);
+    controller.apply(); assert.equal(doc.format.frames, 4); assert.equal(doc.undo(), true); assert.equal(doc.redo(), true);
+    let saved; await doc.save(async ({ bytes }) => { saved = bytes; return { diskRevision: 'saved' }; });
+    assert.deepEqual(Array.from({ length: 4 }, (_, i) => new DataView(saved).getInt16(44 + 2 * i, true)), [492, 655, 328, -20480]);
+  } finally { controller?.dispose(); doc.dispose(); await manager?.dispose(); f.discovery.dispose(); f.service.dispose(); }
+});
 
 test('DMS-reviewed fake endpoint drives the actual Tek reader and is query-only', async () => {
   const f = setup(), backend = fakeBackend();

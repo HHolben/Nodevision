@@ -1,0 +1,36 @@
+# Native acquisition integration checkpoint
+
+The ordinary WAV editor still uses only its existing in-browser simulated providers. The new native coordinator and framed channel are **not connected to that editor or to the protected IPC socket host**, and do not enable physical acquisition. They are development components, not a deployable authorization boundary.
+
+## Implemented and verified without hardware
+
+`Instrumentation/native/NativeAcquisitionService.mjs` accepts trusted, registered recording providers and uses their DMS catalogs, review and acquisition sessions. A host must inject peer authentication, operation authorization and a review decision; clients cannot submit their own approval or arbitrary transport commands. Connections own one acquisition each. It bounds inventory sessions, total samples, pending sample batches and result chunks, rejects result delivery after revocation, and prevents further sessions when cleanup is unconfirmed. A separate `verifyResult` operation asks host policy again before an application consumes a transferred result. This check alone cannot make a later editor edit atomic with a concurrent revocation.
+
+`NativeAcquisitionChannel.mjs` provides a strict, sequential, length-framed operation allowlist over a host-supplied stream. Its peer argument **must come from an independently authenticated trusted transport**, not a request. It is not installed as a service and does not change the existing protected socket policy. The disposable test socket uses fabricated identity and approval callbacks and proves neither OS isolation nor resistance to another same-user process. Do not attach this channel to the ordinary web server or to a physical provider without a reviewed transport, trusted review UI and authorization boundary.
+
+Hardware-free tests run the actual PortAudio worker protocol adapter with a synthetic worker and the Tektronix and DHO804/DHO814 adapters with injected synthetic USBTMC replies. The socket test covers PCM transfer, result metadata, bounded chunks, result authorization and replay rejection. Native cancellation, queue overflow, review cancellation and unconfirmed cleanup are tested at component level; complete browser-to-native cancellation in every phase remains unverified.
+
+The recording toolbar now reports the selected device's simulation origin and available DMS state, including connection and adapter implementation where known. An implemented adapter is not evidence of a qualified physical deployment or an acquisition grant.
+
+The Record Signal toolbar also has a **Refresh USB inputs** control. The normal workspace reports that USB discovery is not configured. A trusted host can inject a discovery catalog, and the new discovery-only provider projects observed USBTMC candidates as unavailable pending enrollment; it never opens an endpoint. USB vendor/product matches are only hints, not verified model identities. The native service requires separate authorization for discovery and inventory and refuses discovery while an acquisition or cleanup is in progress. The browser-side native inventory projection accepts discovered candidates only as unavailable; neither it nor the toolbar establishes a connection to the native service. The browser regression uses an explicitly injected synthetic catalog, while the native provider tests use fake sysfs observations. No live device discovery was performed.
+
+The toolbar now presents discovered USBTMC candidates in a separate dropdown and requests trusted enrollment only when the user activates its review button. The service's enrollment hook is connection-owned and requires separate host policy and review; the host must provide an immediately disposable handle before asynchronous opening. The future physical host must independently re-resolve the endpoint, verify the instrument's actual identity and bind its permission and lifetime to the selected DMS device; the generic enrollment hook does not perform those checks for it. Interrupted opening latches an unconfirmed-cleanup state. The framed client and service have been exercised over a disposable Unix socket, and a separate browser fixture routes the production toolbar through that client and the native service using synthetic devices. Its local HTTP bridge and peer credentials are test fixtures only: they are not an authenticated production deployment. The ordinary workspace still supplies no USB client, and there is no physical enrollment implementation or real-device recording bridge.
+
+## Remaining integration work
+
+1. Supply a host-authenticated, session-owned editor-to-native transport with a trusted review UI; connect it to the existing protected IPC host only after its identity, isolation and schemas are reviewed. The current browser-accessible workspace and its authored code cannot be assumed to be a trusted principal.
+2. Adapt the existing reviewed recording controller and editor to asynchronous service discovery, sample delivery, cancellation and a freshly authorized Apply. Resolve revocation races and document ownership without introducing a second recording controller. Test peer disconnect, startup, active acquisition, stopping, cleanup and revocation end to end.
+3. Bind the existing native PortAudio and USBTMC physical providers only in an independently qualified deployment. Test the entire production editor path with fake worker/transport first. Do not infer physical readiness from the component tests.
+4. Extend the Rigol reader beyond its present stopped-screen NORM/BYTE mode. Rigol's [DHO800/DHO900 programming guide](https://download.rigol.com/en/Manual/Digital%20Oscilloscope/DHO800/DHO800900_ProgrammingGuide_EN.pdf) documents RAW memory reads with transfer start/end settings. Those writes and restoration need an explicitly reviewed bounded operation; they do not fit the current query-only adapter. Full-memory chunking, multichannel acquisition identity and physical behavior remain unverified.
+5. Revisit generator output controls only after the native recording path and separate output authorization are established.
+
+## Repeatable checks
+
+From the repository root, run the following in Kali. No command enumerates or opens laboratory equipment:
+
+```sh
+node --test ApplicationSystem/Instrumentation/native/NativeAcquisitionService.test.mjs ApplicationSystem/Instrumentation/native/NativeAcquisitionChannel.test.mjs ApplicationSystem/public/DeviceManagement/AuthorizedRecordingCatalog.test.mjs ApplicationSystem/public/DeviceManagement/SimulatedPortAudioRecordingProvider.test.mjs ApplicationSystem/public/DeviceManagement/SimulatedTekRecordingProvider.test.mjs ApplicationSystem/public/DeviceManagement/SimulatedRigolRecordingProvider.test.mjs
+NV_WAV_REC7_DYNAMIC_TEST=1 PYTHONDONTWRITEBYTECODE=1 node scripts/test-wav-rec7-workspace.mjs
+```
+
+The first command needs permission to create a disposable Unix-domain socket; the second needs a working Chromium and disposable local server. The browser test verifies the existing simulated editor workflows, not the new native service path. For independent, supervised physical testing of the existing standalone Tek reader, use [the DPO2004B procedure](dpo2004b-independent-acceptance.md) against a reviewed revision. The ordinary editor must not be described as physically qualified until the integration above is complete.

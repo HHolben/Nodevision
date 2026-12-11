@@ -2,6 +2,7 @@
 // This script tests simulated WAV editing against a disposable authenticated Nodevision server and Notebook.
 import fs from 'node:fs/promises';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +10,7 @@ import { createCarolFixture } from '../ApplicationSystem/public/PanelInstances/E
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const temp = await fs.mkdtemp('/tmp/nv-wav-rec7-'); process.env.NODEVISION_ROOT = temp;
-let server, browser;
+let server, browser, nativeServer, nativeService, nativeUsb, nativeClient;
 try {
   await fs.mkdir(path.join(temp, 'Notebook'), { recursive: true });
   await fs.writeFile(path.join(temp, 'Notebook', 'rec7-unrelated.mid'), Buffer.from(createCarolFixture()));
@@ -20,7 +21,26 @@ try {
   await fs.writeFile(path.join(temp, 'Notebook', 'rec7-unrelated.epub'), Buffer.from(epub, 'base64'));
   const { default: createApp } = await import('../ApplicationSystem/server.mjs');
   const app = await createApp({ runtimeRoot: temp, applicationSystemRoot: path.join(repo, 'ApplicationSystem'), nodeModulesDir: path.join(repo, 'ApplicationSystem/node_modules'), host: '127.0.0.1', port: 0 });
-  let testCatalog;
+  let testCatalog, testSoundEditor;
+  const nativeFixture = process.env.NV_WAV_USB_NATIVE_FIXTURE === '1';
+  if (process.env.NV_WAV_USB_DISCOVERY_FIXTURE === '1' || nativeFixture) {
+    const source = await fs.readFile(path.join(repo, 'ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/SoundFamilyEditor.mjs'), 'utf8');
+    if (!source.includes('createWavRecordingEnvironment({ usbDiscovery })')) throw Error('WAV editor discovery fixture no longer matches its production interface');
+    testSoundEditor = source.replace('createWavRecordingEnvironment({ usbDiscovery })', 'createWavRecordingEnvironment({ usbDiscovery: globalThis.__nvTestUsbDiscovery })');
+  }
+  if (nativeFixture) {
+    const { createNativeAcquisitionService } = await import('../ApplicationSystem/Instrumentation/native/NativeAcquisitionService.mjs');
+    const { attachNativeAcquisitionChannel } = await import('../ApplicationSystem/Instrumentation/native/NativeAcquisitionChannel.mjs');
+    const { createNativeAcquisitionClient } = await import('../ApplicationSystem/Instrumentation/native/NativeAcquisitionClient.mjs');
+    const { createUsbTmcDiscoveryProvider } = await import('../ApplicationSystem/Instrumentation/native/UsbTmcDiscoveryProvider.mjs');
+    const { createSimulatedTekRecordingProvider } = await import('../ApplicationSystem/public/DeviceManagement/SimulatedTekRecordingProvider.mjs');
+    nativeUsb = createUsbTmcDiscoveryProvider({ discovery: { async refresh() { return [{ id: 'a'.repeat(48), vendor: '0699', product: '039b' }]; }, async resolve() { return {}; }, dispose() {} } });
+    nativeService = createNativeAcquisitionService({ providers: [nativeUsb], authenticate: peer => peer?.fixture === true ? {} : null, authorize: () => true, review: () => true, reviewEnrollment: () => true,
+      enrollDevice: () => { const provider = createSimulatedTekRecordingProvider(); return { ready: Promise.resolve(provider), dispose() { provider.dispose(); } }; } });
+    nativeServer = net.createServer(socket => attachNativeAcquisitionChannel(socket, nativeService, { fixture: true }).catch(() => socket.destroy()));
+    const socketPath = path.join(temp, 'native-fixture.sock'); await new Promise((resolve, reject) => nativeServer.once('error', reject).listen(socketPath, resolve));
+    const socket = net.createConnection(socketPath); await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('error', reject); }); nativeClient = createNativeAcquisitionClient(socket);
+  }
   if (process.env.NV_WAV_REC7_DYNAMIC_TEST === '1') {
     const source = await fs.readFile(path.join(repo, 'ApplicationSystem/public/DeviceManagement/SimulatedRecordingSources.mjs'), 'utf8');
     const original = 'export const simulatedRecordingCatalog = Object.freeze({ list: () => simulatedRecordingSources, subscribe: () => () => {} });';
@@ -36,7 +56,10 @@ globalThis.__nvRec7TestCatalog = Object.freeze({
 export const simulatedRecordingCatalog = Object.freeze({ list: () => visible, subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); } });`;
     testCatalog = source.replace(original, replacement);
   }
-  server = http.createServer((request, response) => { if (testCatalog && request.url.split('?')[0] === '/DeviceManagement/SimulatedRecordingSources.mjs') { response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }); response.end(testCatalog); } else app(request, response); });
+  server = http.createServer((request, response) => { const pathname = request.url.split('?')[0];
+    if (nativeFixture && request.method === 'POST' && ['/__nv-test-usb/discover', '/__nv-test-usb/enroll'].includes(pathname)) {
+      let body = ''; request.on('data', chunk => { body += chunk; if (body.length > 8192) request.destroy(); }); request.on('end', async () => { try { const args = JSON.parse(body || '{}'); const result = pathname.endsWith('/discover') ? await nativeClient.discover() : await nativeClient.enroll(args.source, args.instanceId); response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(result)); } catch { response.writeHead(400); response.end('Test fixture error'); } });
+    } else if ((testCatalog && pathname === '/DeviceManagement/SimulatedRecordingSources.mjs') || (testSoundEditor && pathname === '/PanelInstances/EditorPanels/GraphicalEditors/SoundFamilyEditor.mjs')) { response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }); response.end(pathname === '/DeviceManagement/SimulatedRecordingSources.mjs' ? testCatalog : testSoundEditor); } else app(request, response); });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   browser = spawn('chromium', ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--window-size=1200,900', '--remote-debugging-port=0', `--user-data-dir=${path.join(temp, 'browser')}`, `http://127.0.0.1:${server.address().port}/`], { stdio: ['ignore', 'ignore', 'pipe'] });
   const endpoint = await new Promise((resolve, reject) => { let output = ''; const timer = setTimeout(() => reject(Error('Chromium endpoint timeout')), 20000); browser.stderr.on('data', data => { output += data; const match = output.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (match) { clearTimeout(timer); resolve(match[1]); } }); browser.on('exit', () => reject(Error('Chromium exited'))); });
@@ -53,6 +76,8 @@ export const simulatedRecordingCatalog = Object.freeze({ list: () => visible, su
   const microphoneManifest = process.env.NV_WAV_RELEASED_MANIFEST;
   if (microphoneManifest && !microphoneFixture) throw Error('Microphone manifest requires the corresponding WAV fixture');
   await call('Runtime.evaluate', { expression: `window.__nvRec7MicFixture=${Boolean(microphoneFixture)};window.__nvRec7MicManifest=${Boolean(microphoneManifest)};window.__nvRec7MicPlayback=${process.env.NV_WAV_REC7_MIC_PLAYBACK === '1'};window.__nvRec7MicVisualCapture=${Boolean(process.env.NV_WAV_REC7_MIC_SCREENSHOT)};window.__nvRec7VisualCapture=${Boolean(process.env.NV_WAV_REC7_SCREENSHOT)};window.__nvRec7DynamicTest=${process.env.NV_WAV_REC7_DYNAMIC_TEST === '1'}` }, sessionId);
+  if (nativeFixture) await call('Runtime.evaluate', { expression: `(async () => { const { createNativeUsbRecordingDiscovery } = await import('/DeviceManagement/NativeUsbRecordingDiscovery.mjs'); globalThis.__nvUsbEnrollCalls = 0; globalThis.__nvUsbFixtureId = 'usbtmc-' + 'a'.repeat(48); const post = async (op, data) => { const response = await fetch('/__nv-test-usb/' + op, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); if (!response.ok) throw Error('Native fixture rejected request'); return response.json(); }; globalThis.__nvTestUsbDiscovery = createNativeUsbRecordingDiscovery({ client: { discover: () => post('discover', {}), enroll: (source, instanceId) => { globalThis.__nvUsbEnrollCalls++; return post('enroll', { source, instanceId }); } } }); globalThis.__nvUsbFixture = true; })()`, awaitPromise: true }, sessionId);
+  else if (testSoundEditor) await call('Runtime.evaluate', { expression: `(() => { let entries = []; const listeners = new Set(); globalThis.__nvUsbEnrollCalls = 0; globalThis.__nvUsbFixtureId = 'fake-usbtmc'; globalThis.__nvTestUsbDiscovery = { catalog: { list: () => entries, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); } }, async refresh() { entries = [{ id: 'fake-usbtmc', instanceId: 'fake-usbtmc-instance', name: 'USB instrument (possible Tektronix DPO2004B)', origin: 'physical', availability: 'needs-enrollment', channels: [], diagnostic: 'Synthetic test observation; no device was accessed.' }]; for (const listener of listeners) listener(); return entries; }, async enroll(id, instance) { if (id !== 'fake-usbtmc' || instance !== 'fake-usbtmc-instance') throw Error('Unexpected test selection'); globalThis.__nvUsbEnrollCalls++; return 1; } }; globalThis.__nvUsbFixture = true; })()` }, sessionId);
   const evaluation = call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }, sessionId);
   let completed; evaluation.then(result => { completed = result; });
   if (process.env.NV_WAV_REC7_SCREENSHOT) {
@@ -107,19 +132,54 @@ export const simulatedRecordingCatalog = Object.freeze({ list: () => visible, su
       await call('DOM.setFileInputFiles', { nodeId: attachMicInput.nodeId, files: [manifest] }, sessionId);
     }
   }
+  let dmsReady = false; for (let i = 0; i < 800 && !dmsReady && !completed; i++) { const state = await call('Runtime.evaluate', { expression: 'Boolean(window.__nvDmsTekExportReady)', returnByValue: true }, sessionId); dmsReady = Boolean(state.result?.value); if (!dmsReady) await new Promise(resolve => setTimeout(resolve, 50)); }
+  if (!dmsReady) throw Error(completed?.exceptionDetails?.exception?.description || 'DMS scope manifest export fixture did not become ready');
+  const dmsPoint = (await call('Runtime.evaluate', { expression: `(() => { const e = document.querySelector('#sub-toolbar [data-wav-action="import-manifest-export"]'); e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`, returnByValue: true }, sessionId)).result.value;
+  await call('Input.dispatchMouseEvent', { type:'mousePressed', button:'left', clickCount:1, ...dmsPoint }, sessionId); await call('Input.dispatchMouseEvent', { type:'mouseReleased', button:'left', clickCount:1, ...dmsPoint }, sessionId);
+  let dmsAttachReady = false; for (let i = 0; i < 800 && !dmsAttachReady && !completed; i++) { const state = await call('Runtime.evaluate', { expression: 'Boolean(window.__nvDmsTekAttachReady)', returnByValue: true }, sessionId); dmsAttachReady = Boolean(state.result?.value); if (!dmsAttachReady) await new Promise(resolve => setTimeout(resolve, 50)); }
+  if (!dmsAttachReady) throw Error(completed?.exceptionDetails?.exception?.description || 'DMS scope manifest attachment did not become ready');
+  const dmsManifest = (await call('Runtime.evaluate', { expression: 'window.__nvDmsTekManifestBlob.text()', awaitPromise: true, returnByValue: true }, sessionId)).result.value;
+  const dmsManifestPath = path.join(temp, 'dms-scope-manifest.json'); await fs.writeFile(dmsManifestPath, dmsManifest);
+  const dmsRoot = await call('DOM.getDocument', {}, sessionId), dmsAttach = await call('DOM.querySelector', { nodeId: dmsRoot.root.nodeId, selector: '#sub-toolbar [data-wav-action="import-manifest-attach"]' }, sessionId);
+  await call('DOM.setFileInputFiles', { nodeId: dmsAttach.nodeId, files: [dmsManifestPath] }, sessionId);
+  let micDmsReady = false; for (let i = 0; i < 800 && !micDmsReady && !completed; i++) { const state = await call('Runtime.evaluate', { expression: 'Boolean(window.__nvDmsMicExportReady)', returnByValue: true }, sessionId); micDmsReady = Boolean(state.result?.value); if (!micDmsReady) await new Promise(resolve => setTimeout(resolve, 50)); }
+  if (!micDmsReady) throw Error(completed?.exceptionDetails?.exception?.description || 'DMS microphone manifest export did not become ready');
+  const micDmsPoint = (await call('Runtime.evaluate', { expression: `(() => { const e = document.querySelector('#sub-toolbar [data-wav-action="import-manifest-export"]'); e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`, returnByValue: true }, sessionId)).result.value;
+  await call('Input.dispatchMouseEvent', { type:'mousePressed', button:'left', clickCount:1, ...micDmsPoint }, sessionId); await call('Input.dispatchMouseEvent', { type:'mouseReleased', button:'left', clickCount:1, ...micDmsPoint }, sessionId);
+  let micDmsAttachReady = false; for (let i = 0; i < 800 && !micDmsAttachReady && !completed; i++) { const state = await call('Runtime.evaluate', { expression: 'Boolean(window.__nvDmsMicAttachReady)', returnByValue: true }, sessionId); micDmsAttachReady = Boolean(state.result?.value); if (!micDmsAttachReady) await new Promise(resolve => setTimeout(resolve, 50)); }
+  if (!micDmsAttachReady) throw Error(completed?.exceptionDetails?.exception?.description || 'DMS microphone manifest attachment did not become ready');
+  const micDmsManifest = (await call('Runtime.evaluate', { expression: 'window.__nvDmsMicManifestBlob.text()', awaitPromise: true, returnByValue: true }, sessionId)).result.value;
+  const micDmsManifestPath = path.join(temp, 'dms-microphone-manifest.json'); await fs.writeFile(micDmsManifestPath, micDmsManifest);
+  const micDmsRoot = await call('DOM.getDocument', {}, sessionId), micDmsAttach = await call('DOM.querySelector', { nodeId: micDmsRoot.root.nodeId, selector: '#sub-toolbar [data-wav-action="import-manifest-attach"]' }, sessionId);
+  await call('DOM.setFileInputFiles', { nodeId: micDmsAttach.nodeId, files: [micDmsManifestPath] }, sessionId);
+  for (const model of ['DHO804', 'DHO814']) {
+    let ready = false; for (let i = 0; i < 800 && !ready && !completed; i++) { const state = await call('Runtime.evaluate', { expression: `window.__nvRigolStage === '${model}:export'`, returnByValue: true }, sessionId); ready = Boolean(state.result?.value); if (!ready) await new Promise(resolve => setTimeout(resolve, 50)); }
+    if (!ready) throw Error(completed?.exceptionDetails?.exception?.description || `${model} manifest export did not become ready`);
+    const point = (await call('Runtime.evaluate', { expression: `(() => { const e = document.querySelector('#sub-toolbar [data-wav-action="import-manifest-export"]'); e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`, returnByValue: true }, sessionId)).result.value;
+    await call('Input.dispatchMouseEvent', { type:'mousePressed', button:'left', clickCount:1, ...point }, sessionId); await call('Input.dispatchMouseEvent', { type:'mouseReleased', button:'left', clickCount:1, ...point }, sessionId);
+    ready = false; for (let i = 0; i < 800 && !ready && !completed; i++) { const state = await call('Runtime.evaluate', { expression: `window.__nvRigolStage === '${model}:attach'`, returnByValue: true }, sessionId); ready = Boolean(state.result?.value); if (!ready) await new Promise(resolve => setTimeout(resolve, 50)); }
+    if (!ready) throw Error(completed?.exceptionDetails?.exception?.description || `${model} manifest attachment did not become ready`);
+    const manifest = (await call('Runtime.evaluate', { expression: 'window.__nvRigolManifestBlob.text()', awaitPromise: true, returnByValue: true }, sessionId)).result.value;
+    const manifestPath = path.join(temp, `${model}-manifest.json`); await fs.writeFile(manifestPath, manifest);
+    const root = await call('DOM.getDocument', {}, sessionId), attach = await call('DOM.querySelector', { nodeId: root.root.nodeId, selector: '#sub-toolbar [data-wav-action="import-manifest-attach"]' }, sessionId);
+    await call('DOM.setFileInputFiles', { nodeId: attach.nodeId, files: [manifestPath] }, sessionId);
+  }
   const result = await Promise.race([evaluation, new Promise((_, reject) => { const timer = setTimeout(() => reject(Error('WAV workspace check timed out')), 90000); timer.unref(); })]);
   if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   const validation = spawnSync('python3', ['-c', 'import sys,wave,struct; w=wave.open(sys.argv[1],"rb"); assert (w.getnchannels(),w.getsampwidth(),w.getframerate())==(1,2,8000); n=w.getnframes(); raw=w.readframes(n); assert n>0 and any(struct.unpack("<%dh"%n,raw)); print("independent WAV:",n,"frames",n/8000,"seconds")', path.join(temp, 'Notebook', 'rec7-disposable.wav')], { encoding: 'utf8' });
   if (validation.status !== 0) throw Error(`Independent WAV inspection failed: ${validation.stderr}`);
   const scopeValidation = spawnSync('python3', ['-c', 'import sys,wave,struct; w=wave.open(sys.argv[1],"rb"); assert (w.getnchannels(),w.getsampwidth(),w.getframerate(),w.getnframes())==(2,2,16000,160); v=struct.unpack("<320h",w.readframes(160)); assert max(v[::2])>10000 and max(v[1::2])>10000 and v[0]!=v[1]; print("independent scope WAV: 160 stereo frames, 16000 Hz")', path.join(temp, 'Notebook', 'rec7-scope.wav')], { encoding: 'utf8' });
   if (scopeValidation.status !== 0) throw Error(`Independent scope WAV inspection failed: ${scopeValidation.stderr}`);
+  const dmsValidation = spawnSync('python3', ['-c', 'import sys,wave,struct\ns=wave.open(sys.argv[1],"rb"); assert (s.getnchannels(),s.getsampwidth(),s.getframerate(),s.getnframes())==(1,2,8000,128); a=struct.unpack("<128h",s.readframes(128)); assert a[0]==0 and a[20]==16384\nm=wave.open(sys.argv[2],"rb"); assert (m.getnchannels(),m.getsampwidth(),m.getframerate(),m.getnframes())==(2,2,8000,128); b=struct.unpack("<256h",m.readframes(128)); assert b[0]==0 and b[1]==8192 and b[40]==8192 and b[41]==0\nfor p in sys.argv[3:]:\n w=wave.open(p,"rb"); assert (w.getnchannels(),w.getsampwidth(),w.getframerate(),w.getnframes())==(1,2,8000,128); q=struct.unpack("<128h",w.readframes(128)); assert q[0]==0 and q[20]==16384\nprint("independent DMS WAV: scope, microphone, Rigol, and generator samples verified")', path.join(temp, 'Notebook', 'rec7-dms-tek.wav'), path.join(temp, 'Notebook', 'rec7-dms-microphone.wav'), path.join(temp, 'Notebook', 'rec7-dho804.wav'), path.join(temp, 'Notebook', 'rec7-dho814.wav'), path.join(temp, 'Notebook', 'rec7-dms-generator.wav')], { encoding: 'utf8' });
+  if (dmsValidation.status !== 0) throw Error(`Independent DMS WAV inspection failed: ${dmsValidation.stderr}`);
   if (microphoneFixture) {
     const microphoneValidation = spawnSync('python3', ['-c', 'import sys,wave,struct; w=wave.open(sys.argv[1],"rb"); assert (w.getnchannels(),w.getsampwidth(),w.getframerate())==(2,2,48000); n=w.getnframes(); v=struct.unpack("<%dh"%(n*2),w.readframes(n)); assert n>0 and any(v); print("independent microphone WAV:",n,"stereo frames")', path.join(temp, 'Notebook', 'rec7-mic.wav')], { encoding: 'utf8' });
     if (microphoneValidation.status !== 0) throw Error(`Independent microphone WAV inspection failed: ${microphoneValidation.stderr}`); console.log(microphoneValidation.stdout.trim());
   }
-  console.log('NV_WAV_REC7_WORKSPACE ' + JSON.stringify(result.result.value)); console.log(validation.stdout.trim()); console.log(scopeValidation.stdout.trim()); ws.close();
+  console.log('NV_WAV_REC7_WORKSPACE ' + JSON.stringify(result.result.value)); console.log(validation.stdout.trim()); console.log(scopeValidation.stdout.trim()); console.log(dmsValidation.stdout.trim()); ws.close();
 } finally {
   browser?.kill(); server?.closeAllConnections();
   if (server?.listening) await Promise.race([new Promise(resolve => server.close(resolve)), new Promise(resolve => setTimeout(resolve, 2000))]);
+  nativeClient?.close(); await nativeService?.shutdown(); if (nativeServer?.listening) await new Promise(resolve => nativeServer.close(resolve)); nativeUsb?.dispose();
   await fs.rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

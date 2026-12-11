@@ -17,16 +17,18 @@ import { createWavEditorRecording } from "./WavEditorRecording.mjs";
 import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
 import { createSoundPanel } from './SoundFamilyView.mjs';
 import { createRecordingSourceSelection } from '/PanelInstances/Common/Waveform/Wav/RecordingSourceSelection.mjs';
+import { createWavRecordingEnvironment } from './WavRecordingEnvironment.mjs';
 
 const NOTEBOOK_BASE = "/Notebook";
 
-export async function renderEditor(filePath, container) {
+export async function renderEditor(filePath, container, { usbDiscovery } = {}) {
   resetEditorHooks();
   ensureNodevisionState("SoundFamilyEditing");
   const { status, body } = createBaseLayout(container, `Sound Editor — ${filePath}`);
 
   const ext = fileExt(filePath);
-  const recordingSelection = ext === 'wav' ? createRecordingSourceSelection() : null;
+  const recordingEnvironment = ext === 'wav' ? createWavRecordingEnvironment({ usbDiscovery }) : null;
+  const recordingSelection = ext === 'wav' ? createRecordingSourceSelection({ catalog: recordingEnvironment.catalog }) : null;
   const bytes = ext === 'wav' ? null : await fetchArrayBuffer(filePath);
   const { panel, audio, waveformStatus, waveform, channelSelector } = createSoundPanel(body, ext);
 
@@ -85,7 +87,7 @@ export async function renderEditor(filePath, container) {
   let binarySession;
   const replacement = setupSoundReplacement(panel, status, ext, selected => selected ? binarySession?.changed() : binarySession?.cleared());
   const replaceState = replacement.message;
-  const wavRecording = ext === 'wav' ? createWavEditorRecording({ filePath, panel, recordButton: recordBtn, hint: recordHint, status, audio, updateWaveform, replacement, recordingSelection, activateSave: () => { window.saveWYSIWYGFile = saveSoundFile; } }) : null;
+  const wavRecording = ext === 'wav' ? createWavEditorRecording({ filePath, panel, recordButton: recordBtn, hint: recordHint, status, audio, updateWaveform, replacement, recordingSelection, recordingEnvironment, activateSave: () => { window.saveWYSIWYGFile = saveSoundFile; } }) : null;
   if (!wavRecording) binarySession = await createFamilyBinarySession({ filePath, host:container, bytes, mode:'SoundFamilyEditing', content:path => replacement.get(path).base64, onSaved:refreshAudioSrc });
 
   let disposed = false;
@@ -192,6 +194,7 @@ export async function renderEditor(filePath, container) {
     wavRecording?.dispose();
     wavPreview?.dispose();
     recordingSelection?.dispose();
+    recordingEnvironment?.dispose();
     audio.pause(); audio.removeAttribute("src"); audio.load();
     if (window.saveWYSIWYGFile === saveSoundFile) window.saveWYSIWYGFile = undefined;
   };

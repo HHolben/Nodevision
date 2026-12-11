@@ -11,7 +11,8 @@ from pathlib import Path
 FIELDS = {'points': 'NR_PT', 'bytesPerPoint': 'BYT_NR', 'format': 'BN_FMT', 'byteOrder': 'BYT_OR',
           'pointFormat': 'PT_FMT', 'pointOffset': 'PT_OFF', 'xIncrement': 'XINCR', 'xZero': 'XZERO',
           'xUnit': 'XUNIT', 'yMultiplier': 'YMULT', 'yOffset': 'YOFF', 'yZero': 'YZERO', 'yUnit': 'YUNIT', 'encoding': 'ENCDG'}
-QUERIES = {'*IDN?', 'ACQUIRE:STATE?', 'ACQUIRE:NUMACQ?', 'DATA:SOURCE?', 'CURVE?'} | {f'WFMOUTPRE:{v}?' for v in FIELDS.values()}
+QUERIES = {'*IDN?', 'ACQUIRE:STATE?', 'ACQUIRE:NUMACQ?', 'DATA:SOURCE?', 'DATA:START?', 'DATA:STOP?',
+           'DATA:RESOLUTION?', 'WFMOUTPRE:RECORDLENGTH?', 'CURVE?'} | {f'WFMOUTPRE:{v}?' for v in FIELDS.values()}
 
 
 def observed_usb(node):
@@ -51,6 +52,34 @@ class LinuxUsbTmcInstrument:
         payload = (command + '\n').encode('ascii')
         if os.write(self.fd, payload) != len(payload):
             raise OSError('Incomplete USBTMC query write.')
+
+    def set_transfer_resolution(self, value):
+        if value not in ('FULL', 'REDUCED'):
+            raise ValueError('Unsupported transfer resolution.')
+        self._write_transfer_setting(f'DATA:RESOLUTION {value}')
+
+    def set_transfer_stop(self, value):
+        if type(value) is not int or not 1 <= value <= 999_999_999:
+            raise ValueError('Invalid transfer stop.')
+        self._write_transfer_setting(f'DATA:STOP {value}')
+
+    def set_transfer_start(self, value):
+        if type(value) is not int or not 1 <= value <= 999_999_999:
+            raise ValueError('Invalid transfer start.')
+        self._write_transfer_setting(f'DATA:START {value}')
+
+    def set_transfer_source(self, channel):
+        if channel not in ('CH1', 'CH2', 'CH3', 'CH4'):
+            raise ValueError('Invalid waveform transfer source.')
+        self._write_transfer_setting(f'DATA:SOURCE {channel}')
+
+    def _write_transfer_setting(self, command):
+        self.check_deadline()
+        if self.pending:
+            raise OSError('Unexpected unread USBTMC response data.')
+        payload = (command + '\n').encode('ascii')
+        if os.write(self.fd, payload) != len(payload):
+            raise OSError('Incomplete USBTMC transfer setting write.')
 
     def read_bytes(self, count, **kwargs):
         if type(count) is not int or count < 0 or count > 8_000_000:

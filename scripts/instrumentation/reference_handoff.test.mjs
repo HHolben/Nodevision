@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { convertReferenceCapture } from './convert_dpo2004b_reference.mjs';
+import { analyzeReferenceCapture } from './analyze_dpo2004b_reference.mjs';
 import { sampledSignalFromPcm16Wav, sampledSignalFromTekReference } from './ReferenceSampledSignals.mjs';
 import { validateAcquisitionConfig, validateSampleBatch } from '../../ApplicationSystem/public/DeviceManagement/SampledSignalContract.mjs';
 import { encodeWav } from '../../ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/EncodeWav.mjs';
@@ -18,12 +19,37 @@ const dir = dirname(fileURLToPath(import.meta.url));
 const file = bytes => ({ size: bytes.length, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), text: async () => bytes.toString('utf8') });
 const fields = manifest => ({ manifest: { files: manifest ? [file(Buffer.from(JSON.stringify(manifest)))] : [], value: 'selected' }, mode: { value: 'append' }, start: { value: '0' }, destination: { value: '1' } });
 
+test('synthetic sine retains timing, amplitude and provenance in the DMS and WAV handoff', () => {
+  const points = 8000, sampleRate = 8000, frequency = 1000;
+  const codes = Buffer.alloc(points);
+  for (let i = 0; i < points; i++) codes.writeInt8(Math.round(100 * Math.sin(2 * Math.PI * frequency * i / sampleRate)), i);
+  const block = Buffer.concat([Buffer.from(`#${String(points).length}${points}`), codes, Buffer.from('\n')]);
+  const capture = { kind: 'nodevision.dpo2004b-reference-capture', version: 1,
+    identity: { manufacturer: 'TEKTRONIX', model: 'DPO2004B', serial: 'SYNTHETIC', firmware: 'test' }, acquisitionCount: '1',
+    preamble: { channel: 'CH1', points, bytesPerPoint: 1, format: 'RI', byteOrder: 'MSB', pointFormat: 'Y', pointOffset: 0,
+      xIncrement: 1 / sampleRate, xZero: -.25, xUnit: 's', yMultiplier: .01, yOffset: 0, yZero: 0, yUnit: 'V' },
+    blockBase64: block.toString('base64'), transferWindow: { resolution: 'FULL', start: 1, stop: points, recordLength: points } };
+  const signal = sampledSignalFromTekReference(capture, 'CH1');
+  const converted = convertReferenceCapture(capture, { unitsPerFullScale: 2, destinationRate: sampleRate, rateMode: 'preserve' });
+  const samples = signal.sampleBatch.channels[0]; let rising = 0;
+  for (let i = 1; i < samples.length; i++) if (samples[i - 1] <= 0 && samples[i] > 0) rising++;
+  assert.equal(rising, frequency); assert.equal(Math.max(...samples), 1); assert.equal(Math.min(...samples), -1);
+  assert.equal(signal.config.timing.origin, -.25); assert.equal(converted.manifest.transferWindow.recordLength, points);
+  assert.equal(converted.manifest.sourceAdc.samplesAtHighCode, 0); assert.equal(converted.manifest.sourceAdc.samplesAtLowCode, 0);
+  const analysis = analyzeReferenceCapture(capture);
+  assert.equal(analysis.peakToPeakVolts, 2); assert.ok(Math.abs(analysis.estimatedFrequencyHz - 1000) < 1e-9);
+  const decoded = decodeWav(converted.wav);
+  assert.equal(channelRaw(decoded.channels[0], 2), 16384);
+});
+
 test('fake USBTMC capture decodes calibration and imports with matching metadata, undo, redo and save/reopen', async () => {
   const root = await mkdtemp('/tmp/nv-scope-handoff-');
   try {
     const capturePath = join(root, 'capture.json');
-    execFileSync('python3', ['-c', 'import sys; sys.path.insert(0,sys.argv[1]); import tek_dpo2004b_reference as t; from test_tek_dpo2004b_reference import FakeInstrument; t.write_capture(sys.argv[2],t.capture(FakeInstrument(),"C123","CH1"))', dir, capturePath]);
+    execFileSync('python3', ['-B', '-c', 'import sys; sys.path.insert(0,sys.argv[1]); import tek_dpo2004b_reference as t; from test_tek_dpo2004b_reference import FakeInstrument; t.write_capture(sys.argv[2],t.capture(FakeInstrument(),"C123","CH1",require_full_record=True))', dir, capturePath]);
     const capture = JSON.parse(await readFile(capturePath, 'utf8'));
+    const analysis = JSON.parse(execFileSync(process.execPath, [join(dir, 'analyze_dpo2004b_reference.mjs'), capturePath], { encoding: 'utf8' }));
+    assert.equal(analysis.frames, 4); assert.equal(analysis.transferWindow.recordLength, 4); assert.equal(analysis.peakToPeakVolts, 3);
     const converted = convertReferenceCapture(capture, { unitsPerFullScale: 2, destinationRate: 8000, rateMode: 'preserve' });
     const sampled = sampledSignalFromTekReference(capture, 'scope-channel-1');
     assert.equal(sampled.config.unit, 'V'); assert.equal(sampled.config.timing.origin, -0.001); assert.deepEqual([...sampled.sampleBatch.channels[0]], [-1, 0, 1, 2]);
@@ -36,6 +62,8 @@ test('fake USBTMC capture decodes calibration and imports with matching metadata
     assert.equal(await readFile(csvPath, 'utf8'), 'frame,time_s,raw_code,voltage_V\n0,-0.001,0,-1\n1,-0.000875,2,0\n2,-0.00075,4,1\n3,-0.000625,6,2\n');
     assert.deepEqual([...converted.waveform.raw], [0, 2, 4, 6]); assert.deepEqual([...converted.waveform.volts], [-1, 0, 1, 2]);
     assert.equal(converted.manifest.sourceTimeOrigin, -0.001); assert.equal(converted.manifest.instrumentCalibration.yMultiplier, .5);
+    assert.equal(converted.manifest.transferWindow.recordLength, 4);
+    assert.equal(converted.manifest.sourceAdc.samplesAtLowCode, 1);
     const signal = decodeWav(converted.wav); assert.deepEqual([0, 1, 2, 3].map(i => channelRaw(signal.channels[0], i)), [-16384, 0, 16384, 32767]);
     const doc = createWavRecordingDocument({ id: 'destination.wav', bytes: encodeWav({ sampleRate: 8000, channels: [new Float32Array(0)] }), diskRevision: 'initial' });
     let association; globalThis.window = { confirm: () => true };

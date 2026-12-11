@@ -14,7 +14,8 @@ function project(snapshot) {
   else if (!state.capabilities.some(capability => capability.id === 'acquisition.sampled-signal' && capability.status === 'available')) availability = 'unsupported';
   else if (state.connection !== 'connected' || state.operation !== 'ready' || ['owned', 'reserved'].includes(state.resource?.status) || !available.length) availability = 'unavailable';
   return Object.freeze({ id: device.identity.runtimeId, instanceId: `${device.identity.providerId}:${device.identity.runtimeId}:${descriptorRevision}`,
-    name: device.name || 'Unnamed input', origin: device.origin, availability, channels: Object.freeze(available.map(channel => channel.id)),
+    name: device.name || 'Unnamed input', origin: device.origin, availability, connection: state.connection, operation: state.operation,
+    authorization: state.authorization || 'unknown', adapterImplemented: supported.length > 0, channels: Object.freeze(available.map(channel => channel.id)),
     endpointKind: device.endpoint?.kind || null, defaultRole: device.endpoint?.defaultRole || null });
 }
 

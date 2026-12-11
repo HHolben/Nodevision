@@ -15,7 +15,7 @@ test('physical candidate is a distinct signed layout and cannot be mistaken for 
   const temp = await mkdtemp('/tmp/nv-physical-release-'), release = join(temp, 'release');
   try {
     const manifest = await buildPhysicalInstrumentationRelease(release);
-    assert.equal(manifest.purpose, 'physical-candidate'); assert.equal(manifest.files.length, 56);
+    assert.equal(manifest.purpose, 'physical-candidate'); assert.equal(manifest.files.length, 61);
     assert.equal((await verifyInstrumentationRelease(release, { purpose: 'physical-candidate' })).physicalEligible, false);
     await assert.rejects(verifyInstrumentationRelease(release), /layout/);
     const { publicKey, privateKey } = generateKeyPairSync('ed25519'), key = Buffer.from(publicKey.export({ type: 'spki', format: 'pem' }));

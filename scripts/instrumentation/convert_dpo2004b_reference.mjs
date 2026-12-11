@@ -22,8 +22,15 @@ export function convertReferenceCapture(capture, options) {
   const { waveform, engineering } = decodeReferenceCapture(capture);
   const converted = convertScopeForWav([engineering], { ...options, synchronization: 'single-channel' });
   const wav = Buffer.from(encodeWav(converted.recording)), wavSha256 = createHash('sha256').update(wav).digest('hex');
+  const bits = 8 * waveform.calibration.bytesPerPoint, signed = waveform.calibration.format === 'RI';
+  const low = signed ? -(2 ** (bits - 1)) : 0, high = signed ? 2 ** (bits - 1) - 1 : 2 ** bits - 1;
+  let minCode = high, maxCode = low, atLow = 0, atHigh = 0;
+  for (const code of waveform.raw) { minCode = Math.min(minCode, code); maxCode = Math.max(maxCode, code); if (code === low) atLow++; if (code === high) atHigh++; }
   const manifest = { ...converted.metadata, wavSha256, sourceDevice: 'Tektronix DPO2004B reference capture', instrumentIdentity: capture.identity,
     acquisitionCount: capture.acquisitionCount, instrumentCalibration: waveform.calibration, triggerRelationship: 'not independently verified',
+    ...(capture.transferWindow ? { transferWindow: capture.transferWindow } : {}),
+    sourceAdc: { minCode, maxCode, lowCode: low, highCode: high, samplesAtLowCode: atLow, samplesAtHighCode: atHigh,
+      note: 'Rail codes may indicate saturation; their absence does not establish that the analog input was unclipped.' },
     note: 'Reference capture and calibration metadata are not authenticated; retain the raw capture and verify on the instrument.' };
   return { wav, manifest, waveform };
 }

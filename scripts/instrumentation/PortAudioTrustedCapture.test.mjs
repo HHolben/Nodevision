@@ -11,6 +11,7 @@ import { encodeWav } from '../../ApplicationSystem/public/PanelInstances/Common/
 import { decodeWav } from '../../ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/DecodeWav.mjs';
 import { channelRaw } from '../../ApplicationSystem/public/PanelInstances/Common/Waveform/Channel.mjs';
 import { registerPortAudioCapture } from './PortAudioTrustedCapture.mjs';
+import { createReviewedRecordingController } from '../../ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/ReviewedRecordingController.mjs';
 
 const selected = { index: 0, name: 'Fixture input', host_api: 'Fake backend', max_input_channels: 2, max_output_channels: 0, default_sample_rate: 8000 };
 function fixture(mode = 'complete') {
@@ -44,6 +45,34 @@ function setup() {
   } }
   return { service, enrollment, principal, grant, dispose() { enrollment.dispose(); service.dispose(); } };
 }
+
+test('trusted reviewed WAV controller uses the PortAudio adapter with an injected worker', async () => {
+  const c = setup(), fake = fixture(), doc = createWavRecordingDocument({ id: 'mic.wav', bytes: encodeWav({ sampleRate: 8000, channels: [new Float32Array(0), new Float32Array(0)] }), diskRevision: 'initial' });
+  let done; const finished = new Promise(resolve => { done = resolve; });
+  const controller = createReviewedRecordingController(doc, { onChange: update => { if (update.state === 'review' || (update.state === 'idle' && update.reason)) done(update); },
+    provider: { prepare({ settings, frames, onUpdate, onSamples }) { return c.enrollment.prepareReview({ principal: c.principal, sampleRate: settings.sampleRate, frames, onUpdate, onSamples, spawnProcess: fake.spawn }); } } });
+  try {
+    const description = controller.prepare({ sampleRate: 8000, duration: 4 / 8000, channels: 2, channelIds: [...c.enrollment.channelIds], unit: 'normalized', destination: 0, mode: 'append', startFrame: 0 });
+    assert.equal(description.operation, 'acquisition'); assert.equal(fake.starts, 0);
+    await controller.approve(); const result = await finished; assert.equal(result.state, 'review', result.reason); assert.equal(fake.closes, 1);
+    controller.apply(); assert.equal(doc.undo(), true); assert.equal(doc.redo(), true);
+    let saved; await doc.save(async ({ bytes }) => { saved = bytes; return { diskRevision: 'saved' }; });
+    const decoded = decodeWav(saved); assert.deepEqual(decoded.channels.map(channel => Array.from({ length: 4 }, (_, i) => channelRaw(channel, i))), [[1, 3, 5, 7], [-2, -4, -6, -8]]);
+  } finally { controller.dispose(); doc.dispose(); c.dispose(); }
+});
+
+test('revoking the reviewed principal after capture prevents applying staged samples', async () => {
+  const c = setup(), fake = fixture(), doc = createWavRecordingDocument({ id: 'revoked.wav', bytes: encodeWav({ sampleRate: 8000, channels: [new Float32Array(0), new Float32Array(0)] }), diskRevision: 'initial' });
+  let done; const finished = new Promise(resolve => { done = resolve; });
+  const controller = createReviewedRecordingController(doc, { onChange: update => { if (update.state === 'review' || (update.state === 'idle' && update.reason)) done(update); },
+    provider: { prepare({ settings, frames, onUpdate, onSamples }) { return c.enrollment.prepareReview({ principal: c.principal, sampleRate: settings.sampleRate, frames, onUpdate, onSamples, spawnProcess: fake.spawn }); } } });
+  try {
+    controller.prepare({ sampleRate: 8000, duration: 4 / 8000, channels: 2, channelIds: [...c.enrollment.channelIds], unit: 'normalized', destination: 0, mode: 'append', startFrame: 0 });
+    await controller.approve(); assert.equal((await finished).state, 'review');
+    c.service.trusted.permissionAdmin.disposePrincipal(c.principal);
+    assert.throws(() => controller.apply(), /authorization is no longer current/); assert.equal(doc.format.frames, 0);
+  } finally { controller.dispose(); doc.dispose(); c.dispose(); }
+});
 
 test('authorized streaming batches reach the existing recording controller, edit history and WAV', async () => {
   const c = setup(), f = fixture(), doc = createWavRecordingDocument({ id: 'mic.wav', bytes: encodeWav({ sampleRate: 8000, channels: [new Float32Array(0), new Float32Array(0)] }), diskRevision: 'initial' });

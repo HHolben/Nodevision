@@ -61,7 +61,7 @@ export function createSampledSignalSession({ config, adapter, authorize, current
     onError(error) { if (!terminal() && permitted()) end('faulted', String(error?.message || error || 'Adapter failure'), error?.discardSamples !== true); } });
   unwatch = watch(reason => { if (!terminal()) end('faulted', reason || 'Device or authorization became unavailable', false); });
   return Object.freeze({
-    get state() { return state; }, get frames() { return buffer.frames; }, get reason() { return reason; }, get cleanupStatus() { return cleanupStatus; }, closed,
+    get state() { return state; }, get frames() { return buffer.frames; }, get reason() { return reason; }, get cleanupStatus() { return cleanupStatus; }, get authorizationCurrent() { return valid(); }, closed,
     async start() {
       if (state !== 'created') throw new Error('Acquisition session cannot be started in this state');
       try { tickets = authorize(); }

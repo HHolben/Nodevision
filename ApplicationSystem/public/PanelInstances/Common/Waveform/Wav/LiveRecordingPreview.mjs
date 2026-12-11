@@ -2,7 +2,7 @@
 // This display-only min/max envelope leaves full-resolution samples in the acquisition session.
 export function createLiveRecordingPreview(document, { canvas = document.getElementById('live-waveform'), info = document.getElementById('live-waveform-info') } = {}) {
   const ctx = canvas.getContext('2d');
-  let bins, peaks, energy, zeroRuns, longestZeroRuns, maxFrames, rate, frames, timer, generation = 0;
+  let bins, peaks, energy, zeroRuns, longestZeroRuns, maxFrames, rate, frames, voltageScale, timer, generation = 0;
   function render() {
     timer = null; if (!bins) return;
     const width = canvas.width, height = canvas.height, lane = height / bins.length;
@@ -15,12 +15,12 @@ export function createLiveRecordingPreview(document, { canvas = document.getElem
       }
     });
     ctx.stroke();
-    info.textContent = `${frames} samples/channel · ${(frames / rate).toFixed(2)} s · ${peaks.map((peak, i) => `channel ${i + 1} peak ${peak.toFixed(3)}${peak === 0 ? ' (exact silence)' : peak >= 32767 / 32768 ? ' (full scale; possible clipping)' : ''}, RMS ${Math.sqrt(energy[i] / frames).toFixed(3)}, longest exact-zero run ${(longestZeroRuns[i] / rate * 1000).toFixed(2)} ms`).join(' · ')}`;
+    info.textContent = `${frames} samples/channel · ${(frames / rate).toFixed(2)} s · ${peaks.map((peak, i) => `channel ${i + 1} peak ${peak.toFixed(3)}${peak === 0 ? ' (exact silence)' : peak >= 32767 / 32768 ? ' (full scale; possible clipping)' : ''}, RMS ${Math.sqrt(energy[i] / frames).toFixed(3)}${voltageScale ? `, calibrated peak ${(peak * voltageScale).toFixed(3)} V` : ''}, longest exact-zero run ${(longestZeroRuns[i] / rate * 1000).toFixed(2)} ms`).join(' · ')}`;
   }
   function clear(token) { if (token !== undefined && token !== generation) return; generation++; clearTimeout(timer); timer = null; bins = peaks = energy = zeroRuns = longestZeroRuns = null; frames = 0; ctx.clearRect(0, 0, canvas.width, canvas.height); info.textContent = 'No live acquisition.'; }
   return Object.freeze({
-    start({ channels, sampleRate, maxFrames: capacity }) {
-      clear(); rate = sampleRate; maxFrames = capacity; frames = 0;
+    start({ channels, sampleRate, maxFrames: capacity, unitsPerFullScale }) {
+      clear(); rate = sampleRate; maxFrames = capacity; frames = 0; voltageScale = Number.isFinite(unitsPerFullScale) && unitsPerFullScale > 0 ? unitsPerFullScale : undefined;
       bins = Array.from({ length: channels }, () => ({ low: new Float32Array(canvas.width).fill(Infinity), high: new Float32Array(canvas.width).fill(-Infinity) }));
       peaks = Array(channels).fill(0); energy = Array(channels).fill(0); zeroRuns = Array(channels).fill(0); longestZeroRuns = Array(channels).fill(0); info.textContent = 'Waiting for samples.'; return generation;
     },

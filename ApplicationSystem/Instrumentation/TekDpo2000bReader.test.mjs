@@ -63,8 +63,9 @@ test('decoder handles 16-bit signed little-endian data and rejects malformed blo
 });
 
 test('reader rejects wrong identity, wrong source, running acquisition and unsupported formats', async () => {
-  for (const overrides of [{ '*IDN?': 'OTHER,DPO2004B,0,0' }, { 'DATA:SOURCE?': 'CH2' }, { 'ACQUIRE:STATE?': '1' }, { 'WFMOUTPRE:PT_FMT?': 'ENV' }, { 'WFMOUTPRE:ENCDG?': 'ASC' }]) {
-    const fake = fixture(overrides); await assert.rejects(readTekDpo2004bWaveform(fake.transport, { channel: 'CH1' })); await fake.transport.dispose();
+  for (const overrides of [{ '*IDN?': 'OTHER,DPO2004B,0,0' }, { 'DATA:SOURCE?': 'CH2' }, { 'ACQUIRE:STATE?': '1' }, { 'WFMOUTPRE:PT_FMT?': 'ENV' }, { 'WFMOUTPRE:ENCDG?': 'ASC' }, { 'WFMOUTPRE:NR_PT?': '4000001' }, { 'WFMOUTPRE:XINCR?': '0' }]) {
+    const fake = fixture(overrides); await assert.rejects(readTekDpo2004bWaveform(fake.transport, { channel: 'CH1' }));
+    assert.ok(!fake.commands.includes('CURVE?')); await fake.transport.dispose();
   }
 });
 

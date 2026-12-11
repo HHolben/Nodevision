@@ -13,7 +13,7 @@ import { verifyInstrumentationRelease } from './ReleaseVerifier.mjs';
 test('builds a bounded release, rejects modification and makes no authenticity claim', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'nv-release-test-')), root = join(temp, 'release');
   try {
-    const manifest = await buildInstrumentationRelease(root); assert.equal(manifest.files.length, 46);
+    const manifest = await buildInstrumentationRelease(root); assert.equal(manifest.files.length, 51);
     assert.ok(manifest.files.some(entry => entry.path === 'ApplicationSystem/Instrumentation/deployment/nodevision-instrumentation-simulation.desktop'));
     assert.ok(manifest.files.some(entry => entry.path === 'docs/inst-014-fedora-review-checklist.md'));
     const tekBridge = await import(pathToFileURL(join(root, 'ApplicationSystem/Instrumentation/TekUsbTmcAcquisitionAdapter.mjs')));
@@ -23,7 +23,7 @@ test('builds a bounded release, rejects modification and makes no authenticity c
     const report = await verifyInstrumentationRelease(root); assert.equal(report.authenticity, 'unverified'); assert.equal(report.physicalEligible, false);
     const { inspectFedoraPreflight } = await import(pathToFileURL(join(root, 'ApplicationSystem/Instrumentation/deployment/FedoraPreflight.mjs')));
     const preflight = await inspectFedoraPreflight({ release: root });
-    assert.equal(preflight.physicalEligible, false); assert.equal(preflight.release.integrity.files, 46);
+    assert.equal(preflight.physicalEligible, false); assert.equal(preflight.release.integrity.files, 51);
     assert.equal(typeof (await import(pathToFileURL(join(root, 'ApplicationSystem/Instrumentation/deployment/SignedReleaseVerifier.mjs')))).verifySignedInstrumentationRelease, 'function');
     const file = join(root, 'ApplicationSystem/Instrumentation/client/app.css'), original = await readFile(file);
     await writeFile(file, 'changed'); await assert.rejects(verifyInstrumentationRelease(root), /differs/); await writeFile(file, original);

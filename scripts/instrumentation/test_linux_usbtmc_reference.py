@@ -60,6 +60,22 @@ class LinuxUsbTmcReferenceTests(unittest.TestCase):
                 with self.assertRaises(TimeoutError): instrument.write('*IDN?')
                 write.assert_not_called()
 
+    def test_transfer_settings_are_strict_and_reject_short_writes(self):
+        instrument = usb.LinuxUsbTmcInstrument(9)
+        with patch.object(usb.os, 'write', side_effect=lambda fd, data: len(data)) as write:
+            instrument.set_transfer_source('CH1')
+            instrument.set_transfer_resolution('FULL')
+            instrument.set_transfer_start(1)
+            instrument.set_transfer_stop(100)
+            self.assertEqual([call.args[1] for call in write.call_args_list],
+                             [b'DATA:SOURCE CH1\n', b'DATA:RESOLUTION FULL\n', b'DATA:START 1\n', b'DATA:STOP 100\n'])
+            for call in (lambda: instrument.set_transfer_source('CH1;*RST'), lambda: instrument.set_transfer_resolution('ON'),
+                         lambda: instrument.set_transfer_start(0), lambda: instrument.set_transfer_stop(True)):
+                with self.assertRaises(ValueError): call()
+            self.assertEqual(write.call_count, 4)
+        with patch.object(usb.os, 'write', return_value=1):
+            with self.assertRaisesRegex(OSError, 'Incomplete'): instrument.set_transfer_source('CH1')
+
     def test_real_disposable_descriptor_carries_fake_scope_responses(self):
         client, server = socket.socketpair()
         instrument = usb.LinuxUsbTmcInstrument(client.detach())
