@@ -11,17 +11,33 @@ function fixture(now = Date.now) {
   return { sessions, call: body => companion(body), get closed() { return closed; } };
 }
 
+test('only a valid authorized output count is available and submissions must match it', async () => {
+  const f = fixture();
+  try {
+    const { id } = await f.sessions.create('session-a', 'Microphone');
+    for (const outputChannels of [undefined, 0, 3, '1']) {
+      f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels });
+      assert.equal(f.sessions.status(id, 'session-a').available, false);
+      assert.throws(() => f.sessions.request(id, 'session-a', 'submit', proposal), /Authorize/);
+    }
+    f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 2 });
+    assert.equal(f.sessions.status(id, 'session-a').outputChannels, 2);
+    assert.throws(() => f.sessions.request(id, 'session-a', 'submit', proposal), /channels.*authorized/i);
+    assert.ok(f.sessions.request(id, 'session-a', 'submit', { ...proposal, channels: 2 }).id);
+  } finally { await f.sessions.dispose(); }
+});
+
 test('one authenticated workspace session receives only a complete explicitly released result', async () => {
   const f = fixture();
   try {
     const { id } = await f.sessions.create('session-a', 'Requested microphone');
     assert.throws(() => f.sessions.status(id, 'session-b'), /unavailable/);
     assert.throws(() => f.sessions.request(id, 'session-a', 'submit', proposal), /Authorize/);
-    assert.equal(f.call({ action: 'poll', ready: true, label: 'Selected microphone' }).requestedLabel, 'Requested microphone');
+    assert.equal(f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 }).requestedLabel, 'Requested microphone');
     const request = f.sessions.request(id, 'session-a', 'submit', proposal);
     assert.throws(() => f.sessions.request(id, 'session-a', 'submit', proposal), /busy/);
     assert.throws(() => f.sessions.request(id, 'session-a', 'open', request.id), /unavailable/);
-    assert.deepEqual(f.call({ action: 'poll', ready: true }).proposal.proposal, proposal);
+    assert.deepEqual(f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 }).proposal.proposal, proposal);
     assert.throws(() => f.call({ action: 'begin', id: request.id, header: {} }), /differs/);
     f.call({ action: 'progress', id: request.id, state: 'acquiring' });
     f.call({ action: 'progress', id: request.id, state: 'releasing' });
@@ -41,9 +57,9 @@ test('a human review survives a workspace focus pause but still expires with its
   let now = 1000; const f = fixture(() => now);
   try {
     const { id } = await f.sessions.create('session-a', 'Microphone');
-    f.call({ action: 'poll', ready: true, label: 'Selected microphone' });
+    f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 });
     const request = f.sessions.request(id, 'session-a', 'submit', proposal);
-    f.call({ action: 'poll', ready: true, label: 'Selected microphone' });
+    f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 });
     now += 36000;
     assert.equal(f.call({ action: 'check', id: request.id }).cancelled, false);
     assert.equal(f.sessions.status(id, 'session-a').available, true);
@@ -58,8 +74,35 @@ test('an abandoned workspace still closes the isolated server after the bounded 
   let now = 1000; const f = fixture(() => now);
   try {
     const { id } = await f.sessions.create('session-a', 'Microphone');
-    f.call({ action: 'poll', ready: true, label: 'Selected microphone' });
+    f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 });
     now += 180001;
+    await new Promise(resolve => setTimeout(resolve, 2200));
+    assert.equal(f.closed, true);
+    assert.throws(() => f.sessions.status(id, 'session-a'), /unavailable/);
+  } finally { await f.sessions.dispose(); }
+});
+
+test('an active workspace and microphone remain connected past ten minutes', async () => {
+  let now = 1000; const f = fixture(() => now);
+  try {
+    const { id } = await f.sessions.create('session-a', 'Microphone');
+    f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 });
+    now += 600001;
+    f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 });
+    assert.equal(f.sessions.status(id, 'session-a').available, true);
+    await new Promise(resolve => setTimeout(resolve, 2200));
+    assert.equal(f.closed, false);
+    assert.equal(f.sessions.status(id, 'session-a').available, true);
+    assert.equal(f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 }).ready, true);
+  } finally { await f.sessions.dispose(); }
+});
+
+test('an unopened microphone surface cannot be kept alive by workspace polling', async () => {
+  let now = 1000; const f = fixture(() => now);
+  try {
+    const { id } = await f.sessions.create('session-a', 'Microphone');
+    now += 60001;
+    assert.equal(f.sessions.status(id, 'session-a').available, false);
     await new Promise(resolve => setTimeout(resolve, 2200));
     assert.equal(f.closed, true);
     assert.throws(() => f.sessions.status(id, 'session-a'), /unavailable/);
@@ -69,8 +112,8 @@ test('an abandoned workspace still closes the isolated server after the bounded 
 test('active cancellation requires an isolated cleanup acknowledgment and cannot release data', async () => {
   const f = fixture();
   try {
-    const { id } = await f.sessions.create('session-a', 'Microphone'); f.call({ action: 'poll', ready: true, label: 'Selected microphone' });
-    const request = f.sessions.request(id, 'session-a', 'submit', proposal); f.call({ action: 'poll', ready: true });
+    const { id } = await f.sessions.create('session-a', 'Microphone'); f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 });
+    const request = f.sessions.request(id, 'session-a', 'submit', proposal); f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 });
     f.call({ action: 'progress', id: request.id, state: 'acquiring' });
     assert.equal(f.sessions.request(id, 'session-a', 'cancel', request.id).cleanupRequired, true);
     assert.equal(f.sessions.request(id, 'session-a', 'cleanup', request.id).confirmed, false);
@@ -84,8 +127,8 @@ test('active cancellation requires an isolated cleanup acknowledgment and cannot
 test('closing the isolated window fails an outstanding request', async () => {
   const f = fixture();
   try {
-    const { id } = await f.sessions.create('session-a', 'Microphone'); f.call({ action: 'poll', ready: true, label: 'Selected microphone' });
-    const request = f.sessions.request(id, 'session-a', 'submit', proposal); f.call({ action: 'poll', ready: true });
+    const { id } = await f.sessions.create('session-a', 'Microphone'); f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 });
+    const request = f.sessions.request(id, 'session-a', 'submit', proposal); f.call({ action: 'poll', ready: true, label: 'Selected microphone', outputChannels: 1 });
     f.call({ action: 'close' }); assert.equal(f.sessions.status(id, 'session-a').available, false);
     assert.equal(f.sessions.request(id, 'session-a', 'status', request.id).state, 'failed');
   } finally { await f.sessions.dispose(); }

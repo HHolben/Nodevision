@@ -89,12 +89,17 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Select a recording input'; placeholder.disabled = true; fields.source.append(placeholder);
     for (const item of options) { const option = document.createElement('option'); option.value = item.id; const availability = item.availability === 'available' ? '' : item.availability === 'needs-enrollment' ? ' — detected; authorization required' : item.instanceId?.startsWith('browser.media:') ? ' — unavailable' : ` — ${item.availability}`; option.textContent = `${item.name}${availability}`; option.disabled = !['available', 'needs-enrollment'].includes(item.availability); if (item.discoveryOnly) option.dataset.discoveryOnly = 'true'; if (item.diagnostic) option.title = item.diagnostic; fields.source.append(option); }
     fields.source.value = pendingCandidate?.id || selected.source || ''; fields.inputChannel.replaceChildren();
-    const choices = (source?.channels || []).map((channel, index) => [[index], channel]);
-    if (source?.channels.length > 1) choices.push([source.channels.map((_, index) => index), 'All channels']);
+    // Browser microphone channel count is chosen in the trusted authorization
+    // panel. Offer only that approved output here so the editor cannot silently
+    // request a different count after authorization.
+    const browserMicrophone = source?.endpointKind === 'audioinput' && source.instanceId?.startsWith('browser.media:');
+    const choices = browserMicrophone && !source.discoveryOnly && source.channels.length > 1
+      ? [[source.channels.map((_, index) => index), 'All authorized channels']]
+      : (source?.channels || []).map((channel, index) => [[index], channel]);
+    if (!browserMicrophone && source?.channels.length > 1) choices.push([source.channels.map((_, index) => index), 'All channels']);
     for (const [indices, text] of choices) { const option = document.createElement('option'); option.value = indices.join(','); option.textContent = text; fields.inputChannel.append(option); }
     fields.inputChannel.value = selected.channels.join(','); fields.channels.value = String(selected.channels.length);
     const profile = pendingCandidate ? null : environment.resolve(selected.source, selected.instanceId), scope = profile?.kind === 'scope';
-    const browserMicrophone = source?.endpointKind === 'audioinput' && source.instanceId?.startsWith('browser.media:');
     deviceStatus.textContent = !source ? 'No recording input selected.' : browserMicrophone
       ? (source.diagnostic || (source.discoveryOnly ? 'Microphone detected; authorization required.' : 'Microphone ready.'))
       : [source.origin === 'simulated' ? 'Simulated device' : 'Device origin: ' + (source.origin || 'unknown'),

@@ -12,7 +12,9 @@ export function createBrowserMicrophoneSessions({ startOrigin = startBrowserMicr
   const close = async item => { if (!item || item.closed) return; item.closed = true; sessions.delete(item.id); item.queue.disconnect(item.owner); item.queue.dispose(); await item.origin?.close(); };
   const timer = setInterval(() => { for (const item of sessions.values()) {
     if (item.surfaceSeen && !item.lostAt && now() - item.surfaceSeen > surfaceIdleMs) { item.ready = false; item.lostAt = now(); item.queue.disconnect(item.owner); }
-    if (now() - item.lastSeen > workspaceIdleMs || now() - item.created > 600000 || item.lostAt && now() - item.lostAt > 30000) void close(item);
+    // Keep a live, heartbeating surface usable for a new recording. Individual
+    // requests retain their own bounded lifetime in the handoff queue.
+    if (now() - item.lastSeen > workspaceIdleMs || !item.surfaceSeen && now() - item.created > surfaceIdleMs || item.lostAt && now() - item.lostAt > 30000) void close(item);
   } }, 2000); timer.unref?.();
   function lookup(id, credential) {
     const item = sessions.get(id);
@@ -31,7 +33,8 @@ export function createBrowserMicrophoneSessions({ startOrigin = startBrowserMicr
           case 'poll': {
             item.ready = body.ready === true;
             item.selectedLabel = item.ready && typeof body.label === 'string' && body.label.length <= 512 && !/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(body.label) ? body.label : '';
-            if (item.ready && !item.selectedLabel) item.ready = false;
+            item.outputChannels = item.ready && [1, 2].includes(body.outputChannels) ? body.outputChannels : null;
+            if (item.ready && (!item.selectedLabel || !item.outputChannels)) item.ready = false;
             item.surfaceState = ['discovery-required', 'waiting-permission', 'selection-required', 'selecting', 'authorized', 'permission-denied'].includes(body.state) ? body.state : 'discovery-required';
             const proposal = q.poll(peer);
             return { requestedLabel: item.label, proposal, ready: item.ready };
@@ -50,10 +53,10 @@ export function createBrowserMicrophoneSessions({ startOrigin = startBrowserMicr
       try { item.origin = await startOrigin({ companion, ...(frameAncestor ? { frameAncestor } : {}) }); if (disposed || item.closed) { await item.origin.close(); throw Error('Microphone session closed.'); } return { id: item.id, launchUrl: item.origin.launchUrl }; }
       catch (error) { await close(item); throw error; }
     },
-    status(id, credential) { const item = lookup(id, credential); item.lastSeen = now(); return { available: item.ready && now() - item.surfaceSeen < surfaceIdleMs && item.queue.available(), state: item.lostAt ? 'window-disconnected' : item.ready ? 'authorized' : item.surfaceState || 'awaiting-authorization', selectedLabel: item.ready ? item.selectedLabel : '' }; },
+    status(id, credential) { const item = lookup(id, credential); item.lastSeen = now(); return { available: item.ready && now() - item.surfaceSeen < surfaceIdleMs && item.queue.available(), state: item.lostAt ? 'window-disconnected' : item.ready ? 'authorized' : item.surfaceState || 'awaiting-authorization', selectedLabel: item.ready ? item.selectedLabel : '', outputChannels: item.ready ? item.outputChannels : null }; },
     request(id, credential, action, ...args) {
       const item = lookup(id, credential); item.lastSeen = now(); const q = item.queue;
-      if (action === 'submit') { if (!item.ready || now() - item.surfaceSeen >= surfaceIdleMs) throw Error('Authorize the microphone in its isolated window.'); return q.submit(...args); }
+      if (action === 'submit') { if (!item.ready || now() - item.surfaceSeen >= surfaceIdleMs) throw Error('Authorize the microphone in its isolated window.'); if (args[0]?.channels !== item.outputChannels) throw Error('Recording channels must match the authorized microphone output.'); return q.submit(...args); }
       if (action === 'cancel') { const state = q.status(args[0]).state, required = state === 'acquiring'; if (required) item.cleanup.set(args[0], false); q.cancel(args[0]); return { cleanupRequired: required }; }
       if (action === 'cleanup') return { confirmed: item.cleanup.get(args[0]) === true };
       if (!['status', 'stop', 'open', 'read'].includes(action)) throw Error('Invalid workspace microphone operation.');

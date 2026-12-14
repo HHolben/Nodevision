@@ -37,7 +37,9 @@ if (document.querySelector('meta[name="nodevision-browser-handoff"]')) {
   el('handoff-help').textContent = shellOrigin ? 'Choose and authorize a microphone. Afterward, configure the WAV recording and choose Record.' : 'To enable Record here, first click Record in the WAV editor. Return here to approve and start the request. Audio stays here until you explicitly release it to the workspace.';
   for (const id of ['rate-label', 'rate', 'duration-label', 'duration']) el(id).hidden = true;
   companion = createBrowserMicrophoneCompanion({ document, authorization, acquisition: () => acquisition, authorizationStatus: () => authStatus,
-    onReleased: () => { if (shellOrigin) window.parent.postMessage({ type: 'nodevision-microphone-released' }, shellOrigin); } });
+    embedded: Boolean(shellOrigin),
+    onReleased: () => { if (shellOrigin) window.parent.postMessage({ type: 'nodevision-microphone-released' }, shellOrigin); },
+    onDisconnected: () => { if (shellOrigin) window.parent.postMessage({ type: 'nodevision-microphone-invalidated' }, shellOrigin); } });
 }
 acquisition = createMicrophoneAcquisitionUi({ document, authorization, remote: companion,
   ...(shellOrigin ? { requestProposal: () => window.parent.postMessage({ type: 'nodevision-microphone-record-request' }, shellOrigin) } : {}) });

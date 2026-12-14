@@ -51,7 +51,9 @@ export function createMicrophoneAcquisitionUi({ document, authorization, remote,
       wav = createWavRecordingDocument({ id: 'isolated-staging.wav', diskRevision: 'new', bytes: encodeWav({ sampleRate, channels: Array.from({ length: mix ? 1 : selection.channels }, () => new Float32Array()) }) });
       controller = createReviewedRecordingController(wav, { provider: source.createProvider(), onChange(update) {
         if (disposed) return;
-        el('capture-status').textContent = `${update.state}: ${update.frames || 0} frames${update.reason ? ` · ${update.reason}` : ''}`;
+        el('capture-status').textContent = update.state === 'review'
+          ? `Recording finished: ${update.frames || 0} frames. Preparing waveform preview and release…`
+          : `${update.state}: ${update.frames || 0} frames${update.reason ? ` · ${update.reason}` : ''}`;
         if (update.state === 'review') { try { preview(); } catch (error) { el('capture-status').textContent = String(error?.message || error); } }
         remote?.onCaptureChange(update);
         refresh();

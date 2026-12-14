@@ -4,31 +4,52 @@ import assert from 'node:assert/strict';
 import { createBrowserMicrophoneCompanion } from './BrowserMicrophoneCompanion.mjs';
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
-function fixture(responder) {
-  const names=['release','deny-release','proposal','capture-status','requested-microphone','microphone','rate','duration'];
+function fixture(responder, options = {}) {
+  const names=['release','deny-release','proposal','capture-status','requested-microphone','microphone','channels','rate','duration'];
   const elements=Object.fromEntries(names.map(name=>[name,{textContent:'',disabled:false,value:'',selectedOptions:[{textContent:'Input'}],addEventListener(){}}]));
   const document={getElementById:id=>elements[id]};
-  const authorization={state:'authorized',provider:{valid:true},invalidated:0,invalidate(){this.invalidated++;this.state='discovery-required';}};
+  elements.channels.value='1';
+  const authorization={state:'authorized',selected:{channels:1},provider:{valid:true},invalidated:0,invalidate(){this.invalidated++;this.state='discovery-required';}};
   const acquisition={cancelled:0,refresh(){},async cancel(){this.cancelled++;}};
-  let interval, now=1000;
+  let interval, now=1000, cleared=0;
   const saved={fetch:globalThis.fetch,setInterval:globalThis.setInterval,clearInterval:globalThis.clearInterval,now:Date.now};
   globalThis.fetch=async (_url,options)=>responder(JSON.parse(options.body));
-  globalThis.setInterval=fn=>{interval=fn;return 1;};globalThis.clearInterval=()=>{};Date.now=()=>now;
-  const companion=createBrowserMicrophoneCompanion({document,authorization,acquisition:()=>acquisition});
-  return {elements,authorization,acquisition,companion,tick:async ms=>{now+=ms;interval();await flush();await flush();},restore(){companion.dispose();globalThis.fetch=saved.fetch;globalThis.setInterval=saved.setInterval;globalThis.clearInterval=saved.clearInterval;Date.now=saved.now;}};
+  globalThis.setInterval=fn=>{interval=fn;return 1;};globalThis.clearInterval=()=>{cleared++;};Date.now=()=>now;
+  if (options.initialState) authorization.state=options.initialState;
+  const companion=createBrowserMicrophoneCompanion({document,authorization,acquisition:()=>acquisition,onDisconnected:options.onDisconnected,embedded:options.embedded});
+  return {elements,authorization,acquisition,companion,get cleared(){return cleared;},tick:async ms=>{now+=ms;interval();await flush();await flush();},restore(){companion.dispose();globalThis.fetch=saved.fetch;globalThis.setInterval=saved.setInterval;globalThis.clearInterval=saved.clearInterval;Date.now=saved.now;}};
 }
 const json = value => ({ok:true,json:async()=>value});
 
-test('a failed companion request explains recovery and a transient failure can recover', async () => {
-  let offline=false; const f=fixture(()=>{if(offline)throw new TypeError('Failed to fetch');return json({requestedLabel:'Mic',proposal:null});});
+test('heartbeat advertises the authorized output, including a stereo-to-mono mix', async () => {
+  const sent=[]; const f=fixture(body=>{sent.push(body);return json({requestedLabel:'Mic',proposal:null});});
+  try {
+    await flush(); assert.equal(sent.at(-1).outputChannels,1); assert.equal(sent.at(-1).ready,true);
+    f.authorization.selected={channels:2}; f.elements.channels.value='2'; await f.tick(250);
+    assert.equal(sent.at(-1).outputChannels,2); assert.equal(sent.at(-1).ready,true);
+    f.elements.channels.value='mix'; await f.tick(250);
+    assert.equal(sent.at(-1).outputChannels,1); assert.equal(sent.at(-1).ready,true);
+    f.authorization.selected={channels:1}; await f.tick(250);
+    assert.equal(sent.at(-1).outputChannels,null); assert.equal(sent.at(-1).ready,false);
+  } finally {f.restore();}
+});
+
+test('a refused isolated connection stops polling and explains how to reconnect', async () => {
+  let offline=false,calls=0; const f=fixture(()=>{calls++;if(offline)throw new TypeError('Failed to fetch');return json({requestedLabel:'Mic',proposal:null});});
   try {
     await flush();offline=true;await f.tick(60000);
-    assert.match(f.elements['capture-status'].textContent,/retrying/i);assert.equal(f.companion.connected,true);
-    await f.tick(5001);assert.equal(f.companion.connected,false);assert.equal(f.authorization.invalidated,1);
+    assert.equal(f.companion.connected,false);assert.equal(f.authorization.invalidated,1);assert.ok(f.cleared>0);
     assert.match(f.elements['capture-status'].textContent,/return to the WAV editor.*Authorize Microphone/i);
     assert.doesNotMatch(f.elements['capture-status'].textContent,/Failed to fetch/);
-    offline=false;await f.tick(250);assert.equal(f.companion.connected,true);assert.match(f.elements['capture-status'].textContent,/restored/i);
+    const stoppedAt=calls;offline=false;await f.tick(250);assert.equal(calls,stoppedAt,'a dead origin is not polled again');
   } finally {f.restore();}
+});
+
+test('a connection lost before authorization releases the embedded shell for a new session', async () => {
+  let notified=0;
+  const f=fixture(()=>{throw new TypeError('Failed to fetch');},{initialState:'discovery-required',embedded:true,onDisconnected:()=>{notified++;}});
+  try {await flush();assert.equal(f.companion.connected,false);assert.equal(notified,1);assert.match(f.elements['capture-status'].textContent,/Authorize Microphone.*new session/i);await f.tick(250);assert.equal(notified,1);}
+  finally {f.restore();}
 });
 
 test('an expired proposal discards pending work and names the recovery path', async () => {
@@ -39,6 +60,19 @@ test('an expired proposal discards pending work and names the recovery path', as
   });
   try {await flush();await flush();assert.equal(f.acquisition.cancelled,1);assert.match(f.elements.proposal.textContent,/expired.*Return to the WAV editor/i);}
   finally {f.restore();}
+});
+
+test('finished recording points to the explicit release action', async () => {
+  let offered=false;
+  const f=fixture(body=>{
+    if(body.action==='poll') {if(!offered){offered=true;return json({requestedLabel:'Mic',proposal:{id:'request',proposal:{documentId:'a.wav',revision:1,channels:1,sampleRate:48000,duration:1}}});}return json({requestedLabel:'Mic',proposal:null});}
+    return json({cancelled:false});
+  },{embedded:true});
+  try {
+    await flush();await flush();await f.companion.started();f.companion.onCaptureChange({state:'review'});await flush();
+    assert.match(f.elements.proposal.textContent,/Recording finished.*Use recording in WAV editor.*Apply recording/i);
+    assert.equal(f.elements.release.disabled,false);
+  } finally {f.restore();}
 });
 
 test('a failed proposal check is not hidden by successful general polling', async () => {

@@ -3,15 +3,16 @@
 import { parseWavFormat } from '../../public/PanelInstances/Common/Waveform/Wav/WavFormat.mjs';
 import { validateHandoffProposal } from '../handoff/HandoffProposal.mjs';
 
-export function createBrowserMicrophoneCompanion({ document, authorization, acquisition, authorizationStatus = () => authorization.state, onReleased = () => {} }) {
+export function createBrowserMicrophoneCompanion({ document, authorization, acquisition, authorizationStatus = () => authorization.state, onReleased = () => {}, onDisconnected = () => {}, embedded = false }) {
   const el = id => document.getElementById(id); let job, disposed = false, polling = false, releasing = false, releaseReady = false, started = false, failureSince = null, connected = true, draft, draftKey = '', draftSince = 0, draftTimer;
-  const connectionHelp = 'The isolated microphone connection is unavailable. Return to the WAV editor and click Authorize Microphone to open a new window.';
-  const retryHelp = 'The isolated microphone connection was interrupted; retrying. If it does not recover, return to the WAV editor and click Authorize Microphone.';
+  const connectionHelp = embedded ? 'Microphone connection failed. Return to the WAV editor and click Authorize Microphone to start a new session.' : 'The isolated microphone connection is unavailable. Return to the WAV editor and click Authorize Microphone to open a new window.';
+  const retryHelp = 'The microphone connection was interrupted; retrying. If it does not recover, return to the WAV editor and click Authorize Microphone.';
   async function api(body, keepalive = false) {
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 2000);
     try { let response;
+      if (!connected) throw Error(connectionHelp);
       try { response = await fetch('api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', keepalive, signal: abort.signal }); }
-      catch { throw Error(connectionHelp); }
+      catch { const error = Error(connectionHelp); error.connectionLost = true; throw error; }
       if (!response.ok) throw Error(connectionHelp);
       try { return await response.json(); } catch { throw Error(connectionHelp); } }
     finally { clearTimeout(timer); }
@@ -19,9 +20,11 @@ export function createBrowserMicrophoneCompanion({ document, authorization, acqu
   function refresh() { el('release').disabled = !job || !releaseReady || releasing; el('deny-release').disabled = !job || !releaseReady || releasing; acquisition()?.refresh(); }
   async function discard(reason) { job = undefined; releaseReady = false; started = false; releasing = false; await acquisition()?.cancel(); el('proposal').textContent = reason; refresh(); }
   async function poll() {
-    if (disposed || polling) return; polling = true;
+    if (disposed || polling || !connected) return; polling = true;
     try {
-      const response = await api({ action: 'poll', ready: authorization.state === 'authorized' && authorization.provider?.valid === true, state: authorizationStatus(), label: el('microphone').selectedOptions[0]?.textContent || '' });
+      const selected = authorization.selected, channelMode = el('channels').value;
+      const outputChannels = channelMode === 'mix' && selected?.channels === 2 ? 1 : (channelMode === String(selected?.channels) && [1, 2].includes(selected?.channels) ? selected.channels : null);
+      const response = await api({ action: 'poll', ready: authorization.state === 'authorized' && authorization.provider?.valid === true && outputChannels !== null, outputChannels, state: authorizationStatus(), label: el('microphone').selectedOptions[0]?.textContent || '' });
       el('requested-microphone').textContent = `Workspace-reported input: ${response.requestedLabel}. This name is not verified across origins; select the actual microphone below.`;
       if (response.proposal) {
         if (job) throw Error('A second proposal arrived during recording.');
@@ -38,10 +41,11 @@ export function createBrowserMicrophoneCompanion({ document, authorization, acqu
       if (!connected || el('capture-status').textContent === retryHelp) { connected = true; if ([connectionHelp, retryHelp].includes(el('capture-status').textContent)) el('capture-status').textContent = 'Connection restored. Review the microphone selection.'; refresh(); }
     } catch (error) {
       failureSince ??= Date.now();
-      if (Date.now() - failureSince > 5000 && connected) {
+      if ((error.connectionLost || Date.now() - failureSince > 5000) && connected) {
         connected = false;
+        clearInterval(timer);
         if (job) await discard('Workspace connection lost; pending samples discarded.').catch(() => {});
-        authorization.invalidate(); refresh();
+        authorization.invalidate(); try { onDisconnected(); } catch { /* Disconnection remains terminal. */ } refresh();
       }
       if (!disposed) el('capture-status').textContent = connected ? retryHelp : connectionHelp;
     } finally { polling = false; }
@@ -88,9 +92,9 @@ export function createBrowserMicrophoneCompanion({ document, authorization, acqu
     failed,
     onCaptureChange(update) {
       if (!job || !started || releasing) return;
-      if (update.state === 'review' && !releaseReady) { const current = job; started = false; void api({ action: 'progress', id: current.id, state: 'releasing' }).then(() => { if (job === current) { releaseReady = true; refresh(); } }).catch(() => failed('release')); }
+      if (update.state === 'review' && !releaseReady) { const current = job; started = false; void api({ action: 'progress', id: current.id, state: 'releasing' }).then(() => { if (job === current) { releaseReady = true; el('proposal').textContent = embedded ? 'Recording finished. Review the waveform, then click Use recording in WAV editor to make Apply recording available.' : 'Recording finished. Review the waveform and release it to the WAV editor.'; refresh(); } }).catch(() => failed('release')); }
       else if (update.state === 'idle' && update.reason?.includes('failed')) void failed('acquisition');
     },
-    dispose() { if (disposed) return; disposed = true; clearInterval(timer); clearTimeout(draftTimer); void api({ action: 'close' }, true).catch(() => {}); job = undefined; draft = undefined; }
+    dispose() { if (disposed) return; disposed = true; clearInterval(timer); clearTimeout(draftTimer); if (connected) void api({ action: 'close' }, true).catch(() => {}); job = undefined; draft = undefined; }
   });
 }
