@@ -4,6 +4,7 @@
 import ctypes
 import json
 import os
+import subprocess
 import sys
 
 if sys.platform != 'linux' or os.geteuid() == 0 or len(sys.argv) != 1:
@@ -41,11 +42,16 @@ try:
     for name in ('sd_session_is_active', 'sd_session_is_remote'):
         getattr(lib, name).argtypes = [ctypes.c_char_p]
         getattr(lib, name).restype = ctypes.c_int
+    locked = subprocess.run(['/usr/bin/loginctl', 'show-session', session.decode('ascii'), '--property=LockedHint', '--value'],
+                            env={'PATH': '/usr/bin:/bin', 'LANG': 'C'}, capture_output=True, text=True, timeout=3, check=True).stdout.strip()
+    if locked not in ('yes', 'no'):
+        raise RuntimeError('logind session lock state unavailable')
     print(json.dumps({'sessionId': session.decode('ascii'), 'uid': uid.value,
                       'type': string_result('sd_session_get_type', session),
                       'class': string_result('sd_session_get_class', session),
                       'seat': string_result('sd_session_get_seat', session),
                       'active': lib.sd_session_is_active(session),
+                      'locked': 1 if locked == 'yes' else 0,
                       'remote': lib.sd_session_is_remote(session)}))
 finally:
     libc.free(session_ptr)

@@ -2,6 +2,7 @@
 // This module presents browser-local MIDI instrument libraries within the existing mixer panel. Users can import selected multisample files, assign installed libraries to MIDI programs, inspect attribution, and restore synthesized fallback without editing MIDI events.
 import { MIDI_INSTRUMENTS, instrumentForProgram } from './MidiInstruments.mjs';
 import { midiInstrumentLibraries as libraries } from './MidiInstrumentLibraries.mjs';
+import { confirmWorkspace } from '../../../../ui/modals/WorkspaceDialog.mjs';
 
 export function createMidiLibraryPanel() {
   const details = document.createElement('details'); details.dataset.midiLibraries = '';
@@ -37,7 +38,7 @@ export function createMidiLibraryPanel() {
       text.textContent = `${item.name} — ${item.format}, ${item.location}; programs ${item.programs.map(program => program + 1).join(', ')}${item.license ? `; license: ${item.license}` : '; license not specified'}${item.attribution ? `; attribution: ${item.attribution}` : ''} `;
       const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove';
       remove.addEventListener('click', async () => {
-        if (!window.confirm(`Remove ${item.name}? Active notes can finish; future notes will use fallback.`)) return;
+        if (!await confirmWorkspace(`Remove ${item.name}? Active notes can finish; future notes will use fallback.`, { title: 'Remove instrument library', confirmText: 'Remove' }) || !alive || !libraries.list().some(candidate => candidate.id === item.id)) return;
         try { await libraries.remove(item.id); message('Library removed.'); } catch (error) { message(error.message); }
       });
       row.append(text, remove); controls.append(row);

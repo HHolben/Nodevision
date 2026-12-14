@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/ToolbarCallbacks/file/DeleteFile.mjs
 // This module creates the toolbar callback that deletes the selected file entries after user confirmation.
 import { getSelectedFileEntries } from "./fileClipboard.mjs";
+import { showConfirmationDialog, showMessageDialog } from "/ui/modals/InputDialog.mjs";
 
 function normalizePath(value = "") {
   return String(value || "").replace(/^\/+/, "").replace(/\\/g, "/").replace(/\/+/g, "/").trim();
@@ -31,14 +32,19 @@ export default async function DeleteFile() {
   const paths = selectedEntries.map((entry) => entry.path);
 
   if (!paths.length) {
-    alert("No file selected.");
+    await showMessageDialog("No file selected.", { title: "Delete" });
     return;
   }
 
-  const confirmed = confirm(paths.length === 1
+  const confirmed = await showConfirmationDialog(paths.length === 1
     ? "Are you sure you want to delete " + paths[0] + "?"
-    : "Are you sure you want to delete " + paths.length + " selected items?");
+    : "Are you sure you want to delete " + paths.length + " selected items?", { title: "Delete", confirmText: "Delete" });
   if (!confirmed) return;
+  const key = entries => JSON.stringify(entries.map(entry => [normalizePath(entry.path), Boolean(entry.isDirectory)]).sort((a, b) => a[0].localeCompare(b[0])));
+  if (key(filterNestedDeleteEntries(getSelectedFileEntries())) !== key(selectedEntries)) {
+    await showMessageDialog("The selection changed. Select the items again before deleting.", { title: "Delete cancelled" });
+    return;
+  }
 
   const errors = [];
   for (const selectedFile of paths) {
@@ -67,6 +73,6 @@ export default async function DeleteFile() {
 
   if (errors.length) {
     console.error("Failed to delete some files:", errors);
-    alert("Some files could not be deleted:" + String.fromCharCode(10) + errors.join(String.fromCharCode(10)));
+    await showMessageDialog("Some files could not be deleted:" + String.fromCharCode(10) + errors.join(String.fromCharCode(10)), { title: "Delete failed" });
   }
 }

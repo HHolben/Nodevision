@@ -124,6 +124,19 @@ test('a complete listing invalidates a disappeared endpoint and cancels an activ
   } finally { c.dispose(); }
 });
 
+test('a duplicate endpoint appearing during acquisition invalidates the lease and cancels the worker', async () => {
+  const c = setup(), f = fixture('wait'); c.grant();
+  try {
+    const session = c.enrollment.createSession({ principal: c.principal, sampleRate: 8000, frames: 8, spawnProcess: f.spawn });
+    await session.start();
+    assert.equal(c.enrollment.reconcile({ backend: 'PortAudio / python-sounddevice', devices: [selected, { ...selected, index: 8 }] }), false);
+    await session.closed;
+    assert.equal(session.state, 'faulted'); assert.equal(session.cleanupStatus, 'adapter-stop-completed');
+    assert.throws(() => session.takeResult(), /unavailable/); assert.equal(f.closes, 1);
+    assert.equal(c.enrollment.reconcile({ backend: 'PortAudio / python-sounddevice', devices: [selected] }), false);
+  } finally { c.dispose(); }
+});
+
 test('failed startup does not claim that resource cleanup was confirmed', async () => {
   const c = setup(), f = fixture('startup-failure'); c.grant();
   try {

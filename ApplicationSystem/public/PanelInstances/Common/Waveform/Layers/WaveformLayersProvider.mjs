@@ -4,13 +4,14 @@ import { createAssignmentControls } from './WaveformAssignmentControls.mjs';
 import { createTransformControls } from './WaveformTransformControls.mjs';
 import { renderFlatLayerPanel } from '../../Layers/LayerPanelSurface.mjs';
 import { renderWaveformRecordingInputs } from './WaveformRecordingInputs.mjs';
+import { promptWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 export function createWaveformLayersProvider(layers, recordingSelection = null) {
   const hosts = new Set();
   function render(host) {
     renderFlatLayerPanel({ panelEl: host, layers: layers.list(), titleText: 'Waveform layers', activeLayerId: layers.selected(), reverse: false,
       getLayerName: layer => layer.name, onSelectLayer: layer => layers.select(layer.id), onToggleVisible: layer => layers.visibility(layer.id, !layer.visible),
       onMoveLayerUp: layer => layers.move(layer.id, -1), onMoveLayerDown: layer => layers.move(layer.id, 1),
-      onRenameLayer: layer => { const name = window.prompt('Rename layer:', layer.name); if (name?.trim()) layers.rename(layer.id, name); },
+      onRenameLayer: async layer => { const previousName = layer.name; const name = await promptWorkspace('Rename layer:', previousName, { title: 'Rename layer' }); if (name?.trim() && hosts.has(host) && layers.list().some(current => current.id === layer.id && current.name === previousName)) layers.rename(layer.id, name); },
       onDeleteLayer: layer => layers.remove(layer.id), onAddLayer: () => { const id = layers.selected(); if (id) layers.duplicate(id); }, addDisabled: !layers.selected(), addTitle: 'Duplicate selected layer',
       renderLayerDetails(wrapper, layer) {
         const info = document.createElement('div'), channel = layers.resolve(layer.source); info.textContent = `Source: ${layers.document.title || layers.document.id} — ${channel.name}`;

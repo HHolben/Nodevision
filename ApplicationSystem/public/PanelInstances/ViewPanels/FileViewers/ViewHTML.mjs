@@ -15,7 +15,7 @@ export async function renderFile(path, viewPanel, iframe, serverBase, options = 
   const ownsContext=()=>!options.background||window.activeCell?.contains(viewPanel)&&!viewPanel.closest('[hidden],[aria-hidden="true"]');
   viewPanel._dispose?.();
   restrictDocumentFrame(iframe);
-  const releaseZoom = installHtmlFrameZoom(viewPanel, iframe);
+  let releaseZoom = () => {};
   let disposed = false, prepared, previewId, renewalTimer, previewLoaded = false, releaseScores = () => {}, releaseNavigation = () => {};
   const controller = new AbortController();
   const releasePreview = id => { if (id) fetch(`/api/html-image-previews/${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'same-origin', keepalive: true }).catch(() => {}); };
@@ -37,6 +37,7 @@ export async function renderFile(path, viewPanel, iframe, serverBase, options = 
   iframe.style.height = "100%";
   iframe.style.border = "none";
   iframe.style.display = "block";
+  releaseZoom = installHtmlFrameZoom(viewPanel, iframe, { htmlViewer: true });
 
   // Reset previous layer context when switching files
   if(ownsContext())window.HTMLViewLayersContext = null;

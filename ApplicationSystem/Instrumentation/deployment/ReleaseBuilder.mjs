@@ -44,6 +44,7 @@ const files = [
   'ApplicationSystem/Instrumentation/deployment/ProtectedSessionDiagnostics.mjs',
   'ApplicationSystem/Instrumentation/deployment/FedoraPreflight.mjs',
   'ApplicationSystem/Instrumentation/deployment/ReleaseVerifier.mjs',
+  'ApplicationSystem/Instrumentation/deployment/NativeReleaseFiles.mjs',
   'ApplicationSystem/Instrumentation/deployment/SignedReleaseVerifier.mjs',
   'ApplicationSystem/Instrumentation/deployment/ReleaseOwnership.mjs',
   'ApplicationSystem/Instrumentation/deployment/ProtectedIpcSession.mjs',

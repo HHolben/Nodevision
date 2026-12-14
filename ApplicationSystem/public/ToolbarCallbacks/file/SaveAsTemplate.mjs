@@ -2,6 +2,7 @@
 // Toolbar callback for File -> Save As Template.
 
 import { showInputDialog } from "/ui/modals/InputDialog.mjs";
+import { alertWorkspace } from "/ui/modals/WorkspaceDialog.mjs";
 import { basename, saveFileAsTemplate } from "/TemplateSystem/TemplateApi.mjs";
 
 function normalizeNotebookPath(value = "") {
@@ -46,7 +47,7 @@ export async function saveSelectedFileAsTemplate() {
   try {
     const sourcePath = resolveSelectedFilePath();
     if (!sourcePath) {
-      alert("Select a file before saving it as a template.");
+      await alertWorkspace("Select a file before saving it as a template.", { title: 'Save As Template' });
       return;
     }
 
@@ -62,15 +63,16 @@ export async function saveSelectedFileAsTemplate() {
       returnTrimmed: true,
     });
     if (!filename) return;
+    if (resolveSelectedFilePath() !== sourcePath) { await alertWorkspace('The selected file changed. Select it again before saving a template.', { title: 'Save cancelled' }); return; }
 
     const result = await saveFileAsTemplate({ sourcePath, filename });
     document.dispatchEvent(new CustomEvent("refreshTemplates", {
       detail: { templatePath: result.templatePath },
     }));
-    alert(`Saved template: ${result.templatePath || filename}`);
+    await alertWorkspace(`Saved template: ${result.templatePath || filename}`, { title: 'Save As Template' });
   } catch (err) {
     console.error("Save as template failed:", err);
-    alert(`Save as template failed: ${err?.message || err}`);
+    await alertWorkspace(`Save as template failed: ${err?.message || err}`, { title: 'Save As Template' });
   }
 }
 

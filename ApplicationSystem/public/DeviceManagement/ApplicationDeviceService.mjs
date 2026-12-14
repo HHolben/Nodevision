@@ -24,33 +24,37 @@ export function createApplicationDeviceService(environment = globalThis) {
   const media = createMediaDiscovery(environment);
   const handle = registry.admin.registerProvider({ id: 'browser.media', name: media.info.name, interfaceVersion: '1.0', origins: ['unknown'], transports: [], implementationTypes: [], operations: [], discovery: 'manual' });
   handle.registerAdapter({ id: 'media-endpoints', name: 'Browser media enumeration', interfaceVersion: '1.0' });
-  let disposed = false, requested = false, pending = false;
+  let disposed = false, requested = false, pending = false; const mediaListeners = new Set();
   let unlisten = () => {};
   const disposeMedia = media.dispose.bind(media);
   media.dispose = () => { unlisten(); disposeMedia(); handle.deregister(); };
   const reconciler = createDiscoveryReconciler(handle, 'media-endpoints');
   const mediaBindings = createTrustedMediaBindings({ registry: registry.reader, reconciler, environment });
   discovery.register(media, reconciler);
+  async function refreshMedia(mode = 'passive') {
+    try { return await discovery.refresh('browser.media', mode); }
+    finally { for (const listener of [...mediaListeners]) { try { listener(); } catch { /* Observers cannot change discovery results. */ } } }
+  }
   unlisten = media.subscribe(() => {
     if (disposed || !requested || pending) return;
     pending = true;
     discovery.cancel('browser.media');
     queueMicrotask(() => {
       pending = false;
-      if (!disposed && requested) discovery.refresh('browser.media').catch(() => {});
+      if (!disposed && requested) refreshMedia().catch(() => {});
     });
   });
   const consumer = Object.freeze({
     providers: () => discovery.list(),
     status: id => discovery.status(id),
-    refresh(id, mode = 'passive') { requested = requested || id === 'browser.media'; return discovery.refresh(id, mode); },
+    refresh(id, mode = 'passive') { requested = requested || id === 'browser.media'; return id === 'browser.media' ? refreshMedia(mode) : discovery.refresh(id, mode); },
     cancel: id => discovery.cancel(id),
     get: id => registry.reader.get(id), list: () => registry.reader.list(),
     query: query => registry.reader.query(query), queryChannels: query => registry.reader.queryChannels(query),
     subscribe: listener => registry.reader.subscribe(listener),
     permissions: permissions.consumer
   });
-  const authorizePlatformMedia = createMediaAuthorization(environment, permissions.admin, () => disposed, () => discovery.refresh('browser.media'));
+  const authorizePlatformMedia = createMediaAuthorization(environment, permissions.admin, () => disposed, () => refreshMedia());
   const enrolled = new WeakSet();
   async function authorizeMedia(principal, kind) {
     const result = await authorizePlatformMedia(principal, kind);
@@ -58,9 +62,10 @@ export function createApplicationDeviceService(environment = globalThis) {
     return result;
   }
   return Object.freeze({ consumer, trusted: Object.freeze({ registryAdmin: registry.admin, discovery, permissionAdmin: permissions.admin, authorizeMedia,
+    observedMediaRuntimeIds: () => reconciler.observedRuntimeIds(), subscribeMediaDiscovery(listener) { mediaListeners.add(listener); return () => mediaListeners.delete(listener); },
     createBoundConsumer: (principal, providerId) => createScopedDeviceConsumer(consumer, permissions.admin, principal, providerId),
     runProtected: (principal, operation, parameters, callback) => runProtectedOperation(permissions.admin, principal, operation, parameters, callback),
     configureMicrophone(principal, runtimeId, channels) { if (!enrolled.has(principal) || !permissions.admin.isPrincipalActive(principal)) throw new Error('Live microphone discovery enrollment is required'); return reconciler.configureMicrophone(runtimeId, channels); },
     openSampledSignalSession: acquisitions.open, openSampledSignalOutputSession: outputs.open, bindMicrophone: mediaBindings.bind, prepareAcquisitionReview: reviews.prepare }),
-    dispose() { if (disposed) return; disposed = true; reviews.dispose(); acquisitions.dispose(); outputs.dispose(); mediaBindings.dispose(); unlisten(); discovery.dispose(); permissions.dispose(); registry.admin.dispose(); } });
+    dispose() { if (disposed) return; disposed = true; mediaListeners.clear(); reviews.dispose(); acquisitions.dispose(); outputs.dispose(); mediaBindings.dispose(); unlisten(); discovery.dispose(); permissions.dispose(); registry.admin.dispose(); } });
 }

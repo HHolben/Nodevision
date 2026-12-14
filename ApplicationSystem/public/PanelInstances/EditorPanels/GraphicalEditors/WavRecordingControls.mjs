@@ -14,22 +14,26 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     input.value = value; wrap.appendChild(input); box.appendChild(wrap); fields[key] = input;
   }
   field('source', 'Input device', '', 'generator', selection.sources().map(source => [source.id, source.name]));
-  const refreshUsb = document.createElement('button'); refreshUsb.type = 'button'; refreshUsb.dataset.wavAction = 'refresh-usb'; refreshUsb.textContent = 'Refresh USB inputs'; box.appendChild(refreshUsb);
-  const usbLabel = document.createElement('label'); usbLabel.textContent = 'Discovered USBTMC instrument ';
-  const usbSelect = document.createElement('select'); usbSelect.dataset.wavField = 'usb-candidate'; usbLabel.appendChild(usbSelect); box.appendChild(usbLabel);
+  const authorizeMicrophone = document.createElement('button'); authorizeMicrophone.type = 'button'; authorizeMicrophone.dataset.wavAction = 'authorize-microphone'; authorizeMicrophone.textContent = 'Authorize Microphone'; authorizeMicrophone.hidden = true; box.appendChild(authorizeMicrophone);
+  const refreshUsb = document.createElement('button'); refreshUsb.type = 'button'; refreshUsb.dataset.wavAction = 'refresh-usb'; refreshUsb.textContent = 'Refresh inputs'; box.appendChild(refreshUsb);
   const enrollUsb = document.createElement('button'); enrollUsb.type = 'button'; enrollUsb.dataset.wavAction = 'enroll-usb'; enrollUsb.textContent = 'Review selected USB device'; box.appendChild(enrollUsb);
   field('inputChannel', 'Input channels', '', '0', [['0', 'Signal output']]);
-  field('shape', 'Signal shape', '', 'sine', [['sine', 'Simulated sine'], ['square', 'Simulated square'], ['silence', 'Simulated silence'], ['constant', 'Simulated constant']]);
+  field('shape', 'Signal shape', '', 'sine', [['sine', 'Sine'], ['square', 'Square'], ['silence', 'Silence'], ['constant', 'Constant']]);
   field('frequency', 'Frequency (Hz)', 'number', '440'); field('amplitude', 'Amplitude', 'number', '0.5');
   field('rate', 'Requested source sample rate (Hz)', 'number', '48000'); fields.channels = { value: '1', disabled: false };
+  field('wavRate', 'WAV sample rate', '', 'keep', [['keep', 'Keep WAV rate'], ['adopt', 'Adopt source rate (empty WAV only)']]);
   field('scopeScale', 'Scope ± full scale (V)', 'number', '1');
   field('scopeRateMode', 'Scope rate conversion', '', 'preserve', [['preserve', 'Preserve source timing'], ['resample', 'Resample to WAV rate']]);
   field('duration', 'Duration (seconds)', 'number', '1');
   field('mode', 'Mode', '', 'overwrite', [['overwrite', 'Overwrite at caret'], ['append', 'Append']]);
   field('start', 'Caret / start (seconds)', 'number', '0'); field('destination', 'First destination channel', 'number', '1');
   const scopeInfo = document.createElement('p'); scopeInfo.textContent = 'Synthetic scope calibration: the selected amplitude is the gain in volts, offset is 0 V, and CH2 has a 90° phase shift. Both channels share one simulated acquisition. Values outside the chosen full scale are rejected; resampling is explicit.'; box.append(scopeInfo);
-  const info = document.createElement('div'); info.dataset.wavRecording = 'status'; info.textContent = 'Choose simulated settings and start.'; box.appendChild(info);
+  const info = document.createElement('div'); info.dataset.wavRecording = 'status'; info.textContent = 'Choose a recording input.'; box.appendChild(info);
   const deviceStatus = document.createElement('p'); deviceStatus.dataset.wavRecording = 'device-status'; box.appendChild(deviceStatus);
+  const microphoneNotice = document.createElement('p'); const inShell = Boolean(new URL(window.location.href).searchParams.get('nodevisionShell')); const microphoneHelp = inShell ? 'In Brave, open this workspace’s site controls, choose Site settings, and set Microphone to Ask or Block. Allow the recording panel when prompted.' : 'In Brave, open this workspace’s site controls, choose Site settings, and set Microphone to Ask or Block. Allow the separate Nodevision microphone window when prompted.';
+  microphoneNotice.textContent = `If you previously allowed this workspace to use the microphone: ${microphoneHelp}`; microphoneNotice.hidden = true; box.appendChild(microphoneNotice);
+  let microphonePermission, permissionUpdate;
+  if (navigator.permissions?.query) navigator.permissions.query({ name: 'microphone' }).then(result => { if (disposed) return; microphonePermission = result; permissionUpdate = () => { microphoneNotice.textContent = result.state === 'granted' ? `This workspace currently has microphone permission. ${microphoneHelp}` : `If you previously allowed this workspace to use the microphone: ${microphoneHelp}`; }; result.addEventListener?.('change', permissionUpdate); permissionUpdate(); }).catch(() => {});
   const liveCanvas = document.createElement('canvas'), liveInfo = document.createElement('div');
   liveCanvas.width = 360; liveCanvas.height = 80; liveCanvas.setAttribute('aria-label', 'Recording waveform preview'); liveInfo.dataset.wavRecording = 'preview'; box.append(liveCanvas, liveInfo);
   const live = createLiveRecordingPreview(document, { canvas: liveCanvas, info: liveInfo }); let liveToken;
@@ -38,7 +42,7 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   for (const [id, text] of [['start', 'Start simulated recording'], ['stop', 'Stop'], ['apply', 'Apply recording'], ['cancel', 'Discard recording'], ['undo', 'Undo recording'], ['redo', 'Redo recording'], ['close', 'Close controls']]) {
     const button = document.createElement('button'); button.type = 'button'; button.dataset.wavAction = id; button.textContent = text; button.addEventListener('click', () => actions[id](fields)); box.appendChild(button); buttons[id] = button;
   }
-  const importHelp = document.createElement('p'); importHelp.textContent = 'To use a protected recording, export a WAV from the protected instrumentation window and select it below. Select its matching microphone or scope manifest first if available. Physical recording requires an authorized protected session; this editor records simulated inputs.'; box.appendChild(importHelp);
+  const importHelp = document.createElement('p'); importHelp.textContent = 'To use a protected recording, export a WAV from the protected instrumentation window and select it below. Select its matching microphone or scope manifest first if available. Detected physical inputs require authorization and a connected acquisition provider.'; box.appendChild(importHelp);
   const importLabel = document.createElement('label'); importLabel.textContent = 'Import an explicitly exported PCM16 WAV segment ';
   const importInput = document.createElement('input'); importInput.type = 'file'; importInput.accept = 'audio/wav,.wav'; importInput.dataset.wavAction = 'import';
   importInput.addEventListener('change', event => actions.import(event, fields)); importLabel.appendChild(importInput);
@@ -49,59 +53,73 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   const attachInput = document.createElement('input'); attachInput.type = 'file'; attachInput.accept = 'application/json,.json'; attachInput.dataset.wavAction = 'import-manifest-attach'; attachInput.addEventListener('change', event => actions.attachManifest(event)); attachLabel.appendChild(attachInput); box.appendChild(attachLabel);
   const manifestStatus = document.createElement('div'); manifestStatus.dataset.wavRecording = 'manifest-status'; box.appendChild(manifestStatus);
   panel.appendChild(box);
-  let state = 'idle', lastSource, refreshing = false, disposed = false;
-  refreshUsb.addEventListener('click', async () => {
+  let state = 'idle', lastSource, refreshing = false, disposed = false, pendingCandidate, initialRefresh = false;
+  const refreshInputs = async () => {
     if (disposed || refreshing || state !== 'idle') return;
-    refreshing = true; refreshUsb.disabled = enrollUsb.disabled = usbSelect.disabled = buttons.start.disabled = fields.source.disabled = true; info.textContent = 'Refreshing USB inputs…';
-    try { const message = await environment.refreshUsbInputs(); if (!disposed) info.textContent = message; }
-    catch (error) { if (!disposed) info.textContent = error?.message || 'USB discovery failed.'; }
+    refreshing = true; refreshUsb.disabled = enrollUsb.disabled = buttons.start.disabled = fields.source.disabled = true; info.textContent = 'Refreshing inputs…';
+    try { const message = await environment.refreshInputs(); if (!disposed) info.textContent = message; }
+    catch (error) { if (!disposed) info.textContent = error?.message || 'Input discovery failed.'; }
     finally { refreshing = false; if (!disposed) { refreshUsb.disabled = state !== 'idle'; fields.source.disabled = state !== 'idle'; syncSelection(); } }
+  };
+  refreshUsb.addEventListener('click', refreshInputs);
+  authorizeMicrophone.addEventListener('click', async event => {
+    if (disposed || refreshing || state !== 'idle') return;
+    const selected = selection.snapshot(), source = selection.sources().find(item => item.id === selected.source && item.instanceId === selected.instanceId);
+    if (!source?.discoveryOnly) { info.textContent = 'Select a detected browser microphone first.'; return; }
+    try { info.textContent = await environment.authorizeMicrophone(event, source); }
+    catch (error) { if (!disposed) info.textContent = error?.message || 'Microphone authorization failed.'; }
   });
   enrollUsb.addEventListener('click', async () => {
     if (disposed || refreshing || state !== 'idle') return;
-    const choice = selection.sources().find(item => item.id === usbSelect.value && item.origin === 'physical' && item.availability === 'needs-enrollment');
+    const choice = selection.sources().find(item => item.id === pendingCandidate?.id && item.instanceId === pendingCandidate.instanceId && item.origin === 'physical' && item.availability === 'needs-enrollment');
     if (!choice) { info.textContent = 'Select a discovered USB device first.'; return; }
-    refreshing = true; refreshUsb.disabled = enrollUsb.disabled = usbSelect.disabled = buttons.start.disabled = fields.source.disabled = true; info.textContent = 'Waiting for trusted USB device review…';
+    refreshing = true; refreshUsb.disabled = enrollUsb.disabled = buttons.start.disabled = fields.source.disabled = true; info.textContent = 'Waiting for trusted USB device review…';
     try { const message = await environment.enrollUsbInput(choice.id, choice.instanceId); if (!disposed) info.textContent = message; }
     catch (error) { if (!disposed) info.textContent = error?.message || 'USB enrollment failed.'; }
     finally { refreshing = false; if (!disposed) { refreshUsb.disabled = fields.source.disabled = state !== 'idle'; syncSelection(); } }
   });
-  usbSelect.addEventListener('change', () => { enrollUsb.disabled = state !== 'idle' || refreshing || !usbSelect.value; });
   const syncSelection = () => {
-    const selected = selection.snapshot(), source = selection.sources().find(item => item.id === selected.source);
-    const usbCandidates = selection.sources().filter(item => item.origin === 'physical' && item.availability === 'needs-enrollment'), previousUsb = usbSelect.value;
-    usbSelect.replaceChildren(); const usbPlaceholder = document.createElement('option'); usbPlaceholder.value = ''; usbPlaceholder.textContent = usbCandidates.length ? 'Select a detected USBTMC instrument' : 'No USBTMC instruments discovered'; usbSelect.append(usbPlaceholder);
-    for (const item of usbCandidates) { const option = document.createElement('option'); option.value = item.id; option.textContent = item.name; usbSelect.append(option); }
-    usbSelect.value = usbCandidates.some(item => item.id === previousUsb) ? previousUsb : '';
-    usbSelect.disabled = state !== 'idle' || refreshing || !usbCandidates.length; enrollUsb.disabled = state !== 'idle' || refreshing || !usbSelect.value;
+    const selected = selection.snapshot(), options = selection.sources();
+    if (pendingCandidate && !options.some(item => item.id === pendingCandidate.id && item.instanceId === pendingCandidate.instanceId && item.availability === 'needs-enrollment')) pendingCandidate = null;
+    const source = options.find(item => item.id === (pendingCandidate?.id || selected.source));
+    authorizeMicrophone.hidden = !source?.discoveryOnly; authorizeMicrophone.disabled = state !== 'idle' || refreshing || authorizeMicrophone.hidden;
+    microphoneNotice.hidden = inShell || source?.endpointKind !== 'audioinput';
+    enrollUsb.hidden = !pendingCandidate || source?.origin !== 'physical'; enrollUsb.disabled = state !== 'idle' || refreshing || enrollUsb.hidden;
     fields.source.replaceChildren();
     const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Select a recording input'; placeholder.disabled = true; fields.source.append(placeholder);
-    for (const item of selection.sources()) { const option = document.createElement('option'); option.value = item.id; option.textContent = `${item.name}${item.availability === 'available' ? '' : item.availability === 'needs-enrollment' ? ' — discovered; not authorized for recording' : ` — ${item.availability}`}`; option.disabled = item.availability !== 'available'; if (item.diagnostic) option.title = item.diagnostic; fields.source.append(option); }
-    fields.source.value = selected.source || ''; fields.inputChannel.replaceChildren();
+    for (const item of options) { const option = document.createElement('option'); option.value = item.id; const availability = item.availability === 'available' ? '' : item.availability === 'needs-enrollment' ? ' — detected; authorization required' : item.instanceId?.startsWith('browser.media:') ? ' — unavailable' : ` — ${item.availability}`; option.textContent = `${item.name}${availability}`; option.disabled = !['available', 'needs-enrollment'].includes(item.availability); if (item.discoveryOnly) option.dataset.discoveryOnly = 'true'; if (item.diagnostic) option.title = item.diagnostic; fields.source.append(option); }
+    fields.source.value = pendingCandidate?.id || selected.source || ''; fields.inputChannel.replaceChildren();
     const choices = (source?.channels || []).map((channel, index) => [[index], channel]);
     if (source?.channels.length > 1) choices.push([source.channels.map((_, index) => index), 'All channels']);
     for (const [indices, text] of choices) { const option = document.createElement('option'); option.value = indices.join(','); option.textContent = text; fields.inputChannel.append(option); }
     fields.inputChannel.value = selected.channels.join(','); fields.channels.value = String(selected.channels.length);
-    const profile = environment.resolve(selected.source, selected.instanceId), scope = profile?.kind === 'scope';
-    deviceStatus.textContent = !source ? 'No recording input selected.' : [source.origin === 'simulated' ? 'Simulated device' : 'Device origin: ' + (source.origin || 'unknown'),
+    const profile = pendingCandidate ? null : environment.resolve(selected.source, selected.instanceId), scope = profile?.kind === 'scope';
+    const browserMicrophone = source?.endpointKind === 'audioinput' && source.instanceId?.startsWith('browser.media:');
+    deviceStatus.textContent = !source ? 'No recording input selected.' : browserMicrophone
+      ? (source.diagnostic || (source.discoveryOnly ? 'Microphone detected; authorization required.' : 'Microphone ready.'))
+      : [source.origin === 'simulated' ? 'Simulated device' : 'Device origin: ' + (source.origin || 'unknown'),
       `availability: ${source.availability}`, source.connection ? `connection: ${source.connection}` : null,
       source.operation ? `device state: ${source.operation}` : null, source.authorization ? `device authorization: ${source.authorization} (acquisition review still required)` : null,
       source.adapterImplemented === true ? 'adapter implemented' : source.adapterImplemented === false ? 'no acquisition adapter' : null,
-      source.origin !== 'simulated' ? 'physical deployment and recording authorization must be independently verified' : null].filter(Boolean).join(' · ') + '.';
-    fields.inputChannel.disabled = state !== 'idle' || !source; buttons.start.disabled = state !== 'idle' || refreshing || !source || !profile;
+      pendingCandidate ? 'recording authorization required' : null, source.diagnostic || null].filter(Boolean).join(' · ') + '.';
+    fields.inputChannel.disabled = state !== 'idle' || Boolean(pendingCandidate) || !source || !source.channels.length; buttons.start.disabled = state !== 'idle' || refreshing || !source || !profile;
+    buttons.start.hidden = profile?.embedded === true;
     fields.shape.closest('label').hidden = profile?.kind !== 'generator'; fields.scopeScale.closest('label').hidden = fields.scopeRateMode.closest('label').hidden = !scope;
-    fields.frequency.closest('label').hidden = fields.amplitude.closest('label').hidden = profile?.mode === 'reviewed' && profile?.kind !== 'generator';
+    fields.frequency.closest('label').hidden = fields.amplitude.closest('label').hidden = Boolean(source?.discoveryOnly || profile?.mode === 'reviewed' && profile?.kind !== 'generator');
     scopeInfo.hidden = !scope;
     if (scope) scopeInfo.textContent = profile.mode === 'reviewed' ? (profile.description || 'Choose a voltage full scale and an explicit rate mode before reviewing this acquisition.') : 'Synthetic scope calibration: the selected amplitude is the gain in volts, offset is 0 V, and CH2 has a 90° phase shift. Both channels share one simulated acquisition. Values outside the chosen full scale are rejected; resampling is explicit.';
     fields.amplitude.parentNode.firstChild.nodeValue = scope ? 'Scope amplitude (V) ' : 'Amplitude ';
-    buttons.start.textContent = profile?.mode === 'reviewed' ? 'Review acquisition' : 'Start simulated recording';
+    buttons.start.textContent = profile?.startLabel || (profile?.mode === 'reviewed' ? 'Review acquisition' : profile?.kind === 'generator' ? 'Start virtual generator' : 'Start recording');
     if (state === 'idle' && selected.source !== lastSource && profile?.mode === 'reviewed') fields.duration.value = String(profile.defaultDuration ?? 0.1);
-    if (state === 'idle' && selected.source !== lastSource) info.textContent = !selected.source ? 'The selected recording input is unavailable. Select an available source.' : !profile ? 'This input has no approved acquisition adapter; compatibility is unverified.' : profile.mode === 'reviewed' ? 'Review the selected input and acquisition settings before starting.' : scope ? 'Simulated scope amplitude is in volts; choose a full-scale voltage and explicit rate mode. Multichannel capture shares one simulated acquisition.' : 'Choose simulated settings and start.';
+    if (state === 'idle' && selected.source !== lastSource) info.textContent = !selected.source ? 'The selected recording input is unavailable. Select an available source.' : !profile ? (source?.diagnostic || 'This input has no approved acquisition adapter; compatibility is unverified.') : profile.mode === 'reviewed' ? 'Review the selected input and acquisition settings before starting.' : scope ? 'Simulated scope amplitude is in volts; choose a full-scale voltage and explicit rate mode. Multichannel capture shares one simulated acquisition.' : 'Choose generator settings and start.';
+    if (state === 'idle' && profile?.embedded && info.textContent === 'Complete microphone authorization in the recording panel.') info.textContent = 'Microphone ready. Set the recording options and use Record below.';
     lastSource = selected.source;
+    queueMicrotask(() => { if (!disposed) actions.publish?.(fields); });
   };
-  fields.source.addEventListener('change', () => { selection.select(fields.source.value); const selected = selection.snapshot(), profile = environment.resolve(selected.source, selected.instanceId); if (profile?.defaultChannels) selection.selectChannels(profile.defaultChannels); });
+  fields.source.addEventListener('change', () => { const item = selection.sources().find(source => source.id === fields.source.value); void environment.closeOtherMicrophone?.(item?.id, item?.instanceId); if (item?.availability === 'needs-enrollment' && !item.discoveryOnly) { pendingCandidate = { id: item.id, instanceId: item.instanceId }; selection.clear(); syncSelection(); info.textContent = item.diagnostic || 'This input requires authorization before recording.'; return; } pendingCandidate = null; selection.select(fields.source.value); const selected = selection.snapshot(), profile = environment.resolve(selected.source, selected.instanceId); if (profile?.defaultChannels) selection.selectChannels(profile.defaultChannels); syncSelection(); });
   fields.inputChannel.addEventListener('change', () => selection.selectChannels(fields.inputChannel.value.split(',').map(Number)));
-  const unsubscribe = selection.subscribe(syncSelection); syncSelection();
+  for (const input of Object.values(fields)) if (input?.addEventListener) { input.addEventListener('input', () => actions.publish?.(fields)); input.addEventListener('change', () => actions.publish?.(fields)); }
+  const unsubscribe = selection.subscribe(event => { if (event?.type === 'selected' || event?.type === 'invalidated') pendingCandidate = null; const selected = selection.snapshot(), profile = environment.resolve(selected.source, selected.instanceId); if (!selected.locked && selected.source && !selected.channels.length && profile?.defaultChannels) { selection.selectChannels(profile.defaultChannels); return; } syncSelection(); }); syncSelection();
   recordButton.addEventListener('click', () => actions.openToolbar());
   return { box, fields, info, buttons, setStatus(text) { info.textContent = text; }, setManifestStatus(text) { manifestStatus.textContent = text; },
     startPreview(settings) { liveToken = live.start({ channels: settings.channels, sampleRate: settings.sampleRate, maxFrames: Math.round(settings.sampleRate * settings.duration),
@@ -109,9 +127,9 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     appendSamples(batch) { live.append(batch, liveToken); }, clearPreview() { live.clear(); liveToken = undefined; },
     resetDefaults() { actions.open(fields); },
     prepareOpen() { actions.prepareOpen(fields); },
-    show() { box.hidden = false; },
-    hide() { box.hidden = true; },
-    mount(host) { host.append(box); box.hidden = false; return () => { if (box.parentNode === host) { box.hidden = true; panel.append(box); } }; },
-    setState(next) { state = next; for (const input of Object.values(fields)) input.disabled = state !== 'idle'; refreshUsb.disabled = state !== 'idle' || refreshing; importInput.disabled = metadataExport.disabled = attachInput.disabled = state !== 'idle'; buttons.stop.disabled = state !== 'recording'; buttons.apply.disabled = state !== 'review'; buttons.cancel.disabled = !['recording', 'review'].includes(state); buttons.undo.disabled = buttons.redo.disabled = buttons.close.disabled = state !== 'idle'; selection.setLocked(state !== 'idle'); syncSelection(); },
-    dispose() { disposed = true; unsubscribe(); live.clear(); box.remove(); } };
+    show() { box.hidden = false; actions.publish?.(fields); },
+    hide() { box.hidden = true; actions.publish?.(fields); },
+    mount(host) { host.append(box); box.hidden = false; actions.publish?.(fields); if (!initialRefresh) { initialRefresh = true; void refreshInputs(); } return () => { if (box.parentNode === host) { box.hidden = true; panel.append(box); actions.publish?.(fields); } }; },
+    setState(next) { state = next; for (const input of Object.values(fields)) input.disabled = state !== 'idle'; refreshUsb.disabled = state !== 'idle' || refreshing; importInput.disabled = metadataExport.disabled = attachInput.disabled = state !== 'idle'; buttons.stop.disabled = state !== 'recording'; buttons.apply.disabled = state !== 'review'; buttons.cancel.disabled = !['preparing', 'verifying', 'recording', 'review'].includes(state); buttons.undo.disabled = buttons.redo.disabled = buttons.close.disabled = state !== 'idle'; selection.setLocked(state !== 'idle'); syncSelection(); },
+    dispose() { disposed = true; unsubscribe(); microphonePermission?.removeEventListener?.('change', permissionUpdate); live.clear(); box.remove(); } };
 }

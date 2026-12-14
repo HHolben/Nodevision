@@ -6,7 +6,7 @@ export function renderWaveformRecordingInputs(host, selection) {
   const state = selection.snapshot(), radioGroup = `wav-source-${crypto.randomUUID()}`;
   for (const source of selection.sources()) {
     const label = document.createElement('label'), radio = document.createElement('input');
-    radio.type = 'radio'; radio.name = radioGroup; radio.value = source.id; radio.checked = state.source === source.id; radio.disabled = state.locked || source.availability !== 'available';
+    radio.type = 'radio'; radio.name = radioGroup; radio.value = source.id; radio.checked = state.source === source.id; radio.disabled = state.locked || (source.availability !== 'available' && !(source.discoveryOnly && source.endpointKind === 'audioinput' && source.availability === 'needs-enrollment'));
     radio.dataset.wavSource = source.id; radio.addEventListener('change', () => selection.select(source.id));
     label.append(radio, document.createTextNode(`${source.name} — ${source.availability}`)); group.append(label);
     if (radio.checked) for (const [index, channel] of source.channels.entries()) {
@@ -16,5 +16,5 @@ export function renderWaveformRecordingInputs(host, selection) {
       child.style.marginLeft = '1.5em'; child.append(input, document.createTextNode(channel)); group.append(child);
     }
   }
-  const notice = document.createElement('p'); notice.textContent = 'Physical device enumeration and recording require an authorized protected deployment. Selection does not start acquisition.'; group.append(notice); host.append(group);
+  const notice = document.createElement('p'); notice.textContent = 'Browser microphone discovery does not authorize recording. Physical recording requires a separately authorized acquisition service.'; group.append(notice); host.append(group);
 }

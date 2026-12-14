@@ -25,11 +25,11 @@ export function routePanelZoomEvent(event, { target = event.target, clientX, cli
   if (panel !== active) return false;
   const command = panelZoomCommandForEvent(event, active.clientHeight);
   if (!command) return false;
-  const mode = resolveMode(event, active);
   // An embedded registered owner is a boundary even if its command is unsupported.
   const embedded = target?.closest?.('[data-nv-zoom-capabilities]');
   const owner = embedded && active.contains(embedded) ? embedded : getPanelZoomOwner(active);
   if (!owner) return false;
+  const mode = resolveMode(event, owner, getPanelZoomMetadata(owner, 'geometric')?.inputProfile);
   if (clientX !== undefined) command.clientX = clientX;
   if (clientY !== undefined) command.clientY = clientY;
   let accumulated = false;

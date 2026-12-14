@@ -1,0 +1,14 @@
+# Review candidate: socket activation must run inside the protected user's desktop session.
+[Unit]
+Description=Nodevision protected native acquisition connection
+
+[Service]
+Type=simple
+StandardInput=socket
+StandardOutput=null
+StandardError=journal
+ExecStart=/usr/bin/node /opt/nodevision-instrumentation/physical/releases/0.15.0/ApplicationSystem/Instrumentation/native/LinuxProtectedNativeConnection.mjs
+UnsetEnvironment=NODE_OPTIONS NODE_PATH LD_PRELOAD LD_LIBRARY_PATH
+NoNewPrivileges=yes
+KillMode=control-group
+TimeoutStopSec=10

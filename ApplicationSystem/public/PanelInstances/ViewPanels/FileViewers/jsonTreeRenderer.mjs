@@ -1,5 +1,6 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/jsonTreeRenderer.mjs
 // Shared top-down JSON tree renderer used by the JSON viewer and graphical editor.
+import { confirmWorkspace, promptWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 
 const STYLE_ID = "nv-json-tree-styles";
 
@@ -131,17 +132,18 @@ function parsePromptValue(raw, fallback) {
   }
 }
 
-function editValue(current) {
-  const raw = window.prompt("JSON value", formatJsonText(current));
+async function editValue(current) {
+  const raw = await promptWorkspace("JSON value", formatJsonText(current), { title: 'Edit JSON value' });
   return parsePromptValue(raw, current);
 }
 
-function addChildValue(containerValue) {
+async function addChildValue(containerValue, isCurrent) {
   const type = valueType(containerValue);
   if (type !== "object" && type !== "array") return { cancelled: true };
-  const key = type === "object" ? window.prompt("Property name", "newProperty") : null;
+  const key = type === "object" ? await promptWorkspace("Property name", "newProperty", { title: 'Add property' }) : null;
+  if (!isCurrent()) return { cancelled: true };
   if (type === "object" && !key) return { cancelled: true };
-  const parsed = parsePromptValue(window.prompt("New JSON value", "null"), null);
+  const parsed = parsePromptValue(await promptWorkspace("New JSON value", "null", { title: 'Add JSON value' }), null);
   if (parsed.cancelled) return { cancelled: true };
   return { cancelled: false, key, value: parsed.value };
 }
@@ -183,14 +185,14 @@ function renderNode({ rootValue, path, filePath, editable, onChange }) {
   if (editable) {
     const actions = document.createElement("div");
     actions.className = "nv-json-tree-actions";
-    actions.appendChild(makeButton(path.length ? "Edit" : "Edit root", () => {
-      const next = editValue(value);
-      if (!next.cancelled) onChange(setAtPath(rootValue, path, next.value));
+    actions.appendChild(makeButton(path.length ? "Edit" : "Edit root", async () => {
+      const next = await editValue(value);
+      if (!next.cancelled && card.isConnected) onChange(setAtPath(rootValue, path, next.value));
     }));
     if (type === "object" || type === "array") {
-      actions.appendChild(makeButton(type === "array" ? "Add item" : "Add property", () => {
-        const next = addChildValue(value);
-        if (next.cancelled) return;
+      actions.appendChild(makeButton(type === "array" ? "Add item" : "Add property", async () => {
+        const next = await addChildValue(value, () => card.isConnected);
+        if (next.cancelled || !card.isConnected) return;
         const clone = cloneJsonValue(rootValue);
         const target = getAtPath(clone, path);
         if (Array.isArray(target)) target.push(next.value);
@@ -199,8 +201,8 @@ function renderNode({ rootValue, path, filePath, editable, onChange }) {
       }));
     }
     if (path.length) {
-      actions.appendChild(makeButton("Delete", () => {
-        if (window.confirm("Delete this branch?")) onChange(deleteAtPath(rootValue, path));
+      actions.appendChild(makeButton("Delete", async () => {
+        if (await confirmWorkspace("Delete this branch?", { title: 'Delete JSON branch', confirmText: 'Delete' }) && card.isConnected) onChange(deleteAtPath(rootValue, path));
       }));
     }
     card.appendChild(actions);

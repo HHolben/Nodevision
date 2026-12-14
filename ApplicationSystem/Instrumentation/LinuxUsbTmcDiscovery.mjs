@@ -31,7 +31,7 @@ async function observe(name) {
   if (driver && !/^[a-zA-Z0-9_-]{1,64}$/.test(driver)) driver = null;
   return Object.freeze({ name, node, nodeDevice: info.dev, nodeInode: info.ino, deviceNumber: info.rdev, ...usb, interfaceNumber, driver });
 }
-export function createLinuxUsbTmcDiscovery({ list = () => readdir('/sys/class/usbmisc'), inspect = observe } = {}) {
+export function createLinuxUsbTmcDiscovery({ list = async () => { try { return await readdir('/sys/class/usbmisc'); } catch (error) { if (error?.code === 'ENOENT') return []; throw error; } }, inspect = observe } = {}) {
   if (typeof list !== 'function' || typeof inspect !== 'function') throw TypeError('Invalid discovery backend.');
   let generation = 0, entries = new Map(), disposed = false;
   return Object.freeze({

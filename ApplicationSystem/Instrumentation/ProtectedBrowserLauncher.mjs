@@ -23,7 +23,7 @@ export async function launchProtectedBrowser({ browser = 'chromium', browserArgu
   let server, watchdog;
   try {
     await writeFile(join(profile, '.nodevision-owned'), marker, { flag: 'wx', mode: 0o600 });
-    server = await startProtectedInstrumentationServer({ port: serverPort, allowMicrophone, prebuilt, recordingDirectory, fakeUsbTmcOsWorker });
+    server = await startProtectedInstrumentationServer({ port: serverPort, allowMicrophone, prebuilt, recordingDirectory, fakeUsbTmcOsWorker, privateBootstrap });
     let appUrl = server.launchUrl;
     if (privateBootstrap) {
       const path = join(profile, 'nodevision-launch.html');

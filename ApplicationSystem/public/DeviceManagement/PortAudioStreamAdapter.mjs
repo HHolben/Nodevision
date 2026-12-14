@@ -1,4 +1,5 @@
-// Shared PortAudio protocol adapter. The trusted host must inject its own worker launcher.
+// Nodevision/ApplicationSystem/public/DeviceManagement/PortAudioStreamAdapter.mjs
+// This module adapts the trusted PortAudio worker protocol to sampled signal sessions.
 const providerId = 'engineering.portaudio.capture', adapterId = 'pcm-input';
 
 export function createPortAudioStreamAdapter({ runtimeId, selection, channelIds, spawnProcess, workerPath = 'portaudio_stream_worker.py' } = {}) {
@@ -64,7 +65,7 @@ export function createPortAudioStreamAdapter({ runtimeId, selection, channelIds,
         if (value.type === 'complete' && ready && !complete && !fault) {
           if (frames !== config.maxFrames || value.report?.frames !== frames || value.report?.reported_stream_sample_rate !== config.sampleRate || value.report?.channels !== ids.length) return fail('Incomplete PortAudio acquisition');
           if (!finalBatch) return fail('PortAudio final batch missing');
-          complete = true; report = Object.freeze({ state: 'closed', ...value.report }); onBatch(finalBatch); finalBatch = null; return;
+          complete = true; report = Object.freeze({ state: 'closing', ...value.report }); return;
         }
         if (value.type === 'error' && cancelled && value.message === 'Capture cancelled') { report = Object.freeze({ state: 'cancelled' }); return; }
         if (value.type === 'error') return fail(`PortAudio acquisition failed: ${String(value.message).slice(0, 256)}`);
@@ -91,7 +92,15 @@ export function createPortAudioStreamAdapter({ runtimeId, selection, channelIds,
         if (text || (!complete && !(cancelled && report.state === 'cancelled')) || (complete && (code !== 0 || sig))) {
           if (!fault) fail('PortAudio worker exited without confirmed cleanup');
           report = Object.freeze({ state: 'cleanup-unconfirmed' }); rejectClose(fault || Error('PortAudio cleanup unconfirmed'));
-        } else { resolveClose(); }
+        } else {
+          resolveClose();
+          // A complete message alone is not proof that the worker exited cleanly.
+          // Deliver the final batch only after the process has confirmed cleanup.
+          if (complete && !fault && !cancelled && finalBatch) {
+            report = Object.freeze({ ...report, state: 'closed' });
+            onBatch(finalBatch); finalBatch = null;
+          }
+        }
       });
       signal.addEventListener('abort', abort, { once: true });
       if (signal.aborted) abort();

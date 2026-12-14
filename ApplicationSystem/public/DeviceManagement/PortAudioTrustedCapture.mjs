@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/public/DeviceManagement/PortAudioTrustedCapture.mjs
+// This module registers reviewed PortAudio capture with the trusted device service.
 // Explicit trusted engineering enrollment; registration does not grant capture permission.
 import { portAudioObservation } from './PortAudioObservation.mjs';
 import { createPortAudioStreamAdapter } from './PortAudioStreamAdapter.mjs';
@@ -18,6 +20,13 @@ export function registerPortAudioCapture(trusted, selection, channels, { origin 
     const registration = provider.registerDevice(adapterId, descriptor, state);
     const ids = inputChannels.map(channel => registration.channels[channel.id]);
     let disposed = false, missing = false; const listeners = new Set();
+    function captureIds(requested) {
+      const selected = requested === undefined ? ids : requested;
+      // PortAudio's worker opens the first N device channels; it cannot map an
+      // arbitrary channel to mono. Never mislabel a right-channel request as left.
+      if (!Array.isArray(selected) || !selected.length || selected.length > ids.length || selected.some((id, index) => id !== ids[index])) throw Error('PortAudio supports the first input channel or both input channels in order');
+      return [...selected];
+    }
     function invalidate(reason = 'Input became unavailable') {
       if (missing || disposed) return;
       missing = true;
@@ -42,27 +51,30 @@ export function registerPortAudioCapture(trusted, selection, channels, { origin 
         if (!candidate) invalidate(`ENDPOINT_DISAPPEARED: Selected endpoint index ${selection.index} became unavailable`);
         else if (candidate.name !== selection.name || candidate.host_api !== selection.host_api)
           invalidate(`IDENTITY_MISMATCH: Selected endpoint changed: ${JSON.stringify({ expected: { index: selection.index, name: selection.name, host_api: selection.host_api }, observed: { index: candidate.index, name: candidate.name, host_api: candidate.host_api } })}`);
+        else if (listing.devices.some(item => item.index !== selection.index && item.name === selection.name && item.host_api === selection.host_api && item.max_input_channels > 0))
+          invalidate('AMBIGUOUS_ENDPOINT: Multiple inputs have the same PortAudio name and backend');
         else if (!Number.isSafeInteger(candidate.max_input_channels) || candidate.max_input_channels < 0 || candidate.max_input_channels > 1024)
           throw Error(`MALFORMED_DISCOVERY: Invalid input capability ${JSON.stringify(candidate.max_input_channels)}`);
         else if (['unavailable', 'disconnected', 'lost'].includes(candidate.availability) || ['disconnected', 'lost'].includes(candidate.connection))
           invalidate(`RUNTIME_UNAVAILABLE: Input availability ${JSON.stringify(candidate.availability)}, connection ${JSON.stringify(candidate.connection)}`);
         else if (candidate.max_input_channels !== selection.max_input_channels && !(candidate.max_input_channels === 0 && verifiedBusyInput === true))
           invalidate(`INPUT_CAPABILITY_CHANGED: Selected endpoint changed: max_input_channels ${selection.max_input_channels} -> ${candidate.max_input_channels}`);
-        // Output capabilities, default sample rate and unrelated devices do not identify this input.
+        else if (candidate.max_output_channels !== selection.max_output_channels || candidate.default_sample_rate !== selection.default_sample_rate)
+          invalidate('ENDPOINT_CAPABILITY_CHANGED: Output capability or default sample rate changed');
         // A returned or replaced endpoint requires fresh enrollment and grants.
         return !missing;
       },
-      createSession({ principal, sampleRate, frames, onUpdate, onSamples, spawnProcess } = {}) {
+      createSession({ principal, sampleRate, frames, onUpdate, onSamples, spawnProcess, channelIds } = {}) {
         if (disposed || missing) throw Error('PortAudio enrollment disposed or stale');
-        const adapter = createPortAudioStreamAdapter({ runtimeId: registration.runtimeId, selection, channelIds: ids, spawnProcess: spawnProcess || defaultSpawn, ...(workerPath ? { workerPath } : {}) });
+        const capture = captureIds(channelIds), adapter = createPortAudioStreamAdapter({ runtimeId: registration.runtimeId, selection, channelIds: capture, spawnProcess: spawnProcess || defaultSpawn, ...(workerPath ? { workerPath } : {}) });
         return trusted.openSampledSignalSession({ principal, runtimeId: registration.runtimeId,
-          configuration: { sampleRate, channelIds: ids, unit: 'normalized', mode: 'finite', maxFrames: frames, encoding: 'float32' }, adapter, onUpdate, onSamples });
+          configuration: { sampleRate, channelIds: capture, unit: 'normalized', mode: 'finite', maxFrames: frames, encoding: 'float32' }, adapter, onUpdate, onSamples });
       },
-      prepareReview({ principal, sampleRate, frames, onUpdate, onSamples, spawnProcess } = {}) {
+      prepareReview({ principal, sampleRate, frames, onUpdate, onSamples, spawnProcess, channelIds } = {}) {
         if (disposed || missing) throw Error('PortAudio enrollment disposed or stale');
-        const adapter = createPortAudioStreamAdapter({ runtimeId: registration.runtimeId, selection, channelIds: ids, spawnProcess: spawnProcess || defaultSpawn, ...(workerPath ? { workerPath } : {}) });
+        const capture = captureIds(channelIds), adapter = createPortAudioStreamAdapter({ runtimeId: registration.runtimeId, selection, channelIds: capture, spawnProcess: spawnProcess || defaultSpawn, ...(workerPath ? { workerPath } : {}) });
         return trusted.prepareAcquisitionReview({ principal, runtimeId: registration.runtimeId,
-          configuration: { sampleRate, channelIds: ids, unit: 'normalized', mode: 'finite', maxFrames: frames, encoding: 'float32' }, adapter, onUpdate, onSamples });
+          configuration: { sampleRate, channelIds: capture, unit: 'normalized', mode: 'finite', maxFrames: frames, encoding: 'float32' }, adapter, onUpdate, onSamples });
       },
       dispose() { if (!disposed) { invalidate(); disposed = true; listeners.clear(); provider.deregister(); } }
     });

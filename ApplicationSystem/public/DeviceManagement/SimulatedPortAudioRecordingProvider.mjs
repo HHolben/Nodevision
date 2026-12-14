@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/public/DeviceManagement/SimulatedPortAudioRecordingProvider.mjs
+// This module provides hardware-free PortAudio acquisition for integration tests.
 // DMS provider for the shared PortAudio adapter with a strictly in-memory worker.
 import { createApplicationDeviceService } from './ApplicationDeviceService.mjs';
 import { createAuthorizedRecordingCatalog } from './AuthorizedRecordingCatalog.mjs';
@@ -15,23 +17,23 @@ export function createSimulatedPortAudioRecordingProvider() {
     return Object.freeze({
       prepare({ settings, frames, onUpdate, onSamples }) {
         const acquisitionPrincipal = admin.createPrincipal(owner, 'Simulated microphone acquisition'); let review;
-        try { review = enrollment.prepareReview({ principal: acquisitionPrincipal, sampleRate: settings.sampleRate, frames, onUpdate, onSamples }); }
+        try { review = enrollment.prepareReview({ principal: acquisitionPrincipal, sampleRate: settings.sampleRate, frames, channelIds: settings.channelIds, onUpdate, onSamples }); }
         catch (error) { admin.disposePrincipal(acquisitionPrincipal); throw error; }
         let disposed = false;
         return Object.freeze({ get state() { return review.state; }, description: review.description, decide: decision => review.decide(decision), revoke: () => review.revoke(),
           dispose() { if (disposed) return; disposed = true; review.dispose(); admin.disposePrincipal(acquisitionPrincipal); } });
       },
-      captureMetadata(_session, settings) { return { version: 1, kind: 'nodevision.microphone-wav-acquisition',
+      captureMetadata(session, settings) { return { version: 1, kind: 'nodevision.microphone-wav-acquisition',
         acquisition: { source: selection.name, backend: selection.host_api, sampleRate: settings.sampleRate, channels: settings.channels,
-          frames: Math.round(settings.sampleRate * settings.duration), origin: 'simulated', continuity: 'Synthetic worker; no physical audio was captured.' },
+          frames: session.frames, origin: 'simulated', continuity: 'Synthetic worker; no physical audio was captured.' },
         note: 'Simulated acquisition metadata is not authenticated.' }; }
     });
   }
   return Object.freeze({ catalog, createProvider,
     configure(settings, selected) {
       const choice = catalog.list().find(item => item.id === selected.source && item.instanceId === selected.instanceId);
-      if (!choice || selected.channels.length !== 2 || selected.channels[0] !== 0 || selected.channels[1] !== 1) throw Error('Select both simulated microphone input channels.');
-      return { ...settings, channels: 2, channelIds: [...enrollment.channelIds], unit: 'normalized' };
+      if (!choice || ![1, 2].includes(selected.channels.length) || selected.channels.some((channel, index) => channel !== index)) throw Error('Select the first microphone channel or both channels in order.');
+      return { ...settings, channels: selected.channels.length, channelIds: enrollment.channelIds.slice(0, selected.channels.length), unit: 'normalized' };
     },
     dispose() { catalog.dispose(); enrollment.dispose(); service.dispose(); }
   });

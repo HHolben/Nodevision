@@ -40,5 +40,5 @@ export function parseWavFormat(bytes) {
   if (!channels || !rate) fail("zero channels or sample rate");
   if (!((encoding === 1 && [8, 16, 24, 32].includes(bits)) || (encoding === 3 && [32, 64].includes(bits)))) fail("unsupported encoding or bit depth");
   if (align !== channels * (bits / 8) || byteRate !== rate * align || data.length % align) fail("invalid frame alignment or byte rate");
-  return { view, format, encoding, channels, rate, bits, validBits, mask, align, data, frames: data.length / align };
+  return { view, format, encoding, channels, rate, bits, validBits, mask, align, fmt, data, frames: data.length / align };
 }

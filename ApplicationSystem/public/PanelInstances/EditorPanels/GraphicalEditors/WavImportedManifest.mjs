@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/WavImportedManifest.mjs
 // This module exports a selected source manifest bound to the exact edited destination WAV revision.
 import { documentRevision } from '/utils/documentRevision.mjs';
+import { confirmWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 import { validateManifestStructure } from '/PanelInstances/Common/Waveform/Wav/ManifestStructure.mjs';
 import { priorScopeEdits } from '/PanelInstances/Common/Waveform/Wav/ScopeEditHistory.mjs';
 
@@ -50,7 +51,8 @@ export function createWavImportedManifest({ getDocument, canExport }) {
       if (!event.isTrusted) throw Error('Manifest export requires a direct user action.');
       const current = getDocument(), selected = current && documents.get(current)?.get(current.revision);
       if (!selected || selected.document !== current || selected.revision !== current.revision || !canExport()) throw Error('No imported acquisition manifest matches the current WAV revision.');
-      if (!window.confirm('Export the imported acquisition manifest? Keep it with the exact destination WAV and its original source records.')) return false;
+      if (!await confirmWorkspace('Export the imported acquisition manifest? Keep it with the exact destination WAV and its original source records.', { title: 'Export acquisition manifest', confirmText: 'Export' })) return false;
+      if (getDocument() !== current || selected.revision !== current.revision || !canExport()) throw Error('The WAV changed while preparing the manifest.');
       const wavSha256 = await documentRevision(current.snapshot());
       if (getDocument() !== current || selected.revision !== current.revision || !canExport()) throw Error('The WAV changed while preparing the manifest.');
       const output = selected.scope || selected.acquisition ? { ...selected.metadata, wavSha256 } : { version: 1, kind: 'nodevision.wav-import', ...selected.metadata, wavSha256 };

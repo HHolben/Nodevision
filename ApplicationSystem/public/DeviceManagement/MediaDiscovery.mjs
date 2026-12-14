@@ -27,24 +27,28 @@ export function createMediaDiscovery(environment = globalThis) {
         const devices = await media.enumerateDevices();
         if (disposed) return { status: 'disposed', observations: [], complete: false };
         if (!Array.isArray(devices)) return { status: 'provider-failure', observations: [], complete: false };
-        const observations = []; let invalid = 0; let hidden = false;
+        const observations = [], seen = new Set(); let invalid = 0; let hidden = false, anonymous = false;
         for (const device of devices) {
           const item = mediaObservation(device, selection);
           if (!item) { invalid++; continue; }
           if (!device.label) hidden = true;
+          if (!device.deviceId) anonymous = true;
+          if (seen.has(item.localId)) continue;
+          seen.add(item.localId);
           observations.push(item);
         }
-        return { status: invalid ? 'incomplete' : observations.length ? (hidden ? 'incomplete' : 'success') : 'empty', observations,
-          complete: invalid === 0, visibilityComplete: false, hiddenDetails: hidden, skipped: invalid };
+        return { status: invalid || anonymous ? 'incomplete' : observations.length ? (hidden ? 'incomplete' : 'success') : 'empty', observations,
+          complete: invalid === 0 && !anonymous, visibilityComplete: false, hiddenDetails: hidden || anonymous, skipped: invalid };
       } catch (error) {
         const statuses = { NotAllowedError: 'permission-denied', SecurityError: 'permission-denied', AbortError: 'cancelled', NotFoundError: 'unavailable', NotReadableError: 'temporary-failure' };
         return { status: statuses[error?.name] || 'temporary-failure', observations: [], complete: false };
       }
     },
     subscribe(listener) {
-      if (!media?.addEventListener) return () => {};
-      media.addEventListener('devicechange', listener);
-      return () => media.removeEventListener('devicechange', listener);
+      const visible = () => { if (environment.document?.visibilityState === 'visible') listener(); };
+      media?.addEventListener?.('devicechange', listener);
+      environment.document?.addEventListener?.('visibilitychange', visible);
+      return () => { media?.removeEventListener?.('devicechange', listener); environment.document?.removeEventListener?.('visibilitychange', visible); };
     },
     dispose() { disposed = true; }
   };

@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { nativePhysicalFiles } from './NativeReleaseFiles.mjs';
+export { nativePhysicalFiles } from './NativeReleaseFiles.mjs';
 
 const expected = new Set([
   'docs/inst-014-deployment-candidate.md',
@@ -42,6 +44,7 @@ const expected = new Set([
   'ApplicationSystem/Instrumentation/deployment/ProtectedSessionDiagnostics.mjs',
   'ApplicationSystem/Instrumentation/deployment/FedoraPreflight.mjs',
   'ApplicationSystem/Instrumentation/deployment/ReleaseVerifier.mjs',
+  'ApplicationSystem/Instrumentation/deployment/NativeReleaseFiles.mjs',
   'ApplicationSystem/Instrumentation/deployment/SignedReleaseVerifier.mjs',
   'ApplicationSystem/Instrumentation/deployment/ReleaseOwnership.mjs',
   'ApplicationSystem/Instrumentation/deployment/ProtectedIpcSession.mjs',
@@ -64,13 +67,19 @@ const physicalFiles = [
   'ApplicationSystem/Instrumentation/deployment/PhysicalTrustedFiles.mjs',
   'ApplicationSystem/Instrumentation/deployment/PhysicalLogindProbe.py',
   'ApplicationSystem/Instrumentation/deployment/PhysicalLogindSession.mjs',
+  'ApplicationSystem/Instrumentation/deployment/PhysicalSessionMonitor.mjs',
+  'ApplicationSystem/Instrumentation/deployment/PhysicalSessionMonitor.py',
   'ApplicationSystem/Instrumentation/deployment/PhysicalDeploymentGate.mjs',
+  'ApplicationSystem/Instrumentation/deployment/PhysicalUsbAudioPolicy.mjs',
+  'ApplicationSystem/Instrumentation/deployment/PhysicalQualificationAudio.mjs',
+  'ApplicationSystem/Instrumentation/native/UsbAudioBinding.mjs',
   'ApplicationSystem/Instrumentation/deployment/PhysicalReviewRequest.mjs',
   'ApplicationSystem/Instrumentation/deployment/PhysicalLauncher.mjs',
   'ApplicationSystem/Instrumentation/deployment/microphone-policy.template.json',
   'ApplicationSystem/Instrumentation/deployment/systemd/nodevision-instrumentation-physical.service',
   'docs/inst-015-physical-deployment.md'
 ];
+
 
 async function enumerate(root, path = '') {
   const directory = join(root, path), stat = await lstat(directory);
@@ -97,8 +106,8 @@ async function readBoundedFile(path, limit) {
   } finally { await file.close(); }
 }
 export async function verifyInstrumentationRelease(root, { purpose = 'simulation-only' } = {}) {
-  if (!['simulation-only', 'physical-candidate'].includes(purpose)) throw TypeError('Unsupported release purpose.');
-  const layout = purpose === 'physical-candidate' ? new Set([...expected, ...physicalFiles]) : expected;
+  if (!['simulation-only', 'physical-candidate', 'physical-native-candidate'].includes(purpose)) throw TypeError('Unsupported release purpose.');
+  const layout = purpose === 'physical-native-candidate' ? new Set([...expected, ...physicalFiles, ...nativePhysicalFiles]) : purpose === 'physical-candidate' ? new Set([...expected, ...physicalFiles]) : expected;
   const paths = await enumerate(root);
   if (paths.length !== layout.size + 1 || !paths.includes('manifest.json') || paths.some(path => path !== 'manifest.json' && !layout.has(path))) throw Error('Release file set differs from the approved layout.');
   const raw = await readBoundedFile(join(root, 'manifest.json'), 1024 * 1024);

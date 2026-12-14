@@ -9,7 +9,8 @@ const kinds = {
 
 export function mediaObservation(info, outputSelection) {
   const spec = kinds[info.kind];
-  if (!spec || typeof info.deviceId !== 'string' || !info.deviceId || info.deviceId.length > 200 || /[\x00-\x1f\x7f]/.test(info.deviceId)) return null;
+  // Some browsers expose one real input with an empty ID before permission.
+  if (!spec || typeof info.deviceId !== 'string' || (!info.deviceId && info.kind !== 'audioinput') || info.deviceId.length > 200 || /[\x00-\x1f\x7f]/.test(info.deviceId)) return null;
   const label = info.label ?? '';
   const groupId = info.groupId ?? '';
   if (typeof label !== 'string' || label.length > 512 || typeof groupId !== 'string' || groupId.length > 512) return null;

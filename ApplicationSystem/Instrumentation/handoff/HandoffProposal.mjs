@@ -1,0 +1,7 @@
+// Nodevision/ApplicationSystem/Instrumentation/handoff/HandoffProposal.mjs
+// This module validates the untrusted, microphone-only handoff proposal.
+const keys = ['documentId', 'revision', 'sampleRate', 'duration', 'channels', 'mode', 'startFrame', 'destination'];
+export function validateHandoffProposal(proposal) {
+  if (!proposal || typeof proposal !== 'object' || Array.isArray(proposal) || Object.keys(proposal).length !== keys.length || !keys.every(key => Object.hasOwn(proposal, key)) || typeof proposal.documentId !== 'string' || !proposal.documentId || proposal.documentId.length > 512 || /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(proposal.documentId) || !Number.isSafeInteger(proposal.revision) || proposal.revision < 0 || !Number.isSafeInteger(proposal.sampleRate) || proposal.sampleRate < 8000 || proposal.sampleRate > 192000 || !Number.isFinite(proposal.duration) || proposal.duration <= 0 || proposal.duration > 30 || ![1, 2].includes(proposal.channels) || Math.round(proposal.sampleRate * proposal.duration) < 1 || Math.round(proposal.sampleRate * proposal.duration) * proposal.channels > 4000000 || !['append', 'overwrite'].includes(proposal.mode) || !Number.isSafeInteger(proposal.startFrame) || proposal.startFrame < 0 || !Number.isSafeInteger(proposal.destination) || proposal.destination < 0 || proposal.destination > 31) throw Error('Invalid recording proposal.');
+  return Object.freeze({ ...proposal });
+}

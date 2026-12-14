@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/WavRecordingEnvironment.mjs
+// This module supplies recording catalogs and trusted provider resolution to the WAV editor.
 // Fixed ordinary-workspace recording environment. A trusted host may supply a different
 // environment at editor construction; this default never exposes physical adapters.
 import { simulatedRecordingCatalog, isBuiltInRecordingSource } from '/DeviceManagement/SimulatedRecordingSources.mjs';
@@ -5,13 +7,28 @@ import { createSimulatedTekRecordingProvider } from '/DeviceManagement/Simulated
 import { createSimulatedPortAudioRecordingProvider } from '/DeviceManagement/SimulatedPortAudioRecordingProvider.mjs';
 import { createSimulatedRigolRecordingProvider } from '/DeviceManagement/SimulatedRigolRecordingProvider.mjs';
 import { createSimulatedGeneratorRecordingProvider } from '/DeviceManagement/SimulatedGeneratorRecordingProvider.mjs';
+import { createBrowserMicrophoneRecordingCatalog } from '/DeviceManagement/BrowserMicrophoneRecordingCatalog.mjs';
+import { createHandoffRecordingCatalog } from '/DeviceManagement/HandoffRecordingCatalog.mjs';
 
-export function createWavRecordingEnvironment({ usbDiscovery } = {}) {
+export function createWavRecordingEnvironment({ usbDiscovery, nativeRecording, includeSimulations = false, mediaEnvironment = globalThis } = {}) {
   if (usbDiscovery && (typeof usbDiscovery.catalog?.list !== 'function' || typeof usbDiscovery.catalog?.subscribe !== 'function' || typeof usbDiscovery.refresh !== 'function')) throw TypeError('Invalid trusted USB discovery catalog.');
-  const tek = createSimulatedTekRecordingProvider(), microphone = createSimulatedPortAudioRecordingProvider(), rigol = createSimulatedRigolRecordingProvider(), generator = createSimulatedGeneratorRecordingProvider();
-  const catalog = Object.freeze({ list: () => [...simulatedRecordingCatalog.list(), ...tek.catalog.list(), ...microphone.catalog.list(), ...rigol.catalog.list(), ...generator.catalog.list(), ...(usbDiscovery?.catalog.list() || [])],
-    subscribe(listener) { const a = simulatedRecordingCatalog.subscribe(listener), b = tek.catalog.subscribe(listener), c = microphone.catalog.subscribe(listener), d = rigol.catalog.subscribe(listener), e = generator.catalog.subscribe(listener), f = usbDiscovery?.catalog.subscribe(listener); return () => { a(); b(); c(); d(); e(); f?.(); }; } });
-  return Object.freeze({ catalog,
+  if (nativeRecording && (typeof nativeRecording.catalog?.list !== 'function' || typeof nativeRecording.catalog?.subscribe !== 'function' || typeof nativeRecording.refresh !== 'function' || typeof nativeRecording.resolve !== 'function' || typeof nativeRecording.dispose !== 'function')) throw TypeError('Invalid trusted native recording catalog.');
+  const tek = includeSimulations ? createSimulatedTekRecordingProvider() : null, microphone = includeSimulations ? createSimulatedPortAudioRecordingProvider() : null, rigol = includeSimulations ? createSimulatedRigolRecordingProvider() : null, generator = includeSimulations ? createSimulatedGeneratorRecordingProvider() : null;
+  const media = createBrowserMicrophoneRecordingCatalog(mediaEnvironment);
+  const handoff = nativeRecording ? null : createHandoffRecordingCatalog();
+  const catalog = Object.freeze({ list: () => [...simulatedRecordingCatalog.list().filter(item => includeSimulations || item.id === 'generator'), ...(includeSimulations ? [...(nativeRecording ? [] : [...tek.catalog.list(), ...microphone.catalog.list()]), ...rigol.catalog.list(), ...generator.catalog.list()] : []), ...media.catalog.list(), ...(usbDiscovery?.catalog.list() || []), ...(nativeRecording?.catalog.list() || []), ...(handoff?.catalog.list() || [])],
+    subscribe(listener) { const a = simulatedRecordingCatalog.subscribe(listener), b = tek?.catalog.subscribe(listener), c = microphone?.catalog.subscribe(listener), d = rigol?.catalog.subscribe(listener), e = generator?.catalog.subscribe(listener), f = usbDiscovery?.catalog.subscribe(listener), g = media.catalog.subscribe(listener), h = nativeRecording?.catalog.subscribe(listener), i = handoff?.catalog.subscribe(listener); return () => { a(); b?.(); c?.(); d?.(); e?.(); f?.(); g(); h?.(); i?.(); }; } });
+  return Object.freeze({ catalog, get handoffConfigured() { return Boolean(nativeRecording || handoff?.catalog.list().length); },
+    async refreshInputs() {
+      // Discovery and inventory may share one sequential framed connection.
+      const [mediaResult, usbResult] = await Promise.allSettled([media.refresh(), ...(usbDiscovery ? [usbDiscovery.refresh()] : [])]);
+      const nativeResult = nativeRecording ? (await Promise.allSettled([nativeRecording.refresh()]))[0] : handoff ? (await Promise.allSettled([handoff.refresh()]))[0] : null;
+      const microphoneCount = media.catalog.list().filter(item => item.availability !== 'unavailable').length;
+      const usbCount = usbDiscovery?.catalog.list().length || 0;
+      const microphoneStatus = mediaResult.status === 'rejected' || ['unsupported', 'permission-denied', 'temporary-failure', 'unavailable'].includes(mediaResult.value?.status) ? 'Microphone discovery is unavailable.' : `${microphoneCount} microphone input${microphoneCount === 1 ? '' : 's'} detected.`;
+      const nativeStatus = nativeResult ? nativeResult.status === 'rejected' ? `Protected recording availability check failed: ${nativeResult.reason?.message || 'unavailable'}.` : nativeRecording ? `${nativeRecording.catalog.list().length} trusted native recording input(s) available.` : handoff.status : 'Protected instrumentation handoff is not configured; physical recording is unavailable.';
+      return `${microphoneStatus} ${usbDiscovery ? (usbResult.status === 'rejected' ? 'USB discovery failed.' : `${usbCount} USBTMC instrument${usbCount === 1 ? '' : 's'} detected.`) : 'USB discovery is not configured.'} ${nativeStatus} Detection does not authorize recording.`;
+    },
     async refreshUsbInputs() {
       if (!usbDiscovery) throw Error('USB discovery is not configured for this workspace. Physical instruments are not available here.');
       const found = await usbDiscovery.refresh();
@@ -20,13 +37,19 @@ export function createWavRecordingEnvironment({ usbDiscovery } = {}) {
     async enrollUsbInput(source, instanceId) {
       if (typeof usbDiscovery?.enroll !== 'function') throw Error('Trusted USB enrollment is not configured for this workspace.');
       await usbDiscovery.enroll(source, instanceId);
+      if (nativeRecording) { await nativeRecording.refresh(); return 'USB enrollment completed. Select an available enrolled input and review each acquisition.'; }
       return 'USB enrollment completed. Direct recording still requires a connected acquisition provider and its own review.';
     },
+    authorizeMicrophone(event, source) { return media.authorize(event, source); },
+    closeOtherMicrophone(id, instanceId) { return media.closeOther(id, instanceId); },
     resolve(id, instanceId) {
-      if (isBuiltInRecordingSource(id, instanceId)) return Object.freeze({ mode: 'built-in', kind: id === 'scope' ? 'scope' : 'generator' });
+      if (isBuiltInRecordingSource(id, instanceId) && (includeSimulations || id === 'generator')) return Object.freeze({ mode: 'built-in', kind: id === 'scope' ? 'scope' : 'generator' });
+      const browser = media.resolve(id, instanceId); if (browser) return browser;
+      const native = nativeRecording?.resolve(id, instanceId) || handoff?.resolve(id, instanceId); if (native) return native;
+      if (!includeSimulations) return null;
       if (tek.catalog.list().some(item => item.id === id && item.instanceId === instanceId && item.origin === 'simulated' && item.availability === 'available'))
         return Object.freeze({ mode: 'reviewed', kind: 'scope', createProvider: tek.createProvider, configure: tek.configure,
-          description: 'Simulated USBTMC: a 100 Hz synthetic trace, 16–8192 samples. Select one channel, a voltage full scale and an explicit rate mode.' });
+          description: 'Simulated USBTMC: a synthetic trace of 16–100000 samples. Select one channel, a voltage full scale and an explicit rate mode.' });
       if (microphone.catalog.list().some(item => item.id === id && item.instanceId === instanceId && item.origin === 'simulated' && item.availability === 'available'))
         return Object.freeze({ mode: 'reviewed', kind: 'microphone', createProvider: microphone.createProvider, configure: microphone.configure, defaultChannels: [0, 1] });
       const rigolChoice = rigol.catalog.list().find(item => item.id === id && item.instanceId === instanceId && item.origin === 'simulated' && item.availability === 'available');
@@ -36,6 +59,6 @@ export function createWavRecordingEnvironment({ usbDiscovery } = {}) {
         return Object.freeze({ mode: 'reviewed', kind: 'generator', createProvider: generator.createProvider, configure: generator.configure });
       return null;
     },
-    dispose() { tek.dispose(); microphone.dispose(); rigol.dispose(); generator.dispose(); }
+    dispose() { media.dispose(); tek?.dispose(); microphone?.dispose(); rigol?.dispose(); generator?.dispose(); nativeRecording?.dispose(); handoff?.dispose(); }
   });
 }

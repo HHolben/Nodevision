@@ -36,6 +36,15 @@ function ensureDialogStyles() {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
+dialog.nodevision-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.nodevision-dialog-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .nodevision-dialog-title {
   margin: 0;
   font-size: 1.2rem;
@@ -344,4 +353,50 @@ export function showInputDialog(customOptions = {}) {
       input.focus();
     }, 0);
   });
+}
+
+// These dialogs stay in the workspace document. They do not forward arbitrary
+// authored-code requests into the separately trusted microphone surface.
+function showDecisionDialog({ title = '', description = '', confirmText = 'OK', cancelText = 'Cancel', cancellable = true, signal } = {}) {
+  ensureDialogStyles();
+  if (signal?.aborted) return Promise.resolve(false);
+  const host = document.body;
+  if (!host) throw new Error('Document body is not available to render the dialog.');
+  return new Promise((resolve, reject) => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'nodevision-dialog';
+    dialog.dataset.nodevisionDecision = cancellable ? 'confirm' : 'message';
+    const heading = document.createElement('h2'); heading.className = 'nodevision-dialog-title'; heading.textContent = title;
+    const message = document.createElement('p'); message.className = 'nodevision-dialog-description'; message.textContent = String(description);
+    const actions = document.createElement('div'); actions.className = 'nodevision-dialog-actions';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'secondary'; cancel.textContent = cancelText;
+    const confirm = document.createElement('button'); confirm.type = 'button'; confirm.className = 'primary'; confirm.textContent = confirmText;
+    if (title) { heading.id = createId('nodevision-decision-title'); dialog.setAttribute('aria-labelledby', heading.id); dialog.append(heading); }
+    message.id = createId('nodevision-decision-description'); dialog.setAttribute('aria-describedby', message.id);
+    dialog.append(message, actions); if (cancellable) actions.append(cancel); actions.append(confirm);
+    const previouslyFocused = document.activeElement; let settled = false;
+    function finish(value, error) {
+      if (settled) return; settled = true;
+      signal?.removeEventListener('abort', abort); window.removeEventListener('pagehide', abort);
+      if (dialog.open) dialog.close(); dialog.remove();
+      if (previouslyFocused?.isConnected && typeof previouslyFocused.focus === 'function') previouslyFocused.focus();
+      if (error) reject(error); else resolve(value);
+    }
+    const abort = () => finish(false);
+    cancel.addEventListener('click', () => finish(false)); confirm.addEventListener('click', () => finish(true));
+    dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); });
+    dialog.addEventListener('close', () => finish(false));
+    signal?.addEventListener('abort', abort, { once: true }); window.addEventListener('pagehide', abort, { once: true });
+    host.append(dialog);
+    try { dialog.showModal(); (cancellable ? cancel : confirm).focus(); }
+    catch (error) { finish(false, error); }
+  });
+}
+
+export function showConfirmationDialog(description, options = {}) {
+  return showDecisionDialog({ ...options, description, cancellable: true });
+}
+
+export function showMessageDialog(description, options = {}) {
+  return showDecisionDialog({ ...options, description, cancellable: false }).then(() => undefined);
 }

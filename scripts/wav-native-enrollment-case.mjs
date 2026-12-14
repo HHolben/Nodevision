@@ -1,0 +1,41 @@
+// This browser expression exercises reviewed synthetic USB enrollment through the production WAV editor.
+(async () => {
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms)), checks = [];
+  const wait = async (fn, label) => { for (let i = 0; i < 1000; i++) { const value = fn(); if (value) return value; await pause(25); } throw Error(`Timeout: ${label}`); };
+  const check = (value, label) => { if (!value) throw Error(label); checks.push(label); };
+  const login = document.querySelector('#login-form'); login.elements.username.value = 'admin'; login.elements.password.value = 'admin'; login.requestSubmit();
+  await wait(() => !document.querySelector('#app-shell')?.classList.contains('hidden'), 'login');
+  await (await import('/panels/createToolbar.mjs')).createToolbar();
+  navigator.mediaDevices.getUserMedia = () => { throw Error('Unexpected physical media request'); };
+  const { createBlankFile } = await import('/TemplateSystem/TemplateApi.mjs'); await createBlankFile('', 'native-enrolled.wav', { sampleRate: 48000, channels: 1 });
+  const workspace = await import('/panels/workspace.mjs'), manager = await workspace.replaceWorkspaceWithPanel('FileManager', { panelClass: 'InfoPanel' });
+  const file = await wait(() => [...manager.querySelectorAll('#file-list a.file')].find(item => item.dataset.fullPath?.endsWith('native-enrolled.wav')), 'blank WAV');
+  file.click(); await wait(() => String(window.NodevisionState?.selectedFile || '').endsWith('native-enrolled.wav'), 'file selection');
+  const menu = async (parent, command) => { document.querySelector(`#global-toolbar [data-heading="${parent}"] > button`).click(); await pause(40); const button = await wait(() => document.querySelector(`[data-heading="${command}"] > button`), command); check(!button.disabled, `${command} enabled`); button.click(); };
+  await menu('Edit', 'Graphical Editing'); let cell = await wait(() => [...document.querySelectorAll('.panel-cell')].find(item => item.querySelector('[data-nv-wav-editor]')), 'WAV editor');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'WAV ready'); await menu('Edit', 'Record Signal');
+  const controls = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'record toolbar');
+  const field = name => controls.querySelector(`[data-wav-field="${name}"]`), action = name => controls.querySelector(`[data-wav-action="${name}"]`);
+  const detected = await wait(() => [...field('source').options].find(option => option.value === 'usbtmc-' + 'a'.repeat(48)), 'synthetic USB detection');
+  await wait(() => !field('source').disabled, 'initial input refresh');
+  check(detected.textContent.includes('authorization required'), 'discovery does not authorize acquisition');
+  field('source').value = detected.value; field('source').dispatchEvent(new Event('change', { bubbles: true })); check(action('start').disabled, 'selection does not start acquisition');
+  await wait(() => !action('enroll-usb').disabled, 'enrollment control'); action('enroll-usb').click(); await wait(() => controls.textContent.includes('USB enrollment completed'), 'reviewed enrollment');
+  const scope = await wait(() => [...field('source').options].find(option => option.textContent.includes('Simulated Tektronix DPO2004B (DMS)')), 'enrolled scope');
+  field('source').value = scope.value; field('source').dispatchEvent(new Event('change', { bubbles: true }));
+  field('inputChannel').value = '0'; field('inputChannel').dispatchEvent(new Event('change', { bubbles: true }));
+  field('rate').value = '250000000'; field('duration').value = '.0004'; field('scopeScale').value = '2'; field('scopeRateMode').value = 'preserve'; field('wavRate').value = 'adopt';
+  let prompt; window.confirm = text => { prompt = text; return true; }; action('start').click();
+  await wait(() => !action('apply').disabled, 'native scope acquisition'); check(prompt.includes('ch1') && prompt.includes('100000'), 'acquisition review describes source channel and length');
+  await wait(() => controls.querySelector('[data-wav-recording="preview"]').textContent.includes('100000 samples/channel'), 'calibrated preview');
+  const before = cell.querySelector('audio').src; action('apply').click(); await wait(() => cell.querySelector('audio').src !== before, 'authorized Apply');
+  const bytes = new Uint8Array(await (await fetch(cell.querySelector('audio').src)).arrayBuffer()); check(bytes.length === 200044 && new DataView(bytes.buffer).getUint32(24, true) === 250000000, 'Apply preserves 100000 samples and 4 ns timing');
+  action('undo').click(); check((await (await fetch(cell.querySelector('audio').src)).arrayBuffer()).byteLength === 44, 'undo restores the empty WAV'); action('redo').click();
+  const { default: saveFile } = await import('/ToolbarCallbacks/file/saveFile.mjs'); window.activeCell = cell; window.NodevisionState.activeEditorFilePath = 'native-enrolled.wav';
+  check(await saveFile({ path: 'native-enrolled.wav', graphicalEditor: true }), 'standard Save succeeds');
+  cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'native-enrolled.wav' });
+  await wait(() => cell.textContent.includes('Waveform ready'), 'reopened static waveform');
+  const saved = new Uint8Array(await (await fetch('/Notebook/native-enrolled.wav?reopened', { cache: 'no-store' })).arrayBuffer());
+  check(saved.length === bytes.length && saved.every((value, i) => value === bytes[i]), 'reopened WAV preserves the applied PCM bytes');
+  return { checks, devices: 'synthetic only', nativeTransport: 'test-only browser bridge and disposable framed socket' };
+})()

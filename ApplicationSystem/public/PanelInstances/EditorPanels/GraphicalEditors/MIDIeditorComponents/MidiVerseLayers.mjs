@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiVerseLayers.mjs
 // This module supplies verse selection and management controls to the existing MIDI Layers panel. Persistent operations are delegated to the owning editor's MIDI history.
 import { versesForTrack } from './MidiVerses.mjs';
+import { confirmWorkspace, promptWorkspace } from '../../../../ui/modals/WorkspaceDialog.mjs';
 let groupSequence = 0;
 export function appendMidiVerseLayers(wrapper, track, actions) {
   const group = document.createElement('fieldset'), legend = document.createElement('legend'); legend.textContent = 'Lyric verses'; group.append(legend);
@@ -13,9 +14,9 @@ export function appendMidiVerseLayers(wrapper, track, actions) {
     visible.onchange = () => actions.updateVerse(track, verse.id, { visible: visible.checked });
     const label = document.createElement('span'); label.textContent = verse.name;
     const rename = document.createElement('button'); rename.type = 'button'; rename.textContent = 'Rename'; rename.setAttribute('aria-label', `Rename ${verse.name}`);
-    rename.onclick = () => { const value = window.prompt('Verse name', verse.name); if (value !== null && value.trim()) actions.updateVerse(track, verse.id, { name: value.trim() }); };
+    rename.onclick = async () => { const revision = actions.revision?.(); const value = await promptWorkspace('Verse name', verse.name, { title: 'Rename verse' }); if (row.isConnected && actions.revision?.() === revision && value !== null && value.trim()) actions.updateVerse(track, verse.id, { name: value.trim() }); };
     const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Delete'; remove.disabled = verse.id === '1'; remove.setAttribute('aria-label', `Delete ${verse.name}`);
-    remove.onclick = () => { if (window.confirm(`Delete ${verse.name} and its lyrics?`)) actions.removeVerse(track, verse.id); };
+    remove.onclick = async () => { const revision = actions.revision?.(); if (await confirmWorkspace(`Delete ${verse.name} and its lyrics?`, { title: 'Delete verse', confirmText: 'Delete' }) && row.isConnected && actions.revision?.() === revision) actions.removeVerse(track, verse.id); };
     const up = document.createElement('button'), down = document.createElement('button');
     up.type = down.type = 'button'; up.textContent = '↑'; down.textContent = '↓'; up.disabled = index === 0; down.disabled = index === verses.length - 1;
     up.setAttribute('aria-label', `Move ${verse.name} up`); down.setAttribute('aria-label', `Move ${verse.name} down`);
@@ -32,6 +33,7 @@ export function createMidiVerseActions(state, actions) {
     catch (error) { actions.reportMidiEditError(error); }
   }
   return {
+    revision: () => state.midiHistory.revision,
     activeVerse,
     selectVerse(track, id) { selected.set(track, id); actions.selectMidiTrack(track); state.midiLyricEditor?.close(); state.midiLayers?.refresh(); },
     addVerse(track) {

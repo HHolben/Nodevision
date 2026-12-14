@@ -34,3 +34,21 @@ test('catalog disappearance invalidates selection and a reused source ID does no
   items = [items[0], { ...items[0], instanceId: 'duplicate' }]; assert.throws(() => selection.select('generator'), /unavailable/);
   selection.dispose(); assert.equal(notify, null);
 });
+
+test('clearing an active source prevents a previous source from being silently reused', () => {
+  const selection = createRecordingSourceSelection();
+  try { const before = selection.snapshot().generation; selection.clear(); assert.equal(selection.snapshot().source, null); assert.ok(selection.snapshot().generation > before); selection.setLocked(true); assert.throws(() => selection.clear(), /unavailable/); }
+  finally { selection.dispose(); }
+});
+
+test('revoking the same browser input retains its passive selection but invalidates channels', () => {
+  let item = { id: 'mic', instanceId: 'browser.media:mic', endpointKind: 'audioinput', availability: 'available', connection: 'connected', channels: ['left', 'right'] }, notify;
+  const catalog = { list: () => [item], subscribe(listener) { notify = listener; return () => {}; } };
+  const selection = createRecordingSourceSelection({ catalog }); const events = []; selection.subscribe(event => events.push(event));
+  selection.select('mic'); selection.selectChannels([0, 1]); const generation = selection.snapshot().generation; selection.setLocked(true);
+  item = { ...item, discoveryOnly: true, availability: 'needs-enrollment', channels: [] }; notify();
+  const snapshot = selection.snapshot(); assert.equal(snapshot.source, 'mic'); assert.equal(snapshot.instanceId, 'browser.media:mic');
+  assert.deepEqual(snapshot.channels, []); assert.ok(snapshot.generation > generation); assert.equal(events.at(-1).type, 'invalidated');
+  item = { ...item, instanceId: 'browser.media:replacement' }; notify(); assert.equal(selection.snapshot().source, null);
+  selection.dispose();
+});

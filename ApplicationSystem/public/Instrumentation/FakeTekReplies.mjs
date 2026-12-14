@@ -1,8 +1,11 @@
+// Nodevision/ApplicationSystem/public/Instrumentation/FakeTekReplies.mjs
+// This module generates deterministic bounded Tektronix waveform responses.
 // Nodevision/ApplicationSystem/Instrumentation/FakeTekReplies.mjs
 // Generate a bounded deterministic Tek query fixture with no hardware access.
 
 export function createFakeTekReplies({ channel, sampleRate, frames }) {
-  const encoder = new TextEncoder(), raw = Int8Array.from({ length: frames }, (_, i) => Math.round(100 * Math.sin(2 * Math.PI * 100 * i / sampleRate)));
+  const frequency = sampleRate >= 10000000 ? 1000000 : 100;
+  const encoder = new TextEncoder(), raw = Int8Array.from({ length: frames }, (_, i) => Math.round(100 * Math.sin(2 * Math.PI * frequency * i / sampleRate)));
   const length = String(raw.length), header = encoder.encode(`#${String(length.length)}${length}`), block = new Uint8Array(header.length + raw.length + 1);
   block.set(header); block.set(new Uint8Array(raw.buffer), header.length); block[block.length - 1] = 10;
   return { '*IDN?': 'TEKTRONIX,DPO2004B,FAKE-SIMULATION,1.0', 'ACQUIRE:STATE?': '0', 'ACQUIRE:NUMACQ?': '1', 'DATA:SOURCE?': channel,

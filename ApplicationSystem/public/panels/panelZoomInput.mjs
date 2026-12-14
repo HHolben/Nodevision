@@ -7,7 +7,10 @@ export function configurePanelZoomInput({ geometricModifier = 'Alt' } = {}) {
   geometricFallback = geometricModifier;
 }
 export function getPanelZoomInputConfiguration() { return { preferredGeometricModifier: 'Fn', geometricModifier: geometricFallback }; }
-export function panelZoomModeForEvent(event) {
+export function panelZoomModeForEvent(event, owner, inputProfile) {
+  // Chromium exposes trackpad pinch as Ctrl-wheel, indistinguishable here from
+  // a physically held Ctrl key. HTML Viewer treats both forms as camera zoom.
+  if (inputProfile === 'html-viewer' && event.type === 'wheel' && event.ctrlKey) return ZoomIntent.Geometric;
   const typingPlus = event.type === 'keydown' && event.key === '+';
   if (event.shiftKey && !typingPlus) return ZoomIntent.Fisheye;
   if (event.getModifierState?.('Fn') || (geometricFallback === 'Alt' && event.altKey)) return ZoomIntent.Geometric;

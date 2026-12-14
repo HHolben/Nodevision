@@ -22,6 +22,9 @@ previews = {}
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
+    def do_HEAD(self):
+        self.send_response(200 if self.path.startswith('/Notebook/') else 404)
+        self.end_headers()
     def do_GET(self):
         parsed = urllib.parse.urlsplit(self.path)
         resource = parsed.path
@@ -33,6 +36,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             content = '<!doctype html><pre id="result">RUNNING</pre><script src="/vendor/cytoscape/cytoscape.min.js"></script><script type="module" src="/scripts/panel-zoom-browser.mjs"></script>'
             if '--application-zoom' in sys.argv:
                 content = content.replace('/scripts/panel-zoom-browser.mjs', '/scripts/application-zoom-browser.mjs')
+            if '--html-viewer-camera' in sys.argv:
+                content = content.replace('/scripts/panel-zoom-browser.mjs', '/scripts/html-viewer-camera-browser.mjs')
             mime = 'text/html'
         elif resource in stubs:
             content = stubs[resource]
@@ -56,10 +61,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Type', mime)
         if preview_id in previews:
-            self.send_header('Content-Security-Policy', "sandbox allow-same-origin; default-src 'none'; style-src 'unsafe-inline'")
+            self.send_header('Content-Security-Policy', "sandbox allow-same-origin; default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:")
         self.end_headers()
         self.wfile.write(content.encode() if isinstance(content, str) else content)
     def do_POST(self):
+        if self.path == '/api/notebook-navigation/authorize':
+            self.rfile.read(int(self.headers['Content-Length']))
+            self.send_response(200)
+            self.end_headers()
+            return
         if self.path != '/api/html-image-previews':
             self.send_error(404)
             return
@@ -78,7 +88,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 try:
-    result = subprocess.run(['node', str(root / 'scripts/run-browser-regression.mjs'), f'http://127.0.0.1:{server.server_port}/' + ('?editor-scroll-only=1' if '--editor-scroll-only' in sys.argv else ''), 'chromium', '180000', '/tmp/nodevision-panel-zoom-results.txt'], timeout=200)
+    query = '?editor-scroll-only=1' if '--editor-scroll-only' in sys.argv else '?html-native=1' if '--html-native' in sys.argv else ''
+    result = subprocess.run(['node', str(root / 'scripts/run-browser-regression.mjs'), f'http://127.0.0.1:{server.server_port}/' + query, 'chromium', '180000', '/tmp/nodevision-panel-zoom-results.txt'], timeout=200)
     sys.exit(result.returncode)
 finally:
     server.shutdown()

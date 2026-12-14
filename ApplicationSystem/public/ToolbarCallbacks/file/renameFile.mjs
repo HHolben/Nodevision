@@ -1,7 +1,7 @@
 // Nodevision/ApplicationSystem/public/ToolbarCallbacks/file/renameFile.mjs
 // This file defines browser-side rename File logic for the Nodevision UI. It renders interface components and handles user interactions.
 import { maybePromptLinkMoveImpact } from "./linkMoveImpact.mjs";
-import { showInputDialog } from "/ui/modals/InputDialog.mjs";
+import { showInputDialog, showMessageDialog } from "/ui/modals/InputDialog.mjs";
 
 function normalizePath(value = "") {
   return String(value).replace(/^\/+/, "").replace(/\/+/g, "/");
@@ -16,7 +16,7 @@ function dirname(pathValue = "") {
 export default async function renameFile() {
   const selectedPath = normalizePath(window.selectedFilePath || "");
   if (!selectedPath) {
-    alert("No file or directory selected.");
+    await showMessageDialog("No file or directory selected.", { title: "Rename" });
     return;
   }
 
@@ -33,6 +33,10 @@ export default async function renameFile() {
     emptyMessage: "A name is required.",
   });
   if (!nextName || !nextName.trim()) return;
+  if (normalizePath(window.selectedFilePath || "") !== selectedPath) {
+    await showMessageDialog("The selection changed. Select the item again before renaming.", { title: "Rename cancelled" });
+    return;
+  }
 
   const trimmedName = nextName.trim();
   const newPath = parentDir ? `${parentDir}/${trimmedName}` : trimmedName;
@@ -63,6 +67,6 @@ export default async function renameFile() {
     await maybePromptLinkMoveImpact({ oldPath, newPath });
   } catch (err) {
     console.error("Failed to rename file or directory:", err);
-    alert(`Failed to rename: ${err.message}`);
+    await showMessageDialog(`Failed to rename: ${err.message}`, { title: "Rename failed" });
   }
 }

@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/public/Instrumentation/TekUsbTmcAcquisitionAdapter.mjs
+// This module adapts authorized Tektronix waveform reads to sampled-signal sessions.
 // Nodevision/ApplicationSystem/Instrumentation/TekUsbTmcAcquisitionAdapter.mjs
 // Trusted-only bridge from an authorized Tek session to an independently reviewed sampled-signal acquisition.
 import { readTekDpo2004bWaveform } from './TekDpo2000bReader.mjs';
@@ -39,7 +41,9 @@ export function createTekUsbTmcAcquisitionAdapter({ providerId, adapterId, runti
         try {
           const result = await readTekDpo2004bWaveform(session, { channel, signal }), wave = result.waveform;
           if (signal.aborted) return;
-          if (wave.channel !== channel || wave.frames !== config.maxFrames || wave.sampleRate !== config.sampleRate ||
+          // The validated interval is authoritative. Its reciprocal may round one
+          // representable number away from the reviewed rate (for example 4 ns).
+          if (wave.channel !== channel || wave.frames !== config.maxFrames ||
               wave.calibration.xIncrement !== config.timing.interval || wave.calibration.xZero !== config.timing.origin) throw Error('Instrument waveform differs from the reviewed channel, frame count or timing.');
           capture = { result, id: globalThis.crypto.randomUUID(), observedAt: new Date().toISOString() };
           onBatch({ sequence: 0, startFrame: 0, sampleRate: config.sampleRate, unit: 'V', encoding: 'float64', channelIds: [channelId], channels: [wave.volts.slice()] });

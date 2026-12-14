@@ -1,0 +1,3 @@
+# Review template only; not installed or activated by the candidate package.
+# Assign the group exclusively to the protected instrumentation identity.
+SUBSYSTEM=="usbmisc", KERNEL=="usbtmc[0-9]*", ATTRS{idVendor}=="0699", ATTRS{idProduct}=="039b", GROUP="nodevision-instrument", MODE="0660"

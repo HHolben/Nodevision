@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/Instrumentation/native/NativeAcquisitionChannel.test.mjs
+// This module verifies framed native acquisition with disposable synthetic providers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
@@ -54,7 +56,14 @@ test('framed client discovers and enrolls one fake USB instrument through truste
     client = createNativeAcquisitionClient(socket); projection = createNativeUsbRecordingDiscovery({ client });
     const [choice] = await projection.refresh(); assert.equal(approved, 0); assert.equal(choice.availability, 'needs-enrollment');
     assert.equal(await projection.enroll(choice.id, choice.instanceId), 1); assert.equal(approved, 1);
-    assert.equal((await client.inventory()).filter(item => item.origin === 'simulated').length, 1);
+    const [tek] = (await client.inventory()).filter(item => item.origin === 'simulated'); assert.ok(tek);
+    const description = await client.prepare(tek.id, tek.instanceId, [0], { sampleRate: 250000000, duration: .0004, unitsPerFullScale: 2, rateMode: 'preserve' });
+    assert.equal(description.maxFrames, 100000); assert.equal(description.channels[0], 'ch1'); await client.start();
+    let status; for (let i = 0; i < 200; i++) { status = await client.status(); if (status.state === 'completed' && status.cleanupStatus === 'adapter-stop-completed') break; await new Promise(resolve => setTimeout(resolve, 5)); }
+    assert.equal(status.state, 'completed'); assert.equal(status.cleanupStatus, 'adapter-stop-completed');
+    const result = await client.openResult(); assert.equal(result.frames, 100000); assert.equal(result.timing.interval, 4e-9); assert.equal(result.metadata.calibration.yMultiplier, .01);
+    let total = 0; for (let offset = 0; offset < result.frames; offset += 8192) { const count = Math.min(8192, result.frames - offset), chunk = await client.readResult(offset, count); assert.equal(chunk.offset, offset); assert.equal(chunk.channels[0].length, count); if (!offset) { assert.equal(chunk.channels[0][0], 0); assert.equal(chunk.channels[0][62], 1); } total += count; }
+    assert.equal(total, 100000); assert.equal(await client.verifyResult(), true); await client.disposeSession();
     await client.unenroll(); assert.equal(disposed, 1);
   } finally { projection?.dispose(); client?.close(); socket?.destroy(); await service.shutdown(); await new Promise(resolve => server.close(resolve)); usb.dispose(); await rm(directory, { recursive: true, force: true }); }
 });

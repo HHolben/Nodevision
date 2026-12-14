@@ -2,6 +2,7 @@ import { installGraphResourceDrag } from '/ResourceDrop/GraphResourceDrag.mjs';
 // Nodevision/ApplicationSystem/public/PanelInstances/InfoPanels/GraphManagerCore.mjs
 // This file defines browser-side Graph Manager Core logic for the Nodevision UI. It renders interface components and handles user interactions.
 import { requestNodevisionFileSelection } from '/EditorSwitchGuard.mjs';
+import { alertWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 import { updateToolbarState } from '/panels/createToolbar.mjs';
 import { scanFileForLinkRecords } from './GraphManagerDependencies/ScanForLinks.mjs';
 import { buildSelectedGraphLink, linkRecordTargetId, makeEdgeLabel, setSelectedGraphLink as publishSelectedGraphLink, summarizeLinkRecord } from './GraphManagerDependencies/LinkRecords.mjs';
@@ -1110,7 +1111,7 @@ function bindExternalFileDropOnGraphContainer(container) {
         onError: (err) => {
             if (disposed) return;
             console.error("Graph Manager external file import failed:", err);
-            alert("Failed to import files: " + (err.message || err));
+            void alertWorkspace("Failed to import files: " + (err.message || err));
         },
     });
 }
@@ -1683,7 +1684,7 @@ function showGraphAbstractionDialog({ rootPath = "", rootType = "directory" } = 
 async function setGraphAbstractionRootFromSelection() {
     if (disposed) return;
     if (!cy) {
-        alert("Graph Manager is not ready yet.");
+        void alertWorkspace("Graph Manager is not ready yet.");
         return false;
     }
 
@@ -1692,7 +1693,7 @@ async function setGraphAbstractionRootFromSelection() {
     const selectedNodeIsNotebookRoot = selectedNode?.data?.("type") === "directory" &&
         normalizePath(selectedNode?.data?.("fullPath") || "") === "";
     if (!selectedPath && !selectedNodeIsNotebookRoot) {
-        alert("Select a file or folder first.");
+        void alertWorkspace("Select a file or folder first.");
         return false;
     }
 
@@ -1736,19 +1737,19 @@ async function setGraphAbstractionRootFromSelection() {
 async function reopenGraphRootFromSelection() {
     if (disposed) return;
     if (!cy) {
-        alert("Graph Manager is not ready yet.");
+        void alertWorkspace("Graph Manager is not ready yet.");
         return false;
     }
 
     const selectedPath = selectedPathForGraphRootAction();
     if (!selectedPath) {
-        alert("Select a file or folder first.");
+        void alertWorkspace("Select a file or folder first.");
         return false;
     }
 
     const nextRoot = directoryRootForSelectedPath(selectedPath);
     if (nextRoot === null) {
-        alert("Select a file or folder first.");
+        void alertWorkspace("Select a file or folder first.");
         return false;
     }
 
@@ -1955,13 +1956,13 @@ function setupCtrlDragMoveHandlers() {
             } catch (_) {
         if (disposed) return; /* ignore */ }
             if (moveErrors.length) {
-                alert('Move failed:' + String.fromCharCode(10) + moveErrors.join(String.fromCharCode(10)));
+                void alertWorkspace('Move failed:' + String.fromCharCode(10) + moveErrors.join(String.fromCharCode(10)));
             }
             return;
         }
 
         if (moveErrors.length) {
-            alert('Some files could not be moved:' + String.fromCharCode(10) + moveErrors.join(String.fromCharCode(10)));
+            void alertWorkspace('Some files could not be moved:' + String.fromCharCode(10) + moveErrors.join(String.fromCharCode(10)));
         }
 
         // Refresh the graph so the moved node appears in the right place.
@@ -2042,7 +2043,7 @@ function setupPlaceholderRetargetHandlers() {
         } catch (err) {
         if (disposed) return;
             console.error('[GraphManager] Placeholder retarget failed:', err);
-            alert(`Could not repair link: ${err?.message || err}`);
+            void alertWorkspace(`Could not repair link: ${err?.message || err}`);
             restoreDraggedNodePosition(node, state.sourcePosition);
         }
     });
@@ -2101,7 +2102,7 @@ function setupLinkEndpointRetargetHandlers() {
         } catch (err) {
         if (disposed) return;
             console.error('[GraphManager] Endpoint retarget failed:', err);
-            alert(`Could not retarget link: ${err?.message || err}`);
+            void alertWorkspace(`Could not retarget link: ${err?.message || err}`);
         }
     });
 }
@@ -3688,7 +3689,7 @@ async function handleGraphManagerAction(actionKey) {
         } catch (err) {
         if (disposed) return;
             console.error(`Error executing toolbar action ${actionKey}:`, err);
-            alert(`Error executing toolbar action "${actionKey}": ${err.message}`);
+            void alertWorkspace(`Error executing toolbar action "${actionKey}": ${err.message}`);
             return;
         }
     }
@@ -3696,7 +3697,7 @@ async function handleGraphManagerAction(actionKey) {
     const rootCause = importErrors[0];
     const rootCauseMessage = rootCause?.message || "No matching callback module found.";
     console.error(`Error executing toolbar action ${actionKey}:`, rootCause || new Error(rootCauseMessage));
-    alert(`Error executing toolbar action "${actionKey}": ${rootCauseMessage}`);
+    void alertWorkspace(`Error executing toolbar action "${actionKey}": ${rootCauseMessage}`);
 }
 
 

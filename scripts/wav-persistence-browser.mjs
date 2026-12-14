@@ -11,8 +11,8 @@
   if (window.__nvWavVisualCapture) host.style.cssText += ';position:fixed;top:90px;left:10px;z-index:9999;background:white';
   let cleanup = await renderEditor('probe.wav', host);
   const action = name => host.querySelector(`[data-wav-action="${name}"]`), field = name => host.querySelector(`[data-wav-field="${name}"]`);
-  await wait(() => host.textContent.includes('Simulated recording available') && [...host.querySelectorAll('button')].some(button => button.textContent === 'Record' && !button.disabled), 'WAV editor ready');
-  check(host.textContent.includes('If installed, open Nodevision Instrumentation (Simulation) from the application menu'), 'WAV editor identifies the optional simulation menu entry');
+  await wait(() => host.textContent.includes('Recording inputs available') && [...host.querySelectorAll('button')].some(button => button.textContent === 'Record' && !button.disabled), 'WAV editor ready');
+  check(host.textContent.includes('Detected physical devices require an authorized acquisition provider'), 'WAV editor explains physical input authorization');
   if (window.__nvWavVisualCapture) { window.__nvWavVisualReady = true; await new Promise(resolve => { window.__nvWavVisualResume = resolve; }); }
   const before = new Uint8Array(await fetch('/Notebook/probe.wav?before', { cache:'no-store' }).then(r => r.arrayBuffer()));
   [...host.querySelectorAll('button')].find(button => button.textContent === 'Record').click();
@@ -108,7 +108,7 @@
   let api = host.querySelector('[data-nv-wav-editor]').__nvWavApi;
   check(await api.save(), 'released WAV import saves through revision-aware persistence');
   cleanup(); host.innerHTML = ''; cleanup = await renderEditor('probe.wav', host);
-  await wait(() => host.textContent.includes('Simulated recording available'), 'imported WAV reopen');
+  await wait(() => host.textContent.includes('Recording inputs available'), 'imported WAV reopen');
   check((new Uint8Array(await fetch(host.querySelector('audio').src).then(r => r.arrayBuffer()))).every((v,i) => v === imported[i]), 'imported WAV survives closing and reopening');
   if (!window.__nvNoImportManifest) {
     [...host.querySelectorAll('button')].find(button => button.textContent === 'Record').click();
@@ -174,7 +174,7 @@
   window.__nvWavStaleReady = true;
   await wait(() => window.__nvWavReleaseRead, 'held released WAV read');
   cleanup(); host.innerHTML = ''; cleanup = await renderEditor('probe.wav', host);
-  await wait(() => host.textContent.includes('Simulated recording available'), 'replacement WAV owner');
+  await wait(() => host.textContent.includes('Recording inputs available'), 'replacement WAV owner');
   await window.__nvWavReleaseRead(); File.prototype.arrayBuffer = nativeRead; await new Promise(resolve => setTimeout(resolve, 50));
   check(!host.querySelector('[data-nv-wav-editor]').__nvWavApi.isDirty() && (new Uint8Array(await fetch(host.querySelector('audio').src).then(r => r.arrayBuffer()))).every((v,i) => v === imported[i]), 'a late imported file cannot mutate a replacement editor owner');
   field('mode').value = 'append'; field('start').value = '999'; window.confirm = () => true; window.__nvWavAppendReady = true;
@@ -229,7 +229,7 @@
   saved = new Uint8Array(await fetch('/Notebook/probe.wav?resolved', { cache:'no-store' }).then(r => r.arrayBuffer()));
   check(saved.length === local.length && saved.every((byte, index) => byte === local[index]), 'resolved WAV contains the captured samples');
   cleanup(); host.innerHTML = ''; cleanup = await renderEditor('probe.wav', host);
-  await wait(() => host.textContent.includes('Simulated recording available'), 'WAV reopen');
+  await wait(() => host.textContent.includes('Recording inputs available'), 'WAV reopen');
   check((new Uint8Array(await fetch(host.querySelector('audio').src).then(r => r.arrayBuffer()))).every((v,i) => v === saved[i]), 'WAV editor reopens saved bytes');
   cleanup(); host.remove();
   return { checks, byteLength: saved.length, importedHash };

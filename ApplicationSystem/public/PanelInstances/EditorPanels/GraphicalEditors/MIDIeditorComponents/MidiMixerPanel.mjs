@@ -5,6 +5,7 @@ import { mixerChannelInfo, mixerTrackInfo } from './MidiMixerTracks.mjs';
 import { createMixerRow } from './MidiMixerRow.mjs';
 import { createMidiLibraryPanel } from './MidiLibraryPanel.mjs';
 import { midiInstrumentLibraries } from './MidiInstrumentLibraries.mjs';
+import { confirmWorkspace } from '../../../../ui/modals/WorkspaceDialog.mjs';
 
 export function createMidiMixerPanel(doc, history, adapter) {
   const state = createMidiMixerState(doc);
@@ -29,9 +30,10 @@ export function createMidiMixerPanel(doc, history, adapter) {
     state: track => state.get(track),
     selectTrack(track) { adapter.selectTrack(track); refreshState(); adapter.layersChanged?.(); },
     set(track, values) { state.set(track, values); refreshState(); },
-    assign(track, channel, program) {
-      const info = mixerChannelInfo(doc, track, channel);
-      if (info.shared && !window.confirm(`Channel ${channel + 1} is shared by tracks ${info.tracks.map(item => item.index + 1).join(', ')}. Changing its instrument may affect notes in those tracks. Continue?`)) { refreshState(true); adapter.layersChanged?.(); return; }
+    async assign(track, channel, program) {
+      const info = mixerChannelInfo(doc, track, channel), revision = history.revision, active = adapter.active();
+      if (info.shared && !await confirmWorkspace(`Channel ${channel + 1} is shared by tracks ${info.tracks.map(item => item.index + 1).join(', ')}. Changing its instrument may affect notes in those tracks. Continue?`, { title: 'Shared MIDI channel', confirmText: 'Continue' })) { refreshState(true); adapter.layersChanged?.(); return; }
+      if (info.shared && (!panel.isConnected || history.revision !== revision || adapter.active() !== active || !doc.tracks.includes(track))) { refreshState(true); adapter.layersChanged?.(); return; }
       try {
         if (history.setInitialProgram(track, channel, program, adapter.selection())) adapter.changed();
       } catch (error) { adapter.error(error); }

@@ -1,0 +1,96 @@
+// Nodevision/ApplicationSystem/Instrumentation/browser-microphone/BrowserMicrophoneCompanion.mjs
+// This module reviews workspace proposals and explicitly releases bounded recordings from the isolated origin.
+import { parseWavFormat } from '../../public/PanelInstances/Common/Waveform/Wav/WavFormat.mjs';
+import { validateHandoffProposal } from '../handoff/HandoffProposal.mjs';
+
+export function createBrowserMicrophoneCompanion({ document, authorization, acquisition, authorizationStatus = () => authorization.state, onReleased = () => {} }) {
+  const el = id => document.getElementById(id); let job, disposed = false, polling = false, releasing = false, releaseReady = false, started = false, failureSince = null, connected = true, draft, draftKey = '', draftSince = 0, draftTimer;
+  const connectionHelp = 'The isolated microphone connection is unavailable. Return to the WAV editor and click Authorize Microphone to open a new window.';
+  const retryHelp = 'The isolated microphone connection was interrupted; retrying. If it does not recover, return to the WAV editor and click Authorize Microphone.';
+  async function api(body, keepalive = false) {
+    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 2000);
+    try { let response;
+      try { response = await fetch('api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', keepalive, signal: abort.signal }); }
+      catch { throw Error(connectionHelp); }
+      if (!response.ok) throw Error(connectionHelp);
+      try { return await response.json(); } catch { throw Error(connectionHelp); } }
+    finally { clearTimeout(timer); }
+  }
+  function refresh() { el('release').disabled = !job || !releaseReady || releasing; el('deny-release').disabled = !job || !releaseReady || releasing; acquisition()?.refresh(); }
+  async function discard(reason) { job = undefined; releaseReady = false; started = false; releasing = false; await acquisition()?.cancel(); el('proposal').textContent = reason; refresh(); }
+  async function poll() {
+    if (disposed || polling) return; polling = true;
+    try {
+      const response = await api({ action: 'poll', ready: authorization.state === 'authorized' && authorization.provider?.valid === true, state: authorizationStatus(), label: el('microphone').selectedOptions[0]?.textContent || '' });
+      el('requested-microphone').textContent = `Workspace-reported input: ${response.requestedLabel}. This name is not verified across origins; select the actual microphone below.`;
+      if (response.proposal) {
+        if (job) throw Error('A second proposal arrived during recording.');
+        job = response.proposal; const p = job.proposal;
+        el('proposal').textContent = `Workspace-reported destination: ${p.documentId}, revision ${p.revision} (not independently verified). Requested ${p.channels} channel(s), ${p.sampleRate} Hz, up to ${p.duration} seconds. Confirm the input and press Record to approve acquisition.`;
+        el('rate').value = String(p.sampleRate); el('duration').value = String(p.duration); refresh();
+      }
+      if (job) {
+        const state = await api({ action: 'check', id: job.id });
+        if (state.cancelled) { const id = job.id; await discard(`Workspace recording request ${state.state === 'expired' ? 'expired' : 'was cancelled'}; pending samples discarded. Return to the WAV editor to request a new recording.`); await api({ action: 'cancelled', id }).catch(() => {}); }
+        else if (state.stop && started && !releaseReady) await acquisition()?.stop();
+      }
+      failureSince = null;
+      if (!connected || el('capture-status').textContent === retryHelp) { connected = true; if ([connectionHelp, retryHelp].includes(el('capture-status').textContent)) el('capture-status').textContent = 'Connection restored. Review the microphone selection.'; refresh(); }
+    } catch (error) {
+      failureSince ??= Date.now();
+      if (Date.now() - failureSince > 5000 && connected) {
+        connected = false;
+        if (job) await discard('Workspace connection lost; pending samples discarded.').catch(() => {});
+        authorization.invalidate(); refresh();
+      }
+      if (!disposed) el('capture-status').textContent = connected ? retryHelp : connectionHelp;
+    } finally { polling = false; }
+  }
+  async function failed(stage) { if (!job) return; const id = job.id; job = undefined; releaseReady = false; started = false; try { await api({ action: 'fail', id, stage }); } catch {} refresh(); }
+  async function release(event) {
+    const focused = () => document.visibilityState !== 'hidden' && (typeof document.hasFocus !== 'function' || document.hasFocus());
+    if (!event.isTrusted || !focused() || !job || !releaseReady || releasing) throw Error('A direct, focused user action is required to release this recording.');
+    const current = job, target = current.proposal; releasing = true; refresh();
+    try {
+      const wav = parseWavFormat(acquisition().preview());
+      if (wav.encoding !== 1 || wav.bits !== 16 || wav.rate !== target.sampleRate || wav.channels !== target.channels || wav.frames < 1 || wav.frames > Math.round(target.sampleRate * target.duration) || wav.frames * wav.channels > 4000000) throw Error('Recording does not match the reviewed request.');
+      await api({ action: 'begin', id: current.id, header: { documentId: target.documentId, revision: target.revision, frames: wav.frames, sampleRate: wav.rate, channels: wav.channels } });
+      const digestBytes = new Uint8Array(wav.frames * wav.channels * 4); let digestOffset = 0;
+      for (let offset = 0; offset < wav.frames; offset += 8192) {
+        if (!focused() || disposed || job !== current) throw Error('Recording release was cancelled.');
+        const count = Math.min(8192, wav.frames - offset), channels = Array.from({ length: wav.channels }, (_, channel) => Array.from({ length: count }, (_, frame) => wav.view.getInt16(wav.data.start + (offset + frame) * wav.align + channel * 2, true) / 32768));
+        for (const channel of channels) { const bytes = new DataView(digestBytes.buffer, digestOffset, channel.length * 4); channel.forEach((value, index) => bytes.setFloat32(index * 4, value, true)); digestOffset += channel.length * 4; }
+        await api({ action: 'chunk', id: current.id, offset, channels });
+      }
+      const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', digestBytes))].map(value => value.toString(16).padStart(2, '0')).join('');
+      if (!focused() || disposed || job !== current) throw Error('Recording release was cancelled.');
+      await api({ action: 'finish', id: current.id, sha256: hash });
+      job = undefined; releaseReady = false; started = false; draft = undefined; draftKey = ''; await acquisition().cancel(); el('proposal').textContent = 'Recording released to the requesting workspace. Review it in the WAV editor.'; try { onReleased(); } catch { /* The released result is already committed. */ }
+    } catch (error) { await failed('release'); await acquisition()?.cancel().catch(() => {}); throw error; }
+    finally { releasing = false; refresh(); }
+  }
+  el('release').addEventListener('click', async event => { try { await release(event); } catch (error) { el('capture-status').textContent = String(error?.message || error); } });
+  el('deny-release').addEventListener('click', async event => { if (!event.isTrusted || !job) return; await failed('release'); await acquisition().cancel(); el('proposal').textContent = 'Recording release denied.'; });
+  const timer = setInterval(() => { void poll(); }, 250); void poll();
+  return Object.freeze({
+    get connected() { return connected; },
+    get proposal() { return job?.proposal; },
+    get draft() { return draft; },
+    get draftReady() { return Boolean(draft && Date.now() - draftSince >= 750); },
+    updateDraft(value) {
+      let next; try { next = value ? validateHandoffProposal(value) : undefined; } catch { next = undefined; }
+      const key = next ? JSON.stringify(next) : ''; if (key === draftKey) return;
+      draft = next; draftKey = key; draftSince = Date.now(); clearTimeout(draftTimer);
+      if (!job) el('proposal').textContent = next ? `Destination: ${next.documentId}, revision ${next.revision} (reported by workspace). ${next.channels} channel(s), ${next.sampleRate} Hz, up to ${next.duration} seconds; ${next.mode} at frame ${next.startFrame}, destination channel ${next.destination + 1}.` : 'Choose an authorized microphone and recording settings in the WAV editor.';
+      refresh(); if (next) draftTimer = setTimeout(refresh, 800);
+    },
+    async started() { if (!job) throw Error('Recording request unavailable.'); const current = job; await api({ action: 'progress', id: current.id, state: 'acquiring' }); if (job !== current) throw Error('Recording request was cancelled.'); started = true; },
+    failed,
+    onCaptureChange(update) {
+      if (!job || !started || releasing) return;
+      if (update.state === 'review' && !releaseReady) { const current = job; started = false; void api({ action: 'progress', id: current.id, state: 'releasing' }).then(() => { if (job === current) { releaseReady = true; refresh(); } }).catch(() => failed('release')); }
+      else if (update.state === 'idle' && update.reason?.includes('failed')) void failed('acquisition');
+    },
+    dispose() { if (disposed) return; disposed = true; clearInterval(timer); clearTimeout(draftTimer); void api({ action: 'close' }, true).catch(() => {}); job = undefined; draft = undefined; }
+  });
+}

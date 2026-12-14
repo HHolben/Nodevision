@@ -1,9 +1,13 @@
+// Nodevision/ApplicationSystem/Instrumentation/native/NativeAcquisitionService.mjs
+// This module coordinates reviewed native acquisition for authenticated host connections.
 // Trusted-host acquisition coordinator. No device discovery or OS authority is built in.
 // Providers, peer authentication, per-operation policy and the review UI are injected by
 // the host. A client cannot supply a provider, approval decision, callback or command.
-export function createNativeAcquisitionService({ providers, authenticate, authorize, review, reviewEnrollment, enrollDevice, maxQueuedValues = 131072, maxConnections = 8, cleanupTimeoutMs = 2000 } = {}) {
+import { createNativeResultOperations } from './NativeResultOperations.mjs';
+
+export function createNativeAcquisitionService({ providers, authenticate, authorize, review, reviewEnrollment, enrollDevice, releasePolicy, maxQueuedValues = 131072, maxConnections = 8, cleanupTimeoutMs = 2000 } = {}) {
   if (!Array.isArray(providers) || !providers.length || providers.some(p => typeof p?.catalog?.list !== 'function' || typeof p.createProvider !== 'function' || typeof p.configure !== 'function') ||
-      typeof authenticate !== 'function' || typeof authorize !== 'function' || typeof review !== 'function' || ((reviewEnrollment !== undefined || enrollDevice !== undefined) && (typeof reviewEnrollment !== 'function' || typeof enrollDevice !== 'function')) || !Number.isSafeInteger(maxQueuedValues) || maxQueuedValues < 1 || maxQueuedValues > 4000000 || !Number.isSafeInteger(maxConnections) || maxConnections < 1 || maxConnections > 64 || !Number.isSafeInteger(cleanupTimeoutMs) || cleanupTimeoutMs < 1 || cleanupTimeoutMs > 60000) throw TypeError('Invalid native acquisition service configuration.');
+      typeof authenticate !== 'function' || typeof authorize !== 'function' || typeof review !== 'function' || (releasePolicy !== undefined && (typeof releasePolicy?.review !== 'function' || typeof releasePolicy?.authorizeNow !== 'function')) || ((reviewEnrollment !== undefined || enrollDevice !== undefined) && (typeof reviewEnrollment !== 'function' || typeof enrollDevice !== 'function')) || !Number.isSafeInteger(maxQueuedValues) || maxQueuedValues < 1 || maxQueuedValues > 4000000 || !Number.isSafeInteger(maxConnections) || maxConnections < 1 || maxConnections > 64 || !Number.isSafeInteger(cleanupTimeoutMs) || cleanupTimeoutMs < 1 || cleanupTimeoutMs > 60000) throw TypeError('Invalid native acquisition service configuration.');
   let shutdown = false, cleanupFault = false, cleaning = 0, connecting = 0, owned = 0, enrolling = 0, enrolled = 0, discovering = false; const connections = new Set();
   return Object.freeze({
     async connect(peer) {
@@ -17,6 +21,7 @@ export function createNativeAcquisitionService({ providers, authenticate, author
         if (closed || shutdown || !await authorize({ principal, operation, ...(item ? { selection: item.selection } : {}), ...details }) || closed || shutdown) throw Error('Acquisition operation unavailable or denied.');
       };
       const current = () => { if (!item) throw Error('No acquisition session.'); return item; };
+      const results = createNativeResultOperations({ principal, check, current, isCurrent: record => !closed && !shutdown && item === record, releasePolicy });
       const disposeLease = async () => {
         enrollmentAbort?.abort();
         const old = lease; lease = null;
@@ -30,8 +35,10 @@ export function createNativeAcquisitionService({ providers, authenticate, author
         finally { clearTimeout(timer); cleaning--; }
       };
       const disposeItem = async () => {
+        results.cancel();
         const old = item; item = null; generation++; if (old) owned--;
         if (!old) return;
+        old.reviewAbort?.abort();
         cleaning++;
         old.batches.length = 0;
         try {
@@ -40,7 +47,7 @@ export function createNativeAcquisitionService({ providers, authenticate, author
           let timer;
           try {
             if (old.session) await Promise.race([Promise.resolve().then(() => old.session.cancel()), new Promise((_, reject) => { timer = setTimeout(() => reject(Error('Acquisition cleanup timed out.')), cleanupTimeoutMs); })]);
-            if (old.session && old.session.cleanupStatus !== 'adapter-stop-completed') cleanupFault = true;
+            if (old.session && old.session.cleanupStatus !== 'adapter-stop-completed') { cleanupFault = true; fault ||= Error('Acquisition device cleanup is unconfirmed.'); }
           }
           catch (error) { fault ||= error; }
           finally { clearTimeout(timer); }
@@ -67,7 +74,7 @@ export function createNativeAcquisitionService({ providers, authenticate, author
           await check('enroll', { source, instanceId });
           if (!reviewEnrollment || !enrollDevice || cleanupFault || cleaning || discovering || owned || enrolling || lease || typeof source !== 'string' || typeof instanceId !== 'string') throw Error('Trusted enrollment is unavailable.');
           const matches = providers.filter(provider => typeof provider.resolveCandidate === 'function' && provider.catalog.list().some(choice => choice.id === source && choice.instanceId === instanceId && choice.availability === 'needs-enrollment'));
-          if (matches.length !== 1) throw Error('USB candidate unavailable or ambiguous.');
+          if (matches.length !== 1) throw Error('Device candidate unavailable or ambiguous.');
           const provider = matches[0], candidate = provider.catalog.list().find(choice => choice.id === source && choice.instanceId === instanceId);
           const abort = new AbortController(); enrollmentAbort = abort; enrolling++;
           try {
@@ -105,7 +112,7 @@ export function createNativeAcquisitionService({ providers, authenticate, author
             record.review = record.provider.prepare({ settings: config, frames,
               onUpdate(update) { if (item === record) { record.state = update.state; record.frames = update.frames; if (!record.deliveryFault) record.reason = update.reason || null; record.cleanupStatus = update.cleanupStatus; } },
               onSamples(batch) {
-                if (item !== record) return;
+                if (item !== record || releasePolicy) return;
                 const values = batch.channels.reduce((sum, channel) => sum + channel.length, 0);
                 if (record.queued + values > maxQueuedValues) {
                   record.deliveryFault = true; record.reason = 'Sample delivery queue exceeded its bound.'; record.batches.length = 0; record.queued = 0;
@@ -116,7 +123,7 @@ export function createNativeAcquisitionService({ providers, authenticate, author
                 record.batches.push({ ...batch, channelIds: [...batch.channelIds], channels: batch.channels.map(channel => channel.slice()) }); record.queued += values;
               } });
             if (record.review?.state !== 'pending' || !record.review.description) throw Error('Provider did not prepare a review.');
-            record.state = 'awaiting-review'; return structuredClone(record.review.description);
+            record.state = 'awaiting-review'; return { ...structuredClone(record.review.description), configuration: { ...structuredClone(config), maxFrames: frames } };
           } catch (error) { await disposeItem(); throw error; }
         },
         async start() {
@@ -124,14 +131,22 @@ export function createNativeAcquisitionService({ providers, authenticate, author
           await check('start');
           if (cleanupFault || cleaning || record !== item || record.state !== 'awaiting-review') throw Error('No pending review or cleanup is unconfirmed.');
           record.state = 'reviewing';
-          let approved;
-          try { approved = await review({ principal, description: structuredClone(record.review.description) }); }
+          let approved; const abort = new AbortController(); record.reviewAbort = abort;
+          try {
+            const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort', () => reject(Error('Review cancelled.')), { once: true }));
+            approved = await Promise.race([Promise.resolve().then(() => review({ principal, description: structuredClone(record.review.description), configuration: structuredClone(record.config), signal: abort.signal })), cancelled]);
+          }
           catch (error) { if (item === record) await disposeItem(); throw error; }
+          finally { if (record.reviewAbort === abort) record.reviewAbort = null; }
           if (closed || shutdown || generation !== token || record !== item) throw Error('Review cancelled.');
           try {
             await check('start');
             if (cleanupFault || cleaning || closed || generation !== token || record !== item) throw Error('Review cancelled or cleanup is unconfirmed.');
             if (approved !== true) { record.review.decide('deny'); await disposeItem(); throw Error('Acquisition review denied.'); }
+            if (typeof record.provider.verify === 'function') {
+              await record.provider.verify(); await check('start');
+              if (cleanupFault || cleaning || closed || generation !== token || record !== item) throw Error('Acquisition changed during endpoint verification.');
+            }
             record.session = record.review.decide('approve');
             if (!record.session) throw Error('Acquisition approval failed.');
             // Do not await startup: cancellation must be possible while an adapter opens.
@@ -139,33 +154,12 @@ export function createNativeAcquisitionService({ providers, authenticate, author
           } catch (error) { if (item === record) await disposeItem(); throw error; }
         },
         async status() { await check('status'); const r = current(); return { state: r.state, frames: r.frames, reason: r.reason, cleanupStatus: r.cleanupStatus || 'not-started' }; },
-        async readSamples() { await check('samples'); const r = current(); if (r.deliveryFault || !r.session?.authorizationCurrent) throw Error('Acquisition authorization or sample delivery unavailable.'); const batches = r.batches.splice(0); r.queued = 0; return batches; },
+        readSamples: results.readSamples,
         async stop() { await check('stop'); const r = current(); if (!r.session) throw Error('Acquisition has not started.'); await r.session.stop(); },
         async cancel() { await check('cancel'); await disposeItem(); },
-        async takeResult() {
-          await check('result'); const r = current();
-          if (r.deliveryFault || r.taken || r.session?.state !== 'completed' || r.session.cleanupStatus !== 'adapter-stop-completed' || !r.session.authorizationCurrent) throw Error('Completed authorized result unavailable.');
-          const result = r.session.takeResult(); r.taken = true; r.batches.length = 0; r.queued = 0;
-          return { result, metadata: r.provider.captureMetadata?.(r.session, r.config) || null };
-        },
-        async openResult() {
-          const output = await connection.takeResult(), r = current();
-          r.transfer = output.result;
-          return { frames: output.result.frames, sampleRate: output.result.sampleRate, unit: output.result.unit,
-            channelIds: [...output.result.channelIds], ...(output.result.timing ? { timing: { ...output.result.timing } } : {}), metadata: output.metadata };
-        },
-        async readResult({ offset, frames }) {
-          await check('result'); const r = current(), result = r.transfer;
-          if (!result || !r.session?.authorizationCurrent || !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(frames) || frames < 1 || frames > 8192 || offset + frames > result.frames) throw Error('Invalid or unauthorized result range.');
-          return { offset, channels: result.channels.map(channel => channel.slice(offset, offset + frames)) };
-        },
-        async verifyResult() {
-          await check('apply'); const r = current();
-          if (!r.transfer || r.deliveryFault || r.session?.state !== 'completed' || r.session.cleanupStatus !== 'adapter-stop-completed' || !r.session.authorizationCurrent) throw Error('Result authorization unavailable.');
-          return true;
-        },
+        takeResult: results.takeResult, openResult: results.openResult, readResult: results.readResult, verifyResult: results.verifyResult, releaseResult: results.releaseResult,
         async disposeSession() { await disposeItem(); },
-        close() { if (closeTask) return closeTask; closed = true; enrollmentAbort?.abort(); closeTask = (async () => { try { await disposeItem(); } finally { await disposeLease(); } })().finally(() => connections.delete(connection)); return closeTask; }
+        close() { if (closeTask) return closeTask; closed = true; results.dispose(); enrollmentAbort?.abort(); closeTask = (async () => { try { await disposeItem(); } finally { await disposeLease(); } })().finally(() => connections.delete(connection)); return closeTask; }
       });
       connections.add(connection); return connection;
     },

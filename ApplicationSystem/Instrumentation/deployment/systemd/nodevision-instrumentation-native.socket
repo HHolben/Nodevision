@@ -1,0 +1,13 @@
+# Review candidate: a private socket for the separately protected identity only.
+[Unit]
+Description=Nodevision protected native acquisition socket
+
+[Socket]
+ListenStream=%t/nodevision-instrumentation/native-acquisition.sock
+SocketMode=0600
+DirectoryMode=0700
+Accept=yes
+MaxConnections=1
+
+[Install]
+WantedBy=sockets.target

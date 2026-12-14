@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/public/DeviceManagement/SimulatedTekRecordingProvider.test.mjs
+// This module verifies calibrated Tektronix recording with synthetic responses.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulatedTekRecordingProvider } from './SimulatedTekRecordingProvider.mjs';
@@ -7,6 +9,20 @@ import { createWavRecordingDocument } from '../PanelInstances/Common/Waveform/Wa
 import { encodeWav } from '../PanelInstances/Common/Waveform/Wav/EncodeWav.mjs';
 import { decodeWav } from '../PanelInstances/Common/Waveform/Wav/DecodeWav.mjs';
 import { channelRaw } from '../PanelInstances/Common/Waveform/Channel.mjs';
+
+test('a 250 MHz stopped waveform can be applied to an empty WAV with explicit timing adoption', async () => {
+  const tek = createSimulatedTekRecordingProvider(), selection = createRecordingSourceSelection({ catalog: tek.catalog });
+  const doc = createWavRecordingDocument({ id: 'fast.wav', bytes: encodeWav({ sampleRate: 48000, channels: [new Float32Array()] }), diskRevision: 'initial' });
+  let resolve; const completed = new Promise(done => { resolve = done; });
+  const controller = createReviewedRecordingController(doc, { provider: tek.createProvider(), onChange: update => { if (update.state === 'review' || (update.state === 'idle' && update.reason)) resolve(update); } });
+  try {
+    selection.select(tek.catalog.list()[0].id);
+    const settings = tek.configure({ sampleRate: 250000000, duration: .0004, destination: 0, mode: 'append', startFrame: 0, unitsPerFullScale: 2, rateMode: 'preserve', adoptSampleRate: true }, selection.snapshot());
+    controller.prepare(settings); await controller.approve(); const outcome = await Promise.race([completed, new Promise((_, reject) => setTimeout(() => reject(Error('Capture timed out')), 2000))]);
+    assert.equal(outcome.state, 'review', outcome.reason); controller.apply(); assert.deepEqual(doc.format, { sampleRate: 250000000, channels: 1, frames: 100000 });
+    assert.equal(doc.undo(), true); assert.equal(doc.format.sampleRate, 48000); assert.equal(doc.redo(), true); assert.equal(doc.format.sampleRate, 250000000);
+  } finally { controller.dispose(); doc.dispose(); selection.dispose(); tek.dispose(); }
+});
 
 test('DMS inventory and reviewed shared Tek adapter produce calibrated WAV samples using only fake replies', async () => {
   const tek = createSimulatedTekRecordingProvider(), selection = createRecordingSourceSelection({ catalog: tek.catalog });

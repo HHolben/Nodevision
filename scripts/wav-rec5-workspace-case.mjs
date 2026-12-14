@@ -11,7 +11,7 @@
   check(created.path === 'rec5-disposable.wav', 'created empty PCM16 WAV through production create route');
   const workspace = await import('/panels/workspace.mjs');
   let cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: created.path });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'WAV editor ready');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'WAV editor ready');
   const getMedia = navigator.mediaDevices.getUserMedia; let microphoneRequests = 0;
   navigator.mediaDevices.getUserMedia = () => { microphoneRequests++; throw Error('Unexpected microphone request'); };
   const buttons = () => [...cell.querySelectorAll('button')];
@@ -29,7 +29,7 @@
   const fetchDisk = async () => new Uint8Array(await (await fetch(`/Notebook/${created.path}?v=${Date.now()}`, { cache: 'no-store' })).arrayBuffer());
   const saved = await fetchDisk(); check(saved.length === bytes.length && saved.every((value, index) => value === bytes[index]), 'saved bytes match recording');
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: created.path });
-  await wait(() => cell?.textContent.includes('Simulated recording available'), 'reopened WAV');
+  await wait(() => cell?.textContent.includes('Recording inputs available'), 'reopened WAV');
   check((await fetchDisk()).length === bytes.length, 'close and reopen retained recorded WAV');
   const external = saved.slice(); external[44] ^= 1;
   const { documentRevision } = await import('/utils/documentRevision.mjs');

@@ -4,6 +4,7 @@
 import { updateToolbarState } from '/panels/createToolbar.mjs';
 import { startFileManagerAutoScroll, stopFileManagerAutoScroll } from './FileManagerParts/FileManagerAutoScroll.mjs';
 import { requestNodevisionFileSelection } from '/EditorSwitchGuard.mjs';
+import { alertWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 import { setNodevisionSelectionEntries } from '/NodevisionSelection.mjs';
 import { moveFileOrDirectory as moveFileOrDirectoryAPI } from '/PanelInstances/InfoPanels/FileManagerDependencies.mjs/FileManagerAPI.mjs';
 import { maybePromptLinkMoveImpact } from '/ToolbarCallbacks/file/linkMoveImpact.mjs';
@@ -488,7 +489,7 @@ async function moveFileManagerSelectionEntries(entries = [], destinationDir = ""
 
   if (errors.length) {
     console.error("Some file moves failed:", errors);
-    alert("Some files could not be moved:" + String.fromCharCode(10) + errors.join(String.fromCharCode(10)));
+    void alertWorkspace("Some files could not be moved:" + String.fromCharCode(10) + errors.join(String.fromCharCode(10)));
   }
 
   return { movedCount, errors };
@@ -530,7 +531,7 @@ function selectFileManagerItem(item, options = {}) {
           await options.afterSelected(selectedPath, selectedIsDirectory);
         } catch (err) {
           console.error("File Manager selected action failed:", err);
-          alert(`File Manager action failed: ${err.message || err}`);
+          void alertWorkspace(`File Manager action failed: ${err.message || err}`);
         }
       }
     },
@@ -659,7 +660,7 @@ async function importExternalFilesForFileManager(dataTransfer, destinationDir, r
     }
   } catch (err) {
     console.error("Failed to import external files:", err);
-    alert("Failed to import files: " + (err.message || err));
+    void alertWorkspace("Failed to import files: " + (err.message || err));
   }
 }
 
@@ -678,7 +679,7 @@ function bindExternalFileDropOnList(listElem, currentPath) {
     },
     onError: (err) => {
       console.error("External file import failed:", err);
-      alert("Failed to import files: " + (err.message || err));
+      void alertWorkspace("Failed to import files: " + (err.message || err));
     },
   });
 }
@@ -1187,7 +1188,7 @@ export async function handleFileManagerAction(actionKey) {
       return;
     } catch (err) {
       console.error(`Error executing toolbar action ${actionKey}:`, err);
-      alert(`Error executing toolbar action "${actionKey}": ${err.message}`);
+      void alertWorkspace(`Error executing toolbar action "${actionKey}": ${err.message}`);
       return;
     }
   }
@@ -1195,7 +1196,7 @@ export async function handleFileManagerAction(actionKey) {
   const rootCause = importErrors[0];
   const rootCauseMessage = rootCause?.message || "No matching callback module found.";
   console.error(`Error executing toolbar action ${actionKey}:`, rootCause || new Error(rootCauseMessage));
-  alert(`Error executing toolbar action "${actionKey}": ${rootCauseMessage}`);
+  void alertWorkspace(`Error executing toolbar action "${actionKey}": ${rootCauseMessage}`);
 }
 window.handleFileManagerAction = handleFileManagerAction;
 

@@ -11,6 +11,7 @@ import {
 import { setWordCount } from "/StatusBar.mjs";
 import { createFamilyTextSession } from './FamilyTextSession.mjs';
 import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
+import { confirmWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 
 const NOTEBOOK_BASE = "/Notebook";
 
@@ -111,7 +112,9 @@ export async function renderEditor(filePath, container) {
         return;
       }
       if (selectedVersion !== selectionVersion) return;
-      if (textSession?.isDirty() && !window.confirm('Replace the current unsaved document with the selected file?')) { input.value = ''; return; }
+      const owner = textSession, previousText = textarea?.value;
+      if (owner?.isDirty() && !await confirmWorkspace('Replace the current unsaved document with the selected file?', { title: 'Replace document', confirmText: 'Replace' })) { input.value = ''; return; }
+      if (selectedVersion !== selectionVersion || (owner && (!owner.isActive() || textarea.value !== previousText))) return;
       replacementBase64 = String(dataURL).split(",")[1] || "";
       if (textSession) {
         if (!textSession.selectReplacement(replacementBase64)) return;

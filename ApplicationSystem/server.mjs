@@ -53,6 +53,10 @@ import { registerPhoneImportRoutes } from "./server/routes/phoneImportRoutes.mjs
 import { registerNativeHandwritingRoutes } from "./server/handwriting/NativeHandwritingRoutes.mjs";
 import { createServerPerformanceOperation } from "./server/performanceDiagnostics.mjs";
 import { installNotebookMutationGuards } from "./server/middleware/notebookMutationGuard.mjs";
+import { startWorkspaceHandoff, registerWorkspaceHandoffRoutes } from './Instrumentation/handoff/WorkspaceHandoff.mjs';
+import { createBrowserMicrophoneSessions } from './Instrumentation/browser-microphone/BrowserMicrophoneSessions.mjs';
+import { registerBrowserMicrophoneRoutes } from './Instrumentation/browser-microphone/BrowserMicrophoneRoutes.mjs';
+import { startTrustedMicrophoneShell } from './Instrumentation/browser-microphone/TrustedMicrophoneShell.mjs';
 
 export default async function createApp(runtimeConfig = {}) {
   const perf = createServerPerformanceOperation("server app creation", { runtimeType: runtimeConfig.runtimeType });
@@ -93,8 +97,20 @@ export default async function createApp(runtimeConfig = {}) {
 
   const app = express();
 
+  // This opt-in path is under development. The default workspace and the
+  // existing microphone workflow remain unchanged until shell qualification.
+  const microphoneShell = runtimeConfig.trustedMicrophoneShell === true || process.env.NODEVISION_MICROPHONE_SHELL === '1'
+    ? await startTrustedMicrophoneShell() : null;
+  if (microphoneShell) app.get('/', (req, res, next) => {
+    const host = req.get('host') || '';
+    if (req.get('sec-fetch-dest') !== 'document' || !/^(?:localhost|127\.0\.0\.1):[0-9]{1,5}$/i.test(host) || req.protocol !== 'http') return next();
+    res.set('Cache-Control', 'no-store'); return res.redirect(303, microphoneShell.launch(`http://${host}`));
+  });
+
   // Middleware setup (configure body size limits first)
   app.use('/api/handwriting/native', express.json({ limit: '2mb' }));
+  app.use('/api/instrumentation/handoff', express.json({ limit: '16kb' }));
+  app.use('/api/instrumentation/browser-microphone', express.json({ limit: '16kb' }));
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ limit: '50mb', extended: true }));
   app.use(requestSizeError);
@@ -108,6 +124,11 @@ export default async function createApp(runtimeConfig = {}) {
   });
 
   app.use(identityMiddleware(AuthService));
+  const instrumentationHandoff = await startWorkspaceHandoff();
+  const browserMicrophoneSessions = createBrowserMicrophoneSessions();
+  app.locals.dispose = async () => { await instrumentationHandoff?.close(); await browserMicrophoneSessions.dispose(); await microphoneShell?.close(); };
+  registerWorkspaceHandoffRoutes(app, instrumentationHandoff);
+  registerBrowserMicrophoneRoutes(app, browserMicrophoneSessions, { shell: microphoneShell });
   const serveHtmlImagePreview = registerHtmlImagePreviews(app, ctx);
   registerAuthRoutes(app, AuthService);
   // Capability reads authenticate their issuing session internally; register before

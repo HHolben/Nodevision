@@ -8,6 +8,7 @@ import { assignParent, labelsFor } from '../SolderAnalysis/Measurement.mjs';
 import { parseAnalysis, serializeAnalysis, readJpeg, colors } from '../SolderAnalysis/Document.mjs';
 import { generateReport } from '../SolderAnalysis/Report.mjs';
 import { saveAnalysisFile } from '../SolderAnalysis/Files.mjs';
+import { confirmWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 function node(tag, text, parent) { const n = document.createElement(tag); if (text) n.textContent = text; parent?.append(n); return n; }
 export async function startSolderJointAreaAnalysis(context = {}) {
   const root = context.root || document.getElementById('nv-session-root') || document.body;
@@ -111,7 +112,7 @@ export async function startSolderJointAreaAnalysis(context = {}) {
     ({ panel } = await createPanelDOM('SolderAnalysisPanel', `solder-analysis-${Date.now()}`, 'InfoPanel', { displayName: 'Solder Joint Analysis', controls, home }));
     document.body.append(panel); panel.__nvSetLayout?.('overlay'); panel.style.zIndex = '10010';
   });
-  button('Finish session', () => { if (dirty && !window.confirm('Leave this analysis without saving recent edits?')) return; dispose(); context.executionContext?.emit?.('session.solderAnalysis.finished', { ok: true }); });
+  button('Finish session', async () => { const reviewed = documentRevision; if (dirty && !await confirmWorkspace('Leave this analysis without saving recent edits?', { title: 'Finish session', confirmText: 'Leave' })) return; if (disposed || documentRevision !== reviewed) return; dispose(); context.executionContext?.emit?.('session.solderAnalysis.finished', { ok: true }); });
   function renderLayers() {
     layerControls.replaceChildren();
     for (const l of layers.layers) {
@@ -156,7 +157,9 @@ export async function startSolderJointAreaAnalysis(context = {}) {
     return target;
   }
   async function loadState(next) {
-    if (dirty && !context.skipConfirm && !window.confirm('Replace this analysis without saving recent edits?')) return;
+    const reviewed = documentRevision, previousLoad = loadGeneration;
+    if (dirty && !context.skipConfirm && !await confirmWorkspace('Replace this analysis without saving recent edits?', { title: 'Replace analysis', confirmText: 'Replace' })) return;
+    if (disposed || documentRevision !== reviewed || previousLoad !== loadGeneration) return;
     const generation = ++loadGeneration, candidate = makeWorker();
     try {
       const blob = await (await fetch(next.source.dataUrl)).blob();

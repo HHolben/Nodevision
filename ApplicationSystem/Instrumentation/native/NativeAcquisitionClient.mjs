@@ -1,6 +1,8 @@
+// Nodevision/ApplicationSystem/Instrumentation/native/NativeAcquisitionClient.mjs
+// This module sends bounded acquisition requests through a trusted stream.
 // Client for an already authenticated and independently trusted stream. It does
 // not open a socket, authenticate the server, or provide an approval decision.
-const allowed = new Set(['inventory', 'discover', 'enroll', 'unenroll', 'prepare', 'start', 'status', 'samples', 'stop', 'cancel', 'open-result', 'read-result', 'verify-result', 'dispose']);
+const allowed = new Set(['inventory', 'discover', 'enroll', 'unenroll', 'prepare', 'start', 'status', 'samples', 'stop', 'cancel', 'release-result', 'release-status', 'open-result', 'read-result', 'verify-result', 'dispose']);
 export function createNativeAcquisitionClient(stream) {
   if (typeof stream?.write !== 'function' || typeof stream?.on !== 'function' || typeof stream?.destroy !== 'function') throw TypeError('A trusted connected stream is required.');
   let sequence = 0, pending, buffer = Buffer.alloc(0), closed = false;
@@ -25,5 +27,8 @@ export function createNativeAcquisitionClient(stream) {
     sequence++; const header = Buffer.alloc(4); header.writeUInt32BE(data.length);
     return new Promise((resolve, reject) => { pending = { resolve, reject }; stream.write(Buffer.concat([header, data]), error => { if (error) close(error); }); });
   }
-  return Object.freeze({ inventory: () => request('inventory'), discover: () => request('discover'), enroll: (source, instanceId) => request('enroll', { source, instanceId }), unenroll: () => request('unenroll'), close: () => close() });
+  return Object.freeze({ inventory: () => request('inventory'), discover: () => request('discover'), enroll: (source, instanceId) => request('enroll', { source, instanceId }), unenroll: () => request('unenroll'),
+    prepare: (source, instanceId, channels, settings) => request('prepare', { source, instanceId, channels, settings }), start: () => request('start'), status: () => request('status'),
+    samples: () => request('samples'), stop: () => request('stop'), cancel: () => request('cancel'), openResult: () => request('open-result'),
+    readResult: (offset, frames) => request('read-result', { offset, frames }), releaseResult: destination => request('release-result', { destination }), releaseStatus: () => request('release-status'), verifyResult: () => request('verify-result'), disposeSession: () => request('dispose'), close: () => close() });
 }

@@ -30,13 +30,16 @@ export function createRecordingController(document, { createSession, onChange = 
       if (!Number.isSafeInteger(sampleRate) || sampleRate < 1 || !Number.isFinite(duration) || duration <= 0 || !Number.isSafeInteger(maxFrames) || maxFrames < 1 ||
           !Number.isSafeInteger(channels) || channels < 1 || !['none', 'stereo-average', 'stereo-left', 'stereo-right'].includes(mix) || (mix !== 'none' && channels !== 2) || !Number.isSafeInteger(destination) || destination < 0 || destination + outputChannels > f.channels ||
           !['append', 'overwrite'].includes(mode) || !Number.isSafeInteger(startFrame) || startFrame < 0 || startFrame > f.frames || maxFrames * channels > 4_000_000) throw new RangeError('Invalid recording settings or acquisition limit exceeded');
-      if (sampleRate / f.sampleRate > 16 || sampleRate / f.sampleRate < 1 / 16) throw new RangeError('Sample-rate conversion ratio exceeds supported range');
-      const projected = Math.round(maxFrames * f.sampleRate / sampleRate), finalFrames = Math.max(f.frames, (mode === 'append' ? f.frames : startFrame) + projected);
+      const adoptSampleRate = settings.adoptSampleRate === true;
+      if (adoptSampleRate && (f.frames !== 0 || sampleRate * f.channels * 2 > 0xffffffff)) throw new RangeError('Only an empty WAV can adopt a compatible acquisition sample rate');
+      const destinationRate = adoptSampleRate ? sampleRate : f.sampleRate;
+      if (sampleRate / destinationRate > 16 || sampleRate / destinationRate < 1 / 16) throw new RangeError('Sample-rate conversion ratio exceeds supported range');
+      const projected = Math.round(maxFrames * destinationRate / sampleRate), finalFrames = Math.max(f.frames, (mode === 'append' ? f.frames : startFrame) + projected);
       if (!projected || projected * f.channels > 4_000_000 || finalFrames * f.channels * 2 + document.byteLength - f.frames * f.channels * 2 > 64 * 1024 * 1024) throw new RangeError('Recording exceeds the document or WAV size limit');
-      initialRevision = document.revision; channelMix = mix; recordingOptions = { mode, startFrame, mapping: Array.from({ length: outputChannels }, (_, i) => ({ source: i, destination: destination + i })) };
+      initialRevision = document.revision; channelMix = mix; recordingOptions = { mode, startFrame, adoptSampleRate, mapping: Array.from({ length: outputChannels }, (_, i) => ({ source: i, destination: destination + i })) };
       frames = 0; reason = ''; cleanupStatus = 'not-started'; const current = ++generation;
       session = createSession({ ...settings, sampleRate, channels, frames: maxFrames, shape, frequency, amplitude,
-        onUpdate(update) { if (generation === current && !disposed) { frames = update.frames; cleanupStatus = update.cleanupStatus || cleanupStatus; report(); } } });
+        onUpdate(update) { if (generation === current && !disposed) { frames = update.frames; reason = update.reason || ''; cleanupStatus = update.cleanupStatus || cleanupStatus; report(); } } });
       const local = session; state = 'recording'; report(); collect(current, local);
       await local.start();
     },

@@ -9,10 +9,11 @@ import { fileURLToPath } from 'node:url';
 const here = new URL('./client/', import.meta.url);
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; media-src blob:; connect-src CONNECT; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
-export async function startProtectedInstrumentationServer({ generatedMediaProbe = false, allowMicrophone = false, prebuilt = false, port = 0, clock = Date.now, recordingDirectory, fakeUsbTmcOsWorker = false, testOnlyPortAudioFixture = false } = {}) {
+export async function startProtectedInstrumentationServer({ generatedMediaProbe = false, allowMicrophone = false, prebuilt = false, port = 0, clock = Date.now, recordingDirectory, fakeUsbTmcOsWorker = false, testOnlyPortAudioFixture = false, privateBootstrap = false } = {}) {
+  if (typeof privateBootstrap !== 'boolean') throw TypeError('Invalid private bootstrap configuration.');
   const launchToken = randomBytes(32).toString('hex'), sessionToken = randomBytes(32).toString('hex');
   const launchPath = `/launch/${launchToken}`, base = `/session/${sessionToken}/`;
-  let launched = false, documentOpened = false;
+  let launched = false, documentOpened = false, privateLaunch = false;
   let recordingApi;
   const fakeBroker = fakeUsbTmcOsWorker ? (await import('./FakeUsbTmcBroker.mjs')).createFakeUsbTmcBroker(base) : null;
   if (recordingDirectory !== undefined) {
@@ -50,12 +51,19 @@ export async function startProtectedInstrumentationServer({ generatedMediaProbe 
     const address = server.address();
     const site = req.headers['sec-fetch-site'];
     const host = `127.0.0.1:${address.port}`, origin = req.headers.origin;
-    if (req.headers.host !== host || (origin && origin !== `http://${host}`) || (site && !['none', 'same-origin'].includes(site))) return res.writeHead(403).end();
+    // Chromium labels navigation from the private file bootstrap and its 303
+    // redirect as cross-site. Permit only the one-use secret launch and its
+    // first document navigation; APIs, assets and subsequent documents still
+    // require the usual same-origin metadata.
+    const privateNavigation = privateBootstrap && site === 'cross-site' && !origin && req.method === 'GET' &&
+      req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document' &&
+      ((!launched && req.url === launchPath) || (privateLaunch && launched && !documentOpened && req.url === base));
+    if (req.headers.host !== host || (origin && origin !== `http://${host}`) || (site && !['none', 'same-origin'].includes(site) && !privateNavigation)) return res.writeHead(403).end();
     if (req.url === launchPath) {
       if (req.method !== 'GET') return res.writeHead(404).end();
       if (launched || clock() >= launchDeadline) return res.writeHead(410).end();
       if (req.headers['sec-fetch-mode'] && req.headers['sec-fetch-mode'] !== 'navigate') return res.writeHead(403).end();
-      launched = true; res.setHeader('Location', base); return res.writeHead(303).end();
+      launched = true; privateLaunch = privateNavigation; res.setHeader('Location', base); return res.writeHead(303).end();
     }
     if (!launched) return res.writeHead(403).end();
     if (fakeBroker && req.url.startsWith(`${base}fake-usbtmc/`)) { fakeBroker.handle(req, res).catch(() => { if (!res.destroyed) res.writeHead(500).end(); }); return; }

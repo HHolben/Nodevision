@@ -93,6 +93,7 @@ export function createRuntime(options = {}) {
   ensureServerDirectories(ctx);
 
   let server = null;
+  let disposeApp = null;
   let mqttServer = null;
   let mqttCsvCleanup = null;
   let runtimeInstance = null;
@@ -165,10 +166,11 @@ export function createRuntime(options = {}) {
     let listening;
     try {
       const app = await createApp(config);
+      disposeApp = typeof app.locals?.dispose === 'function' ? app.locals.dispose : null;
       perf.mark("server-app");
       listening = await listenWithFallback(app);
     } catch (error) {
-      try { await phpSupervisor.stop(); } catch (cleanupError) { throw new AggregateError([error, cleanupError], 'Runtime startup and PHP cleanup failed.'); }
+      try { await disposeApp?.(); disposeApp = null; await phpSupervisor.stop(); } catch (cleanupError) { throw new AggregateError([error, cleanupError], 'Runtime startup and cleanup failed.'); }
       throw error;
     }
     perf.mark("http-listen", { port: listening.port });
@@ -220,6 +222,7 @@ export function createRuntime(options = {}) {
       });
       server = null;
     }
+    if (disposeApp) { const dispose = disposeApp; disposeApp = null; await dispose(); }
     if (mqttCsvCleanup) {
       try {
         mqttCsvCleanup();

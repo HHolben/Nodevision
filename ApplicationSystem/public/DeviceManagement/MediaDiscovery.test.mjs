@@ -35,7 +35,7 @@ test('missing identifiers never fabricate devices or confirm disappearance', asy
   await service.consumer.refresh('browser.media'); assert.equal(service.consumer.list().length, 2);
   fake.set([endpoint('audioinput', '', ''), endpoint('audioinput', 'a', 'same')]);
   const result = await service.consumer.refresh('browser.media');
-  assert.equal(result.status, 'incomplete'); assert.equal(result.skipped, 1);
+  assert.equal(result.status, 'incomplete'); assert.equal(result.skipped, 0); assert.equal(result.count, 2);
   assert.ok(service.consumer.list().every(item => item.state.availability === 'available'));
   service.dispose();
 });
@@ -57,10 +57,10 @@ test('unidentified-only enumeration is incomplete and discovery snapshots are de
   const fake = mediaFixture(); fake.set([endpoint('audioinput', '', '')]);
   const service = createApplicationDeviceService(fake.environment);
   const incomplete = await service.consumer.refresh('browser.media');
-  assert.equal(incomplete.status, 'incomplete'); assert.equal(incomplete.count, 0);
+  assert.equal(incomplete.status, 'incomplete'); assert.equal(incomplete.count, 1);
   fake.set([endpoint('audioinput', 'id', 'Label')]);
   await service.consumer.refresh('browser.media');
-  const copy = service.consumer.list(); copy[0].descriptor.name = 'changed';
-  assert.equal(service.consumer.list()[0].descriptor.name, 'Label');
+  const copy = service.consumer.list().find(item => item.descriptor.name === 'Label'); copy.descriptor.name = 'changed';
+  assert.ok(service.consumer.list().some(item => item.descriptor.name === 'Label'));
   service.dispose();
 });

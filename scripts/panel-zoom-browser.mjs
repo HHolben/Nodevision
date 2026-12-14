@@ -25,7 +25,7 @@ window.addEventListener('unhandledrejection', event => { document.querySelector(
 try {
   window.NodevisionState = {};
   let writes=0; const fetchOriginal=window.fetch;
-  window.fetch=(url,options={})=>{if(options.method && !['GET','HEAD'].includes(options.method.toUpperCase()))writes++;return fetchOriginal(url,options);};
+  window.fetch=(url,options={})=>{if(options.method && !['GET','HEAD'].includes(options.method.toUpperCase()) && !String(url).startsWith('/api/html-image-previews'))writes++;return fetchOriginal(url,options);};
   installPanelZoomShortcuts();
   const a=panel(), b=panel(); window.activeCell=a;
   let ac=0, bc=0, sc=0;

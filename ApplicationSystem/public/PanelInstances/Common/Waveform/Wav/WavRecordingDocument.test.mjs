@@ -67,6 +67,25 @@ test('a valid zero-frame PCM16 document can receive a new recording', () => {
   assert.equal(parseWavFormat(doc.snapshot()).frames, 2); assert.equal(doc.undo(), true); assert.equal(parseWavFormat(doc.snapshot()).frames, 0); doc.dispose();
 });
 
+test('explicit empty-WAV rate adoption is atomic, undoable and respects WAV byte-rate limits', () => {
+  const doc = createWavRecordingDocument({ id: 'empty.wav', bytes: encodeWav({ sampleRate: 48000, channels: [new Float32Array()] }), diskRevision: 'empty' });
+  const capture = { sampleRate: 250000000, unit: 'normalized', channels: [Float32Array.of(.25, -.25)] }, options = { mode: 'append', mapping: [{ source: 0, destination: 0 }], adoptSampleRate: true };
+  doc.commit(capture, options); let parsed = parseWavFormat(doc.snapshot());
+  assert.equal(parsed.rate, 250000000); assert.equal(parsed.frames, 2); assert.equal(parsed.view.getInt16(parsed.data.start, true), 8192);
+  assert.throws(() => doc.commit(capture, options), /empty WAV/);
+  assert.equal(doc.undo(), true); assert.equal(doc.format.sampleRate, 48000); assert.equal(doc.format.frames, 0);
+  assert.equal(doc.redo(), true); assert.equal(doc.format.sampleRate, 250000000); assert.equal(doc.format.frames, 2);
+  doc.undo(); assert.throws(() => doc.commit({ ...capture, sampleRate: 0xffffffff }, options), /compatible/); assert.equal(doc.format.sampleRate, 48000); doc.dispose();
+});
+
+test('adopting a rate preserves a format chunk that follows the empty data chunk', () => {
+  const initial = new Uint8Array(encodeWav({ sampleRate: 48000, channels: [new Float32Array()] }));
+  const reordered = new Uint8Array(initial.length); reordered.set(initial.subarray(0, 12)); reordered.set(initial.subarray(36, 44), 12); reordered.set(initial.subarray(12, 36), 20);
+  const result = writePcm16Recording(reordered.buffer, { sampleRate: 250000000, unit: 'normalized', channels: [Float32Array.of(.5)] },
+    { mode: 'append', mapping: [{ source: 0, destination: 0 }], adoptSampleRate: true });
+  const parsed = parseWavFormat(result.bytes); assert.equal(parsed.rate, 250000000); assert.equal(parsed.frames, 1); assert.equal(parsed.view.getInt16(parsed.data.start, true), 16384);
+});
+
 test('file limit is checked before extending the original and late save cannot revive a disposed document', async () => {
   const maximum = new Uint8Array(MAX_WAV_BYTES), header = new Uint8Array(encodeWav({ sampleRate: 8000, channels: [new Float32Array()] }));
   maximum.set(header); const view = new DataView(maximum.buffer); view.setUint32(4, MAX_WAV_BYTES - 8, true); view.setUint32(40, MAX_WAV_BYTES - 44, true);

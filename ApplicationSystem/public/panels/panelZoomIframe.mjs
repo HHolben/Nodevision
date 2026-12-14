@@ -1,7 +1,7 @@
 // Nodevision/ApplicationSystem/public/panels/panelZoomIframe.mjs
 // This module bridges same-origin frame gestures once through the shared owner gate and converts frame coordinates into parent client coordinates.
 import { routePanelZoomEvent } from './panelZoomPanParts/shortcuts.mjs';
-export function installPanelZoomIframe(iframe, { onPointer = () => {} } = {}) {
+export function installPanelZoomIframe(iframe, { onPointer = () => {}, onWheel = () => {} } = {}) {
   iframe.__nvZoomBridgeCleanup?.();
   let doc;
   try { doc = iframe.contentDocument; } catch { return () => {}; }
@@ -17,7 +17,7 @@ export function installPanelZoomIframe(iframe, { onPointer = () => {} } = {}) {
   };
   const route = event => {
     if (event.type === 'wheel') remember(event);
-    routePanelZoomEvent(event, { target: iframe, ...(pointer || {}) });
+    if (!routePanelZoomEvent(event, { target: iframe, ...(pointer || {}) }) && !event.defaultPrevented && event.type === 'wheel') onWheel(event);
   };
   doc.addEventListener('pointermove', remember, { passive: true });
   doc.addEventListener('wheel', route, { capture: true, passive: false });

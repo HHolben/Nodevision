@@ -4,6 +4,7 @@ import { melismaForLyric } from './MidiMelisma.mjs';
 import { versesForTrack } from './MidiVerses.mjs';
 import { visibleLyricVerses, LYRIC_ROW_HEIGHT } from './MidiLyricRendering.mjs';
 import { lyricsForTrack } from './MidiLyrics.mjs';
+import { promptWorkspace } from '../../../../ui/modals/WorkspaceDialog.mjs';
 export function createMidiLyricEditor(state, actions) {
   let input=null, extendButton=null, track=null, tick=0, event=null, verseId='1';
   const close=()=>{input?.remove();extendButton?.remove();input=null;extendButton=null;};
@@ -43,11 +44,13 @@ export function createMidiLyricEditor(state, actions) {
     if (!event && text===null) return;
     if (state.midiHistory.setLyric(track,event,tick,text,actions.selectionSnapshot(),verseId)) actions.syncMidiDirty();
   }
-  function editExtension() {
+  async function editExtension() {
     try {
       const existing=event && melismaForLyric(track,event), choices=positions().filter(value=>value>tick);
       if (!choices.length && !existing) throw Error('There is no later note onset for this extension.');
-      const response=window.prompt(`Extend to note onset tick (${choices.join(', ')}). Leave blank to remove.`, existing ? String(existing.end) : String(choices[0]));
+      const ownerInput=input, ownerTrack=track, ownerTick=tick, ownerVerse=verseId, revision=state.midiHistory.revision;
+      const response=await promptWorkspace(`Extend to note onset tick (${choices.join(', ')}). Leave blank to remove.`, existing ? String(existing.end) : String(choices[0]), { title: 'Extend syllable' });
+      if (!ownerInput?.isConnected || input!==ownerInput || track!==ownerTrack || tick!==ownerTick || verseId!==ownerVerse || state.midiHistory.revision!==revision || !actions.isActive()) return;
       if (response === null) { input.focus(); return; }
       const value=response.trim(), end=value === '' ? null : Number(value);
       if (end !== null && !choices.includes(end)) throw Error('Choose one of the listed note onsets.');

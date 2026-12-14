@@ -11,6 +11,10 @@ assert.equal(panelZoomModeForEvent({ctrlKey:true,getModifierState:key=>key==='Fn
 assert.throws(()=>configurePanelZoomInput({geometricModifier:'invented'}));
 configurePanelZoomInput();
 assert.equal(panelZoomModeForEvent({ctrlKey:true,shiftKey:true,altKey:true}),ZoomIntent.Fisheye);
+assert.equal(panelZoomModeForEvent({type:'wheel',ctrlKey:true,shiftKey:true},null,'html-viewer'),ZoomIntent.Geometric);
+assert.equal(panelZoomModeForEvent({type:'wheel',ctrlKey:true},null,'html-viewer'),ZoomIntent.Geometric);
+assert.equal(panelZoomModeForEvent({type:'wheel',ctrlKey:true,shiftKey:true},null,'other'),ZoomIntent.Fisheye);
+assert.equal(panelZoomModeForEvent({type:'keydown',ctrlKey:true,shiftKey:true,key:'0'},null,'html-viewer'),ZoomIntent.Fisheye);
 assert.equal(panelZoomModeForEvent({type:'keydown',key:'+',shiftKey:true}),ZoomIntent.Semantic);
 assert.equal(panelZoomCommandForEvent({type:'wheel',deltaY:1}),null);
 assert.equal(panelZoomCommandForEvent({type:'wheel',ctrlKey:true,deltaY:NaN}),null);

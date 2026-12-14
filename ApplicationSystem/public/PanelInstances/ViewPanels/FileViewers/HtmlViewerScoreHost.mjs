@@ -24,8 +24,10 @@ export function mountHtmlViewerScores(panel, frame, sourcePath, scores, { instal
     if (disposed) return;
     const host=entries.get(score.id);cleanups.push(install(host,{sourcePath,assetUrl:()=>url}));
   }).catch(()=>{if(!disposed)entries.get(score.id).textContent='Score resource is unavailable.';});
+  let lastItems = null;
   function apply(items) {
     if (!Array.isArray(items) || items.length>scores.length) return;
+    lastItems = items;
     const bounds=frame.getBoundingClientRect(), owner=panel.getBoundingClientRect(), scaleX=frame.clientWidth ? bounds.width/frame.clientWidth : 1, scaleY=frame.clientHeight ? bounds.height/frame.clientHeight : 1;
     for (const host of entries.values()) host.style.display='none';
     for (const item of items) {
@@ -37,7 +39,9 @@ export function mountHtmlViewerScores(panel, frame, sourcePath, scores, { instal
     }
   }
   function message(event) { if (event.source===frame.contentWindow && event.data?.kind==='nodevision-score-layout') apply(event.data.items); }
+  function cameraChanged(event) { if ((event.detail?.panel === panel || event.detail?.panel?.contains?.(panel)) && lastItems) apply(lastItems); }
+  window.addEventListener('nv-panel-zoom-pan-updated', cameraChanged);
   if (!inspectable) window.addEventListener('message',message);
   const releaseLayout = inspectable ? observeInspectableScoreLayout(frame, scores, apply) : () => window.removeEventListener('message',message);
-  return () => { if(disposed)return;disposed=true;releaseLayout();for(const cleanup of cleanups)cleanup();resources.dispose();layer.remove();panel.style.position=oldPosition; };
+  return () => { if(disposed)return;disposed=true;window.removeEventListener('nv-panel-zoom-pan-updated', cameraChanged);releaseLayout();for(const cleanup of cleanups)cleanup();resources.dispose();layer.remove();panel.style.position=oldPosition; };
 }

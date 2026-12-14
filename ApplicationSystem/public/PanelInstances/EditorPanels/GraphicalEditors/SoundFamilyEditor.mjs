@@ -21,13 +21,13 @@ import { createWavRecordingEnvironment } from './WavRecordingEnvironment.mjs';
 
 const NOTEBOOK_BASE = "/Notebook";
 
-export async function renderEditor(filePath, container, { usbDiscovery } = {}) {
+export async function renderEditor(filePath, container, { usbDiscovery, nativeRecording } = {}) {
   resetEditorHooks();
   ensureNodevisionState("SoundFamilyEditing");
   const { status, body } = createBaseLayout(container, `Sound Editor — ${filePath}`);
 
   const ext = fileExt(filePath);
-  const recordingEnvironment = ext === 'wav' ? createWavRecordingEnvironment({ usbDiscovery }) : null;
+  const recordingEnvironment = ext === 'wav' ? createWavRecordingEnvironment({ usbDiscovery, nativeRecording }) : null;
   const recordingSelection = ext === 'wav' ? createRecordingSourceSelection({ catalog: recordingEnvironment.catalog }) : null;
   const bytes = ext === 'wav' ? null : await fetchArrayBuffer(filePath);
   const { panel, audio, waveformStatus, waveform, channelSelector } = createSoundPanel(body, ext);

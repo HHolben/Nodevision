@@ -35,8 +35,11 @@ export function inspectPcm16RecordingFile(bytes) {
   return format;
 }
 
-export function writePcm16Recording(bytes, recording, { mode = 'overwrite', startFrame, mapping, unitsPerFullScale } = {}) {
-  const format = inspectPcm16RecordingFile(bytes), { view, frames, channels, rate, align, data } = format;
+export function writePcm16Recording(bytes, recording, { mode = 'overwrite', startFrame, mapping, unitsPerFullScale, adoptSampleRate = false } = {}) {
+  const format = inspectPcm16RecordingFile(bytes), { view, frames, channels, align, data, fmt } = format;
+  if (typeof adoptSampleRate !== 'boolean') throw new TypeError('Invalid WAV sample rate selection');
+  if (adoptSampleRate && (frames !== 0 || !Number.isSafeInteger(recording?.sampleRate) || recording.sampleRate < 1 || recording.sampleRate * align > 0xffffffff)) throw new RangeError('Only an empty WAV can adopt a compatible acquisition sample rate');
+  const rate = adoptSampleRate ? recording.sampleRate : format.rate;
   if (mode === 'append') startFrame = frames;
   if (!['append', 'overwrite'].includes(mode) || !Number.isSafeInteger(startFrame) || startFrame < 0 || startFrame > frames) throw new RangeError('Invalid recording position');
   if (!Array.isArray(mapping) || !recording?.channels || new Set(mapping.map(item => item.source)).size !== recording.channels.length) throw new Error('Every recording channel requires an explicit destination');
@@ -52,6 +55,10 @@ export function writePcm16Recording(bytes, recording, { mode = 'overwrite', star
   output.set(source.subarray(data.start, data.start + data.length), data.start);
   output.set(source.subarray(data.start + data.length), data.start + newDataBytes);
   const target = new DataView(output.buffer); target.setUint32(4, fileBytes - 8, true); target.setUint32(data.start - 4, newDataBytes, true);
+  if (adoptSampleRate) {
+    const formatOffset = fmt.start + (fmt.start > data.start ? newDataBytes - data.length : 0);
+    target.setUint32(formatOffset + 4, rate, true); target.setUint32(formatOffset + 8, rate * align, true);
+  }
   for (const { destination } of mapping) for (let i = 0; i < converted.endFrame; i++) {
     target.setInt16(data.start + (startFrame + i) * align + destination * 2, encodePcm16Sample(converted.channels[destination][i]), true);
   }

@@ -16,6 +16,7 @@ import {
 import { createFamilyTextSession } from './FamilyTextSession.mjs';
 import { renderForm, ioRow, affordanceRow, loggerRow, addTableRow } from './TDFormView.mjs';
 import { collectTd } from './TDFormModel.mjs';
+import { confirmWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 
 export async function renderEditor(filePath, container) {
   resetEditorHooks();
@@ -67,7 +68,8 @@ export async function renderEditor(filePath, container) {
   jsonPane.style.cssText = "display:none;width:100%;height:100%;min-height:360px;resize:none;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid #c9c9c9;border-radius:8px;padding:10px;box-sizing:border-box;";
   root.appendChild(jsonPane);
   const saveBuffer = document.createElement('textarea');
-  const markDirty = () => saveBuffer.dispatchEvent(new Event('input'));
+  let editVersion = 0;
+  const markDirty = () => { editVersion++; saveBuffer.dispatchEvent(new Event('input')); };
   root.addEventListener('input', markDirty);
   root.addEventListener('change', markDirty);
 
@@ -102,8 +104,10 @@ export async function renderEditor(filePath, container) {
     }
   };
 
-  toolbar.querySelector('[data-action="template"]')?.addEventListener("click", () => {
-    if (session?.isDirty() && !window.confirm('Replace your unsaved Thing Description edits with the template?')) return;
+  toolbar.querySelector('[data-action="template"]')?.addEventListener("click", async () => {
+    const version = editVersion, owner = session;
+    if (owner?.isDirty() && !await confirmWorkspace('Replace your unsaved Thing Description edits with the template?', { title: 'Replace edits', confirmText: 'Replace' })) return;
+    if (!owner?.isActive() || version !== editVersion) return;
     currentTd = buildGardenBed1Template();
     showForm();
     render();

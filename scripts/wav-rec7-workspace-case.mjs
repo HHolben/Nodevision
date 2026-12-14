@@ -7,6 +7,12 @@
   const login = document.querySelector('#login-form'); login.elements.username.value = 'admin'; login.elements.password.value = 'admin'; login.requestSubmit();
   await wait(() => !document.querySelector('#app-shell')?.classList.contains('hidden'), 'login');
   const toolbar = await import('/panels/createToolbar.mjs'); await toolbar.createToolbar();
+  const getMedia = navigator.mediaDevices.getUserMedia; let requests = 0; navigator.mediaDevices.getUserMedia = () => { requests++; throw Error('unexpected physical media'); };
+  const { createWavRecordingEnvironment } = await import('/PanelInstances/EditorPanels/GraphicalEditors/WavRecordingEnvironment.mjs');
+  const defaultInputs = createWavRecordingEnvironment();
+  await defaultInputs.refreshInputs(); const defaults = defaultInputs.catalog.list();
+  check(defaults.some(item => item.id === 'generator') && defaults.some(item => item.name === 'Built-in microphone (test fixture)') && !defaults.some(item => /simulated/i.test(item.name)), 'default input catalog contains the virtual generator and detected microphone without simulated devices');
+  defaultInputs.dispose();
   const { createBlankFile } = await import('/TemplateSystem/TemplateApi.mjs');
   await createBlankFile('', 'rec7-disposable.wav', { sampleRate: 8000, channels: 1 });
   await createBlankFile('', 'rec7-second.wav', { sampleRate: 8000, channels: 1 });
@@ -20,11 +26,10 @@
   const graphicalButton = await wait(() => document.querySelector('[data-heading="Graphical Editing"] button'), 'graphical editor command');
   check(!graphicalButton.disabled, 'Graphical Editing is available for the selected WAV'); graphicalButton.click();
   let cell = await wait(() => [...document.querySelectorAll('.panel-cell')].find(item => item.querySelector('[data-nv-wav-editor]')), 'selected WAV graphical editor');
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'WAV ready');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'WAV ready');
   const tabs = await import('/panels/panelTabs.mjs'), first = cell.__nvPanelTabs.tabs.find(tab => tab.tabId === cell.__nvPanelTabs.activeTabId);
   await wait(() => cell.textContent.includes('Waveform ready') || cell.textContent.includes('Waveform unavailable'), 'waveform outcome'); check(cell.textContent.includes('Waveform ready'), 'empty WAV waveform loads: ' + cell.textContent.slice(-500));
   const originalDisk = new Uint8Array(await (await fetch('/Notebook/rec7-disposable.wav?initial', { cache: 'no-store' })).arrayBuffer());
-  const getMedia = navigator.mediaDevices.getUserMedia; let requests = 0; navigator.mediaDevices.getUserMedia = () => { requests++; throw Error('unexpected physical media'); };
   const menu = async (parent, command) => { document.querySelector(`#global-toolbar [data-heading="${parent}"] > button`).click(); await pause(40); const button = await wait(() => document.querySelector(`[data-heading="${command}"] > button`), command); check(!button.disabled, `${command} is enabled`); button.click(); };
   await menu('Edit', 'Record Signal');
   const controls = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'recording sub-toolbar');
@@ -32,17 +37,38 @@
   check(widget && widget.getBoundingClientRect().height > 30 && getComputedStyle(widget).overflowY === 'auto', 'recording controls use a scrollable full-height toolbar widget');
   if (window.__nvRec7VisualCapture) { window.__nvRec7VisualReady = true; await new Promise(resolve => { window.__nvRec7VisualResume = resolve; }); }
   const field = name => controls.querySelector(`[data-wav-field="${name}"]`), action = name => controls.querySelector(`[data-wav-action="${name}"]`);
+  await wait(() => !action('refresh-usb').disabled, 'initial input discovery completed');
+  const micInput = await wait(() => [...field('source').options].find(option => option.textContent.includes('Built-in microphone (test fixture)')), 'detected microphone input');
+  check(!micInput.disabled, 'detected microphone can be selected for review');
+  field('source').value = micInput.value; field('source').dispatchEvent(new Event('change', { bubbles: true }));
+  check(field('source').value === micInput.value && action('start').disabled && requests === 0, 'selecting a detected microphone does not open it or start recording');
+  check(!action('authorize-microphone').hidden && !action('microphone-names'), 'microphone authorization is offered through the isolated origin');
+  action('refresh-usb').click(); await wait(() => !action('refresh-usb').disabled, 'microphone refresh');
+  check(field('source').value === micInput.value && requests === 0, 'refresh keeps the selected microphone without capture');
+  if (window.__nvCatalogOnly) {
+    const initialDevices = window.__nvMockMediaDevices; window.__nvMockMediaDevices = initialDevices.filter(item => item.kind !== 'audioinput'); navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+    await wait(() => ![...field('source').options].some(option => option.value === micInput.value), 'disconnected microphone disappears');
+    check(!field('source').value && action('start').disabled, 'disconnect does not silently select the previous recording source');
+    window.__nvMockMediaDevices = initialDevices; navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+    await wait(() => [...field('source').options].some(option => option.textContent.includes('Built-in microphone (test fixture)')), 'microphone reappears');
+  }
+  field('source').value = 'generator'; field('source').dispatchEvent(new Event('change', { bubbles: true }));
   action('refresh-usb').click();
   if (window.__nvUsbFixture) {
     const observed = await wait(() => [...field('source').options].find(option => option.value === window.__nvUsbFixtureId), 'injected USB observation');
-    check(observed.disabled && observed.textContent.includes('not authorized for recording'), 'discovered USB candidate is visible but cannot record without enrollment');
+    check(!observed.disabled && observed.textContent.includes('authorization required'), 'discovered USB candidate is selectable but requires authorization');
     await wait(() => !action('refresh-usb').disabled, 'USB refresh completed');
-    const usbList = field('usb-candidate'); check([...usbList.options].some(option => option.value === window.__nvUsbFixtureId), 'USB device is selectable for enrollment');
-    usbList.value = window.__nvUsbFixtureId; usbList.dispatchEvent(new Event('change', { bubbles: true })); check(window.__nvUsbEnrollCalls === 0, 'selecting a USB device does not grant access');
+    field('source').value = window.__nvUsbFixtureId; field('source').dispatchEvent(new Event('change', { bubbles: true })); check(window.__nvUsbEnrollCalls === 0 && action('start').disabled, 'selecting a USB device does not grant access');
     action('enroll-usb').click(); await wait(() => controls.textContent.includes('USB enrollment completed'), 'USB enrollment review fixture');
-    check(window.__nvUsbEnrollCalls === 1 && observed.disabled, 'separate enrollment invokes trusted host while recording remains unavailable');
+    check(window.__nvUsbEnrollCalls === 1 && action('start').disabled, 'separate enrollment invokes trusted host while recording remains unavailable');
+    field('source').value = 'generator'; field('source').dispatchEvent(new Event('change', { bubbles: true }));
   } else await wait(() => controls.textContent.includes('USB discovery is not configured'), 'unavailable USB discovery explanation');
   check(field('source').value === 'generator', 'sub-toolbar selects the virtual generator');
+  if (window.__nvCatalogOnly) {
+    check(![...field('source').options].some(option => /simulated/i.test(option.textContent)), 'production dropdown contains no simulated options');
+    check(requests === 0, 'device inventory did not open a microphone'); navigator.mediaDevices.getUserMedia = getMedia;
+    return { checks, media: 'mocked inventory only' };
+  }
   field('rate').value = '16000';
   action('close').click(); await wait(() => !document.querySelector('#sub-toolbar [data-wav-recording="controls"]'), 'recording toolbar closed');
   await menu('Edit', 'Record Signal'); await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]') === controls, 'recording toolbar reopened');
@@ -52,7 +78,7 @@
   await menu('View', 'View Layers'); await pause(300); const provider = (await import('/PanelInstances/Common/Waveform/Layers/WaveformLayerRegistry.mjs')).activeWaveformProvider();
   await wait(() => document.querySelector('[data-wav-source="scope"]'), 'waveform Layers recording inputs; mode=' + window.NodevisionState.currentMode + ' path=' + window.NodevisionState.activeEditorFilePath + ' editor=' + cell.isConnected + ' provider=' + Boolean(provider) + ' events=' + JSON.stringify(events) + ' panels=' + document.body.innerText.slice(-700));
   const tekChoice = [...field('source').options].find(option => option.textContent.includes('Simulated Tektronix DPO2004B (DMS)'));
-  check(Boolean(tekChoice), 'Layers can select the simulated Tektronix DMS instrument');
+  check(Boolean(tekChoice), 'Layers can select the simulated Tektronix DMS instrument: ' + controls.textContent);
   const tekLayer = await wait(() => [...document.querySelectorAll('[data-wav-source]')].find(input => input.value === tekChoice.value), 'Tektronix Layers input');
   tekLayer.click(); check(field('source').value === tekChoice.value, 'Layers selects the Tektronix DMS instrument in the recording toolbar');
   document.querySelector('[data-wav-source="scope"]').click(); check(field('source').value === 'scope' && !action('start').disabled, 'Layers selects the simulated scope without starting acquisition');
@@ -66,7 +92,7 @@
   check(document.querySelector('[data-wav-source="generator"]').checked, 'toolbar source selection updates Layers');
   check(requests === 0 && !cell.querySelector('[data-nv-wav-editor]').__nvWavApi.isDirty(), 'source selection neither requests media nor changes the WAV');
   const second = await window.__nvOpenPanelTab(cell, 'GraphicalEditor', 'EditorPanel', { filePath: 'rec7-second.wav', allowDuplicateTab: true });
-  await wait(() => second?.contentElement.textContent.includes('Simulated recording available'), 'second WAV ready');
+  await wait(() => second?.contentElement.textContent.includes('Recording inputs available'), 'second WAV ready');
   await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]') !== controls, 'second WAV toolbar');
   const secondControls = document.querySelector('#sub-toolbar [data-wav-recording="controls"]');
   secondControls.querySelector('[data-wav-field="source"]').value = 'scope'; secondControls.querySelector('[data-wav-field="source"]').dispatchEvent(new Event('change', { bubbles: true }));
@@ -83,7 +109,7 @@
   await menu('Edit', 'Record Signal'); await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]') === controls, 'WAV toolbar reopened after HTML tab');
   tabs.closePanelTab(cell, htmlTab.tabId, { force: true }); check(!htmlTab.contentElement.isConnected, 'unrelated editor disposal leaves the WAV controls available');
   const disposalTab = await window.__nvOpenPanelTab(cell, 'GraphicalEditor', 'EditorPanel', { filePath: 'rec7-disposal.wav', allowDuplicateTab: true });
-  await wait(() => disposalTab?.contentElement.textContent.includes('Simulated recording available'), 'disposal WAV ready');
+  await wait(() => disposalTab?.contentElement.textContent.includes('Recording inputs available'), 'disposal WAV ready');
   await menu('Edit', 'Record Signal'); const disposalControls = await wait(() => { const current = document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'); return current && current !== controls ? current : null; }, 'disposal WAV controls');
   disposalControls.querySelector('[data-wav-field="duration"]').value = '5'; const beforeDisposalConfirm = window.confirm; window.confirm = () => true;
   disposalControls.querySelector('[data-wav-action="start"]').click(); await wait(() => !disposalControls.querySelector('[data-wav-action="stop"]').disabled, 'disposal recording active');
@@ -96,8 +122,9 @@
   await wait(() => document.querySelector('[data-wav-source="generator"]'), 'first WAV Layers restored'); document.querySelector('[data-wav-source="generator"]').click();
   const originalReviewConfirm = window.confirm;
   window.confirm = () => { field('source').value = 'scope'; field('source').dispatchEvent(new Event('change', { bubbles:true })); return true; };
-  action('start').click(); window.confirm = originalReviewConfirm;
-  check(controls.textContent.includes('recording source changed during acquisition review') && !cell.querySelector('[data-nv-wav-editor]').__nvWavApi.isDirty(), 'a source change during review rejects the stale acquisition');
+  action('start').click();
+  await wait(() => controls.textContent.includes('recording source changed during acquisition review'), 'stale acquisition review rejected'); window.confirm = originalReviewConfirm;
+  check(!cell.querySelector('[data-nv-wav-editor]').__nvWavApi.isDirty(), 'a source change during review rejects the stale acquisition');
   field('source').value = 'generator'; field('source').dispatchEvent(new Event('change', { bubbles:true }));
   if (window.__nvRec7DynamicTest) {
     const previous = window.confirm; window.confirm = () => true; field('duration').value = '5'; action('start').click();
@@ -111,7 +138,7 @@
     field('source').value = 'generator'; field('source').dispatchEvent(new Event('change', { bubbles:true }));
     check(!action('start').disabled, 'an explicit valid source selection restores simulated recording'); window.confirm = previous;
   }
-  const confirm = window.confirm; window.confirm = () => false; action('start').click(); check(controls.textContent.includes('acquisition declined') && !cell.querySelector('[data-nv-wav-editor]').__nvWavApi.isDirty(), 'denied review leaves the document unchanged');
+  const confirm = window.confirm; window.confirm = () => false; action('start').click(); await wait(() => controls.textContent.includes('acquisition declined'), 'simulated acquisition denial'); check(!cell.querySelector('[data-nv-wav-editor]').__nvWavApi.isDirty(), 'denied review leaves the document unchanged');
   window.confirm = () => true; field('duration').value = '5'; action('start').click();
   await wait(() => /[1-9][0-9]* samples per channel/.test(controls.querySelector('[data-wav-recording="status"]').textContent), 'samples before stop'); action('stop').click();
   await wait(() => !action('apply').disabled, 'stopped recording review'); action('cancel').click(); await wait(() => !action('start').disabled, 'stopped recording discarded');
@@ -141,11 +168,11 @@
   const disk = new Uint8Array(await (await fetch('/Notebook/rec7-disposable.wav?rec7', { cache: 'no-store' })).arrayBuffer());
   check(bytes.length === disk.length && bytes.every((value, i) => value === disk[i]), 'saved WAV bytes match the applied recording');
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-disposable.wav' });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'reopened WAV');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'reopened WAV');
   check((await (await fetch('/Notebook/rec7-disposable.wav?reopened', { cache: 'no-store' })).arrayBuffer()).byteLength === bytes.length, 'recording survives close and reopen');
   await createBlankFile('', 'rec7-scope.wav', { sampleRate: 16000, channels: 2 });
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-scope.wav' });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'scope WAV ready'); await menu('Edit', 'Record Signal');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'scope WAV ready'); await menu('Edit', 'Record Signal');
   const scopeControls = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'scope toolbar');
   const sf = name => scopeControls.querySelector(`[data-wav-field="${name}"]`), sa = name => scopeControls.querySelector(`[data-wav-action="${name}"]`);
   sf('source').value = 'scope'; sf('source').dispatchEvent(new Event('change', { bubbles: true }));
@@ -179,7 +206,7 @@
   window.activeCell = cell; window.NodevisionState.activeEditorFilePath = 'rec7-scope.wav';
   check(await saveFile({ path: 'rec7-scope.wav', graphicalEditor: true }), 'scope WAV saves through production persistence');
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-scope.wav' });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'scope WAV reopened');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'scope WAV reopened');
   const scopeDisk = new Uint8Array(await (await fetch('/Notebook/rec7-scope.wav?reopened', { cache: 'no-store' })).arrayBuffer());
   check(scopeDisk.length === scopeBytes.length && scopeDisk.every((value, i) => value === scopeBytes[i]), 'scope WAV reopens with the exact applied PCM');
   const scopeAudio = cell.querySelector('audio'); await wait(() => scopeAudio.duration >= .009, 'scope playback metadata'); scopeAudio.currentTime = .005;
@@ -194,7 +221,7 @@
   if (window.__nvRec7MicFixture) {
     await createBlankFile('', 'rec7-mic.wav', { sampleRate: 48000, channels: 2 });
     cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-mic.wav' });
-    await wait(() => cell.textContent.includes('Simulated recording available'), 'microphone destination ready'); await menu('Edit', 'Record Signal');
+    await wait(() => cell.textContent.includes('Recording inputs available'), 'microphone destination ready'); await menu('Edit', 'Record Signal');
     const micControls = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'microphone handoff toolbar');
     check(micControls.textContent.includes('export a WAV from the protected instrumentation window'), 'toolbar explains the explicit protected microphone handoff');
     window.confirm = () => true; window.__nvRec7MicReady = true;
@@ -233,7 +260,7 @@
     window.activeCell = cell; window.NodevisionState.activeEditorFilePath = 'rec7-mic.wav';
     check(await saveFile({ path: 'rec7-mic.wav', graphicalEditor: true }), 'supplied microphone WAV imports and saves through production persistence');
     cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-mic.wav' });
-    await wait(() => cell.textContent.includes('Simulated recording available'), 'microphone destination reopened');
+    await wait(() => cell.textContent.includes('Recording inputs available'), 'microphone destination reopened');
     const diskMic = new Uint8Array(await (await fetch('/Notebook/rec7-mic.wav?reopened', { cache: 'no-store' })).arrayBuffer());
     check(diskMic.length === microphoneBytes.length && diskMic.every((value, i) => value === microphoneBytes[i]), 'supplied microphone WAV reopens with the imported PCM');
     if (window.__nvRec7MicManifest) {
@@ -245,34 +272,37 @@
     }
     window.confirm = confirm;
   }
-  await createBlankFile('', 'rec7-dms-tek.wav', { sampleRate: 8000, channels: 1 });
+  await createBlankFile('', 'rec7-dms-tek.wav', { sampleRate: 48000, channels: 1 });
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-dms-tek.wav' });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'DMS scope WAV ready'); await menu('Edit', 'Record Signal');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'DMS scope WAV ready'); await menu('Edit', 'Record Signal');
   const dmsControls = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'DMS scope toolbar');
   const df = name => dmsControls.querySelector(`[data-wav-field="${name}"]`), da = name => dmsControls.querySelector(`[data-wav-action="${name}"]`);
   const dmsOption = [...df('source').options].find(option => option.textContent.includes('Simulated Tektronix DPO2004B (DMS)'));
   check(Boolean(dmsOption), 'DMS catalog lists the simulated Tektronix device');
   df('source').value = dmsOption.value; df('source').dispatchEvent(new Event('change', { bubbles: true }));
   check(dmsControls.querySelector('[data-wav-recording="device-status"]').textContent.includes('Simulated device') && dmsControls.querySelector('[data-wav-recording="device-status"]').textContent.includes('adapter implemented'), 'DMS device status distinguishes simulation and an implemented adapter');
-  df('inputChannel').value = '1'; df('inputChannel').dispatchEvent(new Event('change', { bubbles: true }));
-  df('rate').value = '8000'; df('duration').value = '.016'; df('scopeScale').value = '2'; df('scopeRateMode').value = 'preserve';
+  df('inputChannel').value = '0'; df('inputChannel').dispatchEvent(new Event('change', { bubbles: true }));
+  df('rate').value = '250000000'; df('duration').value = '.0004'; df('scopeScale').value = '2'; df('scopeRateMode').value = 'preserve'; df('wavRate').value = 'adopt';
   let dmsPrompt; window.confirm = text => { dmsPrompt = text; return true; }; da('start').click();
   await wait(() => !da('apply').disabled, 'reviewed DMS Tek capture: ' + dmsControls.textContent);
-  check(dmsPrompt.includes('Simulated Tektronix') && dmsPrompt.includes('ch2') && dmsPrompt.includes('128') && dmsPrompt.includes('once'), 'DMS review identifies source, channel, frames and one-use authorization');
-  await wait(() => dmsControls.querySelector('[data-wav-recording="preview"]').textContent.includes('128 samples/channel'), 'DMS Tek waveform preview');
+  check(dmsPrompt.includes('Simulated Tektronix') && dmsPrompt.includes('ch1') && dmsPrompt.includes('100000') && dmsPrompt.includes('once'), 'DMS review identifies source, channel, frames and one-use authorization');
+  await wait(() => dmsControls.querySelector('[data-wav-recording="preview"]').textContent.includes('100000 samples/channel'), 'DMS Tek waveform preview');
   check(dmsControls.querySelector('[data-wav-recording="preview"]').textContent.includes('calibrated peak 1.000 V'), 'DMS Tek preview reports calibrated voltage');
-  da('apply').click(); const dmsBytes = new Uint8Array(await (await fetch(cell.querySelector('audio').src)).arrayBuffer());
-  check(dmsBytes.length === 44 + 128 * 2, 'DMS Tek samples apply to the production WAV');
+  const dmsPrevious = cell.querySelector('audio').src; da('apply').click(); await wait(() => cell.querySelector('audio').src !== dmsPrevious, 'DMS Tek authorization and Apply');
+  const dmsBytes = new Uint8Array(await (await fetch(cell.querySelector('audio').src)).arrayBuffer());
+  check(dmsBytes.length === 44 + 100000 * 2 && new DataView(dmsBytes.buffer).getUint32(24, true) === 250000000, 'DMS Tek preserves 100000 samples and 250 MHz timing in the WAV');
+  await wait(() => cell.textContent.includes('Waveform ready'), 'high-rate static WAV waveform preview');
   da('undo').click(); check((await (await fetch(cell.querySelector('audio').src)).arrayBuffer()).byteLength === 44, 'DMS Tek undo restores the empty WAV');
   da('redo').click(); check(dmsControls.querySelector('[data-wav-recording="manifest-status"]').textContent.includes('manifest is available'), 'DMS Tek redo restores calibrated metadata association');
   const createDmsUrl = URL.createObjectURL; URL.createObjectURL = function(blob) { if (blob.type === 'application/json') window.__nvDmsTekManifestBlob = blob; return createDmsUrl.call(this, blob); };
   window.__nvDmsTekExportReady = true; await wait(() => window.__nvDmsTekManifestBlob, 'DMS Tek manifest export'); URL.createObjectURL = createDmsUrl;
   const dmsManifest = JSON.parse(await window.__nvDmsTekManifestBlob.text());
-  check(dmsManifest.sourceDevice === 'Simulated Tektronix DPO2004B' && dmsManifest.sourceTimeOrigin === -.004 && dmsManifest.calibration.yMultiplier === .01, 'DMS Tek manifest retains timing and calibration');
+  check(dmsManifest.sourceDevice === 'Simulated Tektronix DPO2004B' && dmsManifest.sourceTimeOrigin === -.0001 && dmsManifest.sourceSampleInterval === 4e-9 && dmsManifest.calibration.yMultiplier === .01, 'DMS Tek manifest retains timing and calibration');
   window.activeCell = cell; window.NodevisionState.activeEditorFilePath = 'rec7-dms-tek.wav';
   check(await saveFile({ path: 'rec7-dms-tek.wav', graphicalEditor: true }), 'DMS Tek WAV saves through production persistence');
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-dms-tek.wav' });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'DMS Tek WAV reopened');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'DMS Tek WAV reopened');
+  await wait(() => cell.textContent.includes('Waveform ready'), 'reopened high-rate static WAV waveform preview');
   const dmsDisk = new Uint8Array(await (await fetch('/Notebook/rec7-dms-tek.wav?reopened', { cache: 'no-store' })).arrayBuffer());
   check(dmsDisk.length === dmsBytes.length && dmsDisk.every((value, i) => value === dmsBytes[i]), 'DMS Tek WAV reopens with identical samples');
   await menu('Edit', 'Record Signal'); const reopenedDms = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'reopened DMS Tek toolbar');
@@ -280,38 +310,55 @@
   check(reopenedDms.querySelector('[data-wav-recording="manifest-status"]').textContent.includes('manifest is available'), 'matching DMS Tek calibration metadata reattaches after reopen');
   await createBlankFile('', 'rec7-dms-microphone.wav', { sampleRate: 8000, channels: 2 });
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-dms-microphone.wav' });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'DMS microphone WAV ready'); await menu('Edit', 'Record Signal');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'DMS microphone WAV ready'); await menu('Edit', 'Record Signal');
   const micDms = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'DMS microphone toolbar');
   const mf = name => micDms.querySelector(`[data-wav-field="${name}"]`), ma = name => micDms.querySelector(`[data-wav-action="${name}"]`);
   const micOption = [...mf('source').options].find(option => option.textContent.includes('Simulated PortAudio microphone (DMS)'));
   check(Boolean(micOption), 'DMS catalog lists the simulated PortAudio input'); mf('source').value = micOption.value; mf('source').dispatchEvent(new Event('change', { bubbles: true }));
   check(mf('inputChannel').value === '0,1', 'DMS microphone selects both input channels');
-  mf('rate').value = '8000'; mf('duration').value = '.016'; let micPrompt;
+  mf('rate').value = '48000'; mf('duration').value = '5'; mf('wavRate').value = 'adopt'; let micPrompt;
   window.confirm = text => { micPrompt = text; return true; }; ma('start').click();
   await wait(() => !ma('apply').disabled, 'reviewed DMS microphone capture: ' + micDms.textContent);
-  check(micPrompt.includes('Simulated PortAudio') && micPrompt.includes('128') && micPrompt.includes('once'), 'DMS microphone review identifies source, frame count and one-use authorization');
-  await wait(() => micDms.querySelector('[data-wav-recording="preview"]').textContent.includes('128 samples/channel'), 'DMS microphone waveform preview');
-  ma('apply').click(); const dmsMicBytes = new Uint8Array(await (await fetch(cell.querySelector('audio').src)).arrayBuffer());
-  check(dmsMicBytes.length === 44 + 128 * 4, 'DMS microphone samples apply to the production WAV');
+  check(micPrompt.includes('Simulated PortAudio') && micPrompt.includes('240000') && micPrompt.includes('once'), 'DMS microphone review identifies source, frame count and one-use authorization');
+  await wait(() => micDms.querySelector('[data-wav-recording="preview"]').textContent.includes('240000 samples/channel'), 'DMS microphone waveform preview');
+  const micPrevious = cell.querySelector('audio').src; ma('apply').click(); await wait(() => cell.querySelector('audio').src !== micPrevious, 'DMS microphone authorization and Apply');
+  const dmsMicBytes = new Uint8Array(await (await fetch(cell.querySelector('audio').src)).arrayBuffer());
+  check(dmsMicBytes.length === 44 + 240000 * 4, 'five seconds of stereo DMS microphone samples apply to the production WAV');
   ma('undo').click(); check((await (await fetch(cell.querySelector('audio').src)).arrayBuffer()).byteLength === 44, 'DMS microphone undo restores the empty WAV');
   ma('redo').click(); check(micDms.querySelector('[data-wav-recording="manifest-status"]').textContent.includes('microphone acquisition manifest is available'), 'DMS microphone redo restores metadata association');
   const createMicUrl = URL.createObjectURL; URL.createObjectURL = function(blob) { if (blob.type === 'application/json') window.__nvDmsMicManifestBlob = blob; return createMicUrl.call(this, blob); };
   window.__nvDmsMicExportReady = true; await wait(() => window.__nvDmsMicManifestBlob, 'DMS microphone manifest export'); URL.createObjectURL = createMicUrl;
   const dmsMicManifest = JSON.parse(await window.__nvDmsMicManifestBlob.text());
-  check(dmsMicManifest.kind === 'nodevision.microphone-wav-acquisition' && dmsMicManifest.acquisition.origin === 'simulated' && dmsMicManifest.acquisition.frames === 128, 'DMS microphone manifest records the simulated source and sample count');
+  check(dmsMicManifest.kind === 'nodevision.microphone-wav-acquisition' && dmsMicManifest.acquisition.origin === 'simulated' && dmsMicManifest.acquisition.frames === 240000, 'DMS microphone manifest records the simulated source and sample count');
   window.activeCell = cell; window.NodevisionState.activeEditorFilePath = 'rec7-dms-microphone.wav';
   check(await saveFile({ path: 'rec7-dms-microphone.wav', graphicalEditor: true }), 'DMS microphone WAV saves through production persistence');
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-dms-microphone.wav' });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'DMS microphone WAV reopened');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'DMS microphone WAV reopened');
   const dmsMicDisk = new Uint8Array(await (await fetch('/Notebook/rec7-dms-microphone.wav?reopened', { cache: 'no-store' })).arrayBuffer());
   check(dmsMicDisk.length === dmsMicBytes.length && dmsMicDisk.every((value, i) => value === dmsMicBytes[i]), 'DMS microphone WAV reopens with identical samples');
   await menu('Edit', 'Record Signal'); const reopenedDmsMic = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'reopened DMS microphone toolbar');
   window.__nvDmsMicAttachReady = true; await wait(() => reopenedDmsMic.textContent.includes('Matching microphone acquisition manifest attached'), 'DMS microphone manifest reattachment');
   check(reopenedDmsMic.querySelector('[data-wav-recording="manifest-status"]').textContent.includes('manifest is available'), 'matching DMS microphone metadata reattaches after reopen');
+  await createBlankFile('', 'rec7-dms-mono.wav', { sampleRate: 8000, channels: 1 });
+  cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-dms-mono.wav' });
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'mono microphone WAV ready'); await menu('Edit', 'Record Signal');
+  const monoControls = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'mono microphone toolbar');
+  const monoField = name => monoControls.querySelector(`[data-wav-field="${name}"]`), monoAction = name => monoControls.querySelector(`[data-wav-action="${name}"]`);
+  const monoChoice = [...monoField('source').options].find(option => option.textContent.includes('Simulated PortAudio microphone (DMS)'));
+  monoField('source').value = monoChoice.value; monoField('source').dispatchEvent(new Event('change', { bubbles: true }));
+  monoField('inputChannel').value = '0'; monoField('inputChannel').dispatchEvent(new Event('change', { bubbles: true }));
+  monoField('rate').value = '8000'; monoField('duration').value = '.016'; window.confirm = () => false; monoAction('start').click();
+  await wait(() => monoControls.textContent.includes('Acquisition declined.'), 'mono acquisition denial');
+  check(!cell.querySelector('[data-nv-wav-editor]').__nvWavApi.isDirty(), 'declining microphone review leaves the WAV unchanged');
+  window.confirm = () => true; monoAction('start').click(); await wait(() => !monoAction('apply').disabled, 'mono microphone acquisition');
+  const monoPrevious = cell.querySelector('audio').src; monoAction('apply').click(); await wait(() => cell.querySelector('audio').src !== monoPrevious, 'mono microphone authorization and Apply');
+  const monoBytes = new Uint8Array(await (await fetch(cell.querySelector('audio').src)).arrayBuffer());
+  check(monoBytes.length === 44 + 128 * 2 && new DataView(monoBytes.buffer).getInt16(44 + 20 * 2, true) === 8192, 'reviewed mono acquisition applies the first PortAudio input channel');
+  monoAction('undo').click(); check((await (await fetch(cell.querySelector('audio').src)).arrayBuffer()).byteLength === 44, 'mono acquisition undo restores the blank WAV');
   for (const model of ['DHO804', 'DHO814']) {
     const path = `rec7-${model.toLowerCase()}.wav`; await createBlankFile('', path, { sampleRate: 8000, channels: 1 });
     cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: path });
-    await wait(() => cell.textContent.includes('Simulated recording available'), `${model} WAV ready`); await menu('Edit', 'Record Signal');
+    await wait(() => cell.textContent.includes('Recording inputs available'), `${model} WAV ready`); await menu('Edit', 'Record Signal');
     const rigolControls = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), `${model} toolbar`);
     const rf = name => rigolControls.querySelector(`[data-wav-field="${name}"]`), ra = name => rigolControls.querySelector(`[data-wav-action="${name}"]`);
     const rigolOption = [...rf('source').options].find(option => option.textContent.includes(`Simulated Rigol ${model} (DMS)`));
@@ -335,7 +382,7 @@
     window.activeCell = cell; window.NodevisionState.activeEditorFilePath = path;
     check(await saveFile({ path, graphicalEditor: true }), `${model} saves through production persistence`);
     cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: path });
-    await wait(() => cell.textContent.includes('Simulated recording available'), `${model} WAV reopened`);
+    await wait(() => cell.textContent.includes('Recording inputs available'), `${model} WAV reopened`);
     const reopened = new Uint8Array(await (await fetch(`/Notebook/${path}?reopened`, { cache: 'no-store' })).arrayBuffer());
     check(reopened.length === rigolBytes.length && reopened.every((value, i) => value === rigolBytes[i]), `${model} reopens with identical samples`);
     await menu('Edit', 'Record Signal'); const reopenedControls = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), `${model} reopened toolbar`);
@@ -345,7 +392,7 @@
   }
   await createBlankFile('', 'rec7-dms-generator.wav', { sampleRate: 8000, channels: 1 });
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-dms-generator.wav' });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'DMS generator WAV ready'); await menu('Edit', 'Record Signal');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'DMS generator WAV ready'); await menu('Edit', 'Record Signal');
   const genControls = await wait(() => document.querySelector('#sub-toolbar [data-wav-recording="controls"]:not([hidden])'), 'DMS generator toolbar');
   const gf = name => genControls.querySelector(`[data-wav-field="${name}"]`), ga = name => genControls.querySelector(`[data-wav-action="${name}"]`);
   const genOption = [...gf('source').options].find(option => option.textContent.includes('Simulated generator monitor (DMS)'));
@@ -360,7 +407,7 @@
   ga('redo').click(); window.activeCell = cell; window.NodevisionState.activeEditorFilePath = 'rec7-dms-generator.wav';
   check(await saveFile({ path: 'rec7-dms-generator.wav', graphicalEditor: true }), 'DMS generator monitor saves through production persistence');
   cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass: 'EditorPanel', filePath: 'rec7-dms-generator.wav' });
-  await wait(() => cell.textContent.includes('Simulated recording available'), 'DMS generator WAV reopened');
+  await wait(() => cell.textContent.includes('Recording inputs available'), 'DMS generator WAV reopened');
   const generatorDisk = new Uint8Array(await (await fetch('/Notebook/rec7-dms-generator.wav?reopened', { cache: 'no-store' })).arrayBuffer());
   check(generatorDisk.length === generatorBytes.length && generatorDisk.every((value, i) => value === generatorBytes[i]), 'DMS generator monitor reopens with identical samples');
   window.confirm = confirm;

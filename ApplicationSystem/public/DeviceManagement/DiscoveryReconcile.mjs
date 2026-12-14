@@ -5,7 +5,7 @@ import { normalizeDeviceDescriptor } from './Descriptor.mjs';
 import { externalId } from './RegistryIdentity.mjs';
 
 export function createDiscoveryReconciler(handle, adapterId, clock = Date.now) {
-  const records = new Map();
+  const records = new Map(); let observed = new Set();
   function nextState(record, availability) {
     return { ...record.state, revision: record.state.revision + 1, observedAt: Math.max(record.state.observedAt, clock()), availability };
   }
@@ -35,6 +35,7 @@ export function createDiscoveryReconciler(handle, adapterId, clock = Date.now) {
     }
   }
   return {
+    observedRuntimeIds() { return new Set(observed); },
     // This lookup is held by the trusted discovery owner; public registry snapshots remain redacted.
     localIdentity(runtimeId) {
       for (const [localId, record] of records) if (record.runtimeId === runtimeId && !record.missing) return localId;
@@ -56,7 +57,7 @@ export function createDiscoveryReconciler(handle, adapterId, clock = Date.now) {
       return channels.map(channel => channel.id);
     },
     reconcile(observations, complete) {
-      const seen = new Set(); let invalid = 0; let accepted = 0;
+      const seen = new Set(), current = new Set(); let invalid = 0; let accepted = 0;
       for (const item of observations) {
         try {
           externalId(item.localId, 'discovery identity');
@@ -67,6 +68,7 @@ export function createDiscoveryReconciler(handle, adapterId, clock = Date.now) {
           const validated = { localId: item.localId, descriptor };
           const record = records.get(item.localId);
           if (record) update(validated, record); else register(validated);
+          current.add(records.get(item.localId).runtimeId);
           accepted++;
         } catch { invalid++; }
       }
@@ -77,8 +79,8 @@ export function createDiscoveryReconciler(handle, adapterId, clock = Date.now) {
         record.state = state;
         record.missing = true;
       }
-      return { accepted, invalid };
+      observed = current; return { accepted, invalid };
     },
-    clear() { records.clear(); }
+    clear() { records.clear(); observed.clear(); }
   };
 }

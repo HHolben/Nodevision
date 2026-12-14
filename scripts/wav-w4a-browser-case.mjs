@@ -12,8 +12,8 @@
   let t = performance.now();
   let cleanup = await renderEditor('stereo.wav', editor);
   await wait(() => editor.textContent.includes('Waveform ready'), 'editor waveform'); metrics.editorStereoMs = performance.now() - t;
-  await wait(() => editor.textContent.includes('Simulated recording available') && ![...editor.querySelectorAll('button')].find(button => button.textContent === 'Record').disabled, 'simulated recording ready');
-  check(editor.textContent.includes('Physical acquisition requires authorized DMS'), 'WAV recording identifies simulated source and physical restriction');
+  await wait(() => editor.textContent.includes('Recording inputs available') && ![...editor.querySelectorAll('button')].find(button => button.textContent === 'Record').disabled, 'simulated recording ready');
+  check(editor.textContent.includes('Detected physical devices require an authorized acquisition provider'), 'WAV recording explains physical input authorization');
   const originalGetUserMedia = navigator.mediaDevices.getUserMedia; let captureCalls = 0;
   navigator.mediaDevices.getUserMedia = () => { captureCalls++; throw Error('Unexpected microphone request'); };
   [...editor.querySelectorAll('button')].find(button => button.textContent === 'Record').click();

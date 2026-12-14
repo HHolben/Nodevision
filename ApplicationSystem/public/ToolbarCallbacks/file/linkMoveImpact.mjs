@@ -1,6 +1,7 @@
 // Nodevision/ApplicationSystem/public/ToolbarCallbacks/file/linkMoveImpact.mjs
 // Shared helper: automatically update links and graph edges after a move or rename.
 import { setStatus } from "/StatusBar.mjs";
+import { showMessageDialog } from "/ui/modals/InputDialog.mjs";
 
 function normalizePath(value = "") {
   let text = String(value || "").split(String.fromCharCode(92)).join("/").trim();
@@ -87,8 +88,6 @@ export async function maybePromptLinkMoveImpact({ oldPath, newPath } = {}) {
     } catch (_) {
       /* Status bar may not be initialized in every surface. */
     }
-    if (typeof globalThis.alert === "function") {
-      globalThis.alert("File moved, but Nodevision could not update links/graph: " + message);
-    }
+    if (appDocument?.body) await showMessageDialog("File moved, but Nodevision could not update links/graph: " + message, { title: "Link update failed" });
   }
 }

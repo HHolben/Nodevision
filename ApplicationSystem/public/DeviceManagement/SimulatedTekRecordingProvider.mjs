@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/public/DeviceManagement/SimulatedTekRecordingProvider.mjs
+// This module provides synthetic Tektronix waveform acquisition for integration tests.
 // Hardware-free DMS provider using the shared Tek adapter and deterministic query replies.
 import { createApplicationDeviceService } from './ApplicationDeviceService.mjs';
 import { createAuthorizedRecordingCatalog } from './AuthorizedRecordingCatalog.mjs';
@@ -21,7 +23,7 @@ export function createSimulatedTekRecordingProvider() {
     return Object.freeze({
       prepare({ settings, frames, onUpdate, onSamples }) {
         const channelId = settings.channelIds[0], channel = channelId.toUpperCase();
-        if (settings.channelIds.length !== 1 || !['CH1', 'CH2'].includes(channel) || frames < 16 || frames > 8192 || settings.sampleRate < 1000 || settings.sampleRate > 768000) throw Error('Simulated Tek capture requires one channel, 16–8192 samples and a 1–768 kHz rate.');
+        if (settings.channelIds.length !== 1 || !['CH1', 'CH2'].includes(channel) || frames < 16 || frames > 100000 || settings.sampleRate < 1000 || settings.sampleRate > 250000000) throw Error('Simulated Tek capture requires one channel, 16–100000 samples and a 1 kHz–250 MHz rate.');
         const replies = createFakeTekReplies({ channel, sampleRate: settings.sampleRate, frames }), encoder = new TextEncoder();
         // This injected service has no filesystem, process, USB, network, or physical-device operations.
         const transportService = Object.freeze({ async open({ signal }) {
@@ -56,7 +58,7 @@ export function createSimulatedTekRecordingProvider() {
       const choice = catalog.list().find(item => item.id === selected.source && item.instanceId === selected.instanceId);
       if (!choice || selected.channels.length !== 1) throw Error('Select one available simulated scope channel.');
       const channelId = choice.channels[selected.channels[0]], frames = Math.round(settings.sampleRate * settings.duration);
-      if (!channelId || !Number.isSafeInteger(frames) || frames < 16 || frames > 8192) throw Error('Select a simulated capture of 16–8192 frames.');
+      if (!channelId || !Number.isSafeInteger(frames) || frames < 16 || frames > 100000) throw Error('Select a simulated capture of 16–100000 frames.');
       return { ...settings, channelIds: [channelId], channels: 1, unit: 'V', timing: { interval: 1 / settings.sampleRate, origin: -frames / settings.sampleRate / 4 },
         unitsPerFullScale: settings.unitsPerFullScale, rateMode: settings.rateMode };
     },

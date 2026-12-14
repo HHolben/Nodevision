@@ -1,3 +1,5 @@
+// Nodevision/ApplicationSystem/Instrumentation/native/NativeAcquisitionService.test.mjs
+// This module verifies authorization and lifecycle behavior of the native acquisition service.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createNativeAcquisitionService } from './NativeAcquisitionService.mjs';
@@ -78,7 +80,7 @@ test('unconfirmed cleanup blocks new acquisitions across connections', async () 
   try {
     const first = await service.connect({}), second = await service.connect({});
     const request = { source: 'device', instanceId: 'instance', channels: [0], settings: { sampleRate: 8000, duration: .01 } };
-    await first.prepare(request); await first.start(); await first.cancel(); assert.equal(cancelled, 1);
+    await first.prepare(request); await first.start(); await assert.rejects(first.cancel(), /cleanup is unconfirmed/); assert.equal(cancelled, 1);
     await assert.rejects(second.prepare(request), /unconfirmed cleanup/); await first.close(); await second.close();
   } finally { await service.shutdown(); }
 });

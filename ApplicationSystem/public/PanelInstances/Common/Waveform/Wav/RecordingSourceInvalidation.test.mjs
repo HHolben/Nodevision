@@ -34,3 +34,11 @@ test('source invalidation immediately blocks apply and restart until controller 
   finish(); await new Promise(resolve => setTimeout(resolve, 0)); assert.equal(controller.state, 'idle'); assert.equal(doc.isDirty, false);
   off(); selection.dispose(); controller.dispose(); doc.dispose();
 });
+
+test('a fully released document-owned result remains available after its source disappears', () => {
+  let items = [{ id: 'generator', instanceId: 'one', name: 'Input', availability: 'available', channels: ['out'] }], notify, cancelled = false, message;
+  const selection = createRecordingSourceSelection({ catalog: { list: () => items, subscribe(listener) { notify = listener; return () => {}; } } });
+  const off = observeRecordingSource(selection, { controller: () => ({ state: 'review', resultReleased: true }), cancel: () => { cancelled = true; }, status: value => { message = value; }, disposed: () => false });
+  items = []; notify(); assert.equal(cancelled, false); assert.match(message, /released recording remains ready/); assert.equal(selection.snapshot().source, null);
+  off(); selection.dispose();
+});

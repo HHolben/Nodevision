@@ -1,7 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/ViewPanels/FileViewers/HtmlViewerZoom.mjs
-// This module registers independent reading reflow and direct geometric magnification for HTML viewers. Both modes keep the original page visible and leave Layers inspection as a separate user action.
+// HTML Viewer exposes a camera over unchanged layout; semantic representation is pending. Other HTML-producing frames retain their existing reading mode.
 import { installDocumentFrameZoom } from '../../../panels/documentFrameZoom.mjs';
-export function installHtmlViewerZoom(owner, iframe) {
-  if (!iframe.contentDocument?.body) return () => {};
-  return installDocumentFrameZoom(owner, iframe);
+export function installHtmlViewerZoom(owner, iframe, { htmlViewer = false } = {}) {
+  if (!htmlViewer && !iframe.contentDocument?.body) return () => {};
+  return installDocumentFrameZoom(owner, iframe, htmlViewer ? { reflow: false, cameraPan: true, inputProfile: 'html-viewer' } : {});
 }

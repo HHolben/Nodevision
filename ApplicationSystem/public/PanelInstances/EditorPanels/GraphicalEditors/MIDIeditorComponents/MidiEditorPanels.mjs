@@ -30,8 +30,10 @@ export function initializeMidiEditorPanels(context, { wrapper, editorArea }, act
   lyricMode.onchange = () => { context.combinedLyricMode = lyricMode.value; };
   lyricModeLabel.append(lyricMode); wrapper.insertBefore(lyricModeLabel, editorArea);
 
+  const owningDocument = context.midiDocument;
   const manageMidiTrack = createMidiTrackManager(context.midiDocument, context.midiHistory, {
     active: () => context.scoreTrack, selection: selectionSnapshot, error: reportMidiEditError,
+    isCurrent: () => wrapper.isConnected && context.midiDocument === owningDocument,
     renamed: () => { context.mixerPanel.refreshStructure(); context.midiLayers.refresh(); syncMidiDirty(); },
     beforeStructure: () => { stopPlayback({ resetIndex: true }); context.trackSelections.set(context.scoreTrack, selectionSnapshot()); },
     changed: synchronizeTracks,

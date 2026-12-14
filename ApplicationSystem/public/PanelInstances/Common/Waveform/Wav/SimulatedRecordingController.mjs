@@ -8,9 +8,9 @@ import { isBuiltInRecordingSource } from '../../../../DeviceManagement/Simulated
 
 export function createSimulatedRecordingController(document, { onChange = () => {}, onSamples, onScopeMetadata } = {}) {
   return createRecordingController(document, { onChange, sourceLabel: 'Simulated recording',
-    createSession({ sampleRate, channels, frames, shape, frequency, amplitude, onUpdate, source, sourceInstanceId, selectedChannels, unitsPerFullScale, rateMode }) {
+    createSession({ sampleRate, channels, frames, shape, frequency, amplitude, onUpdate, source, sourceInstanceId, selectedChannels, unitsPerFullScale, rateMode, adoptSampleRate }) {
       if (source && !isBuiltInRecordingSource(source, sourceInstanceId)) throw Error('The selected source has no approved simulation adapter.');
-      if (source === 'scope') { if (!Array.isArray(selectedChannels) || selectedChannels.length !== channels) throw Error('Scope channel selection changed.'); return createSimulatedScopeRecordingSession({ sampleRate, frames, selectedChannels, frequency, amplitude, unitsPerFullScale, destinationRate: document.format.sampleRate, rateMode, onUpdate, onSamples, onMetadata: onScopeMetadata }); }
+      if (source === 'scope') { if (!Array.isArray(selectedChannels) || selectedChannels.length !== channels) throw Error('Scope channel selection changed.'); return createSimulatedScopeRecordingSession({ sampleRate, frames, selectedChannels, frequency, amplitude, unitsPerFullScale, destinationRate: adoptSampleRate ? sampleRate : document.format.sampleRate, rateMode, onUpdate, onSamples, onMetadata: onScopeMetadata }); }
       return createSimulationOnlySession({ sampleRate, channels, frames, shape, frequency, amplitude, onUpdate, onSamples });
     } });
 }

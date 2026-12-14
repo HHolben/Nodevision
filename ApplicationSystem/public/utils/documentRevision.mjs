@@ -1,5 +1,6 @@
 // Nodevision/ApplicationSystem/public/utils/documentRevision.mjs
 // This module identifies the exact bytes loaded by an editor and submits conditional document saves. It leaves editor state untouched when the server reports a conflict.
+import { confirmWorkspace, promptWorkspace } from '../ui/modals/WorkspaceDialog.mjs';
 
 // Digest the original response bytes, including byte-order marks and binary data.
 export async function documentRevision(bytes) {
@@ -29,8 +30,10 @@ export async function saveDocumentRevision(payload, expectedSha256, { request = 
   if (response.status === 413 && onTooLarge) { onTooLarge(result); return { notSaved: true }; }
   if (!response.ok || !result?.success) {
     if (result?.code === 'REVISION_CONFLICT' && !canInteract()) return { notSaved:true };
-    if (result?.code === 'REVISION_CONFLICT' && globalThis.confirm?.('This file changed on disk. Your edits are still open. Save them as a new file?')) {
-      const copyPath = globalThis.prompt?.('Choose a new Notebook path for your unsaved copy:');
+    if (result?.code === 'REVISION_CONFLICT' && await confirmWorkspace('This file changed on disk. Your edits are still open. Save them as a new file?')) {
+      if (!canInteract()) return { notSaved: true };
+      const copyPath = await promptWorkspace('Choose a new Notebook path for your unsaved copy:');
+      if (!canInteract()) return { notSaved: true };
       if (copyPath && !sameDocumentPath(copyPath, payload.path)) {
         const copy = { ...payload, path: copyPath };
         delete copy.sourcePath;
@@ -40,18 +43,24 @@ export async function saveDocumentRevision(payload, expectedSha256, { request = 
       }
     }
     if (result?.code === 'REVISION_CONFLICT') {
+      if (!canInteract()) return { notSaved: true };
       const current = await fetch(`/api/fileCodeContent?path=${encodeURIComponent(payload.path)}`, { cache: 'no-store' });
       const disk = current.status === 404 ? null : await current.json().catch(() => null);
       if (!canInteract()) return { notSaved:true };
       if ((current.ok && /^[a-f0-9]{64}$/.test(disk?.revision || '')) || current.status === 404) {
-        if (current.ok && onReload && globalThis.confirm?.('Reload the disk version and discard the unsaved changes in this editor?')) {
+        if (current.ok && onReload && await confirmWorkspace('Reload the disk version and discard the unsaved changes in this editor?')) {
+          if (!canInteract()) return { notSaved: true };
           await onReload(disk);
           return { reloaded: true };
         }
         const question = current.status === 404
           ? 'The file was deleted. Recreate it with your edits?'
           : 'Replace the current disk version with your edits? The current version will be backed up.';
-        if (globalThis.confirm?.(question)) return saveDocumentRevision(payload, disk?.revision ?? null, { request, onTooLarge, onReload, canInteract });
+        if (!canInteract()) return { notSaved: true };
+        if (await confirmWorkspace(question)) {
+          if (!canInteract()) return { notSaved: true };
+          return saveDocumentRevision(payload, disk?.revision ?? null, { request, onTooLarge, onReload, canInteract });
+        }
       }
     }
     const message = result?.code === 'REVISION_CONFLICT'
