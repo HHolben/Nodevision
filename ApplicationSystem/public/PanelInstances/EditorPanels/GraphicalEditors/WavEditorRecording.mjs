@@ -17,7 +17,7 @@ import { confirmWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 export function createWavEditorRecording({ filePath, panel, recordButton, hint, status, audio, updateWaveform, replacement, recordingSelection, recordingEnvironment, activateSave = () => {} }) {
   let doc, controller, controllerKey, scopeMetadata, scopeOptions, disposed = false, loadId = 0, objectUrl, lastStatus = 0, startedAt = 0, diskRevision, replacementSaving = false;
   const shellOrigin = (() => { try { const here = new URL(window.location.href), value = here.searchParams.get('nodevisionShell'), shell = new URL(value); return window.parent !== window && shell.protocol === 'http:' && shell.hostname === here.hostname && shell.port && shell.origin === value && shell.origin !== here.origin ? shell.origin : ''; } catch { return ''; } })();
-  const shellDirtyOwner = shellOrigin ? crypto.randomUUID() : ''; let lastShellDirty;
+  const shellDirtyOwner = shellOrigin ? crypto.randomUUID() : ''; let lastShellDirty, draftErrorShown = false;
   const publishShellDirty = value => {
     if (!shellDirtyOwner || value === lastShellDirty) return;
     lastShellDirty = value; window.parent.postMessage({ type:'nodevision-shell-dirty-owner', id:shellDirtyOwner, dirty:value }, shellOrigin);
@@ -43,15 +43,26 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
   const canImport = () => !disposed && Boolean(doc) && !doc.isSaving && !replacementSaving && !replacement.hasSelection() && controller?.state === 'idle' && ownerActive();
   const importedManifest = createWavImportedManifest({ getDocument: () => doc, canExport: canImport });
   const actions = {
-    publish(fields) {
+    publish(fields, reportFailure = false) {
       if (!shellOrigin || disposed) return;
       const selected = recordingSelection.snapshot(), profile = recordingEnvironment.resolve(selected.source, selected.instanceId);
-      let draft = null;
-      if (profile?.embedded && doc && canImport() && !controls.box.hidden && activeWavRecording() === api) draft = {
+      let draft = null, reason = '';
+      if (!doc) reason = 'Wait for the WAV document to finish loading or saving.';
+      else if (controls.box.hidden) reason = 'Open the WAV editor and its Record Signal controls.';
+      else if (activeWavRecording() !== api || !ownerActive()) reason = 'Return to the intended WAV editor and open Record Signal.';
+      else if (!profile?.embedded) reason = 'Select and authorize a microphone in the WAV editor.';
+      else if (doc.isSaving || replacementSaving) reason = 'Wait for the WAV document to finish loading or saving.';
+      else if (replacement.hasSelection() || controller?.state !== 'idle') reason = 'Apply or discard the current recording and clear any selected replacement.';
+      else if (!canImport() || activeWavRecording() !== api) reason = 'Return to the intended WAV editor and open Record Signal.';
+      else draft = {
         documentId: doc.id, revision: doc.revision, sampleRate: Number(fields.rate.value), duration: Number(fields.duration.value),
         channels: selected.channels.length, mode: fields.mode.value, startFrame: Math.round(Number(fields.start.value) * doc.format.sampleRate), destination: Number(fields.destination.value) - 1,
       };
-      window.parent.postMessage({ type: 'nodevision-shell-recording-draft', draft }, shellOrigin);
+      if (reportFailure || draftErrorShown) {
+        if (reason) { controls.setStatus(reason); draftErrorShown = true; }
+        else if (draftErrorShown) { controls.setStatus('Microphone authorized. Set the recording options, then choose Review recording and Continue to microphone.'); draftErrorShown = false; }
+      }
+      window.parent.postMessage({ type: 'nodevision-shell-recording-draft', draft, reason }, shellOrigin);
     },
     openToolbar() { api.openToolbar(); },
     async close() { if (controller?.state !== 'idle') return; if (document.querySelector('#sub-toolbar [data-wav-recording="controls"]') === controls.box) { const toolbar = await import('/panels/createToolbar.mjs'); if (!disposed && controller?.state === 'idle') toolbar.hideToolbarSubToolbar('Record Signal'); } else controls.hide(); },
@@ -120,9 +131,15 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
   };
   const controls = createWavRecordingControls(panel, recordButton, actions, recordingSelection, recordingEnvironment); controls.setState('idle');
   const shellMessage = event => {
-    if (!shellOrigin || event.source !== window.parent || event.origin !== shellOrigin || disposed || activeWavRecording() !== api) return;
-    if (event.data?.type === 'nodevision-microphone-draft-needed') actions.publish(controls.fields);
-    if (event.data?.type === 'nodevision-microphone-record-request' && canImport() && !controls.box.hidden && !controls.buttons.start.disabled && recordingEnvironment.resolve(recordingSelection.snapshot().source, recordingSelection.snapshot().instanceId)?.embedded) void actions.start(controls.fields);
+    if (!shellOrigin || event.source !== window.parent || event.origin !== shellOrigin || disposed) return;
+    const active = activeWavRecording();
+    if (event.data?.type === 'nodevision-microphone-draft-needed') {
+      // A visible toolbar can explain why it is not the active owner, but only
+      // the unique visible toolbar may answer to avoid competing editors.
+      const visible = [...document.querySelectorAll('[data-wav-recording="controls"]:not([hidden])')].filter(box => box.getClientRects().length);
+      if (visible.length === 1 ? visible[0] === controls.box : active === api) actions.publish(controls.fields, true);
+    }
+    if (event.data?.type === 'nodevision-microphone-record-request' && active === api && canImport() && !controls.box.hidden && !controls.buttons.start.disabled && recordingEnvironment.resolve(recordingSelection.snapshot().source, recordingSelection.snapshot().instanceId)?.embedded) void actions.start(controls.fields);
   };
   if (shellOrigin) window.addEventListener('message', shellMessage);
   const unsubscribeSelection = observeRecordingSource(recordingSelection, { controller: () => controller, cancel: actions.cancel, status: controls.setStatus, disposed: () => disposed });

@@ -1,7 +1,16 @@
 // The microphone chooser remains locked until cancellation has revoked its selection.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMicrophoneAcquisitionUi } from './MicrophoneAcquisitionUi.mjs';
+import { createMicrophoneAcquisitionUi, microphoneCaptureStatus } from './MicrophoneAcquisitionUi.mjs';
+
+test('a stereo track returned for explicit mono input gives a concrete reauthorization path', () => {
+  const failure = 'Requested 1 microphone channel(s); browser reported 2. Select an explicitly compatible configuration.';
+  const message = microphoneCaptureStatus(failure, { embedded: true, channelMode: '1', authorizedChannels: 1 });
+  assert.match(message, /Close the microphone panel.*Authorize Microphone.*Stereo input, average to mono.*authorize.*Record/i);
+  assert.match(microphoneCaptureStatus(failure, { embedded: false, channelMode: '1', authorizedChannels: 1 }), /Close the microphone window/);
+  assert.equal(microphoneCaptureStatus(failure, { embedded: true, channelMode: 'mix', authorizedChannels: 2 }), failure);
+  assert.equal(microphoneCaptureStatus('Permission denied.', { embedded: true, channelMode: '1', authorizedChannels: 1 }), 'Permission denied.');
+});
 
 test('cancellation locks discovery until the old authorization is invalidated',async()=>{
   const ids=['record','stop','cancel','discover','microphone','authorize','channels','rate','duration','preview','capture-status'];

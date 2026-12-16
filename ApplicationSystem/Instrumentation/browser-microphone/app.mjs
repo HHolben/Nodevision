@@ -52,7 +52,7 @@ if (shellOrigin) {
   el('deny-release').textContent = 'Discard recording';
   window.addEventListener('message', event => {
     if (event.source !== window.parent || event.origin !== shellOrigin) return;
-    if (event.data?.type === 'nodevision-microphone-draft') companion?.updateDraft(event.data.draft);
+    if (event.data?.type === 'nodevision-microphone-draft') companion?.updateDraft(event.data.draft, event.data.reason);
     if (event.data?.type === 'nodevision-microphone-edit-request') void acquisition.interrupt().then(() => window.parent.postMessage({ type: 'nodevision-microphone-edit-ready' }, shellOrigin)).catch(error => { if (!closed) el('capture-status').textContent = String(error?.message || error); });
   });
   el('close-panel').hidden = false;

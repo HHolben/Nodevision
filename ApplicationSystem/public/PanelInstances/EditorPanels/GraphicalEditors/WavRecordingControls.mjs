@@ -117,7 +117,7 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     buttons.start.textContent = profile?.startLabel || (profile?.mode === 'reviewed' ? 'Review acquisition' : profile?.kind === 'generator' ? 'Start virtual generator' : 'Start recording');
     if (state === 'idle' && selected.source !== lastSource && profile?.mode === 'reviewed') fields.duration.value = String(profile.defaultDuration ?? 0.1);
     if (state === 'idle' && selected.source !== lastSource) info.textContent = !selected.source ? 'The selected recording input is unavailable. Select an available source.' : !profile ? (source?.diagnostic || 'This input has no approved acquisition adapter; compatibility is unverified.') : profile.mode === 'reviewed' ? 'Review the selected input and acquisition settings before starting.' : scope ? 'Simulated scope amplitude is in volts; choose a full-scale voltage and explicit rate mode. Multichannel capture shares one simulated acquisition.' : 'Choose generator settings and start.';
-    if (state === 'idle' && profile?.embedded && info.textContent === 'Complete microphone authorization in the recording panel.') info.textContent = 'Microphone ready. Set the recording options and use Record below.';
+    if (state === 'idle' && profile?.embedded && info.textContent === 'Complete microphone authorization in the recording panel.') info.textContent = 'Microphone authorized. Set the recording options, then choose Review recording and Continue to microphone.';
     lastSource = selected.source;
     queueMicrotask(() => { if (!disposed) actions.publish?.(fields); });
   };

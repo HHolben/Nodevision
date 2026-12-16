@@ -5,6 +5,7 @@ import { validateHandoffProposal } from '../handoff/HandoffProposal.mjs';
 
 export function createBrowserMicrophoneCompanion({ document, authorization, acquisition, authorizationStatus = () => authorization.state, onReleased = () => {}, onDisconnected = () => {}, embedded = false }) {
   const el = id => document.getElementById(id); let job, disposed = false, polling = false, releasing = false, releaseReady = false, started = false, failureSince = null, connected = true, draft, draftKey = '', draftSince = 0, draftTimer;
+  const draftReasons = new Set(['Open the WAV editor and its Record Signal controls.', 'Select and authorize a microphone in the WAV editor.', 'Wait for the WAV document to finish loading or saving.', 'Apply or discard the current recording and clear any selected replacement.', 'Return to the intended WAV editor and open Record Signal.', 'Check the recording settings: choose 1 or 2 channels, 8000–192000 Hz, a duration up to 30 seconds, and valid destination and caret values.']);
   const connectionHelp = embedded ? 'Microphone connection failed. Return to the WAV editor and click Authorize Microphone to start a new session.' : 'The isolated microphone connection is unavailable. Return to the WAV editor and click Authorize Microphone to open a new window.';
   const retryHelp = 'The microphone connection was interrupted; retrying. If it does not recover, return to the WAV editor and click Authorize Microphone.';
   async function api(body, keepalive = false) {
@@ -18,6 +19,11 @@ export function createBrowserMicrophoneCompanion({ document, authorization, acqu
     finally { clearTimeout(timer); }
   }
   function refresh() { el('release').disabled = !job || !releaseReady || releasing; el('deny-release').disabled = !job || !releaseReady || releasing; acquisition()?.refresh(); }
+  function draftStatus(next, explanation) {
+    if (job || !embedded || !connected || authorization.state !== 'authorized') return;
+    el('capture-status').textContent = !next ? `Record is unavailable. ${explanation} Use Edit recording settings above to return.`
+      : Date.now() - draftSince >= 750 && el('record')?.disabled === false ? 'Ready to record. Check the settings above, then click Record.' : 'Preparing recording settings…';
+  }
   async function discard(reason) { job = undefined; releaseReady = false; started = false; releasing = false; await acquisition()?.cancel(); el('proposal').textContent = reason; refresh(); }
   async function poll() {
     if (disposed || polling || !connected) return; polling = true;
@@ -81,12 +87,19 @@ export function createBrowserMicrophoneCompanion({ document, authorization, acqu
     get proposal() { return job?.proposal; },
     get draft() { return draft; },
     get draftReady() { return Boolean(draft && Date.now() - draftSince >= 750); },
-    updateDraft(value) {
+    updateDraft(value, reason) {
       let next; try { next = value ? validateHandoffProposal(value) : undefined; } catch { next = undefined; }
-      const key = next ? JSON.stringify(next) : ''; if (key === draftKey) return;
+      const explanation = draftReasons.has(reason) ? reason : value ? 'Check the recording settings: choose 1 or 2 channels, 8000–192000 Hz, a duration up to 30 seconds, and valid destination and caret values.' : 'Return to the WAV editor and check the recording settings.';
+      const key = next ? JSON.stringify(next) : `missing:${explanation}`;
+      if (key === draftKey) {
+        refresh(); draftStatus(next, explanation);
+        return;
+      }
       draft = next; draftKey = key; draftSince = Date.now(); clearTimeout(draftTimer);
-      if (!job) el('proposal').textContent = next ? `Destination: ${next.documentId}, revision ${next.revision} (reported by workspace). ${next.channels} channel(s), ${next.sampleRate} Hz, up to ${next.duration} seconds; ${next.mode} at frame ${next.startFrame}, destination channel ${next.destination + 1}.` : 'Choose an authorized microphone and recording settings in the WAV editor.';
-      refresh(); if (next) draftTimer = setTimeout(refresh, 800);
+      if (!job) {
+        el('proposal').textContent = next ? `Destination: ${next.documentId}, revision ${next.revision} (reported by workspace). ${next.channels} channel(s), ${next.sampleRate} Hz, up to ${next.duration} seconds; ${next.mode} at frame ${next.startFrame}, destination channel ${next.destination + 1}.` : explanation;
+      }
+      refresh(); draftStatus(next, explanation); if (next) draftTimer = setTimeout(() => { refresh(); draftStatus(next, explanation); }, 800);
     },
     async started() { if (!job) throw Error('Recording request unavailable.'); const current = job; await api({ action: 'progress', id: current.id, state: 'acquiring' }); if (job !== current) throw Error('Recording request was cancelled.'); started = true; },
     failed,

@@ -4,7 +4,7 @@
   const workspaceOrigin = document.body.dataset.workspaceOrigin, shellOrigin = document.body.dataset.shellOrigin;
   history.replaceState(null, '', document.body.dataset.reloadPath);
   const workspace = document.getElementById('workspace'), surface = document.getElementById('microphone'), recorder = document.getElementById('recorder');
-  const bar = document.getElementById('recording-bar'), review = document.getElementById('review-recording'), edit = document.getElementById('edit-settings');
+  const bar = document.getElementById('recording-bar'), barStatus = document.getElementById('recording-bar-status'), review = document.getElementById('review-recording'), edit = document.getElementById('edit-settings');
   const guard = document.getElementById('activation-guard'), status = document.getElementById('activation-status'), proceed = document.getElementById('continue-microphone');
   const launchPattern = /^http:\/\/nodevision-microphone-[a-f0-9]{32}\.localhost:[0-9]+\/launch\/[a-f0-9]{64}$/;
   let recorderOrigin = '', mayOpen = true, authorized = false, guardTimer;
@@ -12,19 +12,20 @@
   addEventListener('beforeunload', event => {
     if (dirtyOverflow || dirtyOwners.size) { event.preventDefault(); event.returnValue = ''; }
   });
-  function editWorkspace(offerReview) {
+  function editWorkspace(offerReview, released = false) {
     clearInterval(guardTimer); guard.hidden = true; surface.hidden = true; workspace.inert = false;
-    workspace.classList.remove('docked'); bar.hidden = !offerReview; edit.disabled = false;
+    workspace.classList.remove('docked'); workspace.classList.toggle('recording-options', offerReview); bar.hidden = !offerReview; edit.disabled = false;
+    barStatus.textContent = released ? 'Recording sent to the WAV editor. Choose Apply recording or Discard recording.' : 'Microphone authorized. Set the WAV options, then choose Review recording.';
   }
   function protectWorkspace() {
     // Inertness prevents new input, not script execution. The top-level
     // browser activation state also covers prior activations in descendants.
-    workspace.inert = true; bar.hidden = true; surface.hidden = true; guard.hidden = false; proceed.disabled = true;
-    status.textContent = 'Preparing the microphone panel. Please wait…';
+    workspace.inert = true; workspace.classList.remove('recording-options'); bar.hidden = true; surface.hidden = true; guard.hidden = false; proceed.disabled = true;
+    status.textContent = 'Preparing the microphone panel. Please wait for Continue to microphone.';
     clearInterval(guardTimer);
     const check = () => {
       if (navigator.userActivation && !navigator.userActivation.isActive) {
-        clearInterval(guardTimer); status.textContent = 'Workspace input is paused for microphone review.'; proceed.disabled = false;
+        clearInterval(guardTimer); status.textContent = authorized ? 'Continue to the microphone panel to check recording readiness.' : 'Continue to the microphone panel to select and authorize your input.'; proceed.disabled = false;
       }
     };
     guardTimer = setInterval(check, 100); check();
@@ -52,11 +53,11 @@
         if (accepted) { const url = new URL(event.data.url); mayOpen = false; authorized = false; recorderOrigin = url.origin; recorder.src = url.href; surface.classList.remove('docked'); workspace.classList.remove('docked'); protectWorkspace(); }
         workspace.contentWindow.postMessage({ type: 'nodevision-shell-open-result', nonce: event.data.nonce, accepted }, workspaceOrigin);
       }
-      if (event.data.type === 'nodevision-shell-recording-draft' && recorderOrigin) recorder.contentWindow.postMessage({ type: 'nodevision-microphone-draft', draft: event.data.draft }, recorderOrigin);
+      if (event.data.type === 'nodevision-shell-recording-draft' && recorderOrigin) recorder.contentWindow.postMessage({ type: 'nodevision-microphone-draft', draft: event.data.draft, reason: typeof event.data.reason === 'string' ? event.data.reason : '' }, recorderOrigin);
     } else if (event.source === recorder.contentWindow && event.origin === recorderOrigin) {
       if (event.data?.type === 'nodevision-microphone-authorized') { authorized = true; editWorkspace(true); workspace.contentWindow.postMessage({ type: 'nodevision-microphone-draft-needed' }, workspaceOrigin); }
       if (event.data?.type === 'nodevision-microphone-invalidated') { mayOpen = true; authorized = false; editWorkspace(false); }
-      if (event.data?.type === 'nodevision-microphone-released') editWorkspace(true);
+      if (event.data?.type === 'nodevision-microphone-released') editWorkspace(true, true);
       if (event.data?.type === 'nodevision-microphone-edit-ready') editWorkspace(authorized);
       if (event.data?.type === 'nodevision-microphone-record-request') workspace.contentWindow.postMessage({ type: 'nodevision-microphone-record-request' }, workspaceOrigin);
       if (event.data?.type === 'nodevision-microphone-draft-needed') workspace.contentWindow.postMessage({ type: 'nodevision-microphone-draft-needed' }, workspaceOrigin);

@@ -13,7 +13,7 @@ test('trusted recording transitions wait for activation and reject synthetic act
       addEventListener(type, fn) { listeners.set(type, fn); }, fire(type, event) { listeners.get(type)?.(event); },
       classList:{ add:x=>classes.add(x), remove:x=>classes.delete(x), toggle(x, value) { if (value) classes.add(x); else classes.delete(x); } } };
   }
-  const ids=['workspace','microphone','recorder','recording-bar','review-recording','edit-settings','activation-guard','activation-status','continue-microphone'];
+  const ids=['workspace','microphone','recorder','recording-bar','recording-bar-status','review-recording','edit-settings','activation-guard','activation-status','continue-microphone'];
   const elements=Object.fromEntries(ids.map(id=>[id,element()])), workspace=elements.workspace, recorder=elements.recorder;
   const activation={isActive:true}, sandbox={ document:{body:{dataset:{workspaceOrigin:'http://localhost:1111',shellOrigin:'http://localhost:2222',reloadPath:'/workspace/test'}},getElementById:id=>elements[id]}, navigator:{userActivation:activation}, history:{replaceState(){}}, URL,
     addEventListener(type, fn){events.set(type,fn);}, setInterval(fn){const id=++nextTimer;intervals.set(id,fn);return id;}, clearInterval(id){intervals.delete(id);} };
@@ -30,6 +30,9 @@ test('trusted recording transitions wait for activation and reject synthetic act
   elements['continue-microphone'].fire('click',{isTrusted:true});assert.equal(elements.microphone.hidden,false);assert.equal(workspace.inert,true);
   send(workspace.contentWindow,'http://localhost:1111',{type:'nodevision-microphone-authorized'});assert.equal(workspace.inert,true);
   send(recorder.contentWindow,new URL(launch).origin,{type:'nodevision-microphone-authorized'});assert.equal(workspace.inert,false);assert.equal(elements.microphone.hidden,true);assert.equal(elements['recording-bar'].hidden,false);
+  assert.match(elements['recording-bar-status'].textContent, /choose Review recording/);
+  send(workspace.contentWindow,'http://localhost:1111',{type:'nodevision-shell-recording-draft',draft:null,reason:'Open the WAV editor.'});
+  assert.equal(recorder.contentWindow.sent.at(-1).value.reason,'Open the WAV editor.');
   const unload = () => { const event={prevented:false,preventDefault(){this.prevented=true;}};events.get('beforeunload')(event);return event.prevented; };
   const owner='12345678-1234-4234-8234-123456789abc';assert.equal(unload(),false);
   send({},'http://localhost:1111',{type:'nodevision-shell-dirty-owner',id:owner,dirty:true});assert.equal(unload(),false);

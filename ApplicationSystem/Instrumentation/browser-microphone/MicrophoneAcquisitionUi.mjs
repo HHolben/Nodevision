@@ -5,9 +5,17 @@ import { createWavRecordingDocument } from '../../public/PanelInstances/Common/W
 import { encodeWav } from '../../public/PanelInstances/Common/Waveform/Wav/EncodeWav.mjs';
 import { parseWavFormat } from '../../public/PanelInstances/Common/Waveform/Wav/WavFormat.mjs';
 
+export function microphoneCaptureStatus(message, { embedded, channelMode, authorizedChannels } = {}) {
+  const text = String(message || '');
+  if (channelMode !== '1' || authorizedChannels !== 1 || !text.includes('Requested 1 microphone channel(s); browser reported 2.')) return text;
+  const close = embedded ? 'Close the microphone panel' : 'Close the microphone window';
+  return `${text} ${close}, then click Authorize Microphone in the WAV editor. In the microphone selection, choose “Stereo input, average to mono” and authorize it; then try Record again.`;
+}
+
 export function createMicrophoneAcquisitionUi({ document, authorization, remote, requestProposal }) {
   const el = id => document.getElementById(id); let controller, wav, preparing = false, cancelling = false, cancelPending, disposed = false, intentGeneration = 0;
   const focused = () => document.visibilityState !== 'hidden' && (typeof document.hasFocus !== 'function' || document.hasFocus());
+  const captureStatus = message => microphoneCaptureStatus(message, { embedded: Boolean(requestProposal), channelMode: el('channels').value, authorizedChannels: authorization.selected?.channels });
   function refresh() {
     const state = controller?.state || 'idle', busy = preparing || cancelling || !['idle', 'review'].includes(state), disconnected = remote?.connected === false;
     el('record').disabled = disposed || disconnected || state !== 'idle' || preparing || cancelling || authorization.state !== 'authorized' || Boolean(remote && !(requestProposal ? remote.draftReady : remote.proposal));
@@ -53,7 +61,7 @@ export function createMicrophoneAcquisitionUi({ document, authorization, remote,
         if (disposed) return;
         el('capture-status').textContent = update.state === 'review'
           ? `Recording finished: ${update.frames || 0} frames. Preparing waveform preview and release…`
-          : `${update.state}: ${update.frames || 0} frames${update.reason ? ` · ${update.reason}` : ''}`;
+          : captureStatus(`${update.state}: ${update.frames || 0} frames${update.reason ? ` · ${update.reason}` : ''}`);
         if (update.state === 'review') { try { preview(); } catch (error) { el('capture-status').textContent = String(error?.message || error); } }
         remote?.onCaptureChange(update);
         refresh();
@@ -64,7 +72,7 @@ export function createMicrophoneAcquisitionUi({ document, authorization, remote,
     } catch (error) { await remote?.failed('acquisition'); throw error; }
     finally { preparing = false; refresh(); }
   }
-  const run = action => async event => { try { await action(event); } catch (error) { if (!disposed) el('capture-status').textContent = String(error?.message || error); } finally { refresh(); } };
+  const run = action => async event => { try { await action(event); } catch (error) { if (!disposed) el('capture-status').textContent = captureStatus(error?.message || error); } finally { refresh(); } };
   el('record').addEventListener('click', run(record));
   el('stop').addEventListener('click', run(async event => { if (!event.isTrusted) throw Error('Stopping requires a direct user action.'); await controller.stop(); }));
   function cancel() {

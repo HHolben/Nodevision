@@ -5,7 +5,7 @@ import { createBrowserMicrophoneCompanion } from './BrowserMicrophoneCompanion.m
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
 function fixture(responder, options = {}) {
-  const names=['release','deny-release','proposal','capture-status','requested-microphone','microphone','channels','rate','duration'];
+  const names=['record','release','deny-release','proposal','capture-status','requested-microphone','microphone','channels','rate','duration'];
   const elements=Object.fromEntries(names.map(name=>[name,{textContent:'',disabled:false,value:'',selectedOptions:[{textContent:'Input'}],addEventListener(){}}]));
   const document={getElementById:id=>elements[id]};
   elements.channels.value='1';
@@ -31,6 +31,24 @@ test('heartbeat advertises the authorized output, including a stereo-to-mono mix
     assert.equal(sent.at(-1).outputChannels,1); assert.equal(sent.at(-1).ready,true);
     f.authorization.selected={channels:1}; await f.tick(250);
     assert.equal(sent.at(-1).outputChannels,null); assert.equal(sent.at(-1).ready,false);
+  } finally {f.restore();}
+});
+
+test('embedded recorder explains an unavailable draft and signals when valid settings are ready', async () => {
+  const f=fixture(()=>json({requestedLabel:'Mic',proposal:null}),{embedded:true});
+  try {
+    await flush();
+    f.companion.updateDraft(null, 'Return to the intended WAV editor and open Record Signal.');
+    assert.match(f.elements['capture-status'].textContent,/Record is unavailable.*intended WAV editor.*Edit recording settings/);
+    f.companion.updateDraft({documentId:'test.wav',revision:0,sampleRate:48000,duration:3,channels:2,mode:'append',startFrame:0,destination:0});
+    assert.match(f.elements['capture-status'].textContent,/Preparing recording settings/);
+    await f.tick(800); await new Promise(resolve=>setTimeout(resolve,850));
+    assert.equal(f.companion.draftReady,true);
+    assert.match(f.elements['capture-status'].textContent,/Ready to record.*click Record/);
+    f.elements.record.disabled=true;f.companion.updateDraft(f.companion.draft);
+    assert.doesNotMatch(f.elements['capture-status'].textContent,/click Record/);
+    f.companion.updateDraft({documentId:'test.wav',revision:0,sampleRate:0,duration:3,channels:2,mode:'append',startFrame:0,destination:0});
+    assert.match(f.elements['capture-status'].textContent,/Record is unavailable.*Check the recording settings/);
   } finally {f.restore();}
 });
 
