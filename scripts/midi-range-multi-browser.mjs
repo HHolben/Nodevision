@@ -18,5 +18,15 @@
  key('z',{ctrlKey:true});check(doc().notes.length===4,'undo multitrack paste');
  key('Delete',{shiftKey:true});check(doc().notes.length===2&&doc().notes.every(n=>n.on.tick===0),'remove time in both selected tracks: '+root.querySelector('#midi-status')?.textContent);
  key('z',{ctrlKey:true});check(doc().notes.length===4&&doc().notes.filter(n=>n.on.tick===96).length===2,'undo multitrack time removal');
+ window.NodevisionMIDITools.setMouseTool('midi-compose');window.NodevisionMIDITools.setMouseTool('midi-range');
+ const select=(x,y)=>{const p={clientX:x,clientY:y,pointerId:9,button:0,bubbles:true};host.dispatchEvent(new PointerEvent('pointerdown',p));host.dispatchEvent(new PointerEvent('pointerup',p));};
+ const source=host.querySelector('[data-midi-score-pitch="60"]').getBoundingClientRect();select(source.x+source.width/2,source.y+source.height/2);
+ const single=new DataTransfer();root.dispatchEvent(new ClipboardEvent('copy',{bubbles:true,cancelable:true,clipboardData:single}));
+ check(JSON.parse(single.getData('text/plain').split('\n').slice(1).join('\n')).tracks.length===1,'copied one staff');
+ const destination=track=>{const label=[...host.querySelectorAll('text')].find(el=>el.textContent==='2');check(label,'trailing measure is shown');const system=label.closest('[data-midi-system]'),staff=system.querySelector(`[data-midi-staff-track="${track}"] svg`).getBoundingClientRect(),r=label.getBoundingClientRect();return {x:r.left+20,y:staff.top+90};};
+ let target=destination(1);select(target.x,target.y);root.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:single}));
+ check(doc().notes.filter(n=>n.track.index===1&&n.on.tick>=384).map(n=>n.on.tick).join()==='384,480','selected staff receives copied measure');key('z',{ctrlKey:true});check(doc().notes.length===4,'undo restores selected-staff paste');
+ target=destination(0);select(target.x,target.y);root.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:clipboard}));
+ check(doc().notes.filter(n=>n.on.tick===384).map(n=>n.track.index).join()==='0,1','selected destination preserves copied staff relationships');key('z',{ctrlKey:true});check(doc().notes.length===4,'undo restores multistaff destination paste');
  return {passed:true,checks:'drag range across staffs, multitrack erase and clipboard, undo'};
 })()

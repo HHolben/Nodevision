@@ -6,7 +6,7 @@ import { microphoneChannelMode } from './MicrophoneChannelMode.mjs';
 
 export function createBrowserMicrophoneCompanion({ document, authorization, acquisition, authorizationStatus = () => authorization.state, onReleased = () => {}, onDisconnected = () => {}, embedded = false }) {
   const el = id => document.getElementById(id); let job, disposed = false, polling = false, releasing = false, releaseReady = false, started = false, failureSince = null, connected = true, draft, draftKey = '', draftSince = 0, draftTimer, waitingSince;
-  const draftReasons = new Set(['Open the WAV editor and its Record Signal controls.', 'Select and authorize a microphone in the WAV editor.', 'Wait for the WAV document to finish loading or saving.', 'Apply or discard the current recording and clear any selected replacement.', 'Return to the intended WAV editor and open Record Signal.', 'Check the recording settings: choose 1 or 2 channels, 8000–192000 Hz, a duration up to 30 seconds, and valid destination and caret values.']);
+  const draftReasons = new Set(['Open the WAV editor and its Record Signal controls.', 'Select and authorize a microphone in the WAV editor.', 'Wait for the WAV document to finish loading or saving.', 'The WAV document is unavailable for recording. Check the WAV editor status.', 'Apply or discard the current recording and clear any selected replacement.', 'Return to the intended WAV editor and open Record Signal.', 'Check the recording settings: choose 1 or 2 channels, 8000–192000 Hz, a duration up to 30 seconds, and valid destination and caret values.']);
   const connectionHelp = embedded ? 'Microphone connection failed. Return to the WAV editor and click Authorize Microphone to start a new session.' : 'The isolated microphone connection is unavailable. Return to the WAV editor and click Authorize Microphone to open a new window.';
   const retryHelp = 'The microphone connection was interrupted; retrying. If it does not recover, return to the WAV editor and click Authorize Microphone.';
   const waitingHelp = 'Waiting for a recording request. In the WAV editor, click Record and confirm the review, then return here.';
@@ -35,16 +35,20 @@ export function createBrowserMicrophoneCompanion({ document, authorization, acqu
       const outputChannels = microphoneChannelMode(channelMode, selected)?.outputChannels ?? null;
       const response = await api({ action: 'poll', ready: authorization.state === 'authorized' && authorization.provider?.valid === true && outputChannels !== null, outputChannels, state: authorizationStatus(), label: el('microphone').selectedOptions[0]?.textContent || '' });
       el('requested-microphone').textContent = `Workspace-reported input: ${response.requestedLabel}. This name is not verified across origins; select the actual microphone below.`;
+      let receivedProposal;
       if (response.proposal) {
         if (job) throw Error('A second proposal arrived during recording.');
-        waitingSince = undefined; job = response.proposal; const p = job.proposal;
+        waitingSince = undefined; job = response.proposal; receivedProposal = job; const p = job.proposal;
         el('proposal').textContent = `Workspace-reported destination: ${p.documentId}, revision ${p.revision} (not independently verified). Requested ${p.channels} channel(s), ${p.sampleRate} Hz, up to ${p.duration} seconds. Confirm the input and press Record to approve acquisition.`;
         el('rate').value = String(p.sampleRate); el('duration').value = String(p.duration); refresh();
       }
       if (job) {
         const state = await api({ action: 'check', id: job.id });
         if (state.cancelled) { const id = job.id; await discard(`Workspace recording request ${state.state === 'expired' ? 'expired' : 'was cancelled'}; pending samples discarded. Return to the WAV editor to request a new recording.`); await api({ action: 'cancelled', id }).catch(() => {}); }
-        else if (state.stop && started && !releaseReady) await acquisition()?.stop();
+        else {
+          if (!embedded && job === receivedProposal) el('capture-status').textContent = 'New recording request received. Check the microphone and channel selection.';
+          if (state.stop && started && !releaseReady) await acquisition()?.stop();
+        }
       }
       // A failed workspace submission cannot be observed by this origin.
       // Suggest where to check without implying that a request was received.

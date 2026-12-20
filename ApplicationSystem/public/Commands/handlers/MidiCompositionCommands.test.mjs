@@ -15,6 +15,13 @@ test('registered MIDI mode command follows the active editor', async () => {
   } finally {globalThis.window=oldWindow;}
 });
 
+test('registered lyrics tool activates only for the active editor',async()=>{
+ const oldWindow=globalThis.window;let active=true,tool='midi-compose';
+ globalThis.window={NodevisionMIDITools:{isActive:()=>active,setMouseTool:value=>{tool=value;return true;}}};
+ try { const select=await getNodevisionCommandHandler('midi.tool.lyrics');assert.equal(select(),true);assert.equal(tool,'midi-lyrics');active=false;assert.equal(select(),false); }
+ finally {globalThis.window=oldWindow;}
+});
+
 test('registered dot and slur commands use the active editor',async()=>{
   const oldWindow=globalThis.window;let duration='q',calls=0,active=true;
   globalThis.window={NodevisionMIDITools:{isActive:()=>active,getEntryDuration:()=>duration,setEntryDuration:value=>{duration=value;},slurSelection:()=>{calls++;return true;}}};

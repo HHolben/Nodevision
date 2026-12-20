@@ -15,7 +15,7 @@ import { observeRecordingSource } from '/PanelInstances/Common/Waveform/Wav/Reco
 import { confirmWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
 
 export function createWavEditorRecording({ filePath, panel, recordButton, hint, status, audio, updateWaveform, replacement, recordingSelection, recordingEnvironment, activateSave = () => {} }) {
-  let doc, controller, controllerKey, scopeMetadata, scopeOptions, disposed = false, loadId = 0, objectUrl, lastStatus = 0, startedAt = 0, diskRevision, replacementSaving = false;
+  let doc, controller, controllerKey, scopeMetadata, scopeOptions, disposed = false, loadId = 0, objectUrl, lastStatus = 0, startedAt = 0, diskRevision, replacementSaving = false, documentLoadError = '';
   const shellOrigin = (() => { try { const here = new URL(window.location.href), value = here.searchParams.get('nodevisionShell'), shell = new URL(value); return window.parent !== window && shell.protocol === 'http:' && shell.hostname === here.hostname && shell.port && shell.origin === value && shell.origin !== here.origin ? shell.origin : ''; } catch { return ''; } })();
   const shellDirtyOwner = shellOrigin ? crypto.randomUUID() : ''; let lastShellDirty, draftErrorShown = false;
   const publishShellDirty = value => {
@@ -40,14 +40,17 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
     catch (error) { URL.revokeObjectURL(next); try { if (previousSource === null) audio.removeAttribute('src'); else audio.setAttribute('src', previousSource); } catch {} throw error; }
     objectUrl = next; if (previous) URL.revokeObjectURL(previous);
   };
-  const canImport = () => !disposed && Boolean(doc) && !doc.isSaving && !replacementSaving && !replacement.hasSelection() && controller?.state === 'idle' && ownerActive();
+  const canImport = () => !disposed && Boolean(doc) && !documentLoadError && !doc.isSaving && !replacementSaving && !replacement.hasSelection() && controller?.state === 'idle' && ownerActive();
   const importedManifest = createWavImportedManifest({ getDocument: () => doc, canExport: canImport });
   const actions = {
+    documentReady() { return Boolean(doc) && !documentLoadError; },
+    documentStatus() { return documentLoadError ? `Recording unavailable: ${documentLoadError}` : 'Loading the WAV document for recording…'; },
     publish(fields, reportFailure = false) {
       if (!shellOrigin || disposed) return;
       const selected = recordingSelection.snapshot(), profile = recordingEnvironment.resolve(selected.source, selected.instanceId);
       let draft = null, reason = '';
-      if (!doc) reason = 'Wait for the WAV document to finish loading or saving.';
+      if (documentLoadError) reason = 'The WAV document is unavailable for recording. Check the WAV editor status.';
+      else if (!doc) reason = 'Wait for the WAV document to finish loading or saving.';
       else if (controls.box.hidden) reason = 'Open the WAV editor and its Record Signal controls.';
       else if (activeWavRecording() !== api || !ownerActive()) reason = 'Return to the intended WAV editor and open Record Signal.';
       else if (!profile?.embedded) reason = 'Select and authorize a microphone in the WAV editor.';
@@ -70,7 +73,8 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
     prepareOpen(fields) { if (doc && controller?.state === 'idle' && fields.mode.value === 'overwrite') fields.start.value = String(Math.min(audio.currentTime || 0, doc.format.frames / doc.format.sampleRate)); },
     async start(fields) {
       try {
-        if (!doc || replacement.hasSelection()) throw new Error('Save or clear the selected replacement before recording');
+        if (!doc || documentLoadError) throw new Error(actions.documentStatus());
+        if (replacement.hasSelection()) throw new Error('Save the selected replacement or choose Clear replacement in the WAV editor before recording.');
         const selected = recordingSelection.snapshot();
         if (!selected.source) throw new Error('Select an available recording input.');
         const profile = recordingEnvironment.resolve(selected.source, selected.instanceId);
@@ -156,10 +160,10 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
   async function reload() {
     if (disposed) return;
     if (dirty()) throw new Error('Apply or save the WAV changes before reloading');
-    const current = ++loadId; recordButton.disabled = true;
+    const current = ++loadId; recordButton.disabled = true; documentLoadError = '';
     controller?.dispose(); controller = null; doc?.dispose(); doc = null; diskRevision = undefined;
     if (objectUrl) { if (audio.src === objectUrl) { audio.pause(); audio.removeAttribute('src'); audio.load(); } URL.revokeObjectURL(objectUrl); objectUrl = undefined; }
-    sync();
+    controls.setState('idle'); sync();
     try {
       const response = await fetch(toNotebookAssetUrl(normalizeNotebookFilePath(filePath)), { cache: 'no-store' });
       if (!response.ok) throw new Error(`WAV document load failed (HTTP ${response.status})`);
@@ -171,8 +175,8 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
       controller = makeSimulatedController(); controllerKey = null;
       controls.resetDefaults();
       hint.textContent = 'Recording inputs available. Refresh inputs to check browser microphones and the protected handoff. You can also use the virtual input or import an explicitly exported PCM16 WAV segment.';
-      recordButton.disabled = false; preview(); sync();
-    } catch (error) { if (!disposed && current === loadId) { hint.textContent = `Recording unavailable: ${error.message}`; recordButton.disabled = true; } }
+      recordButton.disabled = false; preview(); controls.setState(controller.state); sync();
+    } catch (error) { if (!disposed && current === loadId) { documentLoadError = String(error?.message || error); hint.textContent = actions.documentStatus(); recordButton.disabled = true; controls.setState('idle'); } }
   }
   async function save(path = filePath) {
     if (!doc || !sameDocumentPath(path, filePath)) throw new Error('WAV recording can only save its owning document');

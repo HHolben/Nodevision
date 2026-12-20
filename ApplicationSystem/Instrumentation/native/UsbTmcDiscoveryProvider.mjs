@@ -19,12 +19,17 @@ export function createUsbTmcDiscoveryProvider({ discovery } = {}) {
       entries = devices.map(device => {
         if (!device || typeof device.id !== 'string' || !/^[a-f0-9]{48}$/.test(device.id) || ids.has(device.id) || !/^[0-9a-f]{4}$/.test(device.vendor || '') || !/^[0-9a-f]{4}$/.test(device.product || '')) throw Error('Invalid USB discovery identity.');
         ids.add(device.id);
+        // The protected native host uses this marker to check all candidate
+        // serials before enrollment. It is not an authorization or readiness claim.
         const possibleTek = device.vendor === '0699' && device.product === '039b';
+        const descriptor = [device.manufacturer, device.model].filter(value => typeof value === 'string' && /^[\x20-\x7e]{1,256}$/.test(value)).join(' ').slice(0, 180);
+        const access = device.access === 'permission-denied' ? 'Device permissions do not allow read/write access.' : device.access === 'accessible' ? 'Device permissions allow read/write access.' : 'Device access has not been verified.';
+        const driver = device.driver === 'usbtmc' ? 'USBTMC driver detected.' : 'USBTMC driver status is unknown.';
         return Object.freeze({ id: `usbtmc-${device.id}`, instanceId: `usbtmc-discovery:${device.id}`,
-          name: possibleTek ? 'USB instrument (possible Tektronix DPO2004B)' : `USB instrument (${device.vendor}:${device.product})`,
+          name: `${descriptor || 'USB instrument'} (USB ${device.vendor}:${device.product})`,
           origin: 'physical', availability: 'needs-enrollment', connection: 'connected', operation: 'unknown', authorization: 'unknown',
           adapterImplemented: possibleTek, channels: Object.freeze([]),
-          diagnostic: 'Discovered USBTMC endpoint; identity, access and acquisition authorization are not yet verified.' });
+          diagnostic: `${driver} ${access} Discovery does not authorize instrument communication or recording.` });
       });
       notify(); return catalog.list();
     },

@@ -21,7 +21,7 @@ export function renderDurationNotation(value, mode) {
   return host;
 }
 
-export function createMidiDurationToolbar() {
+export function createMidiDurationToolbar({ modeButton } = {}) {
   const element = document.createElement('div');
   element.setAttribute('role','toolbar'); element.setAttribute('aria-label','Rhythmic duration');
   element.style.cssText = 'display:flex;gap:0;overflow-x:auto;flex:0 0 auto;min-height:48px;touch-action:pan-x;';
@@ -41,6 +41,7 @@ export function createMidiDurationToolbar() {
   durations.append(dot);
   const slur=document.createElement('button');slur.type='button';slur.dataset.midiSlur='';slur.style.cssText=style+'font:27px serif;';slur.textContent='⌒';slur.title='Slur selected notes';slur.setAttribute('aria-label','Slur selected notes');
   slur.addEventListener('click',()=>window.NodevisionMIDITools?.slurSelection?.());durations.append(slur);
+  if (modeButton) element.append(modeButton);
   for (const [command,label,glyph] of [['backspace','Backspace','⌫'],['delete','Delete','⌦']]) {
     const button=document.createElement('button');button.type='button';button.dataset.midiCommand=command;button.style.cssText=style+'font:24px sans-serif;';button.textContent=glyph;button.title=label;button.setAttribute('aria-label',label);
     button.addEventListener('click',()=>command==='backspace' ? window.NodevisionMIDITools?.backspace?.() : window.NodevisionMIDITools?.deleteSelected?.());element.append(button);

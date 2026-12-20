@@ -8,6 +8,7 @@ test('a stereo track returned for explicit mono input gives a concrete reauthori
   const message = microphoneCaptureStatus(failure, { embedded: true, channelMode: '1', authorizedChannels: 1 });
   assert.match(message, /Close the microphone panel.*Authorize Microphone.*Stereo input, average to mono.*authorize.*Record/i);
   assert.match(microphoneCaptureStatus(failure, { embedded: false, channelMode: '1', authorizedChannels: 1 }), /Close the microphone window/);
+  assert.match(microphoneCaptureStatus(failure, { embedded: false, channelMode: 'mono', authorizedChannels: 1 }), /Stereo input, average to mono.*authorize.*Record/i);
   assert.equal(microphoneCaptureStatus(failure, { embedded: true, channelMode: 'mix', authorizedChannels: 2 }), failure);
   assert.equal(microphoneCaptureStatus('Permission denied.', { embedded: true, channelMode: '1', authorizedChannels: 1 }), 'Permission denied.');
 });

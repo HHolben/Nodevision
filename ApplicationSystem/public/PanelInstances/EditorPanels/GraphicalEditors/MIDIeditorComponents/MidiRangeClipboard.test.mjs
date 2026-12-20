@@ -10,6 +10,10 @@ import {moveMidiRange} from './MidiRangeMove.mjs';
 import {lyricsForTrack} from './MidiLyrics.mjs';
 import {melismaForLyric} from './MidiMelisma.mjs';
 import {prepareSlurChange,slursForTrack} from './MidiSlurs.mjs';
+import {createMidiClipboard} from './MidiClipboard.mjs';
+import {createMultiLayout} from './MidiMultiLayout.mjs';
+import {createInteractiveSystems} from './MidiInteractiveSystems.mjs';
+import {prepareTimeSignatureChange} from './MidiTimeSignature.mjs';
 const chunk=a=>[77,84,114,107,0,0,0,a.length,...a];
 const fixture=()=>parseMidiDocument(Uint8Array.from([77,84,104,100,0,0,0,6,0,1,0,2,0,96,...chunk([0,144,60,90,96,128,60,0,96,144,67,80,96,128,67,0,0,255,47,0]),...chunk([0,145,72,90,96,129,72,0,0,255,47,0])]).buffer);
 test('copy and paste preserves track offsets, authored rests, silence and history',()=>{
@@ -59,4 +63,29 @@ test('range paste preserves lyric extension and slur associations',()=>{
  assert.equal(copied.text,'hello');assert.equal(melismaForLyric(savedTrack,copied.event).end,480);assert.equal(slursForTrack(saved,savedTrack).length,2);
  history.undo();assert.equal(lyricsForTrack(track).length,1);assert.equal(slursForTrack(doc,track).length,1);
  history.redo();assert.equal(lyricsForTrack(track).length,2);assert.equal(slursForTrack(doc,track).length,2);
+});
+
+test('clipboard pastes at the selected staff and tick, or at an explicitly navigated caret',()=>{
+ const oldDocument=globalThis.document;globalThis.document={querySelector:()=>null};
+ try {
+  for(const atCaret of [false,true]) {
+   const doc=fixture(),[first,second]=doc.tracks,history=createMidiHistory(doc),text=copyMidiRange(doc,{start:0,end:96,tracks:[first]});
+   const root={isConnected:true,contains:()=>true},context={midiRoot:root,midiDocument:doc,midiHistory:history,scoreTrack:first,insertionCursor:{tick:288},midiMouseTool:'midi-range',midiRange:{start:384,end:480,tracks:[second]},midiRangePasteAtCursor:atCaret,trackVisibility:{isVisible:()=>true},playbackState:{status:'stopped'},statusDiv:{}};
+   const noop=()=>{},actions={isActive:()=>true,selectionSnapshot:()=>({ids:[],cursor:{tick:288}}),rebuildScoreView:noop,renderSheetMusic:noop,restoreSelection:noop,syncMidiDirty:noop,syncMIDIToolbarState:noop,reportMidiEditError:error=>{throw error;}};
+   let prevented=false;createMidiClipboard(context,actions).paste({target:{closest:()=>null},clipboardData:{getData:()=>text},preventDefault:()=>{prevented=true;}});
+   const expectedTrack=atCaret?first:second,expectedTick=atCaret?288:384;
+   assert.ok(prevented);assert.ok(doc.notes.some(n=>n.track===expectedTrack&&n.on.tick===expectedTick&&n.on.data[1]===60));
+   history.undo();assert.ok(!doc.notes.some(n=>n.track===expectedTrack&&n.on.tick===expectedTick&&!n.on.deleted));
+  }
+ } finally {globalThis.document=oldDocument;}
+});
+
+test('range layout exposes a trailing measure without modifying the document',()=>{
+ const doc=fixture(),visibility={isVisible:()=>true},track=doc.tracks[0],before=new Uint8Array(serializeMidiDocument(doc));
+ const ordinary=createMultiLayout(doc,visibility,track,800),extra=createMultiLayout(doc,visibility,track,800,null,true);
+ assert.equal(ordinary.timelineEnd,384);assert.equal(extra.timelineEnd,768);
+ const systems=createInteractiveSystems(doc,visibility,track,800,null,1,true);assert.equal(systems.timelineEnd,768);assert.equal(systems.systems.at(-1).end,768);
+ assert.deepEqual(new Uint8Array(serializeMidiDocument(doc)),before);
+ const meterDoc=fixture();createMidiHistory(meterDoc).trackChange(prepareTimeSignatureChange(meterDoc,0,3,4));
+ assert.equal(createMultiLayout(meterDoc,visibility,meterDoc.tracks[0],800,null,true).timelineEnd,864);
 });

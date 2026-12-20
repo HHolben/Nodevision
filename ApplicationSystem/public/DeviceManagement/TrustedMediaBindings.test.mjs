@@ -64,6 +64,50 @@ test('selection resolves a discovered runtime to one exact browser endpoint with
   assert.equal(c.requests, 0); binding.dispose(); assert.throws(() => binding.createAdapter({ channelIds: [c.channelId] }), /stale/); c.dispose();
 });
 
+test('automatic mono probes recording constraints and verifies stereo when the browser ignores exact mono', async () => {
+  const c = fixture(), binding = await c.bindings.bind(c.runtimeId), requests = [], tracks = [];
+  c.media.getUserMedia = async constraints => {
+    requests.push(constraints);
+    // Model an endpoint that reports mono with browser processing defaults,
+    // but stereo when the recording's disabled-processing settings are used.
+    const channelCount = constraints.audio.echoCancellation?.ideal === false ? 2 : 1;
+    const track = { readyState: 'live', getSettings: () => ({ deviceId: 'endpoint-one', channelCount, echoCancellation: false, noiseSuppression: false, autoGainControl: false }),
+      stop() { this.readyState = 'ended'; } };
+    tracks.push(track);
+    return { getTracks: () => [track], getAudioTracks: () => [track] };
+  };
+  assert.equal(await binding.probeMonoChannels(), 2);
+  assert.deepEqual(requests, [1, 2].map(count => ({ audio: { deviceId: { exact: 'endpoint-one' }, channelCount: { exact: count },
+    echoCancellation: { ideal: false }, noiseSuppression: { ideal: false }, autoGainControl: { ideal: false } }, video: false })));
+  assert.ok(tracks.every(track => track.readyState === 'ended'));
+  binding.dispose(); c.dispose();
+});
+
+test('automatic mono verifies stereo after an unsatisfied exact mono constraint', async () => {
+  const c = fixture(), binding = await c.bindings.bind(c.runtimeId), requested = [];
+  c.media.getUserMedia = async ({ audio }) => {
+    requested.push(audio.channelCount.exact);
+    if (requested.length === 1) throw Object.assign(new Error('mono unavailable'), { name: 'OverconstrainedError' });
+    const track = { readyState: 'live', getSettings: () => ({ deviceId: 'endpoint-one', channelCount: 2 }), stop() { this.readyState = 'ended'; } };
+    return { getTracks: () => [track], getAudioTracks: () => [track] };
+  };
+  assert.equal(await binding.probeMonoChannels(), 2);
+  assert.deepEqual(requested, [1, 2]);
+  binding.dispose(); c.dispose();
+});
+
+test('automatic mono fails closed on cleanup failure without opening a second stream', async () => {
+  const c = fixture(), binding = await c.bindings.bind(c.runtimeId); let count = 0;
+  c.media.getUserMedia = async () => {
+    count++;
+    const track = { readyState: 'live', getSettings: () => ({ deviceId: 'endpoint-one', channelCount: 2 }), stop() {} };
+    return { getTracks: () => [track], getAudioTracks: () => [track] };
+  };
+  await assert.rejects(binding.probeMonoChannels(), /cleanup failed/);
+  assert.equal(count, 1);
+  binding.dispose(); c.dispose();
+});
+
 test('default aliases, mismatched or duplicate endpoint IDs and stale runtimes fail closed', async () => {
   const alias = fixture(['default']); await assert.rejects(alias.bindings.bind(alias.runtimeId), /specific browser microphone/); alias.dispose();
   const c = fixture(); await assert.rejects(c.bindings.bind('unknown'), /unavailable/);

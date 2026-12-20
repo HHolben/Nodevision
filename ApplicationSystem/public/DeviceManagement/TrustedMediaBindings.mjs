@@ -2,6 +2,7 @@
 // This trusted-only module binds discovered media runtime identities to browser endpoints without exposing raw device IDs to consumers.
 
 import { createMicrophonePcmAdapter } from './MicrophonePcmAdapter.mjs';
+import { microphoneAudioConstraints } from './MicrophonePcmGraph.mjs';
 
 export function createTrustedMediaBindings({ registry, reconciler, environment = globalThis }) {
   const media = environment.navigator?.mediaDevices, bindings = new Set();
@@ -56,27 +57,42 @@ export function createTrustedMediaBindings({ registry, reconciler, environment =
       async probeMonoChannels() {
         await revalidate();
         if (typeof media?.getUserMedia !== 'function') throw Error('Microphone channel detection is unavailable');
-        let stream, result, failure;
-        try {
-          stream = await media.getUserMedia({ audio: { deviceId: { exact: expected.endpointId }, channelCount: { ideal: 1 } }, video: false });
-          const all = stream?.getTracks?.(), audio = stream?.getAudioTracks?.();
-          if (!Array.isArray(all) || !Array.isArray(audio) || all.length !== 1 || audio.length !== 1 || all[0] !== audio[0] || audio[0].readyState !== 'live') throw Error('Cannot verify the selected microphone');
-          const settings = audio[0].getSettings?.() || {};
-          if (settings.deviceId !== expected.endpointId || ![1, 2].includes(settings.channelCount)) throw Error('Cannot verify the selected microphone and its channel count');
-          result = settings.channelCount;
-          await revalidate();
-        } catch (error) { failure = error; }
-        finally {
-          if (stream) {
-            let tracks;
-            try { tracks = stream.getTracks(); if (!Array.isArray(tracks) || !tracks.length) throw Error(); }
-            catch { failure = Error('Microphone channel check cleanup failed'); }
-            for (const track of tracks || []) { try { track.stop(); if (track.readyState !== 'ended') throw Error(); } catch { failure = Error('Microphone channel check cleanup failed'); } }
+        const audioProcessing = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+        async function probe(channelCount) {
+          let stream, result, failure;
+          try {
+            const audio = microphoneAudioConstraints({ deviceId: expected.endpointId, channelCount, audioProcessing });
+            stream = await media.getUserMedia({ audio, video: false });
+            const all = stream?.getTracks?.(), audioTracks = stream?.getAudioTracks?.();
+            if (!Array.isArray(all) || !Array.isArray(audioTracks) || all.length !== 1 || audioTracks.length !== 1 || all[0] !== audioTracks[0] || audioTracks[0].readyState !== 'live') throw Error('Cannot verify the selected microphone');
+            const settings = audioTracks[0].getSettings?.() || {};
+            if (settings.deviceId !== expected.endpointId || ![1, 2].includes(settings.channelCount)) throw Error('Cannot verify the selected microphone and its channel count');
+            for (const [key, requested] of Object.entries(audioProcessing)) {
+              if (settings[key] !== undefined && settings[key] !== requested) throw Error(`Microphone processing setting ${key} differs from the recording configuration`);
+            }
+            result = settings.channelCount;
+            await revalidate();
+          } catch (error) { failure = error; }
+          finally {
+            if (stream) {
+              let tracks;
+              try { tracks = stream.getTracks(); if (!Array.isArray(tracks) || !tracks.length) throw Error(); }
+              catch { failure = Error('Microphone channel check cleanup failed'); }
+              for (const track of tracks || []) { try { track.stop(); if (track.readyState !== 'ended') throw Error(); } catch { failure = Error('Microphone channel check cleanup failed'); } }
+            }
           }
+          if (failure) throw failure;
+          assertValid();
+          return result;
         }
-        if (failure) throw failure;
-        assertValid();
-        return result;
+        let mono;
+        try { mono = await probe(1); }
+        catch (error) { if (error?.name !== 'OverconstrainedError') throw error; }
+        if (mono === 1) return 1;
+        // Verify stereo using the actual stereo constraints, rather than
+        // trusting a browser that ignored an exact mono channel request.
+        if (await probe(2) !== 2) throw Error('Cannot verify a compatible microphone channel configuration');
+        return 2;
       },
       createAdapter({ channelIds, processing, graphMode } = {}) {
         assertValid();

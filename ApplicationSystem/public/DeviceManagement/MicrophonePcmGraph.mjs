@@ -3,6 +3,14 @@
 import { microphoneCapabilities } from './MicrophoneCapabilities.mjs';
 import { MICROPHONE_WARMUP_MS, waitForMicrophoneWarmup } from './MicrophoneGraphWarmup.mjs';
 
+// The channel probe and acquisition must request the same browser processing
+// settings; the WAV sample rate is not yet known during microphone selection.
+export function microphoneAudioConstraints({ deviceId, channelCount, audioProcessing, sampleRate }) {
+  return { deviceId: { exact: deviceId }, channelCount: { exact: channelCount },
+    ...(sampleRate === undefined ? {} : { sampleRate: { ideal: sampleRate } }),
+    echoCancellation: { ideal: audioProcessing.echoCancellation }, noiseSuppression: { ideal: audioProcessing.noiseSuppression }, autoGainControl: { ideal: audioProcessing.autoGainControl } };
+}
+
 export async function startMicrophonePcmGraph({ config, signal, onBatch, onError, deviceId, audioProcessing, graphMode = 'standard', environment, update }) {
   const media = environment.navigator?.mediaDevices, Context = environment.AudioContext, WorkletNode = environment.AudioWorkletNode;
   if (environment.isSecureContext === false || typeof media?.getUserMedia !== 'function' || typeof Context !== 'function' || typeof WorkletNode !== 'function') {
@@ -41,8 +49,7 @@ export async function startMicrophonePcmGraph({ config, signal, onBatch, onError
   signal.addEventListener('abort', onAbort, { once: true });
   try {
     ensureActive();
-    const audio = { deviceId: { exact: deviceId }, channelCount: { exact: config.channelIds.length }, sampleRate: { ideal: config.sampleRate },
-      echoCancellation: { ideal: audioProcessing.echoCancellation }, noiseSuppression: { ideal: audioProcessing.noiseSuppression }, autoGainControl: { ideal: audioProcessing.autoGainControl } };
+    const audio = microphoneAudioConstraints({ deviceId, channelCount: config.channelIds.length, sampleRate: config.sampleRate, audioProcessing });
     const acquired = await media.getUserMedia({ audio, video: false });
     if (stopped || signal.aborted) { stopTracks(acquired); cleanupResult('released'); throw new Error('Microphone acquisition cancelled'); }
     stream = acquired;

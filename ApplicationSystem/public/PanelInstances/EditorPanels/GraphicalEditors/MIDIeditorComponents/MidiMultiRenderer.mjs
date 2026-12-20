@@ -11,7 +11,7 @@ import { midiKeyChanges, keyAtTick } from './MidiKeySignatures.mjs';
 
 // The existing renderer remains authoritative for note spelling and duration inference.
 export function renderMultiScore(state, makeVexNote, notationDuration, vf = VF, makeRest = null, written = false, system = null) {
-  const doc = state.midiDocument, layout = system || createMultiLayout(doc, state.trackVisibility, state.scoreTrack, state.scoreWidth, state.hiddenLyricTracks);
+  const doc = state.midiDocument, layout = system || createMultiLayout(doc, state.trackVisibility, state.scoreTrack, state.scoreWidth, state.hiddenLyricTracks, state.midiMouseTool==='midi-range');
   const viewportWidth = state.editorAreaDiv?.clientWidth || state.scoreWidth;
   const viewportLeft = state.editorAreaDiv?.scrollLeft || 0;
   if (!system) {

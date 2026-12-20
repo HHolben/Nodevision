@@ -29,6 +29,53 @@ try {
  for(let i=0;i<200;i++){const r=await call('Runtime.evaluate',{expression:"location.origin !== 'null' && document.readyState === 'complete'",returnByValue:true},sessionId);if(r.result?.value)break;await new Promise(r=>setTimeout(r,50));}
  const expr=await fs.readFile(new URL(process.env.NODEVISION_MIDI_BROWSER_TEST || './midi-cursor-browser.mjs',import.meta.url),'utf8');
  const res=await call('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true},sessionId);if(res.exceptionDetails)throw Error(res.exceptionDetails.exception?.description||res.exceptionDetails.text);console.log('NV_MIDI_RESULT '+JSON.stringify(res.result.value));
+ if(process.env.NODEVISION_MIDI_BROWSER_TEST==='./midi-range-clipboard-browser.mjs'){
+  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+  await call('Browser.grantPermissions',{origin:`http://127.0.0.1:${server.address().port}`,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
+  const click=async point=>{await call('Input.dispatchMouseEvent',{type:'mouseMoved',...point},sessionId);await call('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point},sessionId);await call('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},sessionId);};
+  const shortcut=async(key,code,n)=>{await call('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:n,modifiers:2},sessionId);await call('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:n,modifiers:2},sessionId);};
+  const point=await evaluate(`(()=>{const el=window.__nvRangeClipboard.host.querySelector('[data-midi-score-pitch="60"]');el.scrollIntoView({block:'center',inline:'center'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  await click(point);await shortcut('c','KeyC',67);
+  const copied=await evaluate('navigator.clipboard.readText()');if(!copied.startsWith('Nodevision MIDI range v1\n'))throw Error('Native Ctrl+C did not copy the selected range: '+copied.slice(0,100));
+  const measure=async number=>evaluate(`(async()=>{const f=window.__nvRangeClipboard,area=f.root.querySelector('#midi-editing-area'),find=()=>[...f.host.querySelectorAll('text')].find(x=>x.textContent===${JSON.stringify(String(number))});let el=find();if(!el){area.scrollTop=${number===1?'0':'area.scrollHeight'};await new Promise(r=>setTimeout(r,100));el=find();}if(!el)throw Error('Measure ${number} label missing');el.scrollIntoView({block:'center',inline:'center'});const r=el.getBoundingClientRect(),svg=el.closest('svg').getBoundingClientRect();return {x:r.left+20,y:svg.top+90}})()`);
+  const dest=await measure(2);
+  await click(dest);await shortcut('v','KeyV',86);
+  const result=await evaluate(`(()=>({ticks:window.__nvRangeClipboard.doc().notes.map(n=>n.on.tick),status:window.__nvRangeClipboard.root.querySelector('#midi-status').textContent}))()`);
+  if(result.ticks.join()!=='0,96,192,288,384,480,576,672,768')throw Error('Native paste did not use selected measure: '+JSON.stringify(result));
+  await click(await measure(4));await shortcut('v','KeyV',86);
+  const appended=await evaluate('window.__nvRangeClipboard.doc().notes.map(n=>n.on.tick)');
+  if(appended.join()!=='0,96,192,288,384,480,576,672,768,1152,1248,1344,1440')throw Error('Paste into trailing empty measure failed: '+JSON.stringify(appended));
+  await shortcut('z','KeyZ',90);let ticks=await evaluate('window.__nvRangeClipboard.doc().notes.map(n=>n.on.tick)');
+  if(ticks.join()!==result.ticks.join())throw Error('Undo did not remove the appended measure: '+JSON.stringify(ticks));
+  await shortcut('y','KeyY',89);ticks=await evaluate('window.__nvRangeClipboard.doc().notes.map(n=>n.on.tick)');
+  if(ticks.join()!==appended.join())throw Error('Redo did not restore the appended measure: '+JSON.stringify(ticks));
+  const occupied=await measure(1);await click(occupied);await shortcut('v','KeyV',86);
+  const collision=await evaluate(`(()=>({ticks:window.__nvRangeClipboard.doc().notes.map(n=>n.on.tick),status:window.__nvRangeClipboard.root.querySelector('#midi-status').textContent}))()`);
+  if(collision.ticks.join()!==appended.join()||!collision.status.includes('contains musical events'))throw Error('Occupied destination was not rejected: '+JSON.stringify(collision));
+  const saved=await evaluate(`(async()=>{await window.saveMIDIFile('cursor-empty.mid',{notify:false});const bytes=await fetch('/Notebook/cursor-empty.mid?range-clipboard').then(r=>r.arrayBuffer());const {parseMidiDocument}=await import('/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.mjs');return parseMidiDocument(bytes).notes.map(n=>n.on.tick)})()`);
+  if(saved.join()!==appended.join())throw Error('Saved MIDI did not retain pasted measures: '+JSON.stringify(saved));
+  console.log('NV_MIDI_RANGE_CLIPBOARD_NATIVE {"copy":true,"selectedMeasurePaste":true,"append":true,"undoRedo":true,"collisionRejected":true,"saveReopen":true}');
+ }
+ if(process.env.NODEVISION_MIDI_BROWSER_TEST==='./midi-lyrics-tool-browser.mjs'){
+  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+  const point=await evaluate(`(()=>{const f=window.__nvLyricsBrowser,el=f.host.querySelector('[data-midi-lyric-tick="0"] text');el.scrollIntoView({block:'center',inline:'center'});const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return {x,y,before:f.lyrics()[0].text,hit:document.elementFromPoint(x,y)?.outerHTML.slice(0,250),rect:r.toJSON()}})()`);
+  await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x,y:point.y},sessionId);
+  await call('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,x:point.x,y:point.y},sessionId);
+  await call('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,x:point.x,y:point.y},sessionId);
+  const caret=await evaluate(`(()=>{const i=window.__nvLyricsBrowser.host.querySelector('[data-midi-lyric-editor]');return i&&{focused:document.activeElement===i,start:i.selectionStart,end:i.selectionEnd}})()`);
+  if(!caret?.focused||caret.start!==caret.end||caret.start<=0||caret.start>=point.before.length)throw Error('Native click did not place a caret inside the lyric: '+JSON.stringify({caret,point}));
+  await call('Input.insertText',{text:'Q'},sessionId);
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39,modifiers:8},sessionId);
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39,modifiers:8},sessionId);
+  const selection=await evaluate(`(()=>{const i=window.__nvLyricsBrowser.host.querySelector('[data-midi-lyric-editor]');return {start:i.selectionStart,end:i.selectionEnd}})()`);
+  if(selection.start!==caret.start+1||selection.end!==caret.start+2)throw Error('Native keyboard selection failed: '+JSON.stringify(selection));
+  await call('Input.insertText',{text:'Z'},sessionId);
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13},sessionId);
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13},sessionId);
+  const after=await evaluate('window.__nvLyricsBrowser.lyrics()[0].text');
+  if(after!==point.before.slice(0,caret.start)+'QZ'+point.before.slice(caret.start+1))throw Error('Native typing did not insert and replace at the lyric caret: '+after);
+  console.log('NV_MIDI_LYRICS_NATIVE {"mouseCaret":true,"textInsertion":true,"textSelection":true}');
+ }
  if(process.env.NODEVISION_MIDI_BROWSER_TEST==='./midi-composition-controls-browser.mjs'){
   if(process.env.NODEVISION_MIDI_SCREENSHOT){const shot=await call('Page.captureScreenshot',{format:'png'},sessionId);await fs.writeFile(process.env.NODEVISION_MIDI_SCREENSHOT,Buffer.from(shot.data,'base64'));}
   const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};

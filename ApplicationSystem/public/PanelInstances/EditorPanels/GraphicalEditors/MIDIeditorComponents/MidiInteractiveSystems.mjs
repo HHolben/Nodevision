@@ -4,9 +4,9 @@ import { createMultiLayout, staffAtY } from './MidiMultiLayout.mjs';
 import { createMeasureSystems } from './MidiMeasureSystems.mjs';
 import { systemForTick } from './MidiSystemNavigation.mjs';
 
-export function createInteractiveSystems(doc, visibility, active, width, hiddenLyrics = null, requestedZoom = 1) {
+export function createInteractiveSystems(doc, visibility, active, width, hiddenLyrics = null, requestedZoom = 1, extraMeasure = false) {
   const zoom = Math.max(0.5, Math.min(2, Number(requestedZoom) || 1)), logicalWidth = width / zoom;
-  const timeline = createMultiLayout(doc, visibility, active, logicalWidth, hiddenLyrics);
+  const timeline = createMultiLayout(doc, visibility, active, logicalWidth, hiddenLyrics, extraMeasure);
   const height = timeline.height + 30, systemHeight = height * zoom;
   const systems = timeline.staves.length ? createMeasureSystems(doc, timeline, logicalWidth, timeline.staves, height) : [];
   let widest = logicalWidth;

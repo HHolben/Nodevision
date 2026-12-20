@@ -1,5 +1,7 @@
 # Native acquisition integration checkpoint
 
+**Later discovery update:** INST-021-P3A connects the ordinary WAV editor to a read-only Linux USBTMC inventory. See [the P3A record](inst-021-p3a-usbtmc-discovery.md). The earlier statements below that ordinary-workspace USB discovery is not connected describe this historical checkpoint; native enrollment and physical acquisition remain separate and unavailable through that discovery route.
+
 The ordinary WAV editor offers its virtual generator and passive browser microphone inventory. It now has a trusted-host injection seam for a native recording catalog and an adapter that connects the existing recording controller to the framed native coordinator. **No production host supplies that seam, no authenticated browser-to-native transport is installed, and no physical provider is enabled.** The test bridge and fabricated peers are not a deployable authorization boundary.
 
 ## Implemented and verified without hardware

@@ -58,6 +58,7 @@ import { createBrowserMicrophoneSessions } from './Instrumentation/browser-micro
 import { registerBrowserMicrophoneRoutes } from './Instrumentation/browser-microphone/BrowserMicrophoneRoutes.mjs';
 import { startTrustedMicrophoneShell } from './Instrumentation/browser-microphone/TrustedMicrophoneShell.mjs';
 import { resolveTrustedMicrophoneShell } from './core/trustedMicrophoneShellConfig.mjs';
+import { registerWorkspaceUsbDiscoveryRoutes } from './Instrumentation/WorkspaceUsbDiscovery.mjs';
 
 export default async function createApp(runtimeConfig = {}) {
   const perf = createServerPerformanceOperation("server app creation", { runtimeType: runtimeConfig.runtimeType });
@@ -112,6 +113,7 @@ export default async function createApp(runtimeConfig = {}) {
   app.use('/api/handwriting/native', express.json({ limit: '2mb' }));
   app.use('/api/instrumentation/handoff', express.json({ limit: '16kb' }));
   app.use('/api/instrumentation/browser-microphone', express.json({ limit: '16kb' }));
+  app.use('/api/instrumentation/usb-identification', express.json({ limit: '2kb' }));
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ limit: '50mb', extended: true }));
   app.use(requestSizeError);
@@ -127,7 +129,8 @@ export default async function createApp(runtimeConfig = {}) {
   app.use(identityMiddleware(AuthService));
   const instrumentationHandoff = await startWorkspaceHandoff();
   const browserMicrophoneSessions = createBrowserMicrophoneSessions();
-  app.locals.dispose = async () => { await instrumentationHandoff?.close(); await browserMicrophoneSessions.dispose(); await microphoneShell?.close(); };
+  const usbDiscovery = registerWorkspaceUsbDiscoveryRoutes(app);
+  app.locals.dispose = async () => { await usbDiscovery.dispose(); await instrumentationHandoff?.close(); await browserMicrophoneSessions.dispose(); await microphoneShell?.close(); };
   registerWorkspaceHandoffRoutes(app, instrumentationHandoff);
   registerBrowserMicrophoneRoutes(app, browserMicrophoneSessions, { shell: microphoneShell });
   const serveHtmlImagePreview = registerHtmlImagePreviews(app, ctx);

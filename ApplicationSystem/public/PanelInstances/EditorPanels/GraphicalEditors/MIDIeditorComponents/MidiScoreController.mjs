@@ -11,6 +11,7 @@ import { installMidiScorePointerHandlers } from './MidiScorePointer.mjs';
 import { createInteractiveSystems } from './MidiInteractiveSystems.mjs';
 import { installInteractivePointer } from './MidiInteractivePointer.mjs';
 import { installMidiRangePointer } from './MidiRangePointer.mjs';
+import { installMidiLyricPointer } from './MidiLyricPointer.mjs';
 import { applyMidiScoreColors } from './MidiScoreColors.mjs';
 
 // Bind score operations to one editor's state; collaborators are resolved when rendering occurs.
@@ -139,6 +140,7 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
 
   function renderSheetMusicImpl() {
     if (!state.rendererDiv || !state.midiRoot) return;
+    if (state.midiLyricEditor && !state.midiLyricEditor.finish(false)) return;
 
     try {
       const hostWidth = state.rendererDiv.parentElement?.clientWidth || state.midiRoot.clientWidth || 800;
@@ -154,7 +156,7 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
       state.scoreStaveWidth = Math.max(320, state.scoreWidth - 30);
       state.multitrackLayout = null; state.wrappedLayout = null; state.wrappedRange = null; state.activeWrappedRow = null;
       if (state.midiDocument && state.scorePresentation === 'systems') {
-        const layout = createInteractiveSystems(state.midiDocument, state.trackVisibility, state.scoreTrack, state.scoreWidth, state.hiddenLyricTracks, state.scoreZoom);
+        const layout = createInteractiveSystems(state.midiDocument, state.trackVisibility, state.scoreTrack, state.scoreWidth, state.hiddenLyricTracks, state.scoreZoom, state.midiMouseTool==='midi-range');
         state.wrappedLayout = layout; state.multitrackLayout = layout;
         const rank = tick => state.midiDocument.noteOrder.insertionRank({ track: state.scoreTrack, id: -1, on: { tick, order: -Infinity } });
         state.scoreLayout = { systems: layout.systems.map(system => ({ start: rank(system.start), end: rank(system.end) })), height: layout.height };
@@ -166,13 +168,13 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
         const pointerActions = getPointerActions();
         clearRenderEventHandlers(); installMidiScorePointerHandlers(state, pointerActions);
         installInteractivePointer(state, selectMidiTrack, pointerActions.midiCommandsActive, pointerActions);
-        renderVisibleSystems(); installMidiRangePointer(state,pointerActions); return;
+        renderVisibleSystems(); installMidiRangePointer(state,pointerActions); installMidiLyricPointer(state,pointerActions); return;
       }
       if (state.midiDocument && (state.midiDocument.tracks.length > 1 || state.scorePresentation !== 'wrapped')) {
         renderMultiScore(state, makeVexNote, notationDuration, VF, makeVexNote, true);
         const pointerActions = getPointerActions();
         clearRenderEventHandlers(); installMidiScorePointerHandlers(state, pointerActions);
-        installMultiPointer(state, selectMidiTrack, pointerActions.midiCommandsActive, pointerActions); installMidiRangePointer(state,pointerActions); applyMidiScoreColors(state.rendererDiv,state.midiAppearance); refreshNoteHighlights(); return;
+        installMultiPointer(state, selectMidiTrack, pointerActions.midiCommandsActive, pointerActions); installMidiRangePointer(state,pointerActions); installMidiLyricPointer(state,pointerActions); applyMidiScoreColors(state.rendererDiv,state.midiAppearance); refreshNoteHighlights(); return;
       }
       state.rendererDiv.style.width = "100%";
       const nextFormatWidth = Math.max(180, state.scoreStaveWidth - 78);

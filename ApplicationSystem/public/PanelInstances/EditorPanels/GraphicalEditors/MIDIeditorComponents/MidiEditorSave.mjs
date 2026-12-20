@@ -6,7 +6,7 @@ import { documentRevision, saveDocumentRevision, sameDocumentPath } from '/utils
 import { createGraphicalReload } from '/utils/reloadGraphicalDocument.mjs';
 
 // Capture document and revision before awaiting the server so later edits remain dirty.
-export function createMidiEditorSave({ getDocument, getHistory, getFilePath, syncMidiDirty, getDiskRevision, setDiskRevision, getReloadElement }) {
+export function createMidiEditorSave({ getDocument, getHistory, getFilePath, syncMidiDirty, getDiskRevision, setDiskRevision, getReloadElement, prepareSave }) {
   const getEditorMIDI = () => {
     if (!getDocument()) throw new Error("No MIDI document is loaded.");
     return serializeMidiDocument(getDocument());
@@ -24,6 +24,7 @@ export function createMidiEditorSave({ getDocument, getHistory, getFilePath, syn
   }
 
   const saveMIDIFile = async (path, { notify = true } = {}) => {
+    if (prepareSave && !prepareSave()) throw new Error('Finish the current lyric edit before saving.');
     const targetPath = path || getFilePath() || window.currentActiveFilePath || window.selectedFilePath;
     if (!targetPath) throw new Error("Failed to save MIDI file: no target path.");
 

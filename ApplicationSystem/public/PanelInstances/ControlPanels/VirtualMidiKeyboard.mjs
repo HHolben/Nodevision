@@ -46,16 +46,16 @@ export async function setupPanel(panel, instanceVars = {}) {
   octaveUp.setAttribute('aria-label', 'Octave Up'); octaveUp.title = 'Octave Up';
   panel.appendChild(header);
 
-  const toolbar = createMidiDurationToolbar();
+  const modeButton = button('');
+  modeButton.dataset.midiCompositionMode = '';
+  modeButton.style.cssText = 'width:112px;height:48px;flex:0 0 112px;box-sizing:border-box;margin:0;padding:0 3px;touch-action:manipulation;font:600 13px sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap;';
+  const toolbar = createMidiDurationToolbar({ modeButton });
   panel.appendChild(toolbar.element);
 
   const keyboard = document.createElement("div");
-  keyboard.style.cssText = "position:relative;flex:1 0 56px;min-height:56px;overflow:hidden;border:1px solid #b8b8b8;background:#d9d9d9;padding:4px 8px;box-sizing:border-box;";
+  keyboard.dataset.midiPiano = '';
+  keyboard.style.cssText = "position:relative;flex:1 0 56px;min-height:56px;overflow:hidden;border:1px solid #b8b8b8;background:#d9d9d9;padding:0 8px;box-sizing:border-box;";
   panel.appendChild(keyboard);
-  const modeButton = button('');
-  modeButton.dataset.midiCompositionMode = '';
-  modeButton.style.cssText = 'width:100%;min-height:44px;flex:0 0 auto;touch-action:manipulation;font:600 16px sans-serif;display:flex;align-items:center;justify-content:center;';
-  panel.appendChild(modeButton);
   let resizeFrame = null;
   const heldKeys = new Map();
   const sounding = new Set();

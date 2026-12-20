@@ -7,12 +7,12 @@ import { lyricsForTrack } from './MidiLyrics.mjs';
 import { promptWorkspace } from '../../../../ui/modals/WorkspaceDialog.mjs';
 export function createMidiLyricEditor(state, actions) {
   let input=null, extendButton=null, track=null, tick=0, event=null, verseId='1';
-  const close=()=>{input?.remove();extendButton?.remove();input=null;extendButton=null;};
+  const close=()=>{const field=input,button=extendButton;input=null;extendButton=null;field?.remove();button?.remove();};
   function positions() {
     const order=state.midiDocument.noteOrder, count=order.count(track);
     return [...new Set(order.range(track,0,count).map(note=>note.on.tick))];
   }
-  function place() {
+  function place(caret=null) {
     let staff=state.multitrackLayout?.staves.find(item=>item.track===track);
     if (!staff || !state.rendererDiv || !state.midiDocument.tracks.includes(track)) { close(); return; }
     let wrapped=state.wrappedLayout, system=wrapped?.systems[wrapped.systemForTick(tick)];
@@ -32,17 +32,30 @@ export function createMidiLyricEditor(state, actions) {
     input.dataset.midiLyricEditor=''; input.setAttribute('aria-label',`${versesForTrack(track).find(verse => verse.id === verseId)?.name || 'Verse 1'} lyric at tick ${tick}`);
     input.title='Space: next note; hyphen: next syllable; Tab: skip; Enter: finish; Escape: cancel; Alt+Space or Alt+Hyphen: literal character';
     input.style.cssText=`position:absolute;z-index:10;left:${Math.max(0,x-55)}px;top:${top+((staff.lyricY ?? 130)-20+Math.max(0,visibleLyricVerses(track,state.hiddenLyricTracks).findIndex(verse=>verse.id===verseId))*LYRIC_ROW_HEIGHT)*zoom}px;width:110px;font:14px sans-serif;`;
-    extendButton=document.createElement('button'); extendButton.type='button'; extendButton.textContent='Extend syllable…';
+    extendButton=document.createElement('button'); extendButton.type='button'; extendButton.textContent='Extend syllable…'; extendButton.dataset.midiLyricExtension='';
     extendButton.title='Choose the last note onset for this lyric extension, or remove the extension.';
     extendButton.style.cssText=`position:absolute;z-index:10;left:${Math.max(0,x-55)}px;top:${top+((staff.lyricY ?? 130)+Math.max(0,visibleLyricVerses(track,state.hiddenLyricTracks).findIndex(verse=>verse.id===verseId))*LYRIC_ROW_HEIGHT)*zoom}px;`;
     extendButton.onclick=editExtension; state.rendererDiv.append(extendButton);
-    input.addEventListener('keydown',onKey); state.rendererDiv.append(input); input.focus(); input.select();
+    input.addEventListener('keydown',onKey);
+    const field=input;
+    field.addEventListener('blur',e=>{
+      if (input!==field || e.relatedTarget===extendButton) return;
+      if (finish(false)) requestAnimationFrame(()=>{if (!input && actions.isActive()) actions.renderSheetMusic();});
+    });
+    state.rendererDiv.append(input); input.focus();
+    if (caret===null) input.select(); else input.setSelectionRange(caret,caret);
   }
   function commit() {
     if (!input || !state.trackVisibility.isVisible(track)) throw Error('Show the lyric track before editing.');
     const value=input.value, text=value.length ? value : null;
-    if (!event && text===null) return;
-    if (state.midiHistory.setLyric(track,event,tick,text,actions.selectionSnapshot(),verseId)) actions.syncMidiDirty();
+    if (!event && text===null) return false;
+    if (state.midiHistory.setLyric(track,event,tick,text,actions.selectionSnapshot(),verseId)) { actions.syncMidiDirty(); return true; }
+    return false;
+  }
+  function finish(render=true) {
+    if (!input) return true;
+    try { const changed=commit(); close(); if (changed) { if (render) actions.renderSheetMusic(); actions.syncMIDIToolbarState(); } return true; }
+    catch (error) { actions.reportMidiEditError(error); return false; }
   }
   async function editExtension() {
     try {
@@ -79,7 +92,8 @@ export function createMidiLyricEditor(state, actions) {
   }
   function open() {
     if (!actions.isActive() || !state.trackVisibility.isVisible(state.scoreTrack)) return;
-    close(); track=state.scoreTrack; verseId=state.midiVerseActions?.activeVerse(track) || '1';
+    if (!finish()) return;
+    track=state.scoreTrack; verseId=state.midiVerseActions?.activeVerse(track) || '1';
     if (!visibleLyricVerses(track,state.hiddenLyricTracks).some(verse=>verse.id===verseId) && !state.hiddenLyricTracks?.has(track)) { actions.reportMidiEditError(Error('Show the selected lyric verse before editing.')); return; }
     const selected=actions.getSelectedIndices();
     tick=selected.length ? state.currentNotesData[selected[0]].note.on.tick : state.insertionCursor?.tick ?? 0;
@@ -88,5 +102,14 @@ export function createMidiLyricEditor(state, actions) {
     place();
     if (input && state.statusDiv) state.statusDiv.textContent='Lyrics: Space or hyphen advances, Tab skips, Enter finishes, Escape cancels; Alt+Space/Hyphen inserts literally.';
   }
-  return {open,close};
+  function openAt(targetTrack, targetTick, targetVerse, caret=0) {
+    if (!actions.isActive() || !state.midiDocument.tracks.includes(targetTrack) || !state.trackVisibility.isVisible(targetTrack)) return;
+    if (!visibleLyricVerses(targetTrack,state.hiddenLyricTracks).some(verse=>verse.id===targetVerse) || !finish()) return;
+    if (state.midiVerseActions) state.midiVerseActions.selectVerse(targetTrack,targetVerse);
+    else actions.selectMidiTrack?.(targetTrack);
+    track=targetTrack; tick=targetTick; verseId=targetVerse;
+    place(caret);
+    if (input && state.statusDiv) state.statusDiv.textContent='Lyrics: click to place the caret; Space or hyphen advances, Tab skips, Enter finishes, Escape cancels.';
+  }
+  return {open,openAt,finish,close};
 }

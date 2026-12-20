@@ -5,7 +5,7 @@ export function createNativeUsbRecordingDiscovery({ client } = {}) {
   let entries = [], generation = 0, disposed = false; const listeners = new Set();
   const notify = () => { for (const listener of listeners) { try { listener(); } catch { /* Other observers must still be notified. */ } } };
   const catalog = Object.freeze({ list: () => disposed ? [] : [...entries], subscribe(listener) { if (disposed || typeof listener !== 'function') throw TypeError('An active catalog and listener are required.'); listeners.add(listener); return () => listeners.delete(listener); } });
-  return Object.freeze({ catalog,
+  return Object.freeze({ catalog, enrollmentAvailable: typeof client.enroll === 'function',
     async refresh() {
       if (disposed) throw Error('USB discovery disposed.');
       const token = ++generation; entries = []; notify();
@@ -16,9 +16,10 @@ export function createNativeUsbRecordingDiscovery({ client } = {}) {
       entries = observations.filter(item => item?.origin === 'physical' && typeof item.id === 'string' && item.id.startsWith('usbtmc-')).map(item => {
         if (!/^usbtmc-[a-f0-9]{48}$/.test(item.id) || item.instanceId !== `usbtmc-discovery:${item.id.slice(7)}` || ids.has(item.id) || typeof item.name !== 'string' || !item.name || item.name.length > 256 || item.availability !== 'needs-enrollment' || !Array.isArray(item.channels) || item.channels.length) throw Error('Invalid USB observation.');
         ids.add(item.id);
+        if (item.diagnostic != null && (typeof item.diagnostic !== 'string' || item.diagnostic.length > 512)) throw Error('Invalid USB observation diagnostic.');
         return Object.freeze({ id: item.id, instanceId: item.instanceId, name: item.name, origin: 'physical', availability: 'needs-enrollment', channels: Object.freeze([]),
           connection: 'connected', operation: 'unknown', authorization: 'unknown', adapterImplemented: item.adapterImplemented === true,
-          diagnostic: 'Discovered USBTMC endpoint; identity, access and acquisition authorization are not yet verified.' });
+          diagnostic: item.diagnostic || 'Discovered USBTMC endpoint; identity, access and acquisition authorization are not yet verified.' });
       });
       notify(); return catalog.list();
     },

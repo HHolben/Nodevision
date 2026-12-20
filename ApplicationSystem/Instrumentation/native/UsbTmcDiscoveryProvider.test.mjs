@@ -18,7 +18,7 @@ test('authorized refresh projects fake USB endpoints without opening or enrollin
     assert.deepEqual(await connection.inventory(), []); await assert.rejects(connection.discover(), /denied/); assert.equal(calls, 0);
     grantDiscovery = true; const [device] = await connection.discover(); assert.equal(calls, 1);
     assert.equal(device.origin, 'physical'); assert.equal(device.availability, 'needs-enrollment'); assert.equal(device.authorization, 'unknown');
-    assert.match(device.name, /possible Tektronix/); assert.deepEqual(device.channels, []);
+    assert.match(device.name, /Tektronix DPO2004B/); assert.deepEqual(device.channels, []);
     assert.doesNotMatch(JSON.stringify(device), /private-serial|\/dev\/|\/sys\//);
     await assert.rejects(connection.prepare({ source: device.id, instanceId: device.instanceId, channels: [0], settings: { sampleRate: 8000, duration: .01 } }), /unavailable/);
     const [replacement] = await connection.discover(); assert.notEqual(replacement.instanceId, device.instanceId);
@@ -66,7 +66,7 @@ test('native service observations feed the same catalog interface used by the re
   const provider = createUsbTmcDiscoveryProvider({ discovery }), service = createNativeAcquisitionService({ providers: [provider], authenticate: () => ({}), authorize: () => true, review: () => true });
   const connection = await service.connect({}), projection = createNativeUsbRecordingDiscovery({ client: connection });
   try {
-    const [choice] = await projection.refresh(); assert.match(choice.name, /possible Tektronix/); assert.equal(choice.availability, 'needs-enrollment');
+    const [choice] = await projection.refresh(); assert.match(choice.name, /USB instrument \(USB 0699:039b\)/); assert.equal(choice.availability, 'needs-enrollment');
     assert.deepEqual(projection.catalog.list().map(item => item.id), [choice.id]);
   } finally { projection.dispose(); await connection.close(); await service.shutdown(); provider.dispose(); }
 });

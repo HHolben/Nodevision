@@ -33,7 +33,13 @@ export function renderLyrics(ctx, track, layout, baseline = 130, hidden = null) 
     if (versesForTrack(track).length > 1) ctx.fillText(`${versesForTrack(track).findIndex(item => item.id === verse.id) + 1}.`, 12, baseline + row * LYRIC_ROW_HEIGHT);
     for (const lyric of positions.filter(item => item.verseId === verse.id)) {
       const width = typeof ctx.measureText === 'function' ? ctx.measureText(lyric.text)?.width || 0 : 0;
+      const group = typeof ctx.openGroup === 'function' && typeof ctx.closeGroup === 'function' ? ctx.openGroup('midi-lyric') : null;
+      group?.setAttribute('data-midi-lyric-id', String(lyric.id));
+      group?.setAttribute('data-midi-lyric-track', String(track.index));
+      group?.setAttribute('data-midi-lyric-tick', String(lyric.tick));
+      group?.setAttribute('data-midi-lyric-verse', verse.id);
       ctx.fillText(lyric.text, lyric.x - width / 2, baseline + row * LYRIC_ROW_HEIGHT);
+      if (group) ctx.closeGroup();
     }
     const first = layout.publication ? layout.start : layout.tickForX(layout.renderLeft);
     const last = layout.publication ? layout.end : layout.tickForX(layout.renderRight);

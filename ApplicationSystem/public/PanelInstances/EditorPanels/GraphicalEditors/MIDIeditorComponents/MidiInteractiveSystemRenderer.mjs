@@ -13,6 +13,7 @@ export function renderInteractiveSystems(state, actions, viewport = null) {
   const range = visibleInteractiveSystems(layout, top, viewport?.height ?? area.clientHeight);
   state.lastViewportHeight = viewport?.height ?? area.clientHeight;
   if (state.wrappedRange?.first === range.first && state.wrappedRange?.end === range.end) return;
+  if (state.midiLyricEditor && !state.midiLyricEditor.finish(false)) return;
   state.wrappedRange = range; state.rendererDiv.innerHTML = ''; state.cursorElement = null;
   state.renderedNotes = []; state.renderedNoteXs = []; state.renderedNoteBoxes = []; state.renderedNoteHitBoxes = [];
   state.renderedRestHitBoxes = []; state.renderedNoteVisuals = []; state.renderedOtherVisuals = []; state.renderedAllHitBoxes = []; state.mountedSystems = new Map();

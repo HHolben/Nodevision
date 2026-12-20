@@ -18,6 +18,7 @@ const BUILTIN_HANDLER_LOADERS = Object.freeze({
   "midi.removeTime.backward": load("./handlers/MidiCompositionCommands.mjs", "removeMidiTimeBackward"),
   "midi.tool.composition": load("./handlers/MidiCompositionCommands.mjs", "selectMidiCompositionTool"),
   "midi.tool.range": load("./handlers/MidiCompositionCommands.mjs", "selectMidiRangeTool"),
+  "midi.tool.lyrics": load("./handlers/MidiCompositionCommands.mjs", "selectMidiLyricsTool"),
   "transform.rotate": load("./handlers/TransformCommands.mjs", "transformCommand"),
   "transform.scale": load("./handlers/TransformCommands.mjs", "transformCommand"),
   "transform.confirm": load("./handlers/TransformCommands.mjs", "transformCommand"),

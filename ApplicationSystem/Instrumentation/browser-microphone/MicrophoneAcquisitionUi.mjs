@@ -8,7 +8,7 @@ import { microphoneChannelMode } from './MicrophoneChannelMode.mjs';
 
 export function microphoneCaptureStatus(message, { embedded, channelMode, authorizedChannels } = {}) {
   const text = String(message || '');
-  if (channelMode !== '1' || authorizedChannels !== 1 || !text.includes('Requested 1 microphone channel(s); browser reported 2.')) return text;
+  if (!['1', 'mono'].includes(channelMode) || authorizedChannels !== 1 || !text.includes('Requested 1 microphone channel(s); browser reported 2.')) return text;
   const close = embedded ? 'Close the microphone panel' : 'Close the microphone window';
   return `${text} ${close}, then click Authorize Microphone in the WAV editor. In the microphone selection, choose “Stereo input, average to mono” and authorize it; then try Record again.`;
 }

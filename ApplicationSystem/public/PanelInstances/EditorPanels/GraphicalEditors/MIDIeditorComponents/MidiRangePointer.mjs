@@ -39,12 +39,13 @@ export function installMidiRangePointer(state,actions) {
     else {const unit=event.shiftKey ? 1 : Math.max(1,Math.round(doc.division/4)),a=Math.round(gesture.origin.tick/unit)*unit,b=Math.round(current.tick/unit)*unit;start=Math.min(a,b);end=Math.max(a,b);if(end===start)end=start+unit;}
     const staves=state.multitrackLayout.staves,a=staves.findIndex(s=>s.track===gesture.origin.staff.track),b=staves.findIndex(s=>s.track===current.staff.track);
     if(a<0||b<0)return;
-    state.midiRange={start,end,tracks:staves.slice(Math.min(a,b),Math.max(a,b)+1).map(s=>s.track)};drawMidiRange(state);
+    state.midiRange={start,end,tracks:staves.slice(Math.min(a,b),Math.max(a,b)+1).map(s=>s.track)};state.midiRangePasteAtCursor=false;drawMidiRange(state);
   };
   host.onpointerdown=event=>{
     if(state.midiMouseTool!=='midi-range')return down?.(event);
     if(!actions.midiCommandsActive()||event.button>0)return;
     const origin=point(state,event);if(!origin)return;
+    state.midiRangePasteAtCursor=false;
     actions.clearNoteSelection();actions.refreshNoteHighlights();actions.syncMIDIToolbarState();state.midiRoot.focus({preventScroll:true});
     const range=state.midiRange,within=range&&origin.tick>=range.start&&origin.tick<range.end&&range.tracks.includes(origin.staff.track);
     gesture={origin,x:event.clientX,y:event.clientY,move:Boolean(within),range};try{host.setPointerCapture?.(event.pointerId);}catch{}update(event);

@@ -1,0 +1,54 @@
+(async()=>{
+ const pause=ms=>new Promise(r=>setTimeout(r,ms)),checks=[],check=(v,m)=>{if(!v)throw Error(m);checks.push(m);};
+ const form=document.querySelector('#login-form');form.elements.username.value='admin';form.elements.password.value='admin';form.requestSubmit();
+ for(let i=0;i<400&&document.querySelector('#app-shell').classList.contains('hidden');i++)await pause(25);
+ const toolbar=await import('/panels/createToolbar.mjs');await toolbar.createToolbar();
+ const workspace=await import('/panels/workspace.mjs'),cell=await workspace.replaceWorkspaceWithPanel('GraphicalEditor',{panelClass:'EditorPanel',filePath:'cursor-empty.mid'}),root=cell.querySelector('#midi-editor-root');
+ for(let i=0;i<100&&!document.querySelector('.panel-cell[data-id="VirtualMidiKeyboard"] [data-midi="60"]');i++)await pause(25);
+ const panel=document.querySelector('.panel-cell[data-id="VirtualMidiKeyboard"]');
+ for(const pitch of [60,62,64]){const el=panel.querySelector(`[data-midi="${pitch}"]`);el.dispatchEvent(new PointerEvent('pointerdown',{pointerId:1,button:0,bubbles:true}));el.dispatchEvent(new PointerEvent('pointerup',{pointerId:1,button:0,bubbles:true}));}
+ const host=root.querySelector('#vf-renderer'),key=(target,k)=>target.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+ root.focus();key(root,'Home');window.NodevisionState.activeActionHandler('midiInsertLyrics');
+ let input=host.querySelector('[data-midi-lyric-editor]');check(!!input,'existing lyric entry opens');input.value='Winter';key(input,'Enter');
+ const {parseMidiDocument}=await import('/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.mjs');
+ const {lyricsForTrack}=await import('/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiLyrics.mjs');
+ const doc=()=>parseMidiDocument(window.getEditorMIDI()),lyrics=()=>lyricsForTrack(doc().tracks[0]);
+ check(lyrics()[0]?.text==='Winter','initial lyric saved in document');
+ let widget;for(let i=0;i<100;i++){widget=document.querySelector('.nv-cursor-family-widget[data-provider-id="midi-cursor-tools"]');if(widget)break;await pause(25);}
+ check(!!widget,'contextual mouse tools visible');widget.querySelector('.nv-cursor-family-menu-button').click();
+ const option=[...widget.querySelectorAll('.nv-cursor-family-option')].find(el=>el.textContent.includes('Lyrics Editor'));check(!!option,'Lyrics Editor menu item available');option.click();await pause(30);
+ check(window.NodevisionMIDITools.getMouseTool()==='midi-lyrics','Lyrics Editor activated');
+ const first=host.querySelector('[data-midi-lyric-tick="0"] text'),rect=first.getBoundingClientRect();
+ const point={clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2,pointerId:5,button:0,bubbles:true,cancelable:true};
+ first.dispatchEvent(new PointerEvent('pointerdown',point));first.dispatchEvent(new PointerEvent('pointerup',point));
+ input=host.querySelector('[data-midi-lyric-editor]');check(input===document.activeElement,'click focuses lyric field');check(input.selectionStart===input.selectionEnd&&input.selectionStart>0&&input.selectionStart<input.value.length,'click places caret inside existing lyric');
+ input.setRangeText('X',input.selectionStart,input.selectionEnd,'end');key(input,'Enter');check(lyrics()[0].text.length===7&&lyrics()[0].text.includes('X'),'typing inserts without replacing lyric');
+ const glyph=host.querySelector('[data-midi-lyric-tick="0"] text').getBoundingClientRect(),second=host.querySelector('[data-midi-score-pitch="62"]').getBoundingClientRect();
+ const empty={...point,clientX:second.left+second.width/2,clientY:glyph.top+glyph.height/2};host.dispatchEvent(new PointerEvent('pointerdown',empty));host.dispatchEvent(new PointerEvent('pointerup',empty));
+ input=host.querySelector('[data-midi-lyric-editor]');check(input&&input.value===''&&input.getAttribute('aria-label').includes('tick 96'),'empty lyric row opens at nearest note');
+ input.value='snow';key(input,'Enter');check(lyrics().some(item=>item.tick===96&&item.text==='snow'),'new syllable uses clicked note onset');
+ const secondLyric=host.querySelector('[data-midi-lyric-tick="96"] text'),r=secondLyric.getBoundingClientRect();secondLyric.dispatchEvent(new PointerEvent('pointerdown',{...point,clientX:r.right,clientY:r.top+r.height/2}));
+ input=host.querySelector('[data-midi-lyric-editor]');input.value='snowfall';check(window.NodevisionMIDITools.setMouseTool('midi-compose'),'switch back to composition');
+ check(lyrics().some(item=>item.tick===96&&item.text==='snowfall'),'switching tools commits in-progress lyric');check(doc().notes.length===3,'lyric editing preserves notes');
+ window.NodevisionMIDITools.setMouseTool('midi-lyrics');
+ const editable=host.querySelector('[data-midi-lyric-tick="96"] text'),er=editable.getBoundingClientRect();editable.dispatchEvent(new PointerEvent('pointerdown',{...point,clientX:er.right,clientY:er.top+er.height/2}));
+ input=host.querySelector('[data-midi-lyric-editor]');input.value='snowflake';window.NodevisionState.activeActionHandler('midiScoreTimeline');
+ check(lyrics().some(item=>item.tick===96&&item.text==='snowflake'),'score rerender commits in-progress lyric');
+ window.NodevisionState.activeActionHandler('midiScoreWrapped');check(window.NodevisionMIDITools.getMouseTool()==='midi-compose','legacy wrapped score leaves lyric tool safely');
+ check(window.NodevisionMIDITools.setMouseTool('midi-lyrics')&&host.querySelector('[data-midi-lyric-id]'),'activating lyrics from legacy wrapped score shows lyric-capable layout');
+ let savedGlyph=host.querySelector('[data-midi-lyric-tick="96"] text'),sr=savedGlyph.getBoundingClientRect();savedGlyph.dispatchEvent(new PointerEvent('pointerdown',{...point,clientX:sr.right,clientY:sr.top+sr.height/2}));
+ input=host.querySelector('[data-midi-lyric-editor]');input.value='snowdrift';await window.saveMIDIFile('cursor-empty.mid',{notify:false});
+ const saved=parseMidiDocument(await fetch('/Notebook/cursor-empty.mid?lyrics-tool').then(r=>r.arrayBuffer()));check(lyricsForTrack(saved.tracks[0]).some(item=>item.tick===96&&item.text==='snowdrift'),'saving commits the focused lyric');
+ savedGlyph=host.querySelector('[data-midi-lyric-tick="96"] text');sr=savedGlyph.getBoundingClientRect();savedGlyph.dispatchEvent(new PointerEvent('pointerdown',{...point,clientX:sr.right,clientY:sr.top+sr.height/2}));
+ input=host.querySelector('[data-midi-lyric-editor]');input.value='snowbank';root.focus();await pause(80);
+ check(lyrics().some(item=>item.tick===96&&item.text==='snowbank')&&!host.querySelector('[data-midi-lyric-editor]'),'leaving the field commits and redraws the lyric');
+ const layerHost=document.createElement('div');document.body.append(layerHost);const detach=window.MIDILayersContext.attachHost(layerHost);
+ const trackLayer=layerHost.querySelector('[data-midi-layer-track="0"]');[...trackLayer.querySelectorAll('button')].find(b=>b.textContent==='+ Add Verse').click();
+ root.focus();key(root,'Home');window.NodevisionState.activeActionHandler('midiInsertLyrics');input=host.querySelector('[data-midi-lyric-editor]');input.value='Gentle';key(input,'Enter');
+ const verse=lyrics().find(item=>item.text==='Gentle').verseId,verseGlyph=host.querySelector(`[data-midi-lyric-verse="${verse}"] text`),vr=verseGlyph.getBoundingClientRect();
+ verseGlyph.dispatchEvent(new PointerEvent('pointerdown',{...point,clientX:vr.left+vr.width/2,clientY:vr.top+vr.height/2}));input=host.querySelector('[data-midi-lyric-editor]');
+ check(input?.value==='Gentle'&&input.getAttribute('aria-label').includes('Verse 2'),'click chooses the owning verse');input.value='Gently';key(input,'Enter');
+ check(lyrics().some(item=>item.verseId===verse&&item.text==='Gently'),'edits stay in the clicked verse');detach();layerHost.remove();
+ window.__nvLyricsBrowser={root,host,lyrics};
+ return {passed:true,checks};
+})()

@@ -29,7 +29,7 @@ export function musicalTracks(doc, visibility, active) {
   return doc.tracks.filter(track => visibility.isVisible(track) &&
     (track === active || doc.noteOrder.count(track) || liveRests(doc,track).length || track.events.some(event => !event.deleted && (event.data[0] >= 0x80 && event.data[0] < 0xf0 || event.data[0] === 255 && event.data[1] === 5))));
 }
-export function createMultiLayout(doc, visibility, active, width, hiddenLyrics = null) {
+export function createMultiLayout(doc, visibility, active, width, hiddenLyrics = null, extraMeasure = false) {
   const tracks = musicalTracks(doc, visibility, active), division = doc.division;
   let lastTick = 0;
   for (const track of tracks) {
@@ -39,7 +39,11 @@ export function createMultiLayout(doc, visibility, active, width, hiddenLyrics =
   const ticksPerQuarter = division, pixelsPerTick = lyricPixelsPerTick(tracks,division,hiddenLyrics);
   const left = MULTI_LEFT + Math.max(0, Math.abs(midiKeyChanges(doc)[0].sf) - 3) * 11;
   const measureStart = measureBoundary(doc, lastTick);
-  const timelineEnd = Math.max(lastTick === measureStart ? lastTick : measureBoundary(doc, lastTick, true), ticksPerQuarter * 4);
+  let timelineEnd = Math.max(lastTick === measureStart ? lastTick : measureBoundary(doc, lastTick, true), ticksPerQuarter * 4);
+  if (extraMeasure) {
+    if (measureBoundary(doc,timelineEnd)<timelineEnd) timelineEnd=measureBoundary(doc,timelineEnd,true);
+    timelineEnd=measureBoundary(doc,timelineEnd,true);
+  }
   const axis=groupedAxis(doc,left,pixelsPerTick),right = Math.max(width - 25, axis.xForTick(timelineEnd) + 60);
   let top=0;
   const staves = tracks.map((track, index) => {

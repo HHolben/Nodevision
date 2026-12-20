@@ -50,6 +50,7 @@ export function createMidiEditorKeyboard(context, actions) {
           const selection = redo ? context.midiHistory.redo() : context.midiHistory.undo();
           const replay = context.midiHistory.lastReplay;
           if(selection && Object.hasOwn(selection,'midiRange'))context.midiRange=selection.midiRange;
+          if(selection && Object.hasOwn(selection,'midiRangePasteAtCursor'))context.midiRangePasteAtCursor=selection.midiRangePasteAtCursor;
           if (replay?.kind === 'rests' || replay?.kind === 'sequentialInsert' || replay?.kind === 'rippleDelete' || replay?.kind === 'rangePaste' || replay?.kind === 'rangeCut' || replay?.kind === 'rangeMove') { if(replay.kind.startsWith('range'))context.midiRange=selection?.midiRange || null;rebuildScoreView(); restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'program' || replay?.kind === 'name') { context.mixerPanel?.refreshStructure(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'verses') { renderSheetMusic(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
@@ -99,11 +100,12 @@ export function createMidiEditorKeyboard(context, actions) {
         else rippleDelete?.(deletion==='midi.removeTime.backward');
         return;
       }
-      if (!e.altKey && !e.shiftKey && (key === 'home' || key === 'end') && context.trackVisibility.isVisible(context.scoreTrack)) { e.preventDefault(); jumpInsertionCursor(key === 'end', Boolean(e.ctrlKey || e.metaKey)); return; }
+      const useCaretAfterNavigation = moved => { if (moved && context.midiMouseTool==='midi-range' && context.midiRange) { context.midiRangePasteAtCursor=true; if(context.statusDiv)context.statusDiv.textContent=`Paste destination: caret at tick ${context.insertionCursor.tick}.`; } return moved; };
+      if (!e.altKey && !e.shiftKey && (key === 'home' || key === 'end') && context.trackVisibility.isVisible(context.scoreTrack)) { e.preventDefault(); useCaretAfterNavigation(jumpInsertionCursor(key === 'end', Boolean(e.ctrlKey || e.metaKey))); return; }
       if (e.ctrlKey || e.metaKey || e.altKey || !context.trackVisibility.isVisible(context.scoreTrack)) return;
-      if (e.shiftKey && (key === 'arrowleft' || key === 'arrowright')) { e.preventDefault(); moveInsertionCursor(key === 'arrowleft' ? -1 : 1, true); return; }
+      if (e.shiftKey && (key === 'arrowleft' || key === 'arrowright')) { e.preventDefault(); useCaretAfterNavigation(moveInsertionCursor(key === 'arrowleft' ? -1 : 1, true)); return; }
       if (e.shiftKey) return;
-      if ((key === 'arrowleft' || key === 'arrowright') && moveInsertionCursor(key === 'arrowleft' ? -1 : 1)) e.preventDefault();
+      if ((key === 'arrowleft' || key === 'arrowright') && useCaretAfterNavigation(moveInsertionCursor(key === 'arrowleft' ? -1 : 1))) e.preventDefault();
     };
 
     document.addEventListener("keydown", context.keydownHandler);

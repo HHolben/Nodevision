@@ -55,10 +55,13 @@ export function createMidiClipboard(context, actions) {
     if(text.startsWith(RANGE_PREFIX)) {
       event.preventDefault();
       try {
-        const snapshot=selectionSnapshot(),before={...snapshot,midiRange:context.midiRange},after={...snapshot,midiRange:null},change=prepareMidiRangePaste(context.midiDocument,context.scoreTrack,context.insertionCursor.tick,text,track=>context.trackVisibility.isVisible(track));
+        const range=context.midiMouseTool==='midi-range' && !context.midiRangePasteAtCursor ? context.midiRange : null;
+        const targetTrack=range?.tracks.reduce((first,track)=>track.index<first.index?track:first) || context.scoreTrack;
+        const targetTick=range?.start ?? context.insertionCursor.tick;
+        const snapshot=selectionSnapshot(),before={...snapshot,midiRange:context.midiRange,midiRangePasteAtCursor:!!context.midiRangePasteAtCursor},after={...snapshot,midiRange:null,midiRangePasteAtCursor:false},change=prepareMidiRangePaste(context.midiDocument,targetTrack,targetTick,text,track=>context.trackVisibility.isVisible(track));
         if(context.playbackState?.status!=='stopped')stopPlayback?.({resetIndex:false});
-        context.midiHistory.trackChange(change,before,after);context.midiRange=null;rebuildScoreView();restoreSelection(after);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
-        if(context.statusDiv)context.statusDiv.textContent='Pasted the musical range without overwriting existing events.';
+        context.midiHistory.trackChange(change,before,after);context.midiRange=null;context.midiRangePasteAtCursor=false;rebuildScoreView();restoreSelection(after);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
+        if(context.statusDiv)context.statusDiv.textContent=`Pasted the musical range at tick ${targetTick} on track ${targetTrack.index+1} without overwriting existing events.`;
       } catch(error){reportMidiEditError(error);}
       return;
     }

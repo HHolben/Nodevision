@@ -28,6 +28,19 @@
   sizes.push({width,whiteWidth:a.width,count:panel.querySelectorAll('[data-midi]').length});
  }
  check(sizes[1].whiteWidth>sizes[0].whiteWidth&&sizes[2].count>sizes[1].count,'responsive width and range');
+ const mode=panel.querySelector('[data-midi-composition-mode]'),backspace=panel.querySelector('[data-midi-command="backspace"]'),del=panel.querySelector('[data-midi-command="delete"]'),piano=panel.querySelector('[data-midi-piano]');
+ check(mode.nextElementSibling===backspace&&backspace.nextElementSibling===del&&del===del.parentElement.lastElementChild,'mode switch immediately precedes backspace and delete');
+ let previousHeight=0;
+ for(const height of [150,230,500]){
+  panel.style.height=height+'px';await frame();await frame();
+  const panelRect=panel.getBoundingClientRect(),pianoRect=piano.getBoundingClientRect(),white=key(60).getBoundingClientRect(),black=key(61).getBoundingClientRect();
+  check(Math.abs(white.top-pianoRect.top-1)<1&&Math.abs(pianoRect.bottom-white.bottom-1)<1,'white keys fill available piano height at '+height);
+  check(Math.abs(black.height/white.height-0.62)<0.02,'black-key height remains proportional at '+height);
+  check(Math.abs(panelRect.bottom-pianoRect.bottom-4)<1,'piano reaches the panel bottom at '+height);
+  check(white.height>previousHeight,'keys grow with the panel height');previousHeight=white.height;
+ }
+ mode.click();for(let i=0;i<100&&window.NodevisionMIDITools.getCompositionMode()!=='rest';i++)await pause(20);check(window.NodevisionMIDITools.getCompositionMode()==='rest'&&key(60).disabled,'moved mode control disables keys');
+ mode.click();for(let i=0;i<100&&window.NodevisionMIDITools.getCompositionMode()!=='note';i++)await pause(20);check(window.NodevisionMIDITools.getCompositionMode()==='note'&&!key(60).disabled,'moved mode control restores keys');
  check(notes().length===0,'initial editor empty');down().click();await frame();check(key(48),'octave down shifts range');check(notes().length===0,'octave button does not insert');
  press(key(48));check(notes().length===1&&notes()[0].on.data[1]===48,'visible key inserts the shifted pitch in the editor');
  root.focus();root.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}));check(notes().length===0,'editor undo restores the score');

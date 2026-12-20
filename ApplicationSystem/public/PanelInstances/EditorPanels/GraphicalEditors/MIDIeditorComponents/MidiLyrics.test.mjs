@@ -8,6 +8,7 @@ import { parseMidiDocument, serializeMidiDocument } from './MidiDocument.mjs';
 import { createMidiHistory } from './MidiHistory.mjs';
 import { lyricsForTrack, lyricText } from './MidiLyrics.mjs';
 import { lyricPositions, renderLyrics, lyricPixelsPerTick } from './MidiLyricRendering.mjs';
+import { lyricRowAtPoint } from './MidiLyricPointer.mjs';
 import { createMidiLyricEditor } from './MidiLyricEditor.mjs';
 
 test('standard lyric events round-trip unicode, long payloads, timing and unrelated music through history',()=>{
@@ -69,4 +70,15 @@ test('shared spacing accounts for visible lyric text without changing tick posit
  const ticks=lyricsForTrack(track).map(item=>item.tick), pixels=lyricPixelsPerTick([track],doc.division);
  assert.ok(pixels>1);assert.equal(lyricPixelsPerTick([track],doc.division,new WeakSet([track])),1);
  assert.deepEqual(lyricsForTrack(track).map(item=>item.tick),ticks);
+});
+
+test('lyric row hit testing follows track, note onset and score zoom',()=>{
+ const doc=parseMidiDocument(createCelloStudyFixture()),track=doc.tracks[0];
+ const staff={track,top:0,height:180,lyricY:150},axis={staves:[staff],start:0,end:384,top:0,tickForX:x=>x-115};
+ const state={midiDocument:doc,multitrackLayout:axis,rendererDiv:{getBoundingClientRect:()=>({left:10,top:20})},hiddenLyricTracks:new WeakSet()};
+ assert.deepEqual(lyricRowAtPoint(state,10+115+94,20+150),{track,tick:96,verse:'1',caret:0});
+ assert.equal(lyricRowAtPoint(state,10+115,20+100),null);
+ state.wrappedLayout={zoom:2,systems:[axis],systemForY:()=>0};
+ assert.deepEqual(lyricRowAtPoint(state,10+2*(115+94),20+2*150),{track,tick:96,verse:'1',caret:0});
+ state.hiddenLyricTracks.add(track);assert.equal(lyricRowAtPoint(state,10+230,20+300),null);
 });

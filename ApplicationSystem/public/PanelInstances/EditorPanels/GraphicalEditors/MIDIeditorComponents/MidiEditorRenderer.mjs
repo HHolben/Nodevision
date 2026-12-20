@@ -46,7 +46,7 @@ export function createMidiEditorRenderer(editorState, actions) {
     container.innerHTML = "";
     const normalizedPath = normalizeNotebookRelativePath(filePath);
     editorState.currentFilePath = normalizedPath;
-    editorState.midiMouseTool = 'midi-compose'; editorState.midiRange = null;
+    editorState.midiMouseTool = 'midi-compose'; editorState.midiRange = null; editorState.midiRangePasteAtCursor = false;
     editorState.currentMidiBuffer = null;
     editorState.midiAppearance = readMidiAppearance();
     editorState.currentNotesData = [];
@@ -94,7 +94,19 @@ export function createMidiEditorRenderer(editorState, actions) {
       removeTimeForward: () => midiCommandsActive() && rippleDelete(false),
       removeTimeBackward: () => midiCommandsActive() && rippleDelete(true),
       getMouseTool: () => editorState.midiMouseTool,
-      setMouseTool: tool => {if(!midiCommandsActive()||!['midi-compose','midi-range'].includes(tool))return false;editorState.midiMouseTool=tool;if(tool==='midi-compose'){editorState.midiRange=null;editorState.rendererDiv?.querySelectorAll('[data-midi-range-overlay]').forEach(el=>el.remove());}editorState.rendererDiv?.setAttribute('data-midi-mouse-tool',tool);window.dispatchEvent(new CustomEvent('nv-contextual-cursor-family-changed',{detail:{providerId:'midi-cursor-tools',toolId:tool}}));return true;},
+      setMouseTool: tool => {
+        if(!midiCommandsActive()||!['midi-compose','midi-range','midi-lyrics'].includes(tool))return false;
+        if(editorState.midiMouseTool==='midi-lyrics' && tool!=='midi-lyrics' && !editorState.midiLyricEditor?.finish())return false;
+        const rangeLayoutChanged=(editorState.midiMouseTool==='midi-range') !== (tool==='midi-range');
+        editorState.midiMouseTool=tool;
+        if(tool!=='midi-range'){editorState.midiRange=null;editorState.rendererDiv?.querySelectorAll('[data-midi-range-overlay]').forEach(el=>el.remove());}
+        const needsTimeline=(tool==='midi-lyrics'||tool==='midi-range') && editorState.scorePresentation==='wrapped';
+        if(needsTimeline)editorState.scorePresentation='timeline';
+        if(rangeLayoutChanged||needsTimeline)renderSheetMusic();
+        editorState.rendererDiv?.setAttribute('data-midi-mouse-tool',tool);
+        if(editorState.rendererDiv)editorState.rendererDiv.style.cursor=tool==='midi-lyrics'?'text':'';
+        window.dispatchEvent(new CustomEvent('nv-contextual-cursor-family-changed',{detail:{providerId:'midi-cursor-tools',toolId:tool}}));return true;
+      },
       isActive: midiCommandsActive,
       ownsFocus: target => midiCommandsActive() && editorState.midiRoot.contains(target),
       status: () => ({ ...editorState.playbackState, ...editorState.playbackEngine?.status(), tempoBpm: editorState.playbackTempoBpm }),

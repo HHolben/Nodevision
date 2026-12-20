@@ -1,0 +1,55 @@
+// Read-only, local workspace inventory. No path, serial number, device handle,
+// enrollment or acquisition capability is exposed by this route.
+import { createLinuxUsbTmcDiscovery } from './LinuxUsbTmcDiscovery.mjs';
+import { createUsbTmcDiscoveryProvider } from './native/UsbTmcDiscoveryProvider.mjs';
+import { createUsbIdentificationSessions } from './UsbIdentificationSessions.mjs';
+
+export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.platform, discovery, identificationOptions = {} } = {}) {
+  const backend = platform === 'linux' ? (discovery || createLinuxUsbTmcDiscovery()) : null;
+  const provider = backend ? createUsbTmcDiscoveryProvider({ discovery: backend }) : null;
+  const identification = backend ? createUsbIdentificationSessions({ ...identificationOptions, discovery: backend }) : null;
+  let pending = null;
+  async function inventory() {
+    if (!provider) throw Error('USB discovery is available on Linux only.');
+    if (!pending) pending = (async () => {
+      const observed = await provider.refresh();
+      if (observed.length > 256) throw Error('USB instrument inventory is too large.');
+      // The private host uses its candidate marker during duplicate identity
+      // checks; workspace discovery does not assert an acquisition adapter.
+      const devices = observed.map(item => ({ ...item, adapterImplemented: false }));
+      let status = '';
+      try {
+        const { unbound } = await backend.diagnostics();
+        if (unbound) status = `${unbound} USBTMC interface${unbound === 1 ? ' is' : 's are'} not bound to a driver; check the USBTMC driver.`;
+      } catch { status = 'USB interface driver status could not be checked.'; }
+      return { devices, status };
+    })().finally(() => { pending = null; });
+    return pending;
+  }
+  const guard = (req, res, next) => {
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+    const host = req.get('host'), origin = req.get('origin'), site = req.get('sec-fetch-site');
+    if (!req.identity || !req.cookies?.nodevision_session || !local || !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?$/i.test(host || '') || (origin && origin !== `${req.protocol}://${host}`) || (site && !['same-origin', 'none'].includes(site))) return res.status(403).json({ error: 'Local authenticated workspace required.' });
+    res.set('Cache-Control', 'no-store'); return next();
+  };
+  app.get('/api/instrumentation/usb-discovery', guard, async (req, res) => {
+    try { return res.json(await inventory()); }
+    catch { return res.status(503).json({ error: provider ? 'USB discovery is unavailable. Check the Linux USB device service.' : 'USB discovery is available on Linux only.' }); }
+  });
+  const base = '/api/instrumentation/usb-identification';
+  app.post(base, guard, async (req, res) => {
+    try {
+      if (!identification || !req.is('application/json') || !req.body || Object.keys(req.body).sort().join(',') !== 'id,instanceId') throw Error('Invalid request.');
+      res.json(await identification.create(req.cookies.nodevision_session, req.body.id, req.body.instanceId));
+    } catch { res.status(409).json({ error: 'Instrument selection is unavailable. Refresh inputs and select the instrument again.' }); }
+  });
+  app.get(`${base}/:id`, guard, (req, res) => {
+    try { res.json(identification.status(req.params.id, req.cookies.nodevision_session)); }
+    catch { res.status(404).json({ error: 'Identification session unavailable.' }); }
+  });
+  app.post(`${base}/:id/cancel`, guard, (req, res) => {
+    try { identification.cancel(req.params.id, req.cookies.nodevision_session); res.json({ ok: true }); }
+    catch { res.status(404).json({ error: 'Identification session unavailable.' }); }
+  });
+  return Object.freeze({ async dispose() { await identification?.dispose(); provider?.dispose(); } });
+}

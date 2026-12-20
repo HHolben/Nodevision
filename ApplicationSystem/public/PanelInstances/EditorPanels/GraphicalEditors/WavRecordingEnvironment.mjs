@@ -18,7 +18,7 @@ export function createWavRecordingEnvironment({ usbDiscovery, nativeRecording, i
   const handoff = nativeRecording ? null : createHandoffRecordingCatalog();
   const catalog = Object.freeze({ list: () => [...simulatedRecordingCatalog.list().filter(item => includeSimulations || item.id === 'generator'), ...(includeSimulations ? [...(nativeRecording ? [] : [...tek.catalog.list(), ...microphone.catalog.list()]), ...rigol.catalog.list(), ...generator.catalog.list()] : []), ...media.catalog.list(), ...(usbDiscovery?.catalog.list() || []), ...(nativeRecording?.catalog.list() || []), ...(handoff?.catalog.list() || [])],
     subscribe(listener) { const a = simulatedRecordingCatalog.subscribe(listener), b = tek?.catalog.subscribe(listener), c = microphone?.catalog.subscribe(listener), d = rigol?.catalog.subscribe(listener), e = generator?.catalog.subscribe(listener), f = usbDiscovery?.catalog.subscribe(listener), g = media.catalog.subscribe(listener), h = nativeRecording?.catalog.subscribe(listener), i = handoff?.catalog.subscribe(listener); return () => { a(); b?.(); c?.(); d?.(); e?.(); f?.(); g(); h?.(); i?.(); }; } });
-  return Object.freeze({ catalog, get handoffConfigured() { return Boolean(nativeRecording || handoff?.catalog.list().length); },
+  return Object.freeze({ catalog, usbEnrollmentAvailable: Boolean(usbDiscovery && usbDiscovery.enrollmentAvailable !== false && typeof usbDiscovery.enroll === 'function'), usbIdentificationAvailable: typeof usbDiscovery?.identify === 'function', get handoffConfigured() { return Boolean(nativeRecording || handoff?.catalog.list().length); },
     async refreshInputs() {
       // Discovery and inventory may share one sequential framed connection.
       const [mediaResult, usbResult] = await Promise.allSettled([media.refresh(), ...(usbDiscovery ? [usbDiscovery.refresh()] : [])]);
@@ -27,7 +27,7 @@ export function createWavRecordingEnvironment({ usbDiscovery, nativeRecording, i
       const usbCount = usbDiscovery?.catalog.list().length || 0;
       const microphoneStatus = mediaResult.status === 'rejected' || ['unsupported', 'permission-denied', 'temporary-failure', 'unavailable'].includes(mediaResult.value?.status) ? 'Microphone discovery is unavailable.' : `${microphoneCount} microphone input${microphoneCount === 1 ? '' : 's'} detected.`;
       const nativeStatus = nativeResult ? nativeResult.status === 'rejected' ? `Protected recording availability check failed: ${nativeResult.reason?.message || 'unavailable'}.` : nativeRecording ? `${nativeRecording.catalog.list().length} trusted native recording input(s) available.` : handoff.status : 'Protected instrumentation handoff is not configured; physical recording is unavailable.';
-      return `${microphoneStatus} ${usbDiscovery ? (usbResult.status === 'rejected' ? 'USB discovery failed.' : `${usbCount} USBTMC instrument${usbCount === 1 ? '' : 's'} detected.`) : 'USB discovery is not configured.'} ${nativeStatus} Detection does not authorize recording.`;
+      return `${microphoneStatus} ${usbDiscovery ? (usbResult.status === 'rejected' ? `USB discovery unavailable: ${usbResult.reason?.message || 'service failed'}.` : `${usbCount} USBTMC instrument${usbCount === 1 ? '' : 's'} detected.${usbDiscovery.status ? ` ${usbDiscovery.status}` : ''}`) : 'USB discovery is not configured.'} ${nativeStatus} Detection does not authorize recording.`;
     },
     async refreshUsbInputs() {
       if (!usbDiscovery) throw Error('USB discovery is not configured for this workspace. Physical instruments are not available here.');
@@ -39,6 +39,11 @@ export function createWavRecordingEnvironment({ usbDiscovery, nativeRecording, i
       await usbDiscovery.enroll(source, instanceId);
       if (nativeRecording) { await nativeRecording.refresh(); return 'USB enrollment completed. Select an available enrolled input and review each acquisition.'; }
       return 'USB enrollment completed. Direct recording still requires a connected acquisition provider and its own review.';
+    },
+    identifyUsbInput(source, instanceId, options) {
+      if (typeof usbDiscovery?.identify !== 'function') throw Error('Instrument identification is not available in this workspace.');
+      if (!usbDiscovery.catalog.list().some(item => item.id === source && item.instanceId === instanceId && item.origin === 'physical' && item.availability === 'needs-enrollment')) throw Error('Select a currently detected USBTMC instrument first.');
+      return usbDiscovery.identify(source, instanceId, options);
     },
     authorizeMicrophone(event, source) { return media.authorize(event, source); },
     closeOtherMicrophone(id, instanceId) { return media.closeOther(id, instanceId); },

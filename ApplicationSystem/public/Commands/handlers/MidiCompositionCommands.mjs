@@ -23,3 +23,4 @@ export const removeMidiTimeBackward=()=>run('removeTimeBackward');
 const selectTool=tool=>{const tools=globalThis.window?.NodevisionMIDITools;return Boolean(tools?.isActive?.() && tools.setMouseTool?.(tool));};
 export const selectMidiCompositionTool=()=>selectTool('midi-compose');
 export const selectMidiRangeTool=()=>selectTool('midi-range');
+export const selectMidiLyricsTool=()=>selectTool('midi-lyrics');

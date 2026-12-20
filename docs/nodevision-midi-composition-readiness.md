@@ -1,5 +1,9 @@
 # MIDI composition readiness — M1 interim report
 
+## Virtual keyboard layout, 2026-12-20
+
+The Note/Rest switch now sits in the duration strip immediately before Backspace and Delete. The piano fills the remaining vertical space in the keyboard panel, with no vertical padding inside the key area. The browser layout regression checks panel heights of 150, 230 and 500 CSS pixels, key proportions and mode switching; the graphical-editor composition regression also checks the real workspace panel and exercises mouse and emulated touch input.
+
 ## Meter, deletion and musical ranges, 2026-12-19
 
 **Status: implemented with the restrictions below; the full original acceptance matrix is not yet complete.** This entry supersedes the earlier statements below that these features were unimplemented.
@@ -760,3 +764,15 @@ The separate `scripts/test-midi-m1f-publication.mjs` opens the resulting composi
 The current evidence supports cautious experimentation with backups, not an unqualified readiness decision for the Christmas collection. Potential blockers to readable printing are ungrouped rhythms and crowded chords/accidentals; the full composition and persistence matrix has not been exercised sufficiently to rule out ordinary editing or save blockers. Same-open-track-only lyric clipboard limits convenience; advanced independent voices and cross-file verse mapping remain separate limitations. Human listening and external MIDI interoperability require manual acceptance. Exact procedures and artifact paths are in the reference file.
 
 Final regression: 50 MIDI/HTML test files and six media/runtime/filesystem files passed; the dirty-source audit passed 94 files. The benchmark reported written/rest times 6.97/5.89, 2.71/3.16 and 8.15/1.13 ms for 25,000 notes; it is not a browser performance test. Syntax checks and `git diff --check` passed. Browser commands are `node scripts/test-midi-m1f.mjs` and `node scripts/test-midi-m1f-publication.mjs`, using authenticated disposable workspaces and sandboxed Chromium with local loopback.
+
+## Lyrics Editor mouse tool
+
+The MIDI contextual cursor menu includes a Lyrics Editor tool. Clicking a syllable places a text caret at the corresponding character; clicking an empty visible lyric row opens an entry at the nearest note onset on that track and verse. Text selection, syllable advancement, melisma controls, undo history and MIDI lyric serialization use the existing inline lyric editor. An unfinished field is committed when focus leaves it, the tool changes, the score redraws, or the file is saved. The older wrapped score presentation switches back to composition mode because it does not render lyric rows; activating the lyric tool from that presentation opens the timeline.
+
+The focused lyric and verse unit tests pass. `NODEVISION_MIDI_BROWSER_TEST=./midi-lyrics-tool-browser.mjs node scripts/test-midi-cursor.mjs` exercised the actual contextual menu, existing and empty syllables, a second verse, tool and presentation changes, focus loss and saving in a disposable Chromium workspace. Native Chromium input additionally verified caret placement, insertion and text selection. The existing MIDI range browser regression also passed. The older `scripts/test-midi-m1c.mjs` regression did not pass: it checks asynchronous melisma dialogs synchronously; after locally awaiting those operations, it reached a failing combined note-drag assertion. That broader interaction remains unresolved. These checks do not constitute a full multitrack, multi-verse or accessibility acceptance study.
+
+## Range clipboard destination correction
+
+The Musical Range tool now pastes a copied interval at the start of the selected destination range, using its first staff as the base for copied track offsets. Explicit keyboard caret navigation continues to select the caret as the paste destination; the status line identifies that choice. Collision checks still reject occupied destinations without overwriting events. While the range tool is active, the interactive score displays a trailing empty measure so that a copied measure can be appended. This is presentation-only and does not add events or alter published score layouts.
+
+Focused unit tests cover destination staff and tick, caret navigation behavior, collision handling, history, and the extra interactive measure. In authenticated disposable Chromium workspaces, native Ctrl+C and Ctrl+V copied a complete measure into a selected empty measure and the trailing measure, rejected an occupied destination, undid and redid the append, and retained it after save and reopen. Browser regressions also exercised single-staff, cross-staff and multistaff range operations. These checks are not a complete manual acceptance of every meter, clipboard implementation, or lyric/metadata combination.

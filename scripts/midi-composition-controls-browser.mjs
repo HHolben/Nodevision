@@ -65,7 +65,10 @@
  check(executePanelZoom(owner,'semantic',{action:'set',zoom:1.25}),'application zoom applies');await frame();await frame();
  check(panel.querySelector('[data-midi]').dataset.midi===beforePitch&&panel.querySelectorAll('[data-midi-duration]').length===10,'zoom preserves keyboard pitch and duration toolbar');
  const toolbarRect=panel.querySelector('[role="toolbar"][aria-label="Rhythmic duration"]').getBoundingClientRect(),pianoRect=panel.querySelector('[data-midi="60"]').getBoundingClientRect(),modeRect=panel.querySelector('[data-midi-composition-mode]').getBoundingClientRect();
- check(toolbarRect.bottom<=pianoRect.top&&pianoRect.bottom<=modeRect.top,'zoom keeps controls vertically separated');
+ check(toolbarRect.bottom<=pianoRect.top&&modeRect.top>=toolbarRect.top&&modeRect.bottom<=toolbarRect.bottom,'zoom keeps the mode switch in the strip above the piano');
+ check(panel.querySelector('[data-midi-composition-mode]').nextElementSibling?.dataset.midiCommand==='backspace','mode switch precedes deletion buttons');
+ const piano=panel.querySelector('[data-midi-piano]'),content=piano.parentElement,contentStyle=getComputedStyle(content),available=content.clientHeight-parseFloat(contentStyle.paddingTop)-parseFloat(contentStyle.paddingBottom)-content.children[0].offsetHeight-panel.querySelector('[role="toolbar"][aria-label="Rhythmic duration"]').offsetHeight;
+ check(Math.abs(piano.offsetHeight-Math.max(56,available))<=2,'piano fills the actual workspace panel height');
  check(executePanelZoom(owner,'semantic',{action:'reset'}),'application zoom resets');await frame();await frame();
  tools.preview=originalPreview;window.__nvCompositionBrowser={root,panel,host,doc,rests,notes};return {passed:true,checks:'duration buttons, mode, keyboard suppression, rest staff entry, selection edits, history and save/reopen'};
 })()

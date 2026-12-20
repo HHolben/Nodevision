@@ -119,11 +119,14 @@ function createMidiEditorInstance() {
   });
 
   const lyricEditor = createMidiLyricEditor(editorState, { isActive:midiCommandsActive, getSelectedIndices,
-    selectionSnapshot, syncMidiDirty, syncMIDIToolbarState, renderSheetMusic, reportMidiEditError });
+    selectionSnapshot, syncMidiDirty, syncMIDIToolbarState, renderSheetMusic, reportMidiEditError, selectMidiTrack });
   editorState.midiLyricEditor = lyricEditor;
   const handleMIDIAction = createMidiToolbarAction({ midiCommandsActive, openMidiLayers, getMixerPanel: () => editorState.mixerPanel,
     insertNote, insertRest, setSelectedDuration, setClef, getTrack: () => editorState.scoreTrack, melodyCapture,
-    setScorePresentation: value => { editorState.scorePresentation = value; renderSheetMusic(); }, openLyrics:lyricEditor.open });
+    setScorePresentation: value => {
+      if (value==='wrapped' && ['midi-lyrics','midi-range'].includes(editorState.midiMouseTool) && !window.NodevisionMIDITools?.setMouseTool('midi-compose')) return;
+      editorState.scorePresentation = value; renderSheetMusic();
+    }, openLyrics:lyricEditor.open });
 
   function selectionDuration() {
     const events = [...selection.state.ids].map(id => editorState.midiDocument?.noteOrder.byId(id) || resolveRest(editorState.midiDocument,id)).filter(Boolean);
@@ -157,7 +160,7 @@ function createMidiEditorInstance() {
 
   const { getEditorMIDI, saveMIDIFile } = createMidiEditorSave({
     getDocument: () => editorState.midiDocument, getHistory: () => editorState.midiHistory,
-    getFilePath: () => editorState.currentFilePath, syncMidiDirty,
+    getFilePath: () => editorState.currentFilePath, syncMidiDirty, prepareSave: () => lyricEditor.finish(),
     getDiskRevision: () => editorState.midiDiskRevision, setDiskRevision: value => { editorState.midiDiskRevision = value; },
     getReloadElement: () => editorState.midiRoot,
   });

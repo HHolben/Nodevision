@@ -95,7 +95,7 @@ test('an expired proposal discards pending work and names the recovery path', as
     if(body.action==='check')return json({cancelled:true,state:'expired'});
     return json({ok:true});
   });
-  try {await flush();await flush();assert.equal(f.acquisition.cancelled,1);assert.match(f.elements.proposal.textContent,/expired.*Return to the WAV editor/i);await f.tick(20000);assert.match(f.elements.proposal.textContent,/expired.*Return to the WAV editor/i);}
+  try {await flush();await flush();assert.equal(f.acquisition.cancelled,1);assert.match(f.elements.proposal.textContent,/expired.*Return to the WAV editor/i);assert.doesNotMatch(f.elements['capture-status'].textContent,/Ready to record/i);await f.tick(20000);assert.match(f.elements.proposal.textContent,/expired.*Return to the WAV editor/i);}
   finally {f.restore();}
 });
 
@@ -106,6 +106,29 @@ test('a failed request does not leave a stale instruction to press Record', asyn
   });
   try {await flush();await flush();await f.companion.failed('acquisition');assert.match(f.elements.proposal.textContent,/failed.*WAV editor/i);assert.doesNotMatch(f.elements.proposal.textContent,/press Record/i);await f.tick(20000);assert.match(f.elements.proposal.textContent,/failed/i);}
   finally {f.restore();}
+});
+
+test('a new separate-window request replaces the previous failure only once', async () => {
+  let offer=1;
+  const proposal=id=>({id,proposal:{documentId:'a.wav',revision:1,channels:1,sampleRate:48000,duration:1}});
+  const f=fixture(body=>{
+    if(body.action==='poll') {const next=offer;offer=0;return json({requestedLabel:'Mic',proposal:next?proposal(`request-${next}`):null});}
+    return json({cancelled:false});
+  });
+  try {
+    await flush();await flush();await f.companion.failed('acquisition');
+    f.elements['capture-status'].textContent='Acquisition failed: browser reported 2 channels.';
+    await f.tick(250);assert.match(f.elements['capture-status'].textContent,/Acquisition failed/);
+    offer=2;await f.tick(250);
+    assert.match(f.elements['capture-status'].textContent,/New recording request received.*channel selection/i);
+    await f.companion.started();
+    f.elements['capture-status'].textContent='recording: 100 frames';
+    await f.tick(250);assert.equal(f.elements['capture-status'].textContent,'recording: 100 frames');
+    f.companion.onCaptureChange({state:'review'});await flush();
+    f.elements['capture-status'].textContent='Recording finished: 200 frames.';
+    await f.tick(250);assert.equal(f.elements['capture-status'].textContent,'Recording finished: 200 frames.');
+    assert.equal(f.elements.release.disabled,false);
+  } finally {f.restore();}
 });
 
 test('finished recording points to the explicit release action', async () => {
