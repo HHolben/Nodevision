@@ -4,6 +4,8 @@ import { writtenGroups } from './MidiWrittenNotes.mjs';
 import { vexBoundingBoxToObject } from './MidiEditorHelpers.mjs';
 import { createMeasureBoundary } from './MidiMultiLayout.mjs';
 import { createAccidentalPlanner } from './MidiKeySignatures.mjs';
+import { tagScoreNotehead } from './MidiScoreColors.mjs';
+import { drawMidiSlurs } from './MidiSlurRendering.mjs';
 function chordNote(vf, group, clef, spelling) {
   const keys = spelling.map(item => item.key);
   const vex = new vf.StaveNote({ clef, keys, duration:group[0].duration.replace('d',''), autoStem:true });
@@ -15,7 +17,7 @@ export function renderWrittenNotes({ doc, staff, state, layout, stave, ctx, vf, 
   const firstTick=layout.tickForX(layout.renderLeft), lastTick=layout.tickForX(layout.renderRight);
   const measureStart = createMeasureBoundary(doc)(firstTick), candidates = doc.noteIndex?.queryTrack?.(staff.track, measureStart - 0.001, lastTick + 0.001) || doc.notes;
   const notes=candidates.filter(note=>note.track===staff.track && !note.on.deleted && !note.off.deleted && note.on.tick<=lastTick && note.off.tick>=measureStart);
-  const groups=writtenGroups(doc,notes,{start:measureStart,end:lastTick}), drawn=new Map(), indices=new Set(), accidental=createAccidentalPlanner(doc);
+  const groups=writtenGroups(doc,notes,{start:measureStart,end:lastTick}), drawn=new Map(), anchors=new Map(), indices=new Set(), accidental=createAccidentalPlanner(doc);
   for (const group of groups) {
     const tick=group[0].tick;
     const spelling=group.map(item=>accidental(item.note.on.data[1],tick));
@@ -28,6 +30,8 @@ export function renderWrittenNotes({ doc, staff, state, layout, stave, ctx, vf, 
     tickContext.setX(layout.xForTick(tick)-vex.getAbsoluteX()); vex.setContext(ctx).drawWithStyle();
     for (let key=0; key<group.length; key++) {
       const segment=group[key], source=segment.note, previous=drawn.get(source);
+      tagScoreNotehead(vex,key,source.on.data[1]);
+      if(segment.tick===source.on.tick)anchors.set(source,vex);
       if (previous && segment.tieBefore) new vf.StaveTie({firstNote:previous.vex,lastNote:vex,firstIndexes:[previous.key],lastIndexes:[key]}).setContext(ctx).draw();
       else if (layout.publication && segment.tieBefore) new vf.StaveTie({firstNote:null,lastNote:vex,firstIndexes:[key],lastIndexes:[key]}).setContext(ctx).draw();
       if (layout.publication && segment.tieAfter && segment.end >= lastTick) new vf.StaveTie({firstNote:vex,lastNote:null,firstIndexes:[key],lastIndexes:[key]}).setContext(ctx).draw();
@@ -48,5 +52,6 @@ export function renderWrittenNotes({ doc, staff, state, layout, stave, ctx, vf, 
       state.renderedNoteXs[rank]=layout.xForTick(tick); state.renderedNoteBoxes[rank]=box; indices.add(rank);
     }
   }
+  drawMidiSlurs(doc,staff.track,stave,ctx,vf,anchors,firstTick,lastTick);
   return [...indices];
 }

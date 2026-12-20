@@ -12,7 +12,7 @@ const dismiss = () => { if (shellOrigin) window.parent.postMessage({ type: 'node
 function enterRecordingMode() {
   if (!shellOrigin) return;
   document.body.classList.add('embedded-recording');
-  for (const id of ['discover', 'microphone', 'channels', 'authorize', 'requested-microphone', 'discovery-help', 'handoff-help']) el(id).hidden = true;
+  for (const id of ['discover', 'microphone', 'channels', 'authorize', 'requested-microphone', 'discovery-help', 'handoff-help', 'advanced-channel-options']) el(id).hidden = true;
   for (const selector of ['label[for="microphone"]', 'label[for="channels"]', 'h1']) { const node = document.querySelector(selector); if (node) node.hidden = true; }
   el('preview').width = 360; el('preview').height = 80;
   window.parent.postMessage({ type: 'nodevision-microphone-authorized' }, shellOrigin);
@@ -47,7 +47,7 @@ if (shellOrigin) {
   const interrupt = () => { void acquisition.interrupt().catch(error => { if (!closed) el('capture-status').textContent = String(error?.message || error); }); };
   window.addEventListener('blur', interrupt);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') interrupt(); });
-  el('discovery-help').textContent = 'Enable microphone discovery and grant browser permission if requested. Discovery briefly opens and stops a microphone; then choose the microphone to authorize.';
+  el('discovery-help').textContent = 'Enable microphone discovery and grant browser permission if requested. Discovery briefly opens and stops a microphone; authorization briefly checks the selected microphone and stops it before recording.';
   el('release').textContent = 'Use recording in WAV editor';
   el('deny-release').textContent = 'Discard recording';
   window.addEventListener('message', event => {
@@ -81,9 +81,14 @@ el('discover').addEventListener('click', async event => {
   catch (error) { if (!closed) el('status').textContent = String(error?.message || error); }
 });
 el('microphone').addEventListener('change', () => { authorization.resetSelection(); el('authorize').disabled = !el('microphone').value || authorization.state !== 'selection-required'; });
-el('channels').addEventListener('change', () => { authorization.resetSelection(); });
+el('channels').addEventListener('change', () => { el('advanced-channels').value = ''; authorization.resetSelection(); });
+el('advanced-channels').addEventListener('change', () => { el('channels').value = el('advanced-channels').value || 'mono'; authorization.resetSelection(); });
 el('authorize').addEventListener('click', async event => {
-  try { if (shellOrigin && !focused()) throw Error('Focus the microphone panel to authorize the selected input.'); await authorization.select(event, el('microphone').value, el('channels').value === 'mix' ? 2 : Number(el('channels').value)); if (shellOrigin && !focused()) { authorization.invalidate(); throw Error('Microphone selection was interrupted. Authorize it again.'); } if (event.isTrusted) enterRecordingMode(); }
+  try { if (shellOrigin && !focused()) throw Error('Focus the microphone panel to authorize the selected input.'); const mode = el('channels').value;
+    const selected = await authorization.select(event, el('microphone').value, mode === 'mono' ? 'auto-mono' : mode === 'mix' ? 2 : Number(mode));
+    if (shellOrigin && !focused()) { authorization.invalidate(); throw Error('Microphone selection was interrupted. Authorize it again.'); }
+    el('channel-help').textContent = (mode === 'mono' || mode === 'mix') && selected.channels === 2 ? 'Mono recording: the two microphone input channels will be averaged.' : selected.channels === 1 ? 'Mono recording: one microphone input channel.' : 'Stereo recording: both microphone input channels will be preserved.';
+    if (event.isTrusted) enterRecordingMode(); }
   catch (error) { if (!closed) el('status').textContent = String(error?.message || error); }
 });
 window.addEventListener('pagehide', () => { closed = true; companion?.dispose(); acquisition.dispose(); authorization.dispose(); service.dispose(); }, { once: true });

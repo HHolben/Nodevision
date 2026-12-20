@@ -2,6 +2,14 @@
 // This module scopes keyboard shortcuts and history replay to the owning active MIDI editor. It delegates document changes, rendering updates, and save requests to editor-provided operations while preserving input focus guards.
 import { resolvedClef } from './MidiClefs.mjs';
 import { structuralReplaySplices } from './MidiStructuralReplay.mjs';
+import { getNodevisionCommandDefinition } from '../../../../Commands/NodevisionCommandRegistry.mjs';
+
+const deletionIds=['midi.erase.forward','midi.erase.backward','midi.removeTime.forward','midi.removeTime.backward'];
+function matchesShortcut(event,id) {
+  const parts=String(getNodevisionCommandDefinition(id)?.defaultShortcut || '').toLowerCase().split('+'),key=parts.pop(),mods=new Set(parts);
+  const control=mods.has('ctrl/cmd') ? Boolean(event.ctrlKey || event.metaKey) : Boolean(event.ctrlKey)===mods.has('ctrl') && Boolean(event.metaKey)===mods.has('cmd');
+  return Boolean(key) && key===String(event.key || '').toLowerCase() && control && Boolean(event.shiftKey)===mods.has('shift') && Boolean(event.altKey)===mods.has('alt');
+}
 
 // Bind shortcuts to one editor instance and reuse its existing history and score state.
 export function createMidiEditorKeyboard(context, actions) {
@@ -11,7 +19,7 @@ export function createMidiEditorKeyboard(context, actions) {
     invalidateNoteSystems, updateDurationSystems, refreshNoteHighlights, incrementalBatchIsPractical,
     updateStructureView, rebuildScoreView, renderSheetMusic, restoreViewportAnchor,
     reportMidiEditError, getSelectedIndices, deleteSelectedNotes,
-    backspaceNote, deleteAtCursor, moveInsertionCursor, jumpInsertionCursor,
+    backspaceNote, deleteAtCursor, rippleDelete, moveInsertionCursor, jumpInsertionCursor,
   } = actions;
   function registerMIDIHotkeys(filePath) {
     if (context.keydownHandler) {
@@ -22,7 +30,8 @@ export function createMidiEditorKeyboard(context, actions) {
       if (e.defaultPrevented) return;
       const target = e.target;
       const key = String(e.key || "").toLowerCase();
-      if (!(key === "delete" || key === "backspace" || key === "arrowleft" || key === "arrowright" || key === "home" || key === "end" || ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y")))) return;
+      const deletion=deletionIds.find(id=>matchesShortcut(e,id));
+      if (!(deletion || key === "arrowleft" || key === "arrowright" || key === "home" || key === "end" || ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y")))) return;
       if (!isActive() || !context.midiRoot?.isConnected || window.NodevisionState?.currentMode !== "MIDIediting" || context.midiRoot.closest('[hidden], [aria-hidden="true"]')) return;
       if (target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
       if (!context.midiRoot.contains(document.activeElement)) return;
@@ -40,11 +49,12 @@ export function createMidiEditorKeyboard(context, actions) {
           const anchor = viewportAnchor();
           const selection = redo ? context.midiHistory.redo() : context.midiHistory.undo();
           const replay = context.midiHistory.lastReplay;
-          if (replay?.kind === 'rests' || replay?.kind === 'sequentialInsert') { rebuildScoreView(); restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
+          if(selection && Object.hasOwn(selection,'midiRange'))context.midiRange=selection.midiRange;
+          if (replay?.kind === 'rests' || replay?.kind === 'sequentialInsert' || replay?.kind === 'rippleDelete' || replay?.kind === 'rangePaste' || replay?.kind === 'rangeCut' || replay?.kind === 'rangeMove') { if(replay.kind.startsWith('range'))context.midiRange=selection?.midiRange || null;rebuildScoreView(); restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'program' || replay?.kind === 'name') { context.mixerPanel?.refreshStructure(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'verses') { renderSheetMusic(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
-          if (replay?.kind === 'lyric' || replay?.kind === 'melisma') { renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
-          if (replay?.kind === 'trackEnd') { restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
+          if (replay?.kind === 'lyric' || replay?.kind === 'melisma' || replay?.kind === 'slur') { restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
+          if (replay?.kind === 'trackEnd' || replay?.kind === 'timeSignature') { restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'clef') { context.currentClef = resolvedClef(context.scoreTrack); renderSheetMusic(); context.midiLayers?.refresh(); syncMidiDirty(); return; }
           if (replay?.kind === 'structure') { synchronizeTracks(replay.track); return; }
           if (replay?.kind === 'visibility') { refreshTrackVisibility(); syncMidiDirty(); return; }
@@ -82,13 +92,17 @@ export function createMidiEditorKeyboard(context, actions) {
         } catch (err) { reportMidiEditError(err); }
         return;
       }
+      if(deletion && context.trackVisibility.isVisible(context.scoreTrack)) {
+        e.preventDefault();context.keyboardSelection=null;
+        if(deletion==='midi.erase.forward')deleteAtCursor(false);
+        else if(deletion==='midi.erase.backward')backspaceNote();
+        else rippleDelete?.(deletion==='midi.removeTime.backward');
+        return;
+      }
       if (!e.altKey && !e.shiftKey && (key === 'home' || key === 'end') && context.trackVisibility.isVisible(context.scoreTrack)) { e.preventDefault(); jumpInsertionCursor(key === 'end', Boolean(e.ctrlKey || e.metaKey)); return; }
       if (e.ctrlKey || e.metaKey || e.altKey || !context.trackVisibility.isVisible(context.scoreTrack)) return;
       if (e.shiftKey && (key === 'arrowleft' || key === 'arrowright')) { e.preventDefault(); moveInsertionCursor(key === 'arrowleft' ? -1 : 1, true); return; }
       if (e.shiftKey) return;
-      if (key === 'delete' || key === 'backspace') context.keyboardSelection = null;
-      if (key === 'delete') { e.preventDefault(); deleteAtCursor(false); }
-      if (key === 'backspace') { e.preventDefault(); backspaceNote(); }
       if ((key === 'arrowleft' || key === 'arrowright') && moveInsertionCursor(key === 'arrowleft' ? -1 : 1)) e.preventDefault();
     };
 

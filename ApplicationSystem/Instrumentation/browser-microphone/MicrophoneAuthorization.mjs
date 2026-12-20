@@ -38,12 +38,21 @@ export function createMicrophoneAuthorization({ service, owner, onChange = () =>
     async select(event, runtimeId, channels) {
       gesture(event);
       if (!['selection-required', 'authorized'].includes(state)) throw Error('Authorize browser microphone discovery first.');
-      if (typeof runtimeId !== 'string' || !runtimeId || ![1, 2].includes(channels)) throw TypeError('Select a specific microphone and channel count.');
+      if (typeof runtimeId !== 'string' || !runtimeId || ![1, 2, 'auto-mono'].includes(channels)) throw TypeError('Select a specific microphone and channel count.');
       const token = ++generation; clearSelection(); report('selecting');
       try {
-        const next = await createProvider({ service, principal, runtimeId, channels });
+        let acquisitionChannels = channels;
+        if (channels === 'auto-mono') {
+          const binding = await service.trusted.bindMicrophone(runtimeId);
+          try {
+            if (disposed || generation !== token) throw Error('Microphone selection was cancelled.');
+            acquisitionChannels = await binding.probeMonoChannels();
+          } finally { binding.dispose(); }
+          if (disposed || generation !== token) throw Error('Microphone selection was cancelled.');
+        }
+        const next = await createProvider({ service, principal, runtimeId, channels: acquisitionChannels });
         if (disposed || generation !== token) { next.dispose(); throw Error('Microphone selection was cancelled.'); }
-        provider = next; selected = Object.freeze({ runtimeId, channels });
+        provider = next; selected = Object.freeze({ runtimeId, channels: acquisitionChannels });
         unsubscribe = next.subscribeInvalidation?.(() => {
           if (!disposed && generation === token && provider === next) { generation++; clearSelection(); admin.disposePrincipal(principal); principal = admin.createPrincipal(owner, 'Browser microphone recorder'); report('discovery-required', 'The selected microphone changed or disconnected.'); }
         });

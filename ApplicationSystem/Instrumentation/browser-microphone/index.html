@@ -10,7 +10,12 @@
   <label for="microphone">Microphone</label>
   <select id="microphone" disabled><option value="">Enable discovery first</option></select>
   <label for="channels">Channels</label>
-  <select id="channels"><option value="1">Mono input</option><option value="2">Stereo</option><option value="mix">Stereo input, average to mono</option></select>
+  <select id="channels"><option value="mono">Mono</option><option value="2">Stereo</option><option value="1" hidden>Mono input (advanced)</option><option value="mix" hidden>Stereo input, average to mono (advanced)</option></select>
+  <p id="channel-help">Mono uses one input channel when available, or averages a stereo input to mono.</p>
+  <details id="advanced-channel-options"><summary>Advanced channel options</summary>
+    <label for="advanced-channels">Capture mapping</label>
+    <select id="advanced-channels"><option value="">Use Mono or Stereo above</option><option value="1">Native mono input</option><option value="mix">Stereo input, average to mono</option></select>
+  </details>
   <button id="authorize" type="button" disabled>Authorize selected microphone</button>
   <p id="status" role="status">Browser microphone recording in the WAV editor is not available yet.</p>
   <p id="handoff-help">Isolated capture development: the recording stays in this window and cannot yet be sent to the WAV editor.</p>

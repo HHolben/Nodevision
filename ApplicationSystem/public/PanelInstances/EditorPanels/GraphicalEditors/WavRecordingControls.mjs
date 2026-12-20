@@ -4,7 +4,7 @@ import { createLiveRecordingPreview } from '/PanelInstances/Common/Waveform/Wav/
 
 export function createWavRecordingControls(panel, recordButton, actions, selection, environment) {
   const box = document.createElement('fieldset'); box.hidden = true; box.dataset.wavRecording = 'controls';
-  const legend = document.createElement('legend'); legend.textContent = 'Record or import a segment'; box.appendChild(legend);
+  const legend = document.createElement('legend'); legend.textContent = 'Record signal'; box.appendChild(legend);
   const fields = {};
   function field(key, label, type, value, choices) {
     const wrap = document.createElement('label'); wrap.textContent = `${label} `;
@@ -28,6 +28,10 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   field('mode', 'Mode', '', 'overwrite', [['overwrite', 'Overwrite at caret'], ['append', 'Append']]);
   field('start', 'Caret / start (seconds)', 'number', '0'); field('destination', 'First destination channel', 'number', '1');
   const scopeInfo = document.createElement('p'); scopeInfo.textContent = 'Synthetic scope calibration: the selected amplitude is the gain in volts, offset is 0 V, and CH2 has a 90° phase shift. Both channels share one simulated acquisition. Values outside the chosen full scale are rejected; resampling is explicit.'; box.append(scopeInfo);
+  const advanced = document.createElement('details'); advanced.dataset.wavRecording = 'advanced';
+  const advancedTitle = document.createElement('summary'); advancedTitle.textContent = 'Advanced settings'; advanced.append(advancedTitle);
+  for (const key of ['inputChannel', 'shape', 'frequency', 'amplitude', 'rate', 'wavRate', 'scopeScale', 'scopeRateMode', 'mode', 'start', 'destination']) advanced.append(fields[key].closest('label'));
+  advanced.append(scopeInfo); box.append(advanced);
   const info = document.createElement('div'); info.dataset.wavRecording = 'status'; info.textContent = 'Choose a recording input.'; box.appendChild(info);
   const deviceStatus = document.createElement('p'); deviceStatus.dataset.wavRecording = 'device-status'; box.appendChild(deviceStatus);
   const microphoneNotice = document.createElement('p'); const inShell = Boolean(new URL(window.location.href).searchParams.get('nodevisionShell')); const microphoneHelp = inShell ? 'In Brave, open this workspace’s site controls, choose Site settings, and set Microphone to Ask or Block. Allow the recording panel when prompted.' : 'In Brave, open this workspace’s site controls, choose Site settings, and set Microphone to Ask or Block. Allow the separate Nodevision microphone window when prompted.';
@@ -42,16 +46,18 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   for (const [id, text] of [['start', 'Start simulated recording'], ['stop', 'Stop'], ['apply', 'Apply recording'], ['cancel', 'Discard recording'], ['undo', 'Undo recording'], ['redo', 'Redo recording'], ['close', 'Close controls']]) {
     const button = document.createElement('button'); button.type = 'button'; button.dataset.wavAction = id; button.textContent = text; button.addEventListener('click', () => actions[id](fields)); box.appendChild(button); buttons[id] = button;
   }
-  const importHelp = document.createElement('p'); importHelp.textContent = 'To use a protected recording, export a WAV from the protected instrumentation window and select it below. Select its matching microphone or scope manifest first if available. Detected physical inputs require authorization and a connected acquisition provider.'; box.appendChild(importHelp);
+  const imports = document.createElement('details'); imports.dataset.wavRecording = 'imports';
+  const importTitle = document.createElement('summary'); importTitle.textContent = 'Import recording or instrumentation'; imports.append(importTitle); box.append(imports);
+  const importHelp = document.createElement('p'); importHelp.textContent = 'To use a protected recording, export a WAV from the protected instrumentation window and select it below. Select its matching microphone or scope manifest first if available. Detected physical inputs require authorization and a connected acquisition provider.'; imports.appendChild(importHelp);
   const importLabel = document.createElement('label'); importLabel.textContent = 'Import an explicitly exported PCM16 WAV segment ';
   const importInput = document.createElement('input'); importInput.type = 'file'; importInput.accept = 'audio/wav,.wav'; importInput.dataset.wavAction = 'import';
   importInput.addEventListener('change', event => actions.import(event, fields)); importLabel.appendChild(importInput);
   const metadataLabel = document.createElement('label'); metadataLabel.textContent = 'Optional matching acquisition manifest (select before WAV) ';
-  const metadataInput = document.createElement('input'); metadataInput.type = 'file'; metadataInput.accept = 'application/json,.json'; metadataInput.dataset.wavAction = 'import-manifest-file'; metadataLabel.appendChild(metadataInput); box.appendChild(metadataLabel); box.appendChild(importLabel); fields.manifest = metadataInput;
-  const metadataExport = document.createElement('button'); metadataExport.type = 'button'; metadataExport.textContent = 'Export acquisition manifest…'; metadataExport.dataset.wavAction = 'import-manifest-export'; metadataExport.addEventListener('click', event => actions.exportManifest(event)); box.appendChild(metadataExport);
+  const metadataInput = document.createElement('input'); metadataInput.type = 'file'; metadataInput.accept = 'application/json,.json'; metadataInput.dataset.wavAction = 'import-manifest-file'; metadataLabel.appendChild(metadataInput); imports.appendChild(metadataLabel); imports.appendChild(importLabel); fields.manifest = metadataInput;
+  const metadataExport = document.createElement('button'); metadataExport.type = 'button'; metadataExport.textContent = 'Export acquisition manifest…'; metadataExport.dataset.wavAction = 'import-manifest-export'; metadataExport.addEventListener('click', event => actions.exportManifest(event)); imports.appendChild(metadataExport);
   const attachLabel = document.createElement('label'); attachLabel.textContent = 'Attach matching acquisition manifest for this WAV (contents not authenticated) ';
-  const attachInput = document.createElement('input'); attachInput.type = 'file'; attachInput.accept = 'application/json,.json'; attachInput.dataset.wavAction = 'import-manifest-attach'; attachInput.addEventListener('change', event => actions.attachManifest(event)); attachLabel.appendChild(attachInput); box.appendChild(attachLabel);
-  const manifestStatus = document.createElement('div'); manifestStatus.dataset.wavRecording = 'manifest-status'; box.appendChild(manifestStatus);
+  const attachInput = document.createElement('input'); attachInput.type = 'file'; attachInput.accept = 'application/json,.json'; attachInput.dataset.wavAction = 'import-manifest-attach'; attachInput.addEventListener('change', event => actions.attachManifest(event)); attachLabel.appendChild(attachInput); imports.appendChild(attachLabel);
+  const manifestStatus = document.createElement('div'); manifestStatus.dataset.wavRecording = 'manifest-status'; imports.appendChild(manifestStatus);
   panel.appendChild(box);
   let state = 'idle', lastSource, refreshing = false, disposed = false, pendingCandidate, initialRefresh = false;
   const refreshInputs = async () => {

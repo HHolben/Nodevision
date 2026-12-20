@@ -5,6 +5,8 @@ import { visibleSystemRange, systemForNote, STAFF_GAP, STAFF_TOP } from './MidiS
 import { vexBoundingBoxToObject } from './MidiEditorHelpers.mjs';
 import { wrappedRowItems } from './MidiWrappedRests.mjs';
 import { renderInteractiveSystems } from './MidiInteractiveSystemRenderer.mjs';
+import { applyMidiScoreColors, tagScoreNotehead } from './MidiScoreColors.mjs';
+import { drawMidiSlurs } from './MidiSlurRendering.mjs';
 
 // Mount visible systems and reuse the editor-owned cache for unchanged rows.
 export function createMidiScoreSystems(context, actions) {
@@ -64,6 +66,10 @@ export function createMidiScoreSystems(context, actions) {
         scoreProfileEnd("format", formatStart);
         const drawStart = scoreProfileStart();
         voice.draw(ctx, stave);
+        const anchors=new Map(items.filter(item=>item.index!==undefined).map(item=>[context.currentNotesData[item.index].note,notes[items.indexOf(item)]]));
+        const firstTick=rowIndex===0?0:context.currentNotesData[row.start]?.note.on.tick ?? 0;
+        const lastTick=context.currentNotesData[row.end]?.note.on.tick ?? (context.scoreTrack?.endEvent?.tick ?? 0)+1;
+        drawMidiSlurs(context.midiDocument,context.scoreTrack,stave,ctx,VF,anchors,firstTick,lastTick);
         scoreProfileEnd("svgDraw", drawStart);
         const hitBoxStart = scoreProfileStart();
         for (let j = 0; j < notes.length; j += 1) {
@@ -73,7 +79,7 @@ export function createMidiScoreSystems(context, actions) {
             const element=notes[j].getSVGElement?.(); element?.setAttribute('data-midi-rest-id',String(item.rest.id)); element?.setAttribute('data-midi-rest-tick',String(item.rest.tick)); element?.setAttribute('data-midi-rest-track',String(context.scoreTrack.index)); element?.setAttribute('data-midi-rest-duration',item.rest.duration);
             (context.renderedRestHitBoxes ||= []).push({rest:item.rest,box:translated,visual:notes[j],row:rowIndex});
           }
-          if (item.index!==undefined) { context.renderedNoteXs[item.index] = Number(notes[j].getAbsoluteX?.() || 0); context.renderedNoteBoxes[item.index] = translated; }
+          if (item.index!==undefined) { tagScoreNotehead(notes[j],0,context.currentNotesData[item.index]?.midi); context.renderedNoteXs[item.index] = Number(notes[j].getAbsoluteX?.() || 0); context.renderedNoteBoxes[item.index] = translated; }
         }
         scoreProfileEnd("hitBoxes", hitBoxStart, { notes: notes.length });
       }
@@ -81,6 +87,7 @@ export function createMidiScoreSystems(context, actions) {
       context.mountedSystems.set(rowIndex, { host, indices, staffTop: stave.getYForLine(0), staffBottom: stave.getYForLine(4) });
       newlyMounted.push(...indices);
     }
+    applyMidiScoreColors(context.rendererDiv,context.midiAppearance);
     const highlightStart = scoreProfileStart();
     for (const index of newlyMounted) updatePlaybackHighlight(index);
     actions.refreshNoteHighlights?.();

@@ -43,6 +43,8 @@ function resolveExtension(filePath) {
     const clean = String(pathLike || "").trim().replace(/\\/g, "/").replace(/[?#].*$/, "");
     if (!clean) return "";
     const lower = clean.toLowerCase().replace(/%2e/gi, ".");
+    if (lower.endsWith(".nodevision.iot.ino")) return "nodevision.iot.ino";
+    if (lower.endsWith(".nodevision.iot.cpp")) return "nodevision.iot.cpp";
     if (lower.endsWith(".alto.xml")) return "alto";
     if (lower.endsWith(".musicxml.xml")) return "musicxml";
     if (lower.endsWith(".tar.gz")) return "tar.gz";

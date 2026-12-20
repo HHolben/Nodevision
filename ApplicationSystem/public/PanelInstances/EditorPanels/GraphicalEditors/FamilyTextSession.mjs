@@ -63,7 +63,7 @@ export async function createFamilyTextSession({ filePath, host, textarea, bytes,
     } finally { saving = false; }
   };
   const session = {
-    filePath, save, isActive, isDirty:() => dirty, formatError:() => format.error,
+    filePath, save, isActive, isDirty:() => dirty, isSaving:() => saving, getContent, formatError:() => format.error,
     selectReplacement(base64) {
       if (!isActive()) return false;
       replacement = { base64, previousDirty:replacement?.previousDirty ?? dirty };

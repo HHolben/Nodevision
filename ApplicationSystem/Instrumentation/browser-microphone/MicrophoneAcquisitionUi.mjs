@@ -4,6 +4,7 @@ import { createReviewedRecordingController } from '../../public/PanelInstances/C
 import { createWavRecordingDocument } from '../../public/PanelInstances/Common/Waveform/Wav/WavRecordingDocument.mjs';
 import { encodeWav } from '../../public/PanelInstances/Common/Waveform/Wav/EncodeWav.mjs';
 import { parseWavFormat } from '../../public/PanelInstances/Common/Waveform/Wav/WavFormat.mjs';
+import { microphoneChannelMode } from './MicrophoneChannelMode.mjs';
 
 export function microphoneCaptureStatus(message, { embedded, channelMode, authorizedChannels } = {}) {
   const text = String(message || '');
@@ -41,7 +42,8 @@ export function createMicrophoneAcquisitionUi({ document, authorization, remote,
     if (!event.isTrusted || !focused() || disposed || preparing || cancelling || controller && controller.state !== 'idle' || authorization.state !== 'authorized') throw Error('An authorized microphone and direct, focused user action are required.');
     const selection = authorization.selected, source = authorization.provider, expected = requestProposal ? remote?.draft : null, token = ++intentGeneration;
     if (requestProposal && (!remote?.draftReady || !expected)) throw Error('Review the current WAV recording settings before recording.');
-    if (expected && expected.channels !== (el('channels').value === 'mix' ? 1 : selection.channels)) throw Error('The requested channels differ from the authorized microphone channels. Authorize the matching channels.');
+    const channelMode = microphoneChannelMode(el('channels').value, selection);
+    if (!channelMode || expected && expected.channels !== channelMode.outputChannels) throw Error('The requested channels differ from the authorized microphone channels. Authorize the matching channels.');
     preparing = true; refresh();
     try {
       if (requestProposal) {
@@ -52,10 +54,10 @@ export function createMicrophoneAcquisitionUi({ document, authorization, remote,
       if (remote && !proposal) throw Error('No workspace recording request is awaiting review.');
       if (expected && Object.keys(expected).some(key => expected[key] !== proposal[key])) throw Error('The WAV recording settings changed. Review them before recording.');
       if (!focused() || disposed || token !== intentGeneration || authorization.state !== 'authorized' || authorization.selected !== selection || authorization.provider !== source) throw Error('Microphone authorization or focus changed before recording.');
-      if (proposal && proposal.channels !== (el('channels').value === 'mix' ? 1 : selection.channels)) throw Error('Choose and authorize microphone channels matching the workspace request.');
+      if (proposal && proposal.channels !== channelMode.outputChannels) throw Error('Choose and authorize microphone channels matching the workspace request.');
       if (!Number.isSafeInteger(sampleRate) || sampleRate < 8000 || sampleRate > 192000 || !Number.isFinite(duration) || duration <= 0 || duration > 30 || Math.round(sampleRate * duration) * selection.channels > 4000000) throw Error('Choose a supported sample rate and bounded duration.');
       controller?.dispose(); wav?.dispose();
-      const mix = el('channels').value === 'mix';
+      const mix = channelMode.mix;
       wav = createWavRecordingDocument({ id: 'isolated-staging.wav', diskRevision: 'new', bytes: encodeWav({ sampleRate, channels: Array.from({ length: mix ? 1 : selection.channels }, () => new Float32Array()) }) });
       controller = createReviewedRecordingController(wav, { provider: source.createProvider(), onChange(update) {
         if (disposed) return;

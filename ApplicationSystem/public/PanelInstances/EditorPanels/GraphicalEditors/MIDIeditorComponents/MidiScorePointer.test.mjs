@@ -23,3 +23,22 @@ test('a notehead wins over an overlapping rest, while a rest remains selectable'
   state.rendererDiv.onpointerdown({ button: 0, clientX: 130, clientY: 130 });
   assert.deepEqual(calls, ['note', 'rest']);
 });
+
+test('rest mode inserts only on an unmodified staff click, not a drag or cancellation', () => {
+  const oldDocument = globalThis.document;
+  globalThis.document = {createElement: () => ({style:{}, remove(){}})};
+  try {
+    const host = {getBoundingClientRect:()=>({left:0,top:0}),appendChild(){},setPointerCapture(){}};
+    const state = {rendererDiv:host,midiRoot:{focus(){}},compositionMode:'rest',renderedNoteHitBoxes:[],renderedRestHitBoxes:[]};
+    let inserted=0, selected=0;
+    const actions = {midiCommandsActive:()=>true,placeInsertionCursor:()=>true,insertRest:()=>inserted++,
+      mountedNoteIndices:()=>[],syncMIDIToolbarState(){},refreshNoteHighlights(){},setSelectionFromIndices:()=>selected++,indicesInsideRect:()=>[],updateInsertionCursor(){},selection:{state:{ids:new Set()}}};
+    installMidiScorePointerHandlers(state,actions);
+    const event = {button:0,clientX:100,clientY:100,pointerId:1};
+    host.onpointerdown(event);host.onpointerup({type:'pointerup'});assert.equal(inserted,1);
+    host.onpointerdown(event);host.onpointermove({...event,clientX:120});host.onpointerup({type:'pointerup'});assert.equal(inserted,1);assert.equal(selected,1);
+    host.onpointerdown(event);host.onpointercancel({type:'pointercancel'});assert.equal(inserted,1);
+    host.onpointerdown({...event,shiftKey:true});host.onpointerup({type:'pointerup'});assert.equal(inserted,1);
+    state.compositionMode='note';host.onpointerdown(event);host.onpointerup({type:'pointerup'});assert.equal(inserted,1);
+  } finally { globalThis.document = oldDocument; }
+});

@@ -11,14 +11,18 @@ import { createMidiTrackVisibility } from './MidiTrackVisibility.mjs';
 import { initializeMidiEditorPanels } from './MidiEditorPanels.mjs';
 import { loadMidiEditorDocument } from './MidiEditorLoad.mjs';
 import { installMeasureNavigation } from './MidiMeasureNavigation.mjs';
+import { installTimeSignatureControls } from './MidiTimeSignatureControls.mjs';
+import { readMidiAppearance, normalizeMidiAppearance, MIDI_APPEARANCE_KEY, USER_PREFERENCES_KEY } from '../../../ControlPanels/MidiKeyboardAppearance.mjs';
+import { applyMidiScoreColors } from './MidiScoreColors.mjs';
+import { registerPanelActiveTool } from '../../../../CursorFamilies/PanelActiveTool.mjs';
 
 // Mount and dispose a specific generation without allowing stale loads to replace a newer host.
 export function createMidiEditorRenderer(editorState, actions) {
   const {
     isActiveInstance, setActiveInstance, backspaceNote, clearNoteSelection,
-    clearRenderEventHandlers, deleteSelectedNotes, extractNotesForEditor, getEditorMIDI,
+    clearRenderEventHandlers, deleteSelectedNotes, deleteAtCursor, rippleDelete, extractNotesForEditor, getEditorMIDI,
     handleMIDIAction, insertNote, invalidateNoteSystems, melodyCapture,
-    midiCommandsActive, pauseScore, playScore, publishMidiLayers, installClipboard, insertRest, setSelectedDuration, selectionDuration,
+    midiCommandsActive, pauseScore, playScore, publishMidiLayers, installClipboard, insertRest, setSelectedDuration, selectionDuration, slurSelection,
     registerMIDIHotkeys, renderSheetMusic, renderVisibleSystems, reportMidiEditError,
     resetMidiPlaybackEngine, restartScore, saveMIDIFile, scheduleVisibleSystems,
     selectMidiTrack, setTrackVisibility, selectionSnapshot, setClef, setTempo, stopNotePreview,
@@ -42,7 +46,9 @@ export function createMidiEditorRenderer(editorState, actions) {
     container.innerHTML = "";
     const normalizedPath = normalizeNotebookRelativePath(filePath);
     editorState.currentFilePath = normalizedPath;
+    editorState.midiMouseTool = 'midi-compose'; editorState.midiRange = null;
     editorState.currentMidiBuffer = null;
+    editorState.midiAppearance = readMidiAppearance();
     editorState.currentNotesData = [];
     editorState.midiDocument = null;
     editorState.midiHistory = null;
@@ -69,12 +75,26 @@ export function createMidiEditorRenderer(editorState, actions) {
       stop: () => stopPlayback({ resetIndex: true }),
       setTempo,
       getTempo: () => editorState.playbackTempoBpm,
-      insertMidiNote: (midi, duration = 'q') => midiCommandsActive() && insertNote(midi, duration),
+      insertMidiNote: (midi, duration) => midiCommandsActive() && editorState.compositionMode === 'note' && insertNote(midi, duration),
       setEntryDuration: duration => { if (midiCommandsActive()) { setSelectedDuration(duration); syncMIDIToolbarState(); } },
       getEntryDuration: () => midiCommandsActive() ? selectionDuration() : 'q',
+      getCompositionMode: () => editorState.compositionMode,
+      setCompositionMode: mode => {
+        if (!midiCommandsActive() || !['note','rest'].includes(mode)) return false;
+        editorState.compositionMode = mode;
+        window.dispatchEvent(new CustomEvent('nodevision-midi-composition-mode', {detail:mode}));
+        return true;
+      },
       insertRest: () => midiCommandsActive() && insertRest(),
-      deleteSelected: () => midiCommandsActive() && deleteSelectedNotes(),
+      slurSelection: () => midiCommandsActive() && slurSelection(),
+      deleteSelected: () => midiCommandsActive() && deleteAtCursor(false),
       backspace: () => midiCommandsActive() && backspaceNote(),
+      eraseForward: () => midiCommandsActive() && deleteAtCursor(false),
+      eraseBackward: () => midiCommandsActive() && deleteAtCursor(true),
+      removeTimeForward: () => midiCommandsActive() && rippleDelete(false),
+      removeTimeBackward: () => midiCommandsActive() && rippleDelete(true),
+      getMouseTool: () => editorState.midiMouseTool,
+      setMouseTool: tool => {if(!midiCommandsActive()||!['midi-compose','midi-range'].includes(tool))return false;editorState.midiMouseTool=tool;if(tool==='midi-compose'){editorState.midiRange=null;editorState.rendererDiv?.querySelectorAll('[data-midi-range-overlay]').forEach(el=>el.remove());}editorState.rendererDiv?.setAttribute('data-midi-mouse-tool',tool);window.dispatchEvent(new CustomEvent('nv-contextual-cursor-family-changed',{detail:{providerId:'midi-cursor-tools',toolId:tool}}));return true;},
       isActive: midiCommandsActive,
       ownsFocus: target => midiCommandsActive() && editorState.midiRoot.contains(target),
       status: () => ({ ...editorState.playbackState, ...editorState.playbackEngine?.status(), tempoBpm: editorState.playbackTempoBpm }),
@@ -87,6 +107,14 @@ export function createMidiEditorRenderer(editorState, actions) {
 
     const wrapper = createMidiEditorRoot(container);
     editorState.midiRoot = wrapper;
+    const unregisterTool=registerPanelActiveTool(wrapper,{currentMode:'MIDIediting',filePath:normalizedPath,getSelectedTool:()=>editorState.midiMouseTool,activateTool:tool=>midiTools.setMouseTool(tool)});
+    const appearanceChanged = event => {
+      editorState.midiAppearance = event?.detail?.preferences ? normalizeMidiAppearance(event.detail.preferences[MIDI_APPEARANCE_KEY]) : readMidiAppearance();
+      applyMidiScoreColors(editorState.rendererDiv,editorState.midiAppearance); refreshNoteHighlights();
+    };
+    const appearanceStorageChanged = event => { if (event.key===USER_PREFERENCES_KEY || event.key===null) appearanceChanged(); };
+    window.addEventListener('nodevision-user-preferences-changed',appearanceChanged);
+    window.addEventListener('storage',appearanceStorageChanged);
     installClipboard?.(wrapper);
 
     const hostContext = createMidiEditorHostContext(editorState, { wrapper, generation, midiTools }, {
@@ -99,6 +127,7 @@ export function createMidiEditorRenderer(editorState, actions) {
     container.__nvMidiEditorContext = hostContext;
 
     installMeasureNavigation(wrapper, editorState, { clearNoteSelection, cursorSnapshotAt, refreshNoteHighlights, updateInsertionCursor, scrollCaretIntoView, scrollNoteIntoView, renderSheetMusic });
+    installTimeSignatureControls(wrapper, editorState, { selectionSnapshot, stopPlayback, renderSheetMusic, syncMidiDirty, syncMIDIToolbarState, reportMidiEditError });
     const elements = createMidiEditorElements(wrapper, scheduleVisibleSystems);
     const editorArea = elements.editorArea;
     editorState.editorAreaDiv = editorArea; editorState.rendererDiv = elements.rendererDiv; editorState.statusDiv = elements.statusDiv;
@@ -111,6 +140,9 @@ export function createMidiEditorRenderer(editorState, actions) {
     const cleanup = () => {
       loadController.abort();
       resizeObserver?.disconnect();
+      window.removeEventListener('nodevision-user-preferences-changed',appearanceChanged);
+      window.removeEventListener('storage',appearanceStorageChanged);
+      unregisterTool();
       if (editorState.midiRoot !== wrapper || generation !== editorState.midiRenderGeneration) return;
       if (container.__nvMidiEditorContext === hostContext) delete container.__nvMidiEditorContext;
       if (isActiveInstance()) setActiveInstance(false);

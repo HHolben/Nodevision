@@ -12,6 +12,7 @@ export function readGraphicalLiveContent(filePath, editorDiv) {
   if(resolveExtension(filePath)==='nvmap')return undefined;
   if (editorDiv?.__nvHtmlEditorContext) return editorDiv.__nvHtmlEditorContext.getHTML();
   const ext = resolveExtension(filePath);
+  if (ext.startsWith('nodevision.iot.') && editorDiv?.__nvFamilyTextContext?.filePath === filePath) return editorDiv.__nvFamilyTextContext.getContent();
   const markdownPreferred = new Set(["md", "markdown", "txt", "tex", "latex", "scad", "usd", "usda", "mtl", "obj", "ics", "php", "json", "xml"]);
   if (ext === "svg") {
     const svgContext = editorDiv?.__nvSvgEditorContext || window.SVGEditorContext || null;
@@ -60,7 +61,7 @@ export function registerGraphicalEditorLiveProvider(filePath, editorDiv) {
     panelKind: "GraphicalEditor",
     sourceLabel: "Graphical Editor",
     mimeType: liveContentMimeTypeForPath(filePath),
-    dirty: () => Boolean(editorDiv?.__nvSvgEditorContext?.isDirty?.() ?? window.NodevisionState?.fileIsDirty),
+    dirty: () => Boolean(editorDiv?.__nvFamilyTextContext?.isDirty?.() ?? editorDiv?.__nvSvgEditorContext?.isDirty?.() ?? window.NodevisionState?.fileIsDirty),
     getContent: () => readGraphicalLiveContent(filePath, editorDiv)
   });
   let timer = 0;

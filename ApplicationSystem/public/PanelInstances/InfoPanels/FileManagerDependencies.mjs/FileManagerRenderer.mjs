@@ -3,6 +3,7 @@
 import { attachSelectionHandlers } from "./FileManagerSelection.mjs";
 import { attachDragDrop } from "./FileManagerDragDrop.mjs";
 import { findDirectoryImageUrl, resolveDirectoryImageUrl } from "/PanelInstances/InfoPanels/FileManagerDirectoryImages.mjs";
+import { iotFileType } from '../../IoTFileType.mjs';
 
 const FILE_MANAGER_ICON_SIZE = "20px";
 const FILE_MANAGER_ICON_BORDER = "1px solid transparent";
@@ -166,7 +167,9 @@ export function renderFiles(state, files) {
     if (directoryImageUrl) {
       applyDirectoryImageIcon(icon, directoryImageUrl);
     } else {
-      applyEmojiIcon(icon, file.isDirectory ? "📁" : "🖹");
+      const type = file.isDirectory ? null : iotFileType(file.name);
+      applyEmojiIcon(icon, file.isDirectory ? "📁" : type?.icon || "🖹");
+      if (type) { icon.title = type.description; icon.setAttribute('aria-label', type.description); }
       if (file.isDirectory) {
         findDirectoryImageUrl(file).then((url) => {
           if (url) applyDirectoryImageIcon(icon, url);

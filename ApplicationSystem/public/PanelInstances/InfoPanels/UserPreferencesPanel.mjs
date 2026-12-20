@@ -559,7 +559,7 @@ export async function setupPanel(panelElem, panelVars = {}) {
     const field = FIELD_BY_KEY.get(key);
     if (!field) return;
     const value = readInputValue(input, field);
-    state.preferences = writePreferences({ ...state.preferences, [key]: value });
+    state.preferences = writePreferences({ ...state.preferences, ...readPreferences(), [key]: value });
     syncRangeOutput(panelElem, field, value);
     refreshJsonEditor(panelElem, state.preferences);
     markSaved();

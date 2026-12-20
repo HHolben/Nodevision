@@ -12,6 +12,7 @@ import { prepareClefChange, prepareVisibilityChange } from './MidiNotationMetada
 import { prepareInitialProgramChange } from './MidiPrograms.mjs';
 import { prepareAddTrack, prepareDeleteTrack, prepareRenameTrack } from './MidiTrackTransactions.mjs';
 import { prepareRestChange, liveRests, ticksForRest } from './MidiRests.mjs';
+import { prepareSlurNoteEdits } from './MidiSlurs.mjs';
 
 // Revisions are unique even when a new edit replaces the redo branch.
 export function createMidiHistory(doc, limit = 100) {
@@ -120,7 +121,9 @@ export function createMidiHistory(doc, limit = 100) {
         if (restSpecifications.some(spec => !spec.delete && (spec.track || spec.rest?.track) === change.note.track && (spec.tick ?? spec.rest.tick) < end && (spec.tick ?? spec.rest.tick) + ticksForRest(doc, spec.duration ?? spec.rest.duration) > start)) throw Error('A note cannot overlap an authored rest.');
       }
       const lyrics = lyricOptions && prepareCombinedLyrics(doc, changes, lyricOptions.mode, lyricOptions.activeVerse);
+      const slurs = prepareSlurNoteEdits(doc,changes);
       lyrics?.validate(true);
+      slurs?.validate(true);
       const before = changes.map(c => snapshot(c.note));
       const beforeConstraints = constraints(before);
       editMidiNotes(doc, changes);
@@ -128,7 +131,8 @@ export function createMidiHistory(doc, limit = 100) {
       if (before.every((s, i) => matchesState(s, after[i])) && !rests) return false;
       rests?.apply(true);
       lyrics?.apply(true);
-      const entry = record(before, after, selectionBefore, selectionAfter, beforeConstraints, constraints(after)); entry.lyrics = lyrics; entry.rests = rests; return true;
+      slurs?.apply(true);
+      const entry = record(before, after, selectionBefore, selectionAfter, beforeConstraints, constraints(after)); entry.lyrics = lyrics; entry.rests = rests; entry.slurs=slurs; return true;
     },
     pasteTracks(groups, tick, selectionBefore = null, lyricPlan = null) {
       if (!Array.isArray(groups) || !groups.length) throw Error('Empty MIDI passage.');
@@ -165,11 +169,13 @@ export function createMidiHistory(doc, limit = 100) {
       const entry = undoStack.at(-1); if (!entry) return null;
       entry.lyrics?.validate(false);
       entry.rests?.validate(false);
+      entry.slurs?.validate(false);
       if (entry.trackChange) entry.trackChange.apply(false);
       else if (entry.program) entry.program.apply(entry.program.after, entry.program.before);
       else restore(entry.after, entry.before, entry.beforeConstraints, entry.end && { ...entry.end, expected: entry.end.after, target: entry.end.before });
       entry.rests?.apply(false);
       entry.lyrics?.apply(false);
+      entry.slurs?.apply(false);
       lastReplay = { from: entry.after, to: entry.before, kind: entry.trackChange?.kind || (entry.rests ? 'rests' : entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
       undoStack.pop(); redoStack.push(entry); revision = entry.previous; doc.modified = revision !== 0;
       return entry.selectionBefore;
@@ -178,11 +184,13 @@ export function createMidiHistory(doc, limit = 100) {
       const entry = redoStack.at(-1); if (!entry) return null;
       entry.lyrics?.validate(true);
       entry.rests?.validate(true);
+      entry.slurs?.validate(true);
       if (entry.trackChange) entry.trackChange.apply(true);
       else if (entry.program) entry.program.apply(entry.program.before, entry.program.after);
       else restore(entry.before, entry.after, entry.afterConstraints, entry.end && { ...entry.end, expected: entry.end.before, target: entry.end.after });
       entry.rests?.apply(true);
       entry.lyrics?.apply(true);
+      entry.slurs?.apply(true);
       lastReplay = { from: entry.before, to: entry.after, kind: entry.trackChange?.kind || (entry.rests ? 'rests' : entry.program ? 'program' : 'notes'), track: entry.trackChange?.track };
       redoStack.pop(); undoStack.push(entry); revision = entry.next; doc.modified = true;
       return entry.selectionAfter;

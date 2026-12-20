@@ -3,6 +3,8 @@
 import { VexFlow as VF } from '/lib/vexflow/build/esm/entry/vexflow.js';
 import { renderMultiScore } from './MidiMultiRenderer.mjs';
 import { visibleInteractiveSystems } from './MidiInteractiveSystems.mjs';
+import { applyMidiScoreColors } from './MidiScoreColors.mjs';
+import { drawMidiRange } from './MidiRangePointer.mjs';
 
 export function renderInteractiveSystems(state, actions, viewport = null) {
   const layout = state.wrappedLayout, area = state.editorAreaDiv;
@@ -35,5 +37,7 @@ export function renderInteractiveSystems(state, actions, viewport = null) {
     }
     state.mountedSystems.set(index, { ...mounted, host, system, staff });
   }
+  applyMidiScoreColors(state.rendererDiv,state.midiAppearance);
+  drawMidiRange(state);
   actions.refreshNoteHighlights?.(); actions.updateInsertionCursor?.();
 }

@@ -41,6 +41,17 @@ test('backspace deletes selection and onset groups, boundaries are harmless',()=
  selection.selectSingleIndex(0); assert.equal(commands.backspaceNote(),true); assert.equal(doc.noteOrder.count(track),0);
  assert.equal(commands.deleteAtCursor(false),false);
 });
+test('structural shortcuts remove the same selected chord or the event on the appropriate side of the caret',()=>{
+ for(const backward of [false,true]){
+  const {doc,track,state,selection,commands}=setup();selection.setSelectionFromIndices([0,1]);
+  assert.equal(commands.rippleDelete(backward),true);assert.equal(doc.noteOrder.count(track),1);assert.equal(doc.noteOrder.range(track,0,1)[0].on.tick,96);
+  state.midiHistory.undo();assert.equal(doc.noteOrder.count(track),3);state.midiHistory.redo();assert.equal(doc.noteOrder.count(track),1);
+ }
+ for(const backward of [false,true]){
+  const {doc,track,state,commands}=setup();if(backward)state.insertionCursor={...insertionBoundary(doc,track,2),tick:96};
+  assert.equal(commands.rippleDelete(backward),true);assert.equal(doc.noteOrder.count(track),1);assert.equal(doc.noteOrder.range(track,0,1)[0].on.tick,96);
+ }
+});
 test('appending at the track end can extend it and history restores the original end',()=>{
  const doc=fixture(),track=doc.tracks[0],h=createMidiHistory(doc),note=doc.noteOrder.range(track,2,1)[0],end=track.endEvent.tick;
  const inserted=h.insert(note,57,96,null,{track,tick:end,channel:0}); assert.equal(inserted.on.tick,end); assert.equal(track.endEvent.tick,end+96);
@@ -70,15 +81,15 @@ test('rest insertion shifts the following chord and persists trailing time throu
  assert.equal(parseMidiDocument(serializeMidiDocument(doc)).tracks[0].endEvent.tick,original+96);
  state.midiHistory.undo(); assert.equal(track.endEvent.tick,original); state.midiHistory.redo(); assert.equal(track.endEvent.tick,original+96);
 });
-test('production rest command creates selectable metadata and supports duration and deletion undo',()=>{
+test('erasing an authored rest is a no-op and duration remains undoable',()=>{
  const {doc,track,state,selection,commands}=setup();
  state.insertionCursor=insertionBoundary(doc,track,3); commands.insertRest();
  const rest=doc.rests.find(item=>!item.deleted); assert.equal(rest.tick,288); assert.equal(rest.duration,'q');
  selection.selectRest(rest); commands.setSelectedDuration('8'); assert.equal(rest.duration,'8');
- assert.equal(commands.deleteAtCursor(false),true); assert.equal(rest.deleted,true);
- state.midiHistory.undo(); assert.equal(rest.deleted,false); state.midiHistory.undo(); assert.equal(rest.duration,'q');
- state.midiHistory.redo(); state.midiHistory.redo(); assert.equal(rest.deleted,true);
- assert.equal(parseMidiDocument(serializeMidiDocument(doc)).rests.length,0);
+ assert.equal(commands.deleteAtCursor(false),false); assert.equal(rest.deleted,false);
+ state.midiHistory.undo(); assert.equal(rest.duration,'q');
+ state.midiHistory.redo(); assert.equal(rest.duration,'8');
+ assert.equal(parseMidiDocument(serializeMidiDocument(doc)).rests.length,1);
 });
 test('inferred rests select without writing metadata and materialize only when changed',()=>{
  const {doc,track,state,selection,commands}=setup();
@@ -89,15 +100,13 @@ test('inferred rests select without writing metadata and materialize only when c
  assert.equal(doc.rests[0].tick,96); assert.equal(doc.rests[0].duration,'8'); assert.ok(selection.state.ids.has(doc.rests[0].id));
  state.midiHistory.undo(); assert.equal(doc.rests[0].deleted,true); state.midiHistory.redo(); assert.equal(doc.rests[0].duration,'8');
 });
-test('deleting inferred silence records a reversible hidden segment without moving notes',()=>{
+test('erasing inferred silence leaves the score and history unchanged',()=>{
  const {doc,track,state,selection,commands}=setup(), before=doc.notes.map(note=>[note.on.tick,note.off.tick]);
  const rest=orderedMusicalEvents(doc,track).find(item=>item.rest?.inferred && item.tick===96).rest;
- selection.selectRest(rest); assert.equal(commands.deleteAtCursor(),true);
- assert.equal(doc.rests[0].suppressed,true); assert.deepEqual(doc.notes.map(note=>[note.on.tick,note.off.tick]),before);
- assert.equal(orderedMusicalEvents(doc,track).some(item=>item.rest?.inferred && item.tick===96),false);
- assert.equal(parseMidiDocument(serializeMidiDocument(doc)).rests[0].suppressed,true);
- state.midiHistory.undo(); assert.equal(orderedMusicalEvents(doc,track).some(item=>item.rest?.inferred && item.tick===96),true);
- state.midiHistory.redo(); assert.equal(doc.rests[0].suppressed,true);
+ selection.selectRest(rest); assert.equal(commands.deleteAtCursor(),false);
+ assert.deepEqual(doc.notes.map(note=>[note.on.tick,note.off.tick]),before);
+ assert.equal(orderedMusicalEvents(doc,track).some(item=>item.rest?.inferred && item.tick===96),true);
+ assert.equal(doc.rests.length,0);assert.equal(state.midiHistory.canUndo,false);
 });
 test('shift ranges and shift arrows include inferred rests and complete onset chords',()=>{
  const {doc,track,state,selection}=setup();
@@ -119,8 +128,8 @@ test('mixed note and inferred rest edits and deletion are atomic',()=>{
  state.midiHistory.undo(); assert.equal(note.off.tick,96); assert.equal(doc.rests.filter(item=>!item.deleted).length,0);
  state.midiHistory.redo(); assert.equal(note.off.tick,48); state.midiHistory.undo();
  selection.selectRest(rest); selection.addIndexToSelection(0); assert.equal(commands.deleteAtCursor(),true);
- assert.equal(note.on.deleted,true); assert.ok(doc.rests.some(item=>!item.deleted && item.suppressed));
- state.midiHistory.undo(); assert.equal(note.on.deleted,false); assert.ok(!doc.rests.some(item=>!item.deleted && item.suppressed));
+ assert.equal(note.on.deleted,true); assert.ok(!doc.rests.some(item=>!item.deleted));
+ state.midiHistory.undo(); assert.equal(note.on.deleted,false); assert.ok(!doc.rests.some(item=>!item.deleted));
 });
 test('left and right visit authored and inferred rest boundaries',()=>{
  const {doc,track,state,selection}=setup();

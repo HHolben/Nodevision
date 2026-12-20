@@ -8,17 +8,19 @@ test('caret shortcuts respect focus and replace the old listener', () => {
  const prior={document:globalThis.document,window:globalThis.window,Element:globalThis.Element};
  class Element { closest() { return null; } }
  const root=new Element(); root.isConnected=true; root.contains=target=>target===root;
- let listener=null, removed=0, modal=false, active=true, back=0, forward=0, moves=0, jumps=[];
+ let listener=null, removed=0, modal=false, active=true, back=0, forward=0, moves=0, jumps=[],ripples=[];
  globalThis.Element=Element;
  globalThis.window={NodevisionState:{currentMode:'MIDIediting'}};
  globalThis.document={activeElement:root,body:new Element(),querySelector:()=>modal?{}:null,addEventListener:(_,fn)=>{listener=fn;},removeEventListener:(_,fn)=>{if(fn===listener) removed++;}};
  try {
   const state={midiRoot:root,trackVisibility:{isVisible:()=>true},scoreTrack:{}};
-  const actions={isActive:()=>active,backspaceNote:()=>{back++;return false;},deleteAtCursor:()=>{forward++;return false;},moveInsertionCursor:()=>{moves++;return true;},jumpInsertionCursor:(...args)=>{jumps.push(args);return true;}};
+  const actions={isActive:()=>active,backspaceNote:()=>{back++;return false;},deleteAtCursor:()=>{forward++;return false;},rippleDelete:backward=>ripples.push(backward),moveInsertionCursor:()=>{moves++;return true;},jumpInsertionCursor:(...args)=>{jumps.push(args);return true;}};
   const keyboard=createMidiEditorKeyboard(state,actions); keyboard.registerMIDIHotkeys('a.mid'); keyboard.registerMIDIHotkeys('a.mid'); assert.equal(removed,1);
   const event=(key,target=root)=>({key,target,preventDefault(){this.prevented=true;}});
   let e=event('Backspace'); listener(e); assert.equal(e.prevented,true); assert.equal(back,1);
   e=event('Delete'); listener(e); assert.equal(e.prevented,true); assert.equal(forward,1);
+  e=event('Delete');e.shiftKey=true;listener(e);assert.equal(e.prevented,true);
+  e=event('Backspace');e.shiftKey=true;listener(e);assert.deepEqual(ripples,[false,true]);
   e=event('ArrowRight'); listener(e); assert.equal(e.prevented,true); assert.equal(moves,1);
   e=event('Home'); listener(e); assert.equal(e.prevented,true); assert.deepEqual(jumps[0],[false,false]);
   e=event('End'); e.ctrlKey=true; listener(e); assert.equal(e.prevented,true); assert.deepEqual(jumps[1],[true,true]);

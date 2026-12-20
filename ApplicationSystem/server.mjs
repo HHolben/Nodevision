@@ -57,6 +57,7 @@ import { startWorkspaceHandoff, registerWorkspaceHandoffRoutes } from './Instrum
 import { createBrowserMicrophoneSessions } from './Instrumentation/browser-microphone/BrowserMicrophoneSessions.mjs';
 import { registerBrowserMicrophoneRoutes } from './Instrumentation/browser-microphone/BrowserMicrophoneRoutes.mjs';
 import { startTrustedMicrophoneShell } from './Instrumentation/browser-microphone/TrustedMicrophoneShell.mjs';
+import { resolveTrustedMicrophoneShell } from './core/trustedMicrophoneShellConfig.mjs';
 
 export default async function createApp(runtimeConfig = {}) {
   const perf = createServerPerformanceOperation("server app creation", { runtimeType: runtimeConfig.runtimeType });
@@ -99,7 +100,7 @@ export default async function createApp(runtimeConfig = {}) {
 
   // This opt-in path is under development. The default workspace and the
   // existing microphone workflow remain unchanged until shell qualification.
-  const microphoneShell = runtimeConfig.trustedMicrophoneShell === true || process.env.NODEVISION_MICROPHONE_SHELL === '1'
+  const microphoneShell = resolveTrustedMicrophoneShell({ runtimeSetting: runtimeConfig.trustedMicrophoneShell })
     ? await startTrustedMicrophoneShell() : null;
   if (microphoneShell) app.get('/', (req, res, next) => {
     const host = req.get('host') || '';

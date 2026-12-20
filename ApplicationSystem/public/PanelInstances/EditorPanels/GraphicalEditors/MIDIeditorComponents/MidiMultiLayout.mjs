@@ -10,6 +10,20 @@ export const MULTI_STAFF_GAP = 180;
 export const MULTI_LEFT = 115;
 export const MULTI_TOP = 35;
 
+// Continuous presentation retains one shared axis while giving each notated beat group space.
+function groupedAxis(doc, left, pixelsPerTick) {
+  const segments=signatureChanges(doc).map(change=>{
+    const compound=change.denominator>=8 && change.numerator>3 && change.numerator%3===0;
+    const group=doc.division*4/change.denominator*(compound?3:1);
+    return {...change,slope:pixelsPerTick+6/group,x:0};
+  });
+  for(let i=1;i<segments.length;i++)segments[i].x=segments[i-1].x+(segments[i].tick-segments[i-1].tick)*segments[i-1].slope;
+  return {
+    xForTick(tick){tick=Math.max(0,tick);let i=0;while(i+1<segments.length&&segments[i+1].tick<=tick)i++;const s=segments[i];return left+s.x+(tick-s.tick)*s.slope;},
+    tickForX(x){x=Math.max(0,x-left);let i=0;while(i+1<segments.length&&segments[i+1].x<=x)i++;const s=segments[i];return s.tick+(x-s.x)/s.slope;},
+  };
+}
+
 // Empty tracks with channel events are compositional; metadata-only tracks remain hidden unless active.
 export function musicalTracks(doc, visibility, active) {
   return doc.tracks.filter(track => visibility.isVisible(track) &&
@@ -26,7 +40,7 @@ export function createMultiLayout(doc, visibility, active, width, hiddenLyrics =
   const left = MULTI_LEFT + Math.max(0, Math.abs(midiKeyChanges(doc)[0].sf) - 3) * 11;
   const measureStart = measureBoundary(doc, lastTick);
   const timelineEnd = Math.max(lastTick === measureStart ? lastTick : measureBoundary(doc, lastTick, true), ticksPerQuarter * 4);
-  const right = Math.max(width - 25, left + timelineEnd * pixelsPerTick + 60);
+  const axis=groupedAxis(doc,left,pixelsPerTick),right = Math.max(width - 25, axis.xForTick(timelineEnd) + 60);
   let top=0;
   const staves = tracks.map((track, index) => {
     const clef=resolvedClef(track), verses=visibleLyricVerses(track, hiddenLyrics), hasLyrics=verses.length > 0 && (lyricsForTrack(track).length > 0 || verses.length > 1);
@@ -36,15 +50,14 @@ export function createMultiLayout(doc, visibility, active, width, hiddenLyrics =
     const staff={track,clef,label:mixerTrackInfo(doc,track).name || `Track ${track.index+1}`,top,index,height,lyricOffset};top+=height;return staff;
   });
   return { staves, pixelsPerTick, left, width: right + 25, height: Math.max(140,top), lastTick, timelineEnd,
-    xForTick: tick => left + Math.max(0, tick) * pixelsPerTick,
-    tickForX: x => Math.max(0, (x - left) / pixelsPerTick) };
+    xForTick: axis.xForTick, tickForX: axis.tickForX };
 }
 export function staffAtY(layout, y) {
   return layout.staves.find(staff => y >= staff.top && y < staff.top + (staff.height || MULTI_STAFF_GAP)) || null;
 }
 
 // Time-signature changes start a new measure at their own tick; tempo does not alter the musical axis.
-function signatureChanges(doc) {
+export function signatureChanges(doc) {
   const changes = [{ tick: 0, numerator: 4, denominator: 4 }];
   for (const track of doc.tracks) for (const event of track.events) {
     const d = event.data;

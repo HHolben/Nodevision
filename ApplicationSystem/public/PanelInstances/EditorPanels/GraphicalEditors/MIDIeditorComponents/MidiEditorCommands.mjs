@@ -2,11 +2,14 @@
 // This module applies note insertion, deletion, duration, and clef commands for one MIDI editor. It uses the canonical document and history transactions while delegating viewport, score, and toolbar updates to the owning editor.
 import { resolvedClef } from './MidiClefs.mjs';
 import { RHYTHMS } from './MidiRhythm.mjs';
-import { cursorInsertion, resolveInsertionBoundary, onsetGroup } from './MidiInsertionCursor.mjs';
+import { cursorInsertion } from './MidiInsertionCursor.mjs';
 import { liveRests } from './MidiRests.mjs';
 import { createMidiRestCommands } from './MidiRestCommands.mjs';
 import { requiresSequentialInsert, prepareSequentialInsert } from './MidiSequentialInsert.mjs';
-import { orderedMusicalEvents } from './MidiInferredRests.mjs';
+import { orderedMusicalEvents, resolveRest } from './MidiInferredRests.mjs';
+import { planMidiErase } from './MidiErase.mjs';
+import { prepareRippleDelete } from './MidiRippleDelete.mjs';
+import { editMidiRange } from './MidiRangeEdits.mjs';
 
 const DURATION_VALUES = new Set(RHYTHMS.map(([name]) => name));
 
@@ -80,23 +83,58 @@ export function createMidiEditorCommands(context, actions) {
   }
   function deleteAtCursor(backward = false) {
     if (!context.trackVisibility.isVisible(context.scoreTrack) || !context.midiDocument) return false;
-    const restResult = restCommands.deleteSelection(); if (restResult !== null) return restResult;
-    const crossTrack = deleteCrossTrackSelection();
-    if (crossTrack !== null) return crossTrack;
-    const selected = getSelectedIndices();
-    if (selected.length) return Boolean(deleteSelectedNotes(selected, backward));
-    if (!selection.state.ids.size) {
-      const tick=context.insertionCursor?.tick;
-      const rest=orderedMusicalEvents(context.midiDocument,context.scoreTrack).find(item=>item.rest && (backward ? item.end===tick : item.tick===tick))?.rest;
-      if (rest) { selection.selectRest(rest); return Boolean(restCommands.deleteSelection()); }
+    if(context.midiMouseTool==='midi-range' && context.midiRange)return editMidiRange(context,actions,false);
+    const doc=context.midiDocument, ids=[...selection.state.ids];
+    let notes=ids.map(id=>doc.noteOrder.byId(id)).filter(Boolean);
+    const rests=ids.map(id=>resolveRest(doc,id)).filter(Boolean);
+    if ([...notes,...rests].some(item=>!context.trackVisibility.isVisible(item.track))) { reportMidiEditError(Error('Show selected tracks before erasing events.'));return false; }
+    if (!ids.length) {
+      const tick=context.insertionCursor?.tick;if(!Number.isFinite(tick))return false;
+      const events=orderedMusicalEvents(doc,context.scoreTrack);
+      const candidates=events.filter(item=>backward?item.end<=tick:item.tick>=tick);
+      const target=backward ? candidates.sort((a,b)=>b.end-a.end || b.tick-a.tick)[0] : candidates[0];
+      if (!target || target.rest)return false;
+      notes=events.filter(item=>item.note && item.tick===target.tick).map(item=>item.note);
     }
-    const position = resolveInsertionBoundary(context.midiDocument, context.insertionCursor);
-    if (!position || position.track !== context.scoreTrack) return false;
-    const group = onsetGroup(context.midiDocument, context.scoreTrack, backward ? position.rank - 1 : position.rank);
-    if (!group) return false;
-    return Boolean(deleteSelectedNotes(Array.from({ length: group.end - group.start }, (_, i) => group.start + i), backward));
+    if (!notes.length)return false;
+    try {
+      const specs=planMidiErase(doc,notes),before=selectionSnapshot(),activeTicks=notes.filter(note=>note.track===context.scoreTrack).map(note=>note.on.tick),tick=activeTicks.length ? Math.min(...activeTicks) : before.cursor?.tick ?? 0;
+      const rank=doc.noteOrder.insertionRank({track:context.scoreTrack,id:-1,on:{tick,order:-Infinity}});
+      const after={ids:[],primary:null,anchor:null,cursor:{...cursorSnapshotAt(rank),tick}};
+      if(context.playbackState.status!=='stopped')stopPlayback({resetIndex:false,rerender:false});
+      context.midiHistory.edit(notes.map(note=>({note,delete:true})),before,after,{mode:context.combinedLyricMode,activeVerse:context.midiVerseActions?.activeVerse},specs);
+      rebuildScoreView();restoreSelection(after);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
+      if(context.statusDiv)context.statusDiv.textContent='Erased notes into silence without moving later events.';
+      return true;
+    } catch(error) {reportMidiEditError(error);return false;}
   }
   function backspaceNote() { return deleteAtCursor(true); }
+
+  function rippleDelete(backward=false) {
+    const doc=context.midiDocument;if(!doc || !context.trackVisibility.isVisible(context.scoreTrack))return false;
+    if(context.midiMouseTool==='midi-range' && context.midiRange)return editMidiRange(context,actions,true);
+    const ids=[...selection.state.ids],notes=ids.map(id=>doc.noteOrder.byId(id)).filter(Boolean),rests=ids.map(id=>resolveRest(doc,id)).filter(Boolean);
+    let targets=[...notes.map(note=>({track:note.track,tick:note.on.tick,end:note.off.tick,note})),...rests.map(rest=>({track:rest.track,tick:rest.tick,end:rest.tick+rest.ticks,rest}))];
+    if(!ids.length){
+      const tick=context.insertionCursor?.tick,events=orderedMusicalEvents(doc,context.scoreTrack),candidates=events.filter(item=>backward?item.end<=tick:item.tick>=tick);
+      const target=backward?candidates.sort((a,b)=>b.end-a.end||b.tick-a.tick)[0]:candidates[0];
+      if(!target)return false;
+      targets=target.note?events.filter(item=>item.note&&item.tick===target.tick):[target];
+      notes.push(...targets.map(item=>item.note).filter(Boolean));rests.push(...targets.map(item=>item.rest).filter(Boolean));
+    }
+    if(!targets.length)return false;
+    const tracks=new Set(targets.map(item=>item.track || item.note?.track || item.rest?.track));
+    if(tracks.size!==1 || !tracks.has(context.scoreTrack)){reportMidiEditError(Error('Structural deletion operates on the active track; select one track at a time.'));return false;}
+    const start=Math.min(...targets.map(item=>item.tick)),end=Math.max(...targets.map(item=>item.end));
+    try {
+      const change=prepareRippleDelete(doc,context.scoreTrack,start,end,{notes:new Set(notes),rests:new Set(rests.filter(rest=>!rest.inferred)),mode:context.combinedLyricMode,activeVerse:context.midiVerseActions?.activeVerse?.(context.scoreTrack)});
+      const before=selectionSnapshot(),rank=doc.noteOrder.insertionRank({track:context.scoreTrack,id:-1,on:{tick:start,order:-Infinity}}),after={ids:[],primary:null,anchor:null,cursor:{...cursorSnapshotAt(rank),tick:start}};
+      if(context.playbackState.status!=='stopped')stopPlayback({resetIndex:false,rerender:false});
+      context.midiHistory.trackChange(change,before,after);rebuildScoreView();restoreSelection(after);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
+      if(context.statusDiv)context.statusDiv.textContent='Removed time in the active track; other tracks and global meter were unchanged.';
+      return true;
+    } catch(error){reportMidiEditError(error);return false;}
+  }
 
   function deleteSelectedNotes(indices = getSelectedIndices(), backspace = false) {
     if (!context.trackVisibility.isVisible(context.scoreTrack)) return;
@@ -166,7 +204,11 @@ export function createMidiEditorCommands(context, actions) {
       const changedRests=rests.filter(rest => rest.duration !== duration);
       const specs=changedRests.map(rest=>rest.inferred ? {track:rest.track,tick:rest.tick,channel:rest.channel,duration} : {rest,duration});
       const changed = context.midiHistory.edit(notes.map(note => ({ note, duration: ticks })), before, after, null, specs);
-      if (!changed) return;
+      if (!changed) {
+        context.entryDuration = duration;
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('nodevision-midi-entry-duration', { detail:duration }));
+        return true;
+      }
       for (const rest of changedRests.filter(item=>item.inferred)) {
         const created=context.midiDocument.rests.find(item=>!item.deleted && item.track===rest.track && item.tick===rest.tick && item.duration===duration);
         if (!created) throw Error('Materialized rest was not found after the edit.');
@@ -195,5 +237,5 @@ export function createMidiEditorCommands(context, actions) {
     } catch (error) { reportMidiEditError(error); }
   }
 
-  return { insertNote, backspaceNote, deleteAtCursor, insertRest:restCommands.insertRest, deleteSelectedNotes, setSelectedDuration, setClef };
+  return { insertNote, backspaceNote, deleteAtCursor, rippleDelete, insertRest:restCommands.insertRest, deleteSelectedNotes, setSelectedDuration, setClef };
 }

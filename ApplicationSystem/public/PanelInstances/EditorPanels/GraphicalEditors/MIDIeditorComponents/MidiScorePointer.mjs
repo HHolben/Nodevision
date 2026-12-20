@@ -20,8 +20,7 @@ export function installMidiScorePointerHandlers(state, actions) {
     state.keyboardSelection = null;
     state.midiRoot.focus({ preventScroll:true });
     const svgRect = state.rendererDiv.getBoundingClientRect();
-    const localX = event.clientX - svgRect.left;
-    const localY = event.clientY - svgRect.top;
+    const localX = event.clientX - svgRect.left, localY = event.clientY - svgRect.top;
     let idx = -1;
 
     let nearestHead = Infinity;
@@ -76,6 +75,8 @@ export function installMidiScorePointerHandlers(state, actions) {
       state.marqueeState = {
         startX: localX,
         startY: localY,
+        restEntry: state.compositionMode === 'rest' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey,
+        moved: false,
         el: makeMarqueeElement(),
       };
       state.rendererDiv.appendChild(state.marqueeState.el);
@@ -127,8 +128,9 @@ export function installMidiScorePointerHandlers(state, actions) {
   state.rendererDiv.onpointermove = (event) => {
     if (state.marqueeState) {
       const svgRect = state.rendererDiv.getBoundingClientRect();
-      const localX = event.clientX - svgRect.left;
-      const localY = event.clientY - svgRect.top;
+      const localX = event.clientX - svgRect.left, localY = event.clientY - svgRect.top;
+      if (Math.hypot(localX - state.marqueeState.startX, localY - state.marqueeState.startY) > 4) state.marqueeState.moved = true;
+      if (!state.marqueeState.moved) return;
       const rect = updateMarqueeElement(state.marqueeState, localX, localY);
       setSelectionFromIndices(indicesInsideRect(rect));
       if (!state.multitrackLayout) {
@@ -146,7 +148,7 @@ export function installMidiScorePointerHandlers(state, actions) {
       let earliest = Infinity;
       for (const note of state.dragState.crossNotes || state.dragState.indices.map(i => state.currentNotesData[i].note)) earliest = Math.min(earliest, note.on.tick);
       const system = state.wrappedLayout?.systems[state.activeWrappedRow], left = state.rendererDiv.getBoundingClientRect().left;
-      const deltaTicks = system ? system.tickForX((event.clientX - left) / state.wrappedLayout.zoom) - system.tickForX((state.dragState.startX - left) / state.wrappedLayout.zoom) : (event.clientX - state.dragState.startX) / state.multitrackLayout.pixelsPerTick;
+      const deltaTicks = system ? system.tickForX((event.clientX - left) / state.wrappedLayout.zoom) - system.tickForX((state.dragState.startX - left) / state.wrappedLayout.zoom) : state.multitrackLayout.tickForX ? state.multitrackLayout.tickForX(event.clientX-left)-state.multitrackLayout.tickForX(state.dragState.startX-left) : (event.clientX - state.dragState.startX) / state.multitrackLayout.pixelsPerTick;
       const delta = Math.max(-earliest, Math.round(deltaTicks / quantum) * quantum);
       if (delta !== state.dragState.deltaTick) { state.dragState.deltaTick = delta; changed = true; }
     }
@@ -177,10 +179,12 @@ export function installMidiScorePointerHandlers(state, actions) {
     }
   };
 
-  const finishDragOrMarquee = () => {
+  const finishDragOrMarquee = (event) => {
     if (state.marqueeState) {
+      const insertRest = event?.type === 'pointerup' && state.marqueeState.restEntry && !state.marqueeState.moved && state.compositionMode === 'rest';
       state.marqueeState.el?.remove?.();
       state.marqueeState = null;
+      if (insertRest) { actions.insertRest?.(); return; }
       refreshNoteHighlights();
       syncMIDIToolbarState();
       return;

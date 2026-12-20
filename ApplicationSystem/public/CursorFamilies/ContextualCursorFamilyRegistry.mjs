@@ -69,6 +69,7 @@ function defaultProviderPathForContext(context) {
   if (mode === "SVG Editing") return providerUrl("SVGCursorProvider.mjs");
   if (mode === "HTMLediting") return providerUrl("HTMLCursorProvider.mjs");
   if (mode === "CSVediting") return providerUrl("CSVCursorProvider.mjs");
+  if (mode === "MIDIediting") return providerUrl("MidiCursorProvider.mjs");
   if (["PNGediting", "JPGediting", "JPEGediting"].includes(mode)) return providerUrl("RasterCursorProvider.mjs");
   return null;
 }

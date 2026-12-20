@@ -1,4 +1,6 @@
 [
+  {"ToolbarCategory":"Settings","heading":"MIDI"},
+  {"ToolbarCategory":"Settings","parentHeading":"MIDI","heading":"Virtual Keyboard Appearance","callbackKey":"openMidiKeyboardAppearance"},
   {
     "ToolbarCategory": "Settings",
     "heading": "Toggle View Mode",

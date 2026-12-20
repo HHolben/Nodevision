@@ -10,15 +10,25 @@ import { encodeWav } from '../ApplicationSystem/public/PanelInstances/Common/Wav
 import { parseWavFormat } from '../ApplicationSystem/public/PanelInstances/Common/Waveform/Wav/WavFormat.mjs';
 
 const repo=resolve(fileURLToPath(new URL('..',import.meta.url))),temp=await mkdtemp('/tmp/nv-p2b-single-');let server,browser,ws;
+// Keep the fake source stereo even for a mono destination: this is the
+// device behavior encountered during physical acceptance.
+const outputChannels=Number(process.env.NV_P2B_OUTPUT_CHANNELS||2);
+assert.ok(outputChannels===1||outputChannels===2,'NV_P2B_OUTPUT_CHANNELS must be 1 or 2');
 try {
   await mkdir(join(temp,'UserSettings'));await writeFile(join(temp,'UserSettings','DefaultLayout.json'),JSON.stringify({workspace:{type:'row',children:[{type:'cell',id:'FileManager',module:'/PanelInstances/InfoPanels/FileManager.mjs',flex:'0 0 16%'},{type:'cell',id:'FileView',module:'/PanelInstances/ViewPanels/FileView.mjs',flex:'0 0 84%'}]}}));
   await mkdir(join(temp,'Notebook'));await symlink(join(repo,'ApplicationSystem'),join(temp,'ApplicationSystem'),'dir');
   const rate=48000, channels=[440,880].map(f=>Float32Array.from({length:rate},(_,i)=>.3*Math.sin(2*Math.PI*f*i/rate)));
   const fixture=join(temp,'fixture.wav');await writeFile(fixture,Buffer.from(encodeWav({sampleRate:rate,channels})));
-  await writeFile(join(temp,'Notebook','single-tab.wav'),Buffer.from(encodeWav({sampleRate:rate,channels:channels.map(()=>new Float32Array())})));
+  await writeFile(join(temp,'Notebook','single-tab.wav'),Buffer.from(encodeWav({sampleRate:rate,channels:Array.from({length:outputChannels},()=>new Float32Array())})));
   const probe=createServer();await new Promise(resolve=>probe.listen(0,'127.0.0.1',resolve));const port=probe.address().port;await new Promise(resolve=>probe.close(resolve));
   const origin=`http://localhost:${port}`;
-  server=spawn(process.execPath,['start-servers.js'],{cwd:repo,env:{...process.env,NODEVISION_ROOT:temp,HOST:'127.0.0.1',PORT:String(port),NODEVISION_PHP_ENABLED:'0',NODEVISION_MICROPHONE_SHELL:'1'},stdio:['ignore','pipe','pipe']});
+  const runtimeEnv={...process.env,NODEVISION_ROOT:temp,HOST:'127.0.0.1',PORT:String(port),NODEVISION_PHP_ENABLED:'0'};
+  if(process.env.NV_P2B_USE_INSTALL_SETTING==='1'){
+    await mkdir(join(temp,'ServerSettings'),{recursive:true});
+    await writeFile(join(temp,'ServerSettings','Instrumentation.json'),JSON.stringify({trustedMicrophoneShell:true}));
+    delete runtimeEnv.NODEVISION_MICROPHONE_SHELL;
+  } else runtimeEnv.NODEVISION_MICROPHONE_SHELL='1';
+  server=spawn(process.execPath,['start-servers.js'],{cwd:repo,env:runtimeEnv,stdio:['ignore','pipe','pipe']});
   let serverLog='';for(const stream of [server.stdout,server.stderr])stream.on('data',chunk=>serverLog+=chunk);
   for(let i=0;i<300;i++){try{if((await fetch(origin)).ok)break;}catch{}if(server.exitCode!==null)throw Error(`Runtime exited: ${serverLog}`);await new Promise(resolve=>setTimeout(resolve,100));if(i===299)throw Error(`Runtime did not start: ${serverLog}`);}
   console.log('NV_P2B_PROGRESS test server ready');browser=spawn(process.env.NV_P2B_BROWSER||'/opt/brave.com/brave/brave',['--headless',...(process.env.NV_P2B_NO_SANDBOX==='1'?['--no-sandbox']:[]),'--disable-gpu','--disable-dev-shm-usage',`--window-size=${process.env.NV_P2B_WINDOW_SIZE||'1280,1100'}`,'--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${fixture}`,'--remote-debugging-port=0',`--user-data-dir=${temp}/browser`,'about:blank'],{stdio:['ignore','ignore','pipe']});
@@ -76,13 +86,15 @@ try {
   await continueMicrophone();
   await click(recorder.id,'#discover','#recorder');await waitFrame(recorder.id,"document.querySelector('#microphone').options.length>1",'microphone discovery');
   await click(recorder.id,'#microphone','#recorder');for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40,nativeVirtualKeyCode:40},rootSession);for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13},rootSession);
-  await selectStereo(recorder.id);await waitFrame(recorder.id,"(()=>{const b=document.querySelector('#authorize');return b&&!b.disabled})()",'trusted authorization enabled');await click(recorder.id,'#authorize','#recorder');
+  if(outputChannels===2)await selectStereo(recorder.id);await waitFrame(recorder.id,"(()=>{const b=document.querySelector('#authorize');return b&&!b.disabled})()",'trusted authorization enabled');await click(recorder.id,'#authorize','#recorder');
   await wait(()=>rootEval("!document.querySelector('#recording-bar').hidden"),'workspace settings after authorization');
   await waitFrame(workspace.id,"!document.querySelector('[data-wav-action=start]').disabled",'workspace authorized after polling');
   await click(workspace.id,'[data-wav-field=duration]','#workspace');
   for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:'a',code:'KeyA',windowsVirtualKeyCode:65,nativeVirtualKeyCode:65,modifiers:2},rootSession);
   await call('Input.insertText',{text:'3'},rootSession);
+  await click(workspace.id,'[data-wav-recording=advanced] > summary','#workspace');
   await click(workspace.id,'[data-wav-field=mode]','#workspace');for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40,nativeVirtualKeyCode:40},rootSession);for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13},rootSession);
+  await click(workspace.id,'[data-wav-recording=advanced] > summary','#workspace');
   console.log('JOURNEY_OPTIONS',JSON.stringify(await evalFrame(workspace.id,"({duration:document.querySelector('[data-wav-field=duration]').value,mode:document.querySelector('[data-wav-field=mode]').value})")));
   await clickShell('#review-recording');await continueMicrophone();
   await pause(2000);
@@ -96,8 +108,14 @@ try {
   await click(workspace.id,'#global-toolbar [data-heading=File] > button','#workspace');
   await click(workspace.id,'[data-heading="Save File"] > button','#workspace');
   const saved=await wait(async()=>{const wav=parseWavFormat(await readFile(join(temp,'Notebook','single-tab.wav')));return wav.frames===144000?wav:null},'recorded WAV saved',400).catch(async error=>{console.error('JOURNEY_SAVE_DIAGNOSTIC',JSON.stringify(await evalFrame(workspace.id,"({text:document.body.innerText.slice(-5000),dirty:document.querySelector('[data-nv-wav-editor]')?.__nvWavApi?.isDirty(),active:window.NodevisionState?.activeEditorFilePath})")));throw error;});
-  assert.equal(saved.channels,2);assert.equal(saved.rate,48000);
+  assert.equal(saved.channels,outputChannels);assert.equal(saved.rate,48000);
   let energy=0;for(let i=0;i<saved.frames;i++)energy+=Math.abs(saved.view.getInt16(saved.data.start+i*saved.align,true));assert.ok(energy>100000,'saved WAV contains non-silent samples');
-  console.log('NV_P2B_VISIBLE_JOURNEY '+JSON.stringify({seconds:3,mode:'append',channels:saved.channels,sampleRate:saved.rate,frames:saved.frames,recordEnabled:true,released:true,applied:true,saved:true}));
+  // Source channels carry different tones; their measured presence in the
+  // saved bytes distinguishes real downmixing from simply copying channel 1.
+  const tone=(channel,frequency)=>{let cosine=0,sine=0;for(let i=0;i<saved.frames;i++){const sample=saved.view.getInt16(saved.data.start+i*saved.align+channel*2,true)/32768;cosine+=sample*Math.cos(2*Math.PI*frequency*i/rate);sine+=sample*Math.sin(2*Math.PI*frequency*i/rate);}return 2*Math.hypot(cosine,sine)/saved.frames;};
+  const measured={left440:tone(0,440),left880:tone(0,880),...(outputChannels===2?{right440:tone(1,440),right880:tone(1,880)}:{})};
+  if(outputChannels===1){assert.ok(measured.left440>0.04&&measured.left880>0.04,`mono WAV must retain both source tones: ${JSON.stringify(measured)}`);}
+  else {assert.ok(measured.left440>0.1&&measured.right880>0.1,`stereo WAV must retain both channels: ${JSON.stringify(measured)}`);assert.ok(measured.left880<measured.left440/5&&measured.right440<measured.right880/5,`stereo WAV channels must stay distinct: ${JSON.stringify(measured)}`);}
+  console.log('NV_P2B_VISIBLE_JOURNEY '+JSON.stringify({seconds:3,mode:'append',channels:saved.channels,sampleRate:saved.rate,frames:saved.frames,recordEnabled:true,released:true,applied:true,saved:true,measured}));
 
 } finally {ws?.close();await stopBrowser(browser);await stopBrowser(server);await rm(temp,{recursive:true,force:true,maxRetries:8,retryDelay:200});}

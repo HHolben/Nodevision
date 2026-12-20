@@ -6,7 +6,7 @@ export function installMultiPointer(state, selectTrack, isActive = () => true, a
   const host = state.rendererDiv, down = host.onpointerdown, move = host.onpointermove;
   function translated(event, offset) {
     return { button: event.button, clientX: event.clientX, clientY: event.clientY - offset, pointerId: event.pointerId,
-      ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey };
+      ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, altKey: event.altKey };
   }
   host.onpointerdown = event => {
     if (!isActive() || event.button > 0) return;

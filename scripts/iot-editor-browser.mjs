@@ -1,0 +1,63 @@
+// Exercise the production IoT editor and revision-aware save against a temporary Notebook.
+const result = document.getElementById('result');
+const check = (condition, message) => { if (!condition) throw Error(message); };
+try {
+  window.NodevisionState = {};
+  const host = document.getElementById('editor'), cell = document.getElementById('cell');
+  host.dataset.nvGraphicalEditorRoot = 'true';
+  window.activeCell = cell; window.activePanel = 'GraphicalEditor';
+  const { updateGraphicalEditor } = await import('/PanelInstances/EditorPanels/GraphicalEditor.mjs');
+  const path = 'LEDController.nodevision.iot.ino';
+  await updateGraphicalEditor(path, { host });
+  check(window.__nodevisionGraphicalEditorLastAttempt.editorFile === 'IoTFirmwareEditor.mjs', 'compound editor registration');
+  const select = label => [...host.querySelectorAll('label')].find(node => node.textContent.startsWith(label)).querySelector('select');
+  const button = label => [...host.querySelectorAll('button')].find(node => node.textContent === label);
+  select('Board').value = 'esp32-dev-module'; button('Apply board').click();
+  check(host.__nvFamilyTextContext.isDirty(), 'board edit marks document dirty');
+  host.querySelector('input').value = 'statusLED'; select('GPIO').value = '18'; select('Direction').value = 'output';
+  button('Add pin assignment').click();
+  check(host.textContent.includes('statusLED: GPIO 18'), 'pin assignment shown');
+  const source = host.querySelector('textarea');
+  check(source.value.includes('// handwritten') && source.value.includes('@nodevision-iot-v1'), 'source and metadata present');
+  check(await host.__nvFamilyTextContext.save(), 'save succeeds');
+  await updateGraphicalEditor(path, { host, force: true });
+  check(host.textContent.includes('statusLED: GPIO 18'), 'pin survives reopen');
+  check(host.querySelector('textarea').value.includes('// handwritten'), 'handwritten source survives reopen');
+  host.querySelector('input').value = 'second'; select('GPIO').value = '34'; select('Direction').value = 'output'; button('Add pin assignment').click();
+  check(host.textContent.includes('input-only') && !host.textContent.includes('second: GPIO'), 'invalid pin rejected');
+  select('GPIO').value = '19'; button('Add pin assignment').click();
+  let blocked = false;
+  try { await updateGraphicalEditor('other.cpp', { host, force: true }); } catch { blocked = true; }
+  check(blocked && host.textContent.includes('second: GPIO 19'), 'dirty replacement blocked');
+  const currentSource = host.querySelector('textarea');
+  check(currentSource.value.includes('// handwritten'), 'source remains before undo');
+  currentSource.focus();
+  check(document.execCommand('undo'), 'graphical change can be undone');
+  check(currentSource.value.includes('// handwritten'), 'source remains after undo');
+  check(!host.textContent.includes('second: GPIO 19'), 'undo restores configuration');
+  check(document.execCommand('redo'), 'graphical change can be redone');
+  check(currentSource.value.includes('// handwritten'), 'source remains after redo');
+  check(host.textContent.includes('second: GPIO 19'), 'redo restores configuration');
+  const otherCell = document.createElement('div'); otherCell.className = 'panel-cell';
+  const otherHost = document.createElement('div'); otherHost.dataset.nvGraphicalEditorRoot = 'true';
+  otherCell.append(otherHost); document.body.append(otherCell);
+  window.activeCell = otherCell;
+  await updateGraphicalEditor('Second.nodevision.iot.cpp', { host: otherHost });
+  const otherSource = otherHost.querySelector('textarea');
+  check(otherSource.value.includes('// second source'), 'second document opens independently');
+  otherSource.value += '// second edit\n'; otherSource.dispatchEvent(new Event('input', { bubbles: true }));
+  check(await otherHost.__nvFamilyTextContext.save(), 'second document saves');
+  check(host.__nvFamilyTextContext.isDirty() && host.querySelector('textarea').value.includes('// handwritten'), `first document remains dirty and retains its content: dirty=${host.__nvFamilyTextContext.isDirty()}, source=${host.querySelector('textarea').value.slice(0, 80)}`);
+  window.activeCell = cell; host.__nvFamilyTextContext.activate();
+  check(await host.__nvFamilyTextContext.save(), 'first document saves after switching back');
+  check(!otherSource.value.includes('statusLED') && !currentSource.value.includes('second source'), 'document contents do not cross');
+  currentSource.value += '// local edit\n'; currentSource.dispatchEvent(new Event('input', { bubbles: true }));
+  await fetch('/test/external-change', { method: 'POST' });
+  const confirmations = []; window.confirm = message => { confirmations.push(message); return false; };
+  let conflict = false;
+  try { await host.__nvFamilyTextContext.save(); } catch (error) { conflict = error.code === 'REVISION_CONFLICT'; }
+  check(conflict && confirmations.length > 0 && host.__nvFamilyTextContext.isDirty(), 'external edit conflicts without losing local changes');
+  check(currentSource.value.includes('// local edit'), 'local edit retained after conflict');
+  check((await (await fetch('/Notebook/' + path, { cache: 'no-store' })).text()) === '// external edit\n', 'external disk revision retained');
+  result.textContent = 'PASS: IoT registration, hardware edits, preservation, save/reopen, validation, dirty replacement, undo/redo, independent documents and revision conflict';
+} catch (error) { result.textContent = 'FAIL: ' + (error.stack || error); console.error(error); }

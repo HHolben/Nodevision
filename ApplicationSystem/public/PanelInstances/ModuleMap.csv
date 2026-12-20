@@ -165,6 +165,8 @@ c,ProgrammingLanguage,ViewText.mjs,TextFamilyEditor.mjs
 cmake,ProgrammingLanguage,ViewText.mjs,TextFamilyEditor.mjs
 coq,ProgrammingLanguage,ViewText.mjs,TextFamilyEditor.mjs
 cpp,ProgrammingLanguage,ViewText.mjs,TextFamilyEditor.mjs
+nodevision.iot.cpp,ProgrammingLanguage,ViewText.mjs,IoTFirmwareEditor.mjs
+nodevision.iot.ino,ProgrammingLanguage,ViewText.mjs,IoTFirmwareEditor.mjs
 css,ProgrammingLanguage,ViewCSS.mjs,TextFamilyEditor.mjs
 go,ProgrammingLanguage,ViewText.mjs,TextFamilyEditor.mjs
 h,ProgrammingLanguage,ViewText.mjs,TextFamilyEditor.mjs

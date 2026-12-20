@@ -21,6 +21,25 @@ function fixture(responder, options = {}) {
 }
 const json = value => ({ok:true,json:async()=>value});
 
+test('separate window explains waiting and later points to workspace status without claiming a request arrived', async () => {
+  const f=fixture(()=>json({requestedLabel:'Mic',proposal:null}),{initialState:'selection-required'});
+  try {
+    await flush(); assert.equal(f.elements.proposal.textContent,'');
+    f.authorization.state='authorized'; await f.tick(250);
+    assert.match(f.elements.proposal.textContent,/Waiting for a recording request.*WAV editor.*confirm the review/i);
+    await f.tick(15000);
+    assert.match(f.elements.proposal.textContent,/Still waiting.*check the WAV editor status.*confirm its review/i);
+    f.elements.proposal.textContent='Recording released to the requesting workspace. Review it in the WAV editor.';
+    await f.tick(25000); assert.match(f.elements.proposal.textContent,/Recording released/);
+  } finally {f.restore();}
+});
+
+test('separate-window waiting instructions are absent from the embedded surface', async () => {
+  const f=fixture(()=>json({requestedLabel:'Mic',proposal:null}),{embedded:true});
+  try {await flush();await f.tick(20000);assert.equal(f.elements.proposal.textContent,'');}
+  finally {f.restore();}
+});
+
 test('heartbeat advertises the authorized output, including a stereo-to-mono mix', async () => {
   const sent=[]; const f=fixture(body=>{sent.push(body);return json({requestedLabel:'Mic',proposal:null});});
   try {
@@ -76,7 +95,16 @@ test('an expired proposal discards pending work and names the recovery path', as
     if(body.action==='check')return json({cancelled:true,state:'expired'});
     return json({ok:true});
   });
-  try {await flush();await flush();assert.equal(f.acquisition.cancelled,1);assert.match(f.elements.proposal.textContent,/expired.*Return to the WAV editor/i);}
+  try {await flush();await flush();assert.equal(f.acquisition.cancelled,1);assert.match(f.elements.proposal.textContent,/expired.*Return to the WAV editor/i);await f.tick(20000);assert.match(f.elements.proposal.textContent,/expired.*Return to the WAV editor/i);}
+  finally {f.restore();}
+});
+
+test('a failed request does not leave a stale instruction to press Record', async () => {
+  let offered=false; const f=fixture(body=>{
+    if(body.action==='poll') {if(!offered){offered=true;return json({requestedLabel:'Mic',proposal:{id:'request',proposal:{documentId:'a.wav',revision:1,channels:1,sampleRate:48000,duration:1}}});}return json({requestedLabel:'Mic',proposal:null});}
+    return json({cancelled:false});
+  });
+  try {await flush();await flush();await f.companion.failed('acquisition');assert.match(f.elements.proposal.textContent,/failed.*WAV editor/i);assert.doesNotMatch(f.elements.proposal.textContent,/press Record/i);await f.tick(20000);assert.match(f.elements.proposal.textContent,/failed/i);}
   finally {f.restore();}
 });
 

@@ -71,6 +71,8 @@ export function resolveExtension(filename) {
     if (clean.endsWith(".NodevisionSession.js") || clean.endsWith(".NodevisionSession")) return "nodevisionsession";
     if (clean.toLowerCase().endsWith(".nodevisionsession.js") || clean.toLowerCase().endsWith(".nodevisionsession")) return "";
     const lower = clean.toLowerCase().replace(/%2e/gi, ".");
+    if (lower.endsWith(".nodevision.iot.ino")) return "nodevision.iot.ino";
+    if (lower.endsWith(".nodevision.iot.cpp")) return "nodevision.iot.cpp";
     if (lower.endsWith(".alto.xml")) return "alto";
     if (lower.endsWith(".musicxml.xml")) return "musicxml"; // future-proofing
     if (lower.endsWith(".td.json")) return "td.json";

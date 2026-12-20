@@ -24,6 +24,7 @@ import {
 } from '/FileInterop/NotebookExternalFileInterop.mjs';
 import { findDirectoryImageUrl, resolveDirectoryImageUrl } from '/PanelInstances/InfoPanels/FileManagerDirectoryImages.mjs';
 import { createPerformanceOperation } from '/PerformanceDiagnostics.mjs';
+import { iotFileType } from '../IoTFileType.mjs';
 
 const FILE_ITEM_SOUND_URLS = [
   "/soundEffects/Splish.mp3",
@@ -821,7 +822,9 @@ export function displayFiles(files, currentPath) {
     if (directoryImageUrl) {
       applyDirectoryImageIcon(icon, directoryImageUrl);
     } else {
-      applyEmojiIcon(icon, f.isDirectory ? "📁" : "🖹");
+      const type = f.isDirectory ? null : iotFileType(f.name);
+      applyEmojiIcon(icon, f.isDirectory ? "📁" : type?.icon || "🖹");
+      if (type) { icon.title = type.description; icon.setAttribute('aria-label', type.description); }
       if (f.isDirectory) {
         // Fallback probe in case the API omitted directory image metadata.
         findDirectoryImageUrl(f).then((url) => {

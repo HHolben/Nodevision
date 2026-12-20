@@ -1,6 +1,8 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiClipboard.mjs
 // This module connects native clipboard events to single-track MIDI passage transactions owned by an editor instance.
 import { collectClipboardLyrics, prepareClipboardLyrics } from './MidiLyricClipboard.mjs';
+import { copyMidiRange, prepareMidiRangePaste, RANGE_PREFIX } from './MidiRangeClipboard.mjs';
+import { prepareMidiRangeCut } from './MidiRangeCut.mjs';
 const COMBINED_PREFIX = 'Nodevision MIDI passage v3\n';
 const PREFIX = 'Nodevision MIDI passage v1\n';
 const MULTI_PREFIX = 'Nodevision MIDI passage v2\n';
@@ -12,6 +14,19 @@ export function createMidiClipboard(context, actions) {
   }
   function copy(event, cut = false) {
     if (!permitted(event) || !event.clipboardData) return;
+    if(context.midiMouseTool==='midi-range' && context.midiRange) {
+      event.preventDefault();
+      try {
+        const text=copyMidiRange(context.midiDocument,context.midiRange,context.combinedLyricMode,context.midiVerseActions?.activeVerse);
+        const change=cut?prepareMidiRangeCut(context.midiDocument,context.midiRange,context.combinedLyricMode,context.midiVerseActions?.activeVerse):null;
+        event.clipboardData.setData('text/plain',text);
+        if(change){
+          const snapshot=selectionSnapshot(),before={...snapshot,midiRange:context.midiRange},after={...snapshot,midiRange:null};if(context.playbackState?.status!=='stopped')stopPlayback?.({resetIndex:false});
+          context.midiHistory.trackChange(change,before,after);context.midiRange=null;rebuildScoreView();restoreSelection(after);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
+        }
+      } catch(error){reportMidiEditError(error);}
+      return;
+    }
     const snapshot = selectionSnapshot?.(), ids = snapshot?.ids || [];
     const crossTrack = ids.some(id => context.midiDocument.noteOrder.byId(id)?.track !== context.scoreTrack);
     const indices = getSelectedIndices();
@@ -36,7 +51,18 @@ export function createMidiClipboard(context, actions) {
   }
   function paste(event) {
     if (!permitted(event) || !event.clipboardData || !context.insertionCursor) return;
-    const text = event.clipboardData.getData('text/plain'), combined = text.startsWith(COMBINED_PREFIX), multi = text.startsWith(MULTI_PREFIX) || combined; if (!multi && !text.startsWith(PREFIX)) return;
+    const text = event.clipboardData.getData('text/plain');
+    if(text.startsWith(RANGE_PREFIX)) {
+      event.preventDefault();
+      try {
+        const snapshot=selectionSnapshot(),before={...snapshot,midiRange:context.midiRange},after={...snapshot,midiRange:null},change=prepareMidiRangePaste(context.midiDocument,context.scoreTrack,context.insertionCursor.tick,text,track=>context.trackVisibility.isVisible(track));
+        if(context.playbackState?.status!=='stopped')stopPlayback?.({resetIndex:false});
+        context.midiHistory.trackChange(change,before,after);context.midiRange=null;rebuildScoreView();restoreSelection(after);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
+        if(context.statusDiv)context.statusDiv.textContent='Pasted the musical range without overwriting existing events.';
+      } catch(error){reportMidiEditError(error);}
+      return;
+    }
+    const combined = text.startsWith(COMBINED_PREFIX), multi = text.startsWith(MULTI_PREFIX) || combined; if (!multi && !text.startsWith(PREFIX)) return;
     event.preventDefault();
     try {
       if (text.length > 2000000) throw Error('MIDI clipboard passage is too large.');

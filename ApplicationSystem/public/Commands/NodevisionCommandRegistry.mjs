@@ -9,6 +9,15 @@ const handlers = new Map();
 const load = (path, exportName) => async () => (await import(path))[exportName];
 const BUILTIN_HANDLER_LOADERS = Object.freeze({
   "transform.grab": load("./handlers/TransformCommands.mjs", "transformCommand"),
+  "midi.composition.toggleMode": load("./handlers/MidiCompositionCommands.mjs", "toggleMidiCompositionMode"),
+  "midi.composition.toggleDot": load("./handlers/MidiCompositionCommands.mjs", "toggleMidiDot"),
+  "midi.composition.toggleSlur": load("./handlers/MidiCompositionCommands.mjs", "toggleMidiSlur"),
+  "midi.erase.forward": load("./handlers/MidiCompositionCommands.mjs", "eraseMidiForward"),
+  "midi.erase.backward": load("./handlers/MidiCompositionCommands.mjs", "eraseMidiBackward"),
+  "midi.removeTime.forward": load("./handlers/MidiCompositionCommands.mjs", "removeMidiTimeForward"),
+  "midi.removeTime.backward": load("./handlers/MidiCompositionCommands.mjs", "removeMidiTimeBackward"),
+  "midi.tool.composition": load("./handlers/MidiCompositionCommands.mjs", "selectMidiCompositionTool"),
+  "midi.tool.range": load("./handlers/MidiCompositionCommands.mjs", "selectMidiRangeTool"),
   "transform.rotate": load("./handlers/TransformCommands.mjs", "transformCommand"),
   "transform.scale": load("./handlers/TransformCommands.mjs", "transformCommand"),
   "transform.confirm": load("./handlers/TransformCommands.mjs", "transformCommand"),

@@ -10,6 +10,8 @@ import { midiToVexKey, rectangleIntersects } from './MidiEditorHelpers.mjs';
 import { installMidiScorePointerHandlers } from './MidiScorePointer.mjs';
 import { createInteractiveSystems } from './MidiInteractiveSystems.mjs';
 import { installInteractivePointer } from './MidiInteractivePointer.mjs';
+import { installMidiRangePointer } from './MidiRangePointer.mjs';
+import { applyMidiScoreColors } from './MidiScoreColors.mjs';
 
 // Bind score operations to one editor's state; collaborators are resolved when rendering occurs.
 export function createMidiScoreController(state, { getSelection, updateInsertionCursor, renderVisibleSystems,
@@ -37,7 +39,7 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
               ? (midiToStaffPosition(state.currentClef, start) - midiToStaffPosition(state.currentClef, note.midi)) * (staff.staffBottom - staff.staffTop) / 8
               : (start - note.midi) * 6;
             const system = state.wrappedLayout?.systems[state.activeWrappedRow], tick = note.note?.on.tick ?? 0;
-            const deltaX = system ? system.xForTick(tick + (state.dragState.deltaTick || 0)) - system.xForTick(tick) : (state.dragState.deltaTick || 0) * (state.multitrackLayout?.pixelsPerTick || 0);
+            const axis=system || state.multitrackLayout,deltaX = axis?.xForTick ? axis.xForTick(tick + (state.dragState.deltaTick || 0)) - axis.xForTick(tick) : (state.dragState.deltaTick || 0) * (axis?.pixelsPerTick || 0);
             for (const group of groups) group.style.transform = `translate(${deltaX}px, ${offset}px)`;
           }
         }
@@ -67,7 +69,8 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
   function updatePlaybackHighlight(index) {
     const groups = (state.renderedNoteVisuals?.[index] || [state.renderedNotes[index]]).map(item => item?.getSVGElement?.()).filter(Boolean);
     if (!groups.length) return;
-    const filter = isIndexPlaying(index)
+    const colored=state.midiAppearance?.scheme && state.midiAppearance.scheme!=='traditional';
+    const filter = colored ? (isIndexPlaying(index) ? 'drop-shadow(0 0 2px #1672d4)' : isIndexSelected(index) ? 'drop-shadow(0 0 2px #ff8000)' : '') : isIndexPlaying(index)
       ? "brightness(0) saturate(100%) invert(34%) sepia(92%) saturate(1720%) hue-rotate(190deg) brightness(92%)"
       : (isIndexSelected(index) ? "brightness(0) saturate(100%) invert(55%) sepia(100%) saturate(2086%) hue-rotate(359deg) brightness(102%)" : "");
     for (const group of groups) if (group.style.filter !== filter) group.style.filter = filter;
@@ -77,7 +80,7 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
     for (const index of mountedNoteIndices()) updatePlaybackHighlight(index);
     for (const {id, visual} of state.renderedOtherVisuals || []) {
       const group = visual?.getSVGElement?.();
-      if (group) group.style.filter = getSelection().state.ids.has(id) ? 'brightness(0) saturate(100%) invert(55%) sepia(100%) saturate(2086%) hue-rotate(359deg) brightness(102%)' : '';
+      if (group) group.style.filter = getSelection().state.ids.has(id) ? (state.midiAppearance?.scheme && state.midiAppearance.scheme!=='traditional' ? 'drop-shadow(0 0 2px #ff8000)' : 'brightness(0) saturate(100%) invert(55%) sepia(100%) saturate(2086%) hue-rotate(359deg) brightness(102%)') : '';
     }
     for (const {rest, visual} of state.renderedRestHitBoxes || []) {
       const group = visual?.getSVGElement?.();
@@ -163,13 +166,13 @@ export function createMidiScoreController(state, { getSelection, updateInsertion
         const pointerActions = getPointerActions();
         clearRenderEventHandlers(); installMidiScorePointerHandlers(state, pointerActions);
         installInteractivePointer(state, selectMidiTrack, pointerActions.midiCommandsActive, pointerActions);
-        renderVisibleSystems(); return;
+        renderVisibleSystems(); installMidiRangePointer(state,pointerActions); return;
       }
       if (state.midiDocument && (state.midiDocument.tracks.length > 1 || state.scorePresentation !== 'wrapped')) {
         renderMultiScore(state, makeVexNote, notationDuration, VF, makeVexNote, true);
         const pointerActions = getPointerActions();
         clearRenderEventHandlers(); installMidiScorePointerHandlers(state, pointerActions);
-        installMultiPointer(state, selectMidiTrack, pointerActions.midiCommandsActive, pointerActions); refreshNoteHighlights(); return;
+        installMultiPointer(state, selectMidiTrack, pointerActions.midiCommandsActive, pointerActions); installMidiRangePointer(state,pointerActions); applyMidiScoreColors(state.rendererDiv,state.midiAppearance); refreshNoteHighlights(); return;
       }
       state.rendererDiv.style.width = "100%";
       const nextFormatWidth = Math.max(180, state.scoreStaveWidth - 78);

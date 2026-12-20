@@ -2,12 +2,15 @@
 // This module reviews workspace proposals and explicitly releases bounded recordings from the isolated origin.
 import { parseWavFormat } from '../../public/PanelInstances/Common/Waveform/Wav/WavFormat.mjs';
 import { validateHandoffProposal } from '../handoff/HandoffProposal.mjs';
+import { microphoneChannelMode } from './MicrophoneChannelMode.mjs';
 
 export function createBrowserMicrophoneCompanion({ document, authorization, acquisition, authorizationStatus = () => authorization.state, onReleased = () => {}, onDisconnected = () => {}, embedded = false }) {
-  const el = id => document.getElementById(id); let job, disposed = false, polling = false, releasing = false, releaseReady = false, started = false, failureSince = null, connected = true, draft, draftKey = '', draftSince = 0, draftTimer;
+  const el = id => document.getElementById(id); let job, disposed = false, polling = false, releasing = false, releaseReady = false, started = false, failureSince = null, connected = true, draft, draftKey = '', draftSince = 0, draftTimer, waitingSince;
   const draftReasons = new Set(['Open the WAV editor and its Record Signal controls.', 'Select and authorize a microphone in the WAV editor.', 'Wait for the WAV document to finish loading or saving.', 'Apply or discard the current recording and clear any selected replacement.', 'Return to the intended WAV editor and open Record Signal.', 'Check the recording settings: choose 1 or 2 channels, 8000–192000 Hz, a duration up to 30 seconds, and valid destination and caret values.']);
   const connectionHelp = embedded ? 'Microphone connection failed. Return to the WAV editor and click Authorize Microphone to start a new session.' : 'The isolated microphone connection is unavailable. Return to the WAV editor and click Authorize Microphone to open a new window.';
   const retryHelp = 'The microphone connection was interrupted; retrying. If it does not recover, return to the WAV editor and click Authorize Microphone.';
+  const waitingHelp = 'Waiting for a recording request. In the WAV editor, click Record and confirm the review, then return here.';
+  const delayedHelp = 'Still waiting for a recording request. If you already clicked Record, check the WAV editor status and confirm its review. If the request failed, correct the reported problem and try again.';
   async function api(body, keepalive = false) {
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 2000);
     try { let response;
@@ -29,12 +32,12 @@ export function createBrowserMicrophoneCompanion({ document, authorization, acqu
     if (disposed || polling || !connected) return; polling = true;
     try {
       const selected = authorization.selected, channelMode = el('channels').value;
-      const outputChannels = channelMode === 'mix' && selected?.channels === 2 ? 1 : (channelMode === String(selected?.channels) && [1, 2].includes(selected?.channels) ? selected.channels : null);
+      const outputChannels = microphoneChannelMode(channelMode, selected)?.outputChannels ?? null;
       const response = await api({ action: 'poll', ready: authorization.state === 'authorized' && authorization.provider?.valid === true && outputChannels !== null, outputChannels, state: authorizationStatus(), label: el('microphone').selectedOptions[0]?.textContent || '' });
       el('requested-microphone').textContent = `Workspace-reported input: ${response.requestedLabel}. This name is not verified across origins; select the actual microphone below.`;
       if (response.proposal) {
         if (job) throw Error('A second proposal arrived during recording.');
-        job = response.proposal; const p = job.proposal;
+        waitingSince = undefined; job = response.proposal; const p = job.proposal;
         el('proposal').textContent = `Workspace-reported destination: ${p.documentId}, revision ${p.revision} (not independently verified). Requested ${p.channels} channel(s), ${p.sampleRate} Hz, up to ${p.duration} seconds. Confirm the input and press Record to approve acquisition.`;
         el('rate').value = String(p.sampleRate); el('duration').value = String(p.duration); refresh();
       }
@@ -42,6 +45,19 @@ export function createBrowserMicrophoneCompanion({ document, authorization, acqu
         const state = await api({ action: 'check', id: job.id });
         if (state.cancelled) { const id = job.id; await discard(`Workspace recording request ${state.state === 'expired' ? 'expired' : 'was cancelled'}; pending samples discarded. Return to the WAV editor to request a new recording.`); await api({ action: 'cancelled', id }).catch(() => {}); }
         else if (state.stop && started && !releaseReady) await acquisition()?.stop();
+      }
+      // A failed workspace submission cannot be observed by this origin.
+      // Suggest where to check without implying that a request was received.
+      // Preserve terminal and release messages until a new proposal arrives.
+      if (!embedded && !job && authorization.state === 'authorized' && authorization.provider?.valid === true && outputChannels !== null) {
+        const current = el('proposal').textContent;
+        if (!current || current === waitingHelp || current === delayedHelp) {
+          waitingSince ??= Date.now();
+          el('proposal').textContent = Date.now() - waitingSince >= 15000 ? delayedHelp : waitingHelp;
+        }
+      } else if (!job) {
+        waitingSince = undefined;
+        if ([waitingHelp, delayedHelp].includes(el('proposal').textContent)) el('proposal').textContent = '';
       }
       failureSince = null;
       if (!connected || el('capture-status').textContent === retryHelp) { connected = true; if ([connectionHelp, retryHelp].includes(el('capture-status').textContent)) el('capture-status').textContent = 'Connection restored. Review the microphone selection.'; refresh(); }
@@ -56,7 +72,7 @@ export function createBrowserMicrophoneCompanion({ document, authorization, acqu
       if (!disposed) el('capture-status').textContent = connected ? retryHelp : connectionHelp;
     } finally { polling = false; }
   }
-  async function failed(stage) { if (!job) return; const id = job.id; job = undefined; releaseReady = false; started = false; try { await api({ action: 'fail', id, stage }); } catch {} refresh(); }
+  async function failed(stage) { if (!job) return; const id = job.id; job = undefined; releaseReady = false; started = false; el('proposal').textContent = stage === 'release' ? 'Recording release failed or was declined. Return to the WAV editor and start a new recording.' : 'Recording request failed or was cancelled. Check the recording status, then return to the WAV editor to try again.'; try { await api({ action: 'fail', id, stage }); } catch {} refresh(); }
   async function release(event) {
     const focused = () => document.visibilityState !== 'hidden' && (typeof document.hasFocus !== 'function' || document.hasFocus());
     if (!event.isTrusted || !focused() || !job || !releaseReady || releasing) throw Error('A direct, focused user action is required to release this recording.');

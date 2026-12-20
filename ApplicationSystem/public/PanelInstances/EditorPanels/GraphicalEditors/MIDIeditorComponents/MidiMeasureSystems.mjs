@@ -1,6 +1,6 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiMeasureSystems.mjs
 // This module partitions a shared musical timeline into complete-measure systems and maps canonical ticks to density-aware coordinates. Its layout is presentation-only and does not change score events or track timing.
-import { createMeasureBoundary, MULTI_LEFT } from './MidiMultiLayout.mjs';
+import { createMeasureBoundary, signatureChanges, MULTI_LEFT } from './MidiMultiLayout.mjs';
 import { liveRests } from './MidiRests.mjs';
 import { midiKeyChanges, keyAtTick } from './MidiKeySignatures.mjs';
 
@@ -35,12 +35,21 @@ export function createMeasureSystems(doc, timeline, width, staves, height) {
   for (const staff of staves) for (const rest of liveRests(doc, staff.track)) {
     if (rest.tick < timeline.timelineEnd) measures[measureAt(measures, rest.tick)].onsets.add(rest.tick);
   }
+  const meters=signatureChanges(doc);let meterIndex=0;
   for (const measure of measures) {
+    while(meterIndex+1<meters.length && meters[meterIndex+1].tick<=measure.start)meterIndex++;
+    const meter=meters[meterIndex],compound=meter.denominator>=8 && meter.numerator>3 && meter.numerator%3===0;
+    const group=doc.division*4/meter.denominator*(compound?3:1),groupEnds=new Set();
+    if(Number.isSafeInteger(group) && group>0) {
+      for(let tick=meter.tick+(Math.floor((measure.start-meter.tick)/group)+1)*group;tick<=measure.end;tick+=group) {
+        groupEnds.add(tick);if(tick<measure.end)measure.onsets.add(tick);
+      }
+    }
     const ticks = [...measure.onsets].filter(tick => tick > measure.start && tick < measure.end).sort((a, b) => a - b);
     measure.points = [{ tick: measure.start, x: 0 }];
     for (const tick of [...ticks, measure.end]) {
       const previous = measure.points.at(-1);
-      measure.points.push({ tick, x: previous.x + Math.max((tick - previous.tick) * timeline.pixelsPerTick, 28) });
+      measure.points.push({ tick, x: previous.x + Math.max((tick - previous.tick) * timeline.pixelsPerTick, 28) + (groupEnds.has(tick) ? 6 : 0) });
     }
     measure.width = measure.points.at(-1).x;
     delete measure.onsets;

@@ -7,6 +7,17 @@ import { createCelloStudyFixture } from './MidiMultiFixture.mjs';
 import { createMidiTrackVisibility } from './MidiTrackVisibility.mjs';
 import { createPublishedLayout } from './MidiPublishedLayout.mjs';
 import { measureBoundary } from './MidiMultiLayout.mjs';
+import { createMidiHistory } from './MidiHistory.mjs';
+import { prepareTimeSignatureChange } from './MidiTimeSignature.mjs';
+import { createInteractiveSystems } from './MidiInteractiveSystems.mjs';
+
+test('edited mixed meter uses the same measure boundaries in editor and published viewer',()=>{
+  const doc=parseMidiDocument(createCelloStudyFixture()),history=createMidiHistory(doc),visibility=createMidiTrackVisibility();
+  history.trackChange(prepareTimeSignatureChange(doc,0,3,4));history.trackChange(prepareTimeSignatureChange(doc,doc.division*3,6,8));
+  const editor=createInteractiveSystems(doc,visibility,doc.tracks[0],700),viewer=createPublishedLayout(doc,visibility,700);
+  const bounds=layout=>layout.systems.flatMap(system=>system.measures.map(measure=>[measure.start,measure.end]));
+  assert.deepEqual(bounds(viewer),bounds(editor));assert.ok(bounds(viewer).some(([start])=>start===doc.division*3));
+});
 
 test('published systems wrap complete measures on one shared staff timeline', () => {
   const doc = parseMidiDocument(createCelloStudyFixture()), visibility = createMidiTrackVisibility();

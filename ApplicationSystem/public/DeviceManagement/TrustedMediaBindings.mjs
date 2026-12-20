@@ -50,6 +50,34 @@ export function createTrustedMediaBindings({ registry, reconciler, environment =
         if (typeof listener !== 'function') throw new TypeError('Invalidation listener required');
         assertValid(); listeners.add(listener); return () => listeners.delete(listener);
       },
+      // Called only from the isolated, user-initiated microphone authorization.
+      // This inspects the selected endpoint's actual mono request response; it
+      // never creates an audio graph or reads samples.
+      async probeMonoChannels() {
+        await revalidate();
+        if (typeof media?.getUserMedia !== 'function') throw Error('Microphone channel detection is unavailable');
+        let stream, result, failure;
+        try {
+          stream = await media.getUserMedia({ audio: { deviceId: { exact: expected.endpointId }, channelCount: { ideal: 1 } }, video: false });
+          const all = stream?.getTracks?.(), audio = stream?.getAudioTracks?.();
+          if (!Array.isArray(all) || !Array.isArray(audio) || all.length !== 1 || audio.length !== 1 || all[0] !== audio[0] || audio[0].readyState !== 'live') throw Error('Cannot verify the selected microphone');
+          const settings = audio[0].getSettings?.() || {};
+          if (settings.deviceId !== expected.endpointId || ![1, 2].includes(settings.channelCount)) throw Error('Cannot verify the selected microphone and its channel count');
+          result = settings.channelCount;
+          await revalidate();
+        } catch (error) { failure = error; }
+        finally {
+          if (stream) {
+            let tracks;
+            try { tracks = stream.getTracks(); if (!Array.isArray(tracks) || !tracks.length) throw Error(); }
+            catch { failure = Error('Microphone channel check cleanup failed'); }
+            for (const track of tracks || []) { try { track.stop(); if (track.readyState !== 'ended') throw Error(); } catch { failure = Error('Microphone channel check cleanup failed'); } }
+          }
+        }
+        if (failure) throw failure;
+        assertValid();
+        return result;
+      },
       createAdapter({ channelIds, processing, graphMode } = {}) {
         assertValid();
         if (!Array.isArray(channelIds) || !channelIds.length || channelIds.some(id => !expected.channelIds.includes(id))) throw new Error('Microphone channels do not belong to the selected device');

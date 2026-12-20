@@ -4,6 +4,7 @@ import { observeInsertedMidiNote } from './MidiIntervalIndex.mjs';
 import { liveRests, makeAuthoredRest, ticksForRest } from './MidiRests.mjs';
 import { melismasForTrack, melismaMarkerData } from './MidiMelisma.mjs';
 import { lyricVerseAssociations } from './MidiVerses.mjs';
+import { slursForTrack, slurData } from './MidiSlurs.mjs';
 
 function metadataText(event) {
   const data=event.data; if (data[0]!==255 || data[1]!==127) return '';
@@ -12,8 +13,8 @@ function metadataText(event) {
   if (length!==data.length-index || data[index++]!==0x7d) return '';
   return new TextDecoder().decode(Uint8Array.from(data.slice(index)));
 }
-function eventPolicy(event, paired, restEvents, melismaEvents, verseMarkers) {
-  if (paired.has(event) || restEvents.has(event) || melismaEvents.has(event) || verseMarkers.has(event)) return 'shift';
+function eventPolicy(event, paired, restEvents, melismaEvents, verseMarkers, slurEvents) {
+  if (paired.has(event) || restEvents.has(event) || melismaEvents.has(event) || verseMarkers.has(event) || slurEvents.has(event)) return 'shift';
   const d=event.data;
   if (d[0]===255 && [0x2f,0x05].includes(d[1])) return 'shift';
   if (d[0]===255 && [0x51,0x58,0x59,0x03,0x04].includes(d[1])) return 'fixed';
@@ -37,15 +38,17 @@ export function prepareSequentialInsert(doc, track, {tick,duration,channel=0,pit
   const melismas=melismasForTrack(track), melismaEvents=new Set([...melismas.values()].map(item=>item.marker));
   const verseMarkers=new Set([...lyricVerseAssociations(track).values()].map(item=>item.marker).filter(Boolean));
   const melismaByEvent=new Map([...melismas.values()].map(item=>[item.marker,item]));
+  const slurs=new Map(slursForTrack(doc,track).map(item=>[item.event,item])),slurEvents=new Set(slurs.keys());
   const changes=[];
   for (const event of track.events) {
     if (event.deleted) continue;
     const melisma=melismaByEvent.get(event);
     const initialChannelEvent=tick===0 && event.tick===0 && event.data[0]>=0xa0 && event.data[0]<0xf0;
-    const policy=leftEnds.has(event) || initialChannelEvent ? 'fixed' : eventPolicy(event,paired,restEvents,melismaEvents,verseMarkers);
+    const policy=leftEnds.has(event) || initialChannelEvent ? 'fixed' : eventPolicy(event,paired,restEvents,melismaEvents,verseMarkers,slurEvents);
     if (event.tick>=tick && policy==='unsupported') throw Error('Insertion cannot safely move an unsupported timed MIDI event.');
     const nextTick=event.tick>=tick && policy==='shift' ? event.tick+duration : event.tick;
-    const nextData=melisma && melisma.end>tick ? melismaMarkerData(melisma.end+duration) : event.data.slice();
+    const slur=slurs.get(event);
+    const nextData=melisma && melisma.end>tick ? melismaMarkerData(melisma.end+duration) : slur && slur.end.on.tick>=tick ? slurData(slur.end.on.tick+duration,slur.start.on.data[1],slur.start.on.data[0]&15,slur.end.on.data[1],slur.end.on.data[0]&15) : event.data.slice();
     if (!Number.isSafeInteger(nextTick) || (melisma && !Number.isSafeInteger(melisma.end+duration))) throw Error('Insertion exceeds the supported MIDI timeline.');
     if (nextTick!==event.tick || String(nextData)!==String(event.data)) changes.push({event,before:{tick:event.tick,data:Array.from(event.data)},after:{tick:nextTick,data:nextData}});
   }

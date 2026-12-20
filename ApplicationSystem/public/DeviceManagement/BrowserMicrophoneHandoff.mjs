@@ -6,9 +6,23 @@ const base = '/api/instrumentation/browser-microphone/sessions';
 async function json(path, { method = 'GET', body, keepalive = false } = {}) {
   const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 10000);
   try {
-    const response = await fetch(`${base}${path}`, { method, credentials: 'same-origin', cache: 'no-store', keepalive, signal: abort.signal,
-      ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
-    const value = await response.json(); if (!response.ok) { const error = Error(value?.error || 'Browser microphone session failed.'); error.status = response.status; throw error; } return value;
+    let response;
+    try { response = await fetch(`${base}${path}`, { method, credentials: 'same-origin', cache: 'no-store', keepalive, signal: abort.signal,
+      ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) }); }
+    catch { throw Error('Microphone service connection lost. Check that Nodevision is running, then authorize the microphone again.'); }
+    let value;
+    try { value = await response.json(); } catch {
+      const error = Error('The microphone service returned an unexpected response. The browser and server may be incompatible; reload Nodevision after updating the installation.'); error.status = response.status; throw error;
+    }
+    if (!response.ok) {
+      const detail = typeof value?.error === 'string' ? value.error.slice(0, 256) : '';
+      const message = [401, 403].includes(response.status) ? 'Workspace access was denied or expired. Sign in again and authorize the microphone.'
+        : [404, 405, 501].includes(response.status) ? 'The microphone service endpoint is unavailable or incompatible. Update Nodevision, reload the page, and authorize the microphone again.'
+        : response.status === 409 ? `Microphone request rejected${detail ? `: ${detail}` : '.'} Check the recording settings and authorize the microphone again if the session has ended.`
+        : 'Microphone service unavailable. Check that Nodevision is running, then authorize the microphone again.';
+      const error = Error(message); error.status = response.status; throw error;
+    }
+    return value;
   } finally { clearTimeout(timer); }
 }
 
@@ -85,7 +99,7 @@ export function createBrowserMicrophoneHandoff({ notify = () => {}, environment 
       const waitForCancellation = async token => { for (let i = 0; i < 30; i++) { const result = await request(`/requests/${token}/cleanup`); if (result.confirmed) return; await new Promise(resolve => setTimeout(resolve, 200)); } throw Error('Microphone cleanup could not be confirmed.'); };
       const authorizedChannels = item.outputChannels;
       return Object.freeze({ mode: 'reviewed', kind: 'microphone', embedded: Boolean(shellOrigin), startLabel: 'Record', defaultChannels: Array.from({ length: authorizedChannels }, (_, index) => index), recordingSessionKey: item.generation,
-        createProvider: (_selected, document) => createHandoffRecordingProvider(document, { request, waitForCancellation, deviceName: item.selectedLabel, metadataSource: 'Browser microphone', metadataNote: 'Explicitly released from the trusted browser microphone interface.', statusMessages: shellOrigin ? { pending: 'Opening recording panel', reviewing: 'Review and start recording in the recording panel', acquiring: 'Microphone recording in progress', releasing: 'Approve the recording in the recording panel', transferring: 'Preparing recording preview' } : { pending: 'Waiting for isolated microphone window', reviewing: 'Review and start recording in the isolated window', acquiring: 'Microphone recording in progress', releasing: 'Approve result release in the isolated window', transferring: 'Receiving released recording' } }),
+        createProvider: (_selected, document) => createHandoffRecordingProvider(document, { request, waitForCancellation, deviceName: item.selectedLabel, metadataSource: 'Browser microphone', metadataNote: 'Explicitly released from the trusted browser microphone interface.', checkProtocolStates: true, statusMessages: shellOrigin ? { submitting: 'Submitting recording request', submitted: 'Recording request submitted; waiting for the recording panel', pending: 'Waiting for microphone approval in the recording panel', reviewing: 'Recording request received; review and start recording in the recording panel', acquiring: 'Microphone recording in progress', releasing: 'Approve the recording in the recording panel', transferring: 'Preparing recording preview' } : { submitting: 'Submitting recording request', submitted: 'Recording request submitted; waiting for the microphone window', pending: 'Waiting for microphone approval in the isolated window', reviewing: 'Recording request received; review and start recording in the isolated window', acquiring: 'Microphone recording in progress', releasing: 'Approve result release in the isolated window', transferring: 'Receiving released recording' } }),
         configure(settings, selected) { if (current !== item || item.closed || !item.ready || item.outputChannels !== authorizedChannels || !Array.isArray(selected.channels) || selected.channels.length !== authorizedChannels || selected.channels.some((value, index) => value !== index)) throw Error('Choose the channels matching the authorized microphone output.'); return { ...settings, channels: selected.channels.length, channelIds: selected.channels.map(index => `input-${index + 1}`), unit: 'normalized' }; } });
     },
     async closeOther(id, instanceId) { if (current && (current.source !== id || current.instance !== instanceId)) await close(current); },

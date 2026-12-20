@@ -3,6 +3,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBrowserMicrophoneHandoff } from './BrowserMicrophoneHandoff.mjs';
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+test('authorization reports actionable connection, rejection and incompatible endpoint errors', async () => {
+  const saved = globalThis.fetch;
+  const source = { id: 'mic', instanceId: 'one', discoveryOnly: true, name: 'Mic' };
+  const cases = [
+    { response: () => { throw new TypeError('Failed to fetch'); }, message: /connection lost.*authorize/i },
+    { response: () => ({ ok: false, status: 409, json: async () => ({ error: 'Microphone session unavailable.' }) }), message: /request rejected.*session unavailable.*authorize/i },
+    { response: () => ({ ok: false, status: 404, json: async () => ({ error: 'Not found' }) }), message: /endpoint.*incompatible.*reload/i },
+    { response: () => ({ ok: true, status: 200, json: async () => { throw Error('invalid JSON'); } }), message: /unexpected response.*incompatible.*reload/i }
+  ];
+  try {
+    for (const entry of cases) {
+      globalThis.fetch = async () => entry.response();
+      const bridge = createBrowserMicrophoneHandoff({ environment: { open: () => ({ location: { replace() {} }, close() {} }) } });
+      await assert.rejects(bridge.authorize({ isTrusted: true }, source), entry.message); bridge.dispose();
+    }
+  } finally { globalThis.fetch = saved; }
+});
 test('authorized output channels drive projection and configuration and fail closed when stale',async()=>{
   const saved={fetch:globalThis.fetch,setInterval:globalThis.setInterval,clearInterval:globalThis.clearInterval};
   let tick,outputChannels=1;

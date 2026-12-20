@@ -14,7 +14,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const globalRequest = request;
 const choice = Object.freeze({ id: 'protected-microphone', instanceId: 'protected-microphone-v1', name: 'Protected microphone (choose on protected desktop)', origin: 'unknown', availability: 'available', connection: 'connected', operation: 'ready', authorization: 'unknown', adapterImplemented: true, channels: Object.freeze(['input-1', 'input-2']), channelUnits: Object.freeze(['normalized', 'normalized']) });
 
-export function createHandoffRecordingProvider(document, { request: requestOverride, waitForCancellation, statusMessages, deviceName = choice.name, metadataSource = 'Protected microphone', metadataNote = 'Released from the protected instrumentation session.' } = {}) {
+export function createHandoffRecordingProvider(document, { request: requestOverride, waitForCancellation, statusMessages, checkProtocolStates = false, deviceName = choice.name, metadataSource = 'Protected microphone', metadataNote = 'Released from the protected instrumentation session.' } = {}) {
   const request = requestOverride || globalRequest;
   let metadata;
   return Object.freeze({
@@ -30,13 +30,16 @@ export function createHandoffRecordingProvider(document, { request: requestOverr
           async function cancelRemote() { if (token) return request(`/requests/${token}/cancel`, { method: 'POST', keepalive: true }); }
           async function run() {
             try {
+              reason = statusMessages?.submitting || ''; report();
               const submitted = await request('/requests', { method: 'POST', body: proposal }); token = submitted.id;
-              if (!/^[a-f0-9]{48}$/.test(token || '')) throw Error('Invalid handoff request identity.');
+              if (!/^[a-f0-9]{48}$/.test(token || '')) throw Error(checkProtocolStates ? 'The microphone service returned an incompatible response. Update Nodevision and reload the page.' : 'Invalid handoff request identity.');
               if (cancelled) { await cancelRemote(); return; }
+              reason = statusMessages?.submitted || ''; report();
               for (;;) {
-                const status = await request(`/requests/${token}`); remoteState = status.state;
+                const status = await request(`/requests/${token}`); remoteState = status?.state;
                 if (cancelled) return;
-                if (['failed', 'cancelled', 'expired'].includes(remoteState)) throw Error(status.reason || 'Protected recording was denied or interrupted.');
+                if (checkProtocolStates && !['pending', 'reviewing', 'waiting-desktop', 'acquiring', 'releasing', 'transferring', 'completed', 'failed', 'cancelled', 'expired'].includes(remoteState)) throw Error('The microphone service returned an incompatible recording state. Update Nodevision and reload the page.');
+                if (['failed', 'cancelled', 'expired'].includes(remoteState)) throw Error(checkProtocolStates ? (remoteState === 'expired' ? 'Recording request expired. Start a new recording; authorize the microphone again if needed.' : remoteState === 'cancelled' ? 'Recording request was cancelled. Start a new recording when ready.' : `Recording request failed${status.reason ? `: ${status.reason}` : '.'} Check the microphone panel and try again.`) : status.reason || 'Protected recording was denied or interrupted.');
                 reason = (statusMessages || { pending: 'Waiting for protected companion', reviewing: 'Waiting for protected approval', 'waiting-desktop': 'Switch to the protected desktop and unlock it', acquiring: 'Protected acquisition in progress', releasing: 'Waiting for protected result release', transferring: 'Receiving released result' })[remoteState] || '';
                 report(); if (remoteState === 'completed') break; await sleep(200);
               }

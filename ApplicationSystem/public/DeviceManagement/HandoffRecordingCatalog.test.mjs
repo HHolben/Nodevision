@@ -5,6 +5,32 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createHandoffRecordingCatalog, createHandoffRecordingProvider } from './HandoffRecordingCatalog.mjs';
 
+test('microphone requests report submission, approval and expiry with recovery', async () => {
+  const id = 'a'.repeat(48), updates = []; let polls = 0;
+  const request = async path => {
+    if (path === '/requests') return { id };
+    if (path.endsWith('/cancel')) return {};
+    if (path.endsWith(id)) return { state: ++polls === 1 ? 'reviewing' : 'expired' };
+    throw Error(`Unexpected request: ${path}`);
+  };
+  const provider = createHandoffRecordingProvider({ id: 'a.wav', revision: 0 }, { request, checkProtocolStates: true, statusMessages: { submitting: 'Submitting recording request', submitted: 'Recording request submitted', reviewing: 'Recording request received' } });
+  const session = provider.prepare({ settings: { sampleRate: 8000, duration: 1, channels: 1, channelIds: ['input-1'], mode: 'append', startFrame: 0, destination: 0 }, frames: 8000, onUpdate: update => updates.push(update.reason) }).decide('approve');
+  await session.start(); await session.closed;
+  assert.ok(updates.includes('Submitting recording request'));
+  assert.ok(updates.includes('Recording request submitted'));
+  assert.ok(updates.includes('Recording request received'));
+  assert.equal(session.state, 'faulted'); assert.match(session.reason, /expired.*new recording/i);
+});
+
+test('an unknown microphone protocol state fails with a version recovery hint', async () => {
+  const id = 'b'.repeat(48);
+  const request = async path => path === '/requests' ? { id } : path.endsWith('/cancel') ? {} : { state: 'unknown-future-state' };
+  const provider = createHandoffRecordingProvider({ id: 'a.wav', revision: 0 }, { request, checkProtocolStates: true });
+  const session = provider.prepare({ settings: { sampleRate: 8000, duration: 1, channels: 1, channelIds: ['input-1'], mode: 'append', startFrame: 0, destination: 0 }, frames: 8000 }).decide('approve');
+  await session.start(); await session.closed;
+  assert.equal(session.state, 'faulted'); assert.match(session.reason, /incompatible.*update.*reload/i);
+});
+
 test('finite but corrupted released samples are discarded and the remote result is cancelled', async () => {
   const previous = globalThis.fetch, id = 'a'.repeat(48), bytes = Buffer.alloc(8); bytes.writeFloatLE(0, 0); bytes.writeFloatLE(.25, 4); const sha256 = createHash('sha256').update(bytes).digest('hex');
   let cancelled = false;

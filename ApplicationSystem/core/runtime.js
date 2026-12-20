@@ -19,6 +19,7 @@ import { startMqttServerFromEnv } from '../MessageBroker/MQTT/MqttTcpServer.mjs'
 import { getBroker } from '../MessageBroker/BrokerSingleton.mjs';
 import { startMqttCsvLoggers } from '../MessageBroker/MQTTCsvLogger.mjs';
 import { createServerPerformanceOperation } from '../server/performanceDiagnostics.mjs';
+import { readTrustedMicrophoneShellSetting, resolveTrustedMicrophoneShell } from './trustedMicrophoneShellConfig.mjs';
 
 function detectRuntimeType(config) {
   if (config.runtimeType) return config.runtimeType;
@@ -67,6 +68,10 @@ export function createRuntime(options = {}) {
     ),
     resolvedConfigPath: fileConfig.path,
     mqttCsvLoggersEnabled: runtimeConfig?.mqttCsvLoggersEnabled ?? envFlag('NODEVISION_MQTT_CSV_LOGGERS_ENABLED') ?? false,
+    trustedMicrophoneShell: resolveTrustedMicrophoneShell({
+      runtimeSetting: runtimeConfig.trustedMicrophoneShell,
+      installationSetting: readTrustedMicrophoneShellSetting(runtimeRoot),
+    }),
   };
   normalizedConfig.port = normalizeRuntimePort(normalizedConfig.port, defaults.port);
   normalizedConfig.host = normalizeRuntimeHost(normalizedConfig.host, defaults.host);
