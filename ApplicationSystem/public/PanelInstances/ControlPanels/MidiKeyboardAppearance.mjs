@@ -4,7 +4,7 @@ export const MIDI_APPEARANCE_KEY = 'midiVirtualKeyboardAppearance';
 export const USER_PREFERENCES_KEY = 'nodevision.userPreferences';
 export const PITCH_CLASSES = ['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','A♯ / B♭','B'];
 export const SPECTRUM_COLORS = ['#f5df16','#9ee62e','#27d145','#1fc9a2','#1fc9e8','#305be8','#5135d8','#9b35db','#9126ba','#ed2929','#f16c24','#f49a24'];
-export const DEFAULT_MIDI_APPEARANCE = Object.freeze({scheme:'traditional',colors:Object.freeze([...SPECTRUM_COLORS]),octaveBrightness:true,minBrightness:28,maxBrightness:68});
+export const DEFAULT_MIDI_APPEARANCE = Object.freeze({scheme:'traditional',colors:Object.freeze([...SPECTRUM_COLORS]),octaveBrightness:true,spectrumOctaveOpacity:true,minBrightness:28,maxBrightness:68});
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const finite = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 
@@ -14,7 +14,7 @@ export function normalizeMidiAppearance(input) {
   let minBrightness = clamp(finite(raw.minBrightness,28),20,80), maxBrightness = clamp(finite(raw.maxBrightness,68),20,80);
   if (minBrightness > maxBrightness) [minBrightness,maxBrightness] = [maxBrightness,minBrightness];
   return {scheme:['traditional','spectrum','custom'].includes(raw.scheme) ? raw.scheme : 'traditional',colors,
-    octaveBrightness:typeof raw.octaveBrightness === 'boolean' ? raw.octaveBrightness : true,minBrightness,maxBrightness};
+    octaveBrightness:typeof raw.octaveBrightness === 'boolean' ? raw.octaveBrightness : true,spectrumOctaveOpacity:typeof raw.spectrumOctaveOpacity==='boolean'?raw.spectrumOctaveOpacity:true,minBrightness,maxBrightness};
 }
 
 function rgbToHsl(hex) {
@@ -33,6 +33,10 @@ export function midiPitchColor(midi, appearance) {
   const natural = [0,2,4,5,7,9,11].includes(pitch%12);
   if (prefs.scheme==='traditional') return natural ? '#ffffff' : '#111111';
   const base=(prefs.scheme==='spectrum' ? SPECTRUM_COLORS : prefs.colors)[pitch%12];
+  if(prefs.scheme==='spectrum') {
+    const opacity=prefs.spectrumOctaveOpacity ? clamp((Math.floor(pitch/12)-1)*.2,.1,1) : 1;
+    return '#'+[1,3,5].map(i=>Math.round(255*(1-opacity)+parseInt(base.slice(i,i+2),16)*opacity).toString(16).padStart(2,'0')).join('');
+  }
   if (prefs.scheme==='custom' && !prefs.octaveBrightness) return base;
   const {h,s}=rgbToHsl(base), register=Math.floor(pitch/12)/10;
   const min=prefs.scheme==='spectrum' ? 28 : prefs.minBrightness, max=prefs.scheme==='spectrum' ? 68 : prefs.maxBrightness;

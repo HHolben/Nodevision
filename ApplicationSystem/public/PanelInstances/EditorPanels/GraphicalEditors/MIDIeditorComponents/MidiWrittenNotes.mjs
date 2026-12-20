@@ -1,7 +1,8 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiWrittenNotes.mjs
 // This module derives written segments and same-duration chord groups without modifying the MIDI events they represent.
 import { createMeasureBoundary } from './MidiMultiLayout.mjs';
-import { RHYTHMS, interpretDuration } from './MidiRhythm.mjs';
+import { interpretDuration } from './MidiRhythm.mjs';
+import { NOTATION_RHYTHMS } from './MidiRhythmValues.mjs';
 export function writtenSegments(doc, note, boundary = createMeasureBoundary(doc), range = null) {
   const result = [], division = doc.division;
   let tick = range ? Math.max(note.on.tick, boundary(Math.max(note.on.tick, range.start))) : note.on.tick;
@@ -11,7 +12,7 @@ export function writtenSegments(doc, note, boundary = createMeasureBoundary(doc)
     if (!(end > tick)) break;
     while (tick < end && guard++ < 10000) {
       const remaining = end - tick;
-      const value = RHYTHMS.find(([, beats]) => Number.isInteger(beats * division) && beats * division <= remaining);
+      const value = NOTATION_RHYTHMS.find(([, beats]) => Number.isInteger(beats * division) && beats * division <= remaining);
       if (!value) { result.push({ note, tick, end, duration: interpretDuration(remaining,division), approximate:true }); tick = end; break; }
       const next = tick + value[1] * division;
       result.push({ note, tick, end:next, duration:value[0], approximate:false }); tick = next;

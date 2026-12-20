@@ -26,39 +26,51 @@ export function createMidiDurationToolbar({ modeButton } = {}) {
   element.setAttribute('role','toolbar'); element.setAttribute('aria-label','Rhythmic duration');
   element.style.cssText = 'display:flex;gap:0;overflow-x:auto;flex:0 0 auto;min-height:48px;touch-action:pan-x;';
   const durations = document.createElement('div');
-  durations.style.cssText = 'display:flex;gap:0;flex:1 1 auto;min-width:0;overflow-x:auto;';element.append(durations);
+  durations.style.cssText = 'display:flex;gap:0;flex:1 1 auto;min-width:0;overflow-x:auto;';durations.setAttribute('role','radiogroup');durations.setAttribute('aria-label','Duration input method');element.append(durations);
   const controls = new Map();
   const style='width:48px;height:48px;flex:0 0 48px;box-sizing:border-box;margin:0;padding:0;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;';
+  const custom=document.createElement('div');custom.dataset.midiDurationMethod='custom';custom.setAttribute('role','radio');custom.tabIndex=0;custom.style.cssText='height:48px;min-width:146px;display:flex;align-items:center;gap:3px;padding:0 4px;border:1px solid #888;box-sizing:border-box;font:12px sans-serif;';
+  const customText=document.createElement('span');customText.textContent='Custom';const customInput=document.createElement('input');customInput.type='number';customInput.min='0.000001';customInput.step='any';customInput.style.width='4.5em';customInput.setAttribute('aria-label','Custom duration in beats');customInput.dataset.midiCustomDuration='';
+  const beat=document.createElement('span');beat.textContent='beats';beat.dataset.midiBeatUnit='';custom.append(customText,customInput,beat);durations.append(custom);
+  const activateCustom=()=>window.NodevisionMIDITools?.setDurationInputMethod?.('custom');
+  custom.addEventListener('click',activateCustom);custom.addEventListener('keydown',e=>{if(e.target===custom && (e.key===' '||e.key==='Enter')){e.preventDefault();activateCustom();}});
+  customInput.addEventListener('focus',activateCustom);customInput.addEventListener('change',()=>window.NodevisionMIDITools?.setCustomDuration?.(customInput.value));
+  const timed=document.createElement('button');timed.type='button';timed.dataset.midiDurationMethod='timed';timed.setAttribute('role','radio');timed.textContent='Timed';timed.style.cssText=style+'width:60px;flex-basis:60px;font:12px sans-serif;';timed.addEventListener('click',()=>window.NodevisionMIDITools?.setDurationInputMethod?.('timed'));durations.append(timed);
   for (const [value] of RHYTHMS) {
     const button = document.createElement('button'); button.type = 'button'; button.dataset.midiDuration = value;
-    button.style.cssText = style;
-    button.addEventListener('click', () => window.NodevisionMIDITools?.setEntryDuration?.(value));
+    button.style.cssText = style;button.setAttribute('role','radio');
+    button.addEventListener('click', () => {window.NodevisionMIDITools?.setDurationInputMethod?.('standard');window.NodevisionMIDITools?.setEntryDuration?.(value);});
     controls.set(value, button); durations.append(button);
   }
   const dot=document.createElement('button');dot.type='button';dot.dataset.midiDurationDot='';dot.style.cssText=style+'font:28px serif;';dot.textContent='·';dot.title='Toggle dotted duration';dot.setAttribute('aria-label','Toggle dotted duration');
   let currentValue='q';
   dot.addEventListener('click',()=>{if (currentValue) window.NodevisionMIDITools?.setEntryDuration?.(currentValue.endsWith('d') ? currentValue.slice(0,-1) : currentValue+'d');});
-  durations.append(dot);
+  element.append(dot);
   const slur=document.createElement('button');slur.type='button';slur.dataset.midiSlur='';slur.style.cssText=style+'font:27px serif;';slur.textContent='⌒';slur.title='Slur selected notes';slur.setAttribute('aria-label','Slur selected notes');
-  slur.addEventListener('click',()=>window.NodevisionMIDITools?.slurSelection?.());durations.append(slur);
+  slur.addEventListener('click',()=>window.NodevisionMIDITools?.slurSelection?.());element.append(slur);
   if (modeButton) element.append(modeButton);
   for (const [command,label,glyph] of [['backspace','Backspace','⌫'],['delete','Delete','⌦']]) {
     const button=document.createElement('button');button.type='button';button.dataset.midiCommand=command;button.style.cssText=style+'font:24px sans-serif;';button.textContent=glyph;button.title=label;button.setAttribute('aria-label',label);
     button.addEventListener('click',()=>command==='backspace' ? window.NodevisionMIDITools?.backspace?.() : window.NodevisionMIDITools?.deleteSelected?.());element.append(button);
   }
   let currentMode = null;
-  function update(value, mode) {
+  function update(value, mode, method='standard', customValue=1.25, timing={}) {
     currentValue=value;dot.disabled=!value;dot.setAttribute('aria-pressed',String(Boolean(value?.endsWith('d'))));
+    custom.setAttribute('aria-checked',String(method==='custom'));custom.style.background=method==='custom'?'#b7d6f3':'';
+    if(document.activeElement!==customInput)customInput.value=String(customValue);
+    beat.title=timing.beatLabel || 'quarter beat';beat.textContent=timing.beatLabel || 'quarter beat';customInput.title=`Duration in ${timing.beatLabel || 'quarter beat'}s`;
+    timed.disabled=Boolean(timing.reason);timed.title=timing.reason || 'Hold a key or the rest button to measure duration';timed.setAttribute('aria-label',timed.title);timed.setAttribute('aria-checked',String(method==='timed'));timed.style.background=method==='timed'?'#b7d6f3':'';
     dot.style.background=value?.endsWith('d') ? '#b7d6f3' : '';
     for (const [duration, button] of controls) {
       const label = `${LABELS[duration]} ${mode}`;
       button.setAttribute('aria-label', label); button.title = label;
-      button.setAttribute('aria-pressed', String(duration === value));
-      button.style.background = duration === value ? '#b7d6f3' : '';
-      button.style.boxShadow = duration === value ? 'inset 0 0 0 2px #1769aa' : '';
+      const selected=method==='standard' && duration===value;
+      button.setAttribute('aria-pressed', String(selected));button.setAttribute('aria-checked',String(selected));
+      button.style.background = selected ? '#b7d6f3' : '';
+      button.style.boxShadow = selected ? 'inset 0 0 0 2px #1769aa' : '';
       if (currentMode !== mode) button.replaceChildren(renderDurationNotation(duration, mode));
     }
     currentMode = mode;
   }
-  return { element, update };
+  return { element, update, customValue:()=>customInput.value, customInput };
 }

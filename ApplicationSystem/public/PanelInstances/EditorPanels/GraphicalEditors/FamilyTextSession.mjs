@@ -25,8 +25,9 @@ export async function createFamilyTextSession({ filePath, host, textarea, bytes,
     if (replacement) { replacement = null; onReplacementCleared?.('edited'); }
     version++; dirty = true; publish();
   };
-  const save = async (target = filePath) => {
+  const performSave = async (target = filePath, copy = false) => {
     if (!isActive() || saving) return false;
+    if (copy && sameDocumentPath(target, filePath)) throw Error('Choose a different path for the copy.');
     if (!dirty && !replacement && revision !== null && sameDocumentPath(target, filePath) && read() === persistedDisplay) return true;
     prepareSave?.();
     const selected = replacement, textSnapshot = read(), content = selected ? selected.base64 : textSnapshot, savedVersion = version;
@@ -38,10 +39,13 @@ export async function createFamilyTextSession({ filePath, host, textarea, bytes,
       const nextRevision = await documentRevision(data);
       const same = sameDocumentPath(target, filePath);
       const result = await saveDocumentRevision({ path:target, ...(same ? { sourcePath:filePath } : {}), content:selected ? content : encoded.content, encoding:selected ? 'base64' : 'utf8', bom:encoded?.bom || false }, same ? revision : null, {
-        canInteract:isActive,
+        canInteract:copy ? () => false : isActive,
         onReload:createGraphicalReload(filePath, () => host),
       });
-      if (result.savedCopy || result.reloaded || result.notSaved) return false;
+      if (result.savedCopy || result.reloaded || result.notSaved) {
+        if (copy && result.notSaved) throw Error('The destination already exists or the copy could not be saved. Choose a new path.');
+        return false;
+      }
       if (same) {
         revision = nextRevision;
         format = inspectFamilyTextBytes(data);
@@ -59,11 +63,13 @@ export async function createFamilyTextSession({ filePath, host, textarea, bytes,
         try { onSaved?.({ content, clean:!dirty }); }
         catch (error) { console.error('Document saved, but its editor could not refresh:', error); }
       }
-      return same && !dirty;
+      return copy ? true : same && !dirty;
     } finally { saving = false; }
   };
+  const save = target => performSave(target);
+  const saveCopy = target => performSave(target, true);
   const session = {
-    filePath, save, isActive, isDirty:() => dirty, isSaving:() => saving, getContent, formatError:() => format.error,
+    filePath, save, saveCopy, isActive, isDirty:() => dirty, isSaving:() => saving, getContent, formatError:() => format.error,
     selectReplacement(base64) {
       if (!isActive()) return false;
       replacement = { base64, previousDirty:replacement?.previousDirty ?? dirty };

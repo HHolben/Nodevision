@@ -4,18 +4,21 @@ import { prepareRestChange } from './MidiRests.mjs';
 import { requiresSequentialInsert, prepareSequentialInsert } from './MidiSequentialInsert.mjs';
 import { resolveRest } from './MidiInferredRests.mjs';
 import { ticksForRest } from './MidiRests.mjs';
+import { splitCustomDuration } from './MidiTempo.mjs';
 
 export function createMidiRestCommands(context, actions) {
   const { selection, selectionSnapshot, cursorSnapshotAt, restoreSelection, renderSheetMusic,
     refreshNoteHighlights, scrollCaretIntoView, syncMidiDirty, syncMIDIToolbarState, reportMidiEditError, rebuildScoreView, stopPlayback } = actions;
   function selectedRests() { return [...selection.state.ids].map(id=>resolveRest(context.midiDocument,id)).filter(Boolean); }
-  function insertRest() {
+  function insertRest(value=null) {
     if (!context.trackVisibility.isVisible(context.scoreTrack) || !context.insertionCursor) return;
     try {
       const before = selectionSnapshot(), start = context.insertionCursor.tick;
-      const notation=context.entryDuration || 'q', duration=actions.durationTicks(notation), channel=context.insertionCursor.channel ?? 0;
+      const notation=typeof value==='string'?value:context.entryDuration || 'q', duration=typeof value==='number'?value:actions.durationTicks(notation), channel=context.insertionCursor.channel ?? 0;
+      const symbols=typeof value==='number'?splitCustomDuration(duration,context.midiDocument.division,context.midiDocument,start):[notation];
       const sequential=requiresSequentialInsert(context.midiDocument,context.scoreTrack,start,duration);
-      const change = sequential ? prepareSequentialInsert(context.midiDocument,context.scoreTrack,{tick:start,duration,notation,channel}) : prepareRestChange(context.midiDocument, [{track:context.scoreTrack,tick:start,duration:notation,channel}]);
+      let at=start;const specs=symbols.map(symbol=>{const spec={track:context.scoreTrack,tick:at,duration:symbol,channel};at+=ticksForRest(context.midiDocument,symbol);return spec;});
+      const change = sequential ? prepareSequentialInsert(context.midiDocument,context.scoreTrack,{tick:start,duration,notation:symbols,channel}) : prepareRestChange(context.midiDocument,specs);
       if (sequential && context.playbackState.status!=='stopped') stopPlayback({resetIndex:false,rerender:false});
       const tick = start + duration;
       const rank = context.midiDocument.noteOrder.insertionRank({track:context.scoreTrack,id:-1,on:{tick,order:-Infinity}});

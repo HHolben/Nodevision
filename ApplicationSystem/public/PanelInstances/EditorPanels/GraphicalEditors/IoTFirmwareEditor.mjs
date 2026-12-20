@@ -2,6 +2,8 @@
 import { createBaseLayout, fetchArrayBuffer, ensureNodevisionState, resetEditorHooks } from './FamilyEditorCommon.mjs';
 import { createFamilyTextSession } from './FamilyTextSession.mjs';
 import { readIoTDocument, writeIoTDocument } from './IoTDocument.mjs';
+import { showTemplateFormDialog } from '/TemplateSystem/TemplateFormDialog.mjs';
+import { mountIoTWebPagePanel } from './IoTWebPagePanel.mjs';
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -46,13 +48,31 @@ export async function renderEditor(filePath, container) {
   const saveBoard = element('button', 'Apply board'); saveBoard.type = 'button';
   const message = element('div'); message.setAttribute('role', 'status');
   hardware.append(heading, note, field('Board', board), saveBoard, list, field('Pin name', name), field('GPIO', gpio), field('Direction', direction), assign, message);
-  body.append(hardware, element('h3', 'Source code'), source);
+  const sourceHeading = element('h3', 'Source code');
+  body.append(hardware, sourceHeading, source);
 
   const session = await createFamilyTextSession({ filePath, host: container, textarea: source, bytes, mode: 'IoTFirmwareEditing' });
+  const saveCopy = element('button', 'Save Copy…'); saveCopy.type = 'button';
+  hardware.prepend(saveCopy);
+  saveCopy.addEventListener('click', async () => {
+    const extension = filePath.toLowerCase().endsWith('.nodevision.iot.ino') ? '.nodevision.iot.ino' : '.nodevision.iot.cpp';
+    const result = await showTemplateFormDialog({ form: { fields: [] } }, {
+      title: 'Save IoT Firmware Copy', description: 'Choose a new Notebook-relative path. Existing files will not be overwritten.',
+      includeFilename: true, defaultFilename: filePath.slice(0, -extension.length) + ' copy' + extension, confirmText: 'Save Copy',
+    });
+    if (!result) return;
+    try {
+      if (!result.filename.toLowerCase().endsWith(extension)) throw Error(`The copy must end with ${extension}.`);
+      if (!await session.saveCopy(result.filename)) throw Error('The editor is no longer active or another save is in progress.');
+      status.textContent = `Saved a copy to ${result.filename}. The original editor remains open.`;
+    } catch (error) { status.textContent = `Save copy failed: ${error.message}`; }
+  });
   status.textContent = session.formatError() || 'Source loaded. Changes are saved with the document.';
   if (session.formatError()) source.readOnly = true;
 
   function updateSource(next) {
+    if (!session.isActive()) throw Error('The owning editor is no longer active.');
+    if (session.formatError()) throw Error(session.formatError());
     if (next === source.value) return;
     // Replace only the changed span: whole-text insertText corrupts redo in some browsers.
     const previous = source.value;
@@ -99,7 +119,8 @@ export async function renderEditor(filePath, container) {
   }
   saveBoard.addEventListener('click', () => apply(model => { model.board = board.value || null; }));
   assign.addEventListener('click', () => apply(model => { model.pins.push({ name: name.value.trim(), gpio: Number(gpio.value), direction: direction.value }); }));
-  source.addEventListener('input', refresh);
+  const web = mountIoTWebPagePanel({ before: sourceHeading, source, updateSource });
+  source.addEventListener('input', () => { refresh(); web.refresh(); });
   refresh();
-  return session;
+  return { ...session, destroy() { web.destroy(); session.destroy(); } };
 }

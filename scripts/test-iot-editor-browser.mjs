@@ -13,6 +13,7 @@ await fs.mkdir(context.notebookDir, { recursive: true });
 await fs.mkdir(context.userSettingsDir, { recursive: true });
 await fs.writeFile(path.join(context.notebookDir, 'LEDController.nodevision.iot.ino'), '// handwritten\nvoid setup() {}\nvoid loop() {}\n');
 await fs.writeFile(path.join(context.notebookDir, 'Second.nodevision.iot.cpp'), '// second source\nint main() { return 0; }\n');
+await fs.writeFile(path.join(context.notebookDir, 'Taken.nodevision.iot.ino'), '// existing file\n');
 const app = express();
 app.use(express.json({ limit: '50mb' }));
 app.get('/', (_request, response) => response.type('html').send('<div class="panel-cell" id="cell"><div id="editor" style="height:650px"></div></div><pre id="result">RUNNING</pre><script type="module" src="/scripts/iot-editor-browser.mjs"></script>'));

@@ -39,8 +39,8 @@
   check(Math.abs(panelRect.bottom-pianoRect.bottom-4)<1,'piano reaches the panel bottom at '+height);
   check(white.height>previousHeight,'keys grow with the panel height');previousHeight=white.height;
  }
- mode.click();for(let i=0;i<100&&window.NodevisionMIDITools.getCompositionMode()!=='rest';i++)await pause(20);check(window.NodevisionMIDITools.getCompositionMode()==='rest'&&key(60).disabled,'moved mode control disables keys');
- mode.click();for(let i=0;i<100&&window.NodevisionMIDITools.getCompositionMode()!=='note';i++)await pause(20);check(window.NodevisionMIDITools.getCompositionMode()==='note'&&!key(60).disabled,'moved mode control restores keys');
+ mode.click();for(let i=0;i<100&&window.NodevisionMIDITools.getCompositionMode()!=='rest';i++)await pause(20);await frame();await frame();check(window.NodevisionMIDITools.getCompositionMode()==='rest'&&panel.querySelector('[data-midi-rest-button]')&&!key(60),'rest mode replaces the keyboard');
+ mode.click();for(let i=0;i<100&&window.NodevisionMIDITools.getCompositionMode()!=='note';i++)await pause(20);await frame();await frame();check(window.NodevisionMIDITools.getCompositionMode()==='note'&&!key(60).disabled,'moved mode control restores keys');
  check(notes().length===0,'initial editor empty');down().click();await frame();check(key(48),'octave down shifts range');check(notes().length===0,'octave button does not insert');
  press(key(48));check(notes().length===1&&notes()[0].on.data[1]===48,'visible key inserts the shifted pitch in the editor');
  root.focus();root.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}));check(notes().length===0,'editor undo restores the score');

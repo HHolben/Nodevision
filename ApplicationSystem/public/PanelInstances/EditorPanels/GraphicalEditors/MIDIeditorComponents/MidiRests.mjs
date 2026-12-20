@@ -1,6 +1,6 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiRests.mjs
 // This module represents authored rests as versioned track metadata whose event tick and payload are the canonical timing and notation state. It validates track-local, non-ripple transactions and leaves unrelated MIDI events untouched.
-import { RHYTHMS } from './MidiRhythmValues.mjs';
+import { NOTATION_RHYTHMS } from './MidiRhythmValues.mjs';
 
 const prefix = 'Nodevision:notation:1:rest:';
 const suppressedPrefix = 'Nodevision:notation:1:silence:';
@@ -15,12 +15,12 @@ function decode(doc, event) {
   const text = String.fromCharCode(...data.slice(4));
   const suppressed = text.startsWith(suppressedPrefix), start = suppressed ? suppressedPrefix : prefix;
   if (!text.startsWith(start)) return null;
-  const match = /^(wd|w|hd|h|qd|q|8d|8|16d|16):(0|[1-9]|1[0-5])$/.exec(text.slice(start.length));
+  const match = /^(wd|w|hd|h|qd|q|8d|8|16d|16|32d|32|64d|64|128d|128|256d|256):(0|[1-9]|1[0-5])$/.exec(text.slice(start.length));
   if (!match || !Number.isSafeInteger(ticksForRest(doc, match[1]))) return null;
   return { duration:match[1], channel:Number(match[2]), suppressed };
 }
 export function ticksForRest(doc, duration) {
-  const beats = RHYTHMS.find(([name]) => name === duration)?.[1];
+  const beats = NOTATION_RHYTHMS.find(([name]) => name === duration)?.[1];
   const ticks = beats * doc.division;
   return !(doc.division & 0x8000) && Number.isSafeInteger(ticks) && ticks > 0 ? ticks : NaN;
 }

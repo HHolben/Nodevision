@@ -1,4 +1,5 @@
 // Conservative, versioned source metadata for the IoT editor. All other source is opaque.
+import { maskIoTPage } from './IoTPageSource.mjs';
 const MARKER = '@nodevision-iot';
 const LINE = /^\/\/ @nodevision-iot-v1 ([A-Za-z0-9+/=]+)(?=\r?$)/gm;
 const INPUT_PINS = new Set([16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]);
@@ -38,9 +39,9 @@ function encode(model) {
 
 export function readIoTDocument(source) {
   if (typeof source !== 'string') throw Error('Source must be text.');
-  const matches = [...source.matchAll(LINE)];
+  const masked = maskIoTPage(source), matches = [...masked.matchAll(LINE)];
   // Refuse unknown versions, damaged markers and duplicates rather than overwrite them.
-  if ((source.match(/@nodevision-iot/g) || []).length !== matches.length || matches.length > 1) {
+  if ((masked.match(/@nodevision-iot/g) || []).length !== matches.length || matches.length > 1) {
     throw Error('Malformed, duplicated, or unsupported IoT metadata. Source has not been changed.');
   }
   if (!matches.length) return { model: emptyIoTDocument(), present: false };
@@ -61,7 +62,10 @@ export function writeIoTDocument(source, model) {
   const existing = readIoTDocument(source);
   if (existing.present && JSON.stringify(existing.model) === JSON.stringify(model)) return source;
   const line = `// ${MARKER}-v1 ${encode(model)}`;
-  if (existing.present) return source.replace(LINE, line);
+  if (existing.present) {
+    const match = [...maskIoTPage(source).matchAll(LINE)][0];
+    return source.slice(0, match.index) + line + source.slice(match.index + match[0].length);
+  }
   const newline = source.includes('\r\n') ? '\r\n' : source.includes('\r') && !source.includes('\n') ? '\r' : '\n';
   return source + (source && !/[\r\n]$/.test(source) ? newline : '') + line + newline;
 }

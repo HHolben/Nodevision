@@ -12,7 +12,7 @@ function ensureKeyStyles() {
   if (document.getElementById('nv-midi-piano-key-styles')) return;
   const style=document.createElement('style');style.id='nv-midi-piano-key-styles';
   style.textContent=`.nv-midi-piano-key:not(:disabled):hover{filter:brightness(1.16)}
-.nv-midi-piano-key:not(:disabled):active,.nv-midi-piano-key[data-midi-sounding="true"]{filter:brightness(.8);transform:translateY(2px)}
+.nv-midi-piano-key[data-midi-sounding="true"]{background:#ffd700!important;color:#111!important;filter:none!important}
 .nv-midi-piano-key:focus-visible{outline:2px solid #1769aa;outline-offset:-3px;z-index:4!important}`;
   document.head.appendChild(style);
 }

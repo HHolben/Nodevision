@@ -20,6 +20,7 @@ function markup() {
   </style><header><h2>MIDI · Virtual Keyboard Appearance</h2><button type="button" data-close aria-label="Close MIDI keyboard appearance settings">Close</button></header>
   <p>Pitch colors are a visual convention. Changes apply immediately and do not change MIDI files.</p>
   <label>Color scheme <select data-scheme><option value="traditional">Traditional</option><option value="spectrum">Spectrum</option><option value="custom">Custom</option></select></label>
+  <label data-spectrum><input type="checkbox" data-spectrum-opacity> Fade lower spectrum octaves against a light key base</label>
   <section data-custom><h3>Pitch-class colors</h3><div class="nv-midi-colors">${order.map(index=>`<label>${PITCH_CLASSES[index]} <input type="color" data-pitch-class="${index}" aria-label="${PITCH_CLASSES[index]} color"></label>`).join('')}</div>
   <label><input type="checkbox" data-octave-brightness> Adjust brightness by octave</label>
   <div class="nv-midi-brightness"><label>Minimum brightness <input type="number" min="20" max="80" step="1" data-min-brightness> %</label><label>Maximum brightness <input type="number" min="20" max="80" step="1" data-max-brightness> %</label></div></section>
@@ -34,6 +35,7 @@ export function openMidiKeyboardAppearance() {
   let prefs=readMidiAppearance(), writing=false;
   const scheme=root.querySelector('[data-scheme]'), custom=root.querySelector('[data-custom]'), preview=root.querySelector('[data-preview]');
   const toggle=root.querySelector('[data-octave-brightness]'), min=root.querySelector('[data-min-brightness]'), max=root.querySelector('[data-max-brightness]'), status=root.querySelector('[data-midi-settings-status]');
+  const spectrum=root.querySelector('[data-spectrum]'),opacity=root.querySelector('[data-spectrum-opacity]');
   const colors=[...root.querySelectorAll('[data-pitch-class]')];
   function renderPreview() {
     const down=document.createElement('button'),up=document.createElement('button');down.textContent='−';up.textContent='+';
@@ -41,7 +43,7 @@ export function openMidiKeyboardAppearance() {
     down.disabled=up.disabled=true;down.tabIndex=up.tabIndex=-1;preview.setAttribute('aria-hidden','true');
   }
   function refresh() {
-    scheme.value=prefs.scheme;custom.hidden=prefs.scheme!=='custom';toggle.checked=prefs.octaveBrightness;
+    scheme.value=prefs.scheme;custom.hidden=prefs.scheme!=='custom';spectrum.hidden=prefs.scheme!=='spectrum';opacity.checked=prefs.spectrumOctaveOpacity;toggle.checked=prefs.octaveBrightness;
     min.value=prefs.minBrightness;max.value=prefs.maxBrightness;min.disabled=max.disabled=!prefs.octaveBrightness;
     for (const input of colors) input.value=prefs.colors[Number(input.dataset.pitchClass)];
     renderPreview();
@@ -55,6 +57,7 @@ export function openMidiKeyboardAppearance() {
     const target=event.target;
     if (target===scheme) commit({...prefs,scheme:scheme.value});
     else if (target===toggle) commit({...prefs,octaveBrightness:toggle.checked});
+    else if (target===opacity) commit({...prefs,spectrumOctaveOpacity:opacity.checked});
   });
   root.addEventListener('input',event=>{
     const target=event.target;

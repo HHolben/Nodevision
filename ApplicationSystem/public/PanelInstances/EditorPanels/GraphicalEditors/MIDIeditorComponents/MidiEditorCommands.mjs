@@ -10,6 +10,7 @@ import { orderedMusicalEvents, resolveRest } from './MidiInferredRests.mjs';
 import { planMidiErase } from './MidiErase.mjs';
 import { prepareRippleDelete } from './MidiRippleDelete.mjs';
 import { editMidiRange } from './MidiRangeEdits.mjs';
+import { splitCustomDuration } from './MidiTempo.mjs';
 
 const DURATION_VALUES = new Set(RHYTHMS.map(([name]) => name));
 
@@ -26,7 +27,9 @@ export function createMidiEditorCommands(context, actions) {
   function insertNote(midi = null, duration = context.entryDuration || "q") {
     if (!context.trackVisibility.isVisible(context.scoreTrack)) { reportMidiEditError(new Error('Show a track before inserting notes.')); return; }
     context.keyboardSelection = null;
-    context.entryDuration = DURATION_VALUES.has(duration) ? duration : "q";
+    const customTicks=typeof duration==='number' ? duration : null;
+    if(customTicks!==null && (!Number.isSafeInteger(customTicks)||customTicks<1)) {reportMidiEditError(Error('Invalid custom duration.'));return false;}
+    if(customTicks===null)context.entryDuration = DURATION_VALUES.has(duration) ? duration : "q";
     const baseMidi = selection.state.index >= 0 && context.currentNotesData[selection.state.index] && !context.currentNotesData[selection.state.index].rest
       ? context.currentNotesData[selection.state.index].midi
       : context.insertionPitch;
@@ -37,7 +40,8 @@ export function createMidiEditorCommands(context, actions) {
     let note;
     try {
       const chosen = selection.state.index >= 0 ? {reference: context.currentNotesData[selection.state.index].note, location:null} : cursorInsertion(context.midiDocument, context.insertionCursor);
-      const start = chosen.location?.tick ?? chosen.reference.off.tick, end = start + durationTicks(nextDuration);
+      const ticks=customTicks ?? durationTicks(nextDuration), start = chosen.location?.tick ?? chosen.reference.off.tick, end = start + ticks;
+      if(customTicks!==null)splitCustomDuration(customTicks,context.midiDocument.division,context.midiDocument,start);
       if (requiresSequentialInsert(context.midiDocument,context.scoreTrack,start,end-start)) {
         const before=selectionSnapshot(), after={ids:[],primary:null,anchor:null,cursor:null};
         const change=prepareSequentialInsert(context.midiDocument,context.scoreTrack,{tick:start,duration:end-start,channel:chosen.location?.channel ?? (chosen.reference.on.data[0]&15),pitch:Math.round(nextMidi),velocity:chosen.reference?.on.data[2] ?? 100});
@@ -47,11 +51,11 @@ export function createMidiEditorCommands(context, actions) {
         after.cursor={...cursorSnapshotAt(rank),tick:end}; restoreSelection(after); rebuildScoreView(); renderSheetMusic(); refreshNoteHighlights();
         context.insertionPitch=nextMidi; scrollCaretIntoView?.(); syncMidiDirty(); syncMIDIToolbarState();
         if (context.statusDiv) context.statusDiv.textContent='Inserted note and shifted later events in this track.';
-        return;
+        return true;
       }
       if (context.midiDocument.notes.some(item => item.track === context.scoreTrack && !item.on.deleted && !item.off.deleted && item.on.tick < end && item.off.tick > start)) throw Error('Insertion would overlap a sounding note; choose an empty interval.');
       if (liveRests(context.midiDocument,context.scoreTrack).some(rest => rest.tick < end && rest.tick + rest.ticks > start)) throw Error('Insertion would overlap an authored rest; delete it first.');
-      note = context.midiHistory.insert(chosen.reference, Math.round(nextMidi), durationTicks(nextDuration), selectionSnapshot(), chosen.location,
+      note = context.midiHistory.insert(chosen.reference, Math.round(nextMidi), ticks, selectionSnapshot(), chosen.location,
         note => ({ ids:[], primary:null, anchor:null, cursor:cursorSnapshotAt(context.midiDocument.noteOrder.rank(note)+1) }));
     }
     catch (err) { reportMidiEditError(err); return; }
@@ -59,13 +63,14 @@ export function createMidiEditorCommands(context, actions) {
     updateStructureView(rank, 0, [note], anchor);
     if (context.statusDiv) context.statusDiv.textContent = "Note inserted.";
     context.insertionPitch = nextMidi;
-    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('nodevision-midi-entry-duration', { detail:nextDuration }));
+    if (customTicks===null && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('nodevision-midi-entry-duration', { detail:nextDuration }));
     restoreSelection({ ids: [], primary: null, anchor: null, cursor:cursorSnapshotAt(rank+1) });
     refreshNoteHighlights();
     scrollNoteIntoView(rank, { behavior: 'auto' });
     scrollCaretIntoView?.();
     syncMidiDirty();
     syncMIDIToolbarState();
+    return true;
   }
 
   function deleteCrossTrackSelection() {

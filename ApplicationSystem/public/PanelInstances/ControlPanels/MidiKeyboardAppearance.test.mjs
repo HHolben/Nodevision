@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { SPECTRUM_COLORS, DEFAULT_MIDI_APPEARANCE, midiPitchColor, normalizeMidiAppearance, readMidiAppearance, saveMidiAppearance, USER_PREFERENCES_KEY } from './MidiKeyboardAppearance.mjs';
 
 const brightness=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).reduce((a,b)=>a+b,0);
-test('spectrum uses twelve pitch classes and increases brightness by absolute octave',()=>{
+test('spectrum uses twelve pitch classes and fades lower absolute octaves toward white',()=>{
   const spectrum={...DEFAULT_MIDI_APPEARANCE,scheme:'spectrum'};
   const middle=Array.from({length:12},(_,i)=>midiPitchColor(60+i,spectrum));
   assert.equal(new Set(middle).size,12);
@@ -17,8 +17,8 @@ test('spectrum uses twelve pitch classes and increases brightness by absolute oc
   assert.ok(rgb(c)[0]>rgb(c)[2]&&rgb(c)[1]>rgb(c)[2]);
   assert.ok(rgb(d)[1]>rgb(d)[0]&&rgb(f)[2]>rgb(f)[0]);
   for(let i=0;i<12;i++){
-    assert.ok(brightness(midiPitchColor(24+i,spectrum))<brightness(midiPitchColor(60+i,spectrum)));
-    assert.ok(brightness(midiPitchColor(60+i,spectrum))<brightness(midiPitchColor(108+i,spectrum)));
+    assert.ok(brightness(midiPitchColor(24+i,spectrum))>brightness(midiPitchColor(60+i,spectrum)));
+    assert.ok(brightness(midiPitchColor(60+i,spectrum))>brightness(midiPitchColor(108+i,spectrum)));
   }
   assert.equal(midiPitchColor(60,spectrum),midiPitchColor(60,spectrum));
   assert.equal(midiPitchColor(60,{scheme:'traditional'}),'#ffffff');

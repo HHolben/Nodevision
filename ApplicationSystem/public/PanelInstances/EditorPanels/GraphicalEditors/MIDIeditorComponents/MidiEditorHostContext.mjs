@@ -33,6 +33,7 @@ export function createMidiEditorHostContext(context, { wrapper, generation, midi
       setActiveInstance(false);
       context.cursorElement?.remove();
       if (window.NodevisionMIDITools === midiTools) delete window.NodevisionMIDITools;
+      window.dispatchEvent(new Event('nodevision-midi-context-changed'));
       publishMidiLayers();
       if (window.NodevisionState?.activeActionHandler === handleMIDIAction) {
         window.NodevisionState.activeActionHandler = null;
@@ -45,6 +46,7 @@ export function createMidiEditorHostContext(context, { wrapper, generation, midi
       window.getEditorMIDI = getEditorMIDI;
       window.saveMIDIFile = saveMIDIFile;
       window.NodevisionMIDITools = midiTools;
+      window.dispatchEvent(new Event('nodevision-midi-context-changed'));
       if (getNeedsForegroundLayout() && context.midiDocument) {
         const hostWidth = context.rendererDiv?.parentElement?.clientWidth || context.midiRoot.clientWidth || 800;
         if (Math.max(360, hostWidth - 24) !== context.scoreWidth) renderSheetMusic();

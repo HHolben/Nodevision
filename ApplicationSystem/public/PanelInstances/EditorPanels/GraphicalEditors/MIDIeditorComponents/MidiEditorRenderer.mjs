@@ -15,6 +15,7 @@ import { installTimeSignatureControls } from './MidiTimeSignatureControls.mjs';
 import { readMidiAppearance, normalizeMidiAppearance, MIDI_APPEARANCE_KEY, USER_PREFERENCES_KEY } from '../../../ControlPanels/MidiKeyboardAppearance.mjs';
 import { applyMidiScoreColors } from './MidiScoreColors.mjs';
 import { registerPanelActiveTool } from '../../../../CursorFamilies/PanelActiveTool.mjs';
+import { midiTimingAt, beatUnitLabel, customDurationTicks, quantizeHeldDuration } from './MidiTempo.mjs';
 
 // Mount and dispose a specific generation without allowing stale loads to replace a newer host.
 export function createMidiEditorRenderer(editorState, actions) {
@@ -78,6 +79,24 @@ export function createMidiEditorRenderer(editorState, actions) {
       insertMidiNote: (midi, duration) => midiCommandsActive() && editorState.compositionMode === 'note' && insertNote(midi, duration),
       setEntryDuration: duration => { if (midiCommandsActive()) { setSelectedDuration(duration); syncMIDIToolbarState(); } },
       getEntryDuration: () => midiCommandsActive() ? selectionDuration() : 'q',
+      getDurationInputMethod: () => editorState.durationInputMethod,
+      getCustomDuration: () => editorState.customDurationBeats,
+      getDurationTiming: () => {
+        const info=midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0);
+        return {...info,beatLabel:beatUnitLabel(info.meter),division:editorState.midiDocument?.division};
+      },
+      setDurationInputMethod: method => {
+        if(!midiCommandsActive() || !['standard','custom','timed'].includes(method))return false;
+        if(method==='timed' && midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0).reason)return false;
+        editorState.durationInputMethod=method;window.dispatchEvent(new Event('nodevision-midi-duration-method'));return true;
+      },
+      setCustomDuration: value => {
+        if(!midiCommandsActive())return false;
+        try {customDurationTicks(value,editorState.midiDocument,midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0).meter);editorState.customDurationBeats=Number(value);window.dispatchEvent(new Event('nodevision-midi-duration-method'));return true;}
+        catch(error){reportMidiEditError(error);return false;}
+      },
+      customDurationTicks: () => customDurationTicks(editorState.customDurationBeats,editorState.midiDocument,midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0).meter),
+      quantizeHeldDuration: ms => {const timing=midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0);if(timing.reason)throw Error(timing.reason);return quantizeHeldDuration(ms,timing.tempo,editorState.midiDocument.division);},
       getCompositionMode: () => editorState.compositionMode,
       setCompositionMode: mode => {
         if (!midiCommandsActive() || !['note','rest'].includes(mode)) return false;
@@ -85,7 +104,7 @@ export function createMidiEditorRenderer(editorState, actions) {
         window.dispatchEvent(new CustomEvent('nodevision-midi-composition-mode', {detail:mode}));
         return true;
       },
-      insertRest: () => midiCommandsActive() && insertRest(),
+      insertRest: duration => midiCommandsActive() && insertRest(duration),
       slurSelection: () => midiCommandsActive() && slurSelection(),
       deleteSelected: () => midiCommandsActive() && deleteAtCursor(false),
       backspace: () => midiCommandsActive() && backspaceNote(),
@@ -151,6 +170,7 @@ export function createMidiEditorRenderer(editorState, actions) {
     let resizeObserver = null;
     const cleanup = () => {
       loadController.abort();
+      editorState.midiTimingControlsCleanup?.();editorState.midiTimingControlsCleanup=null;
       resizeObserver?.disconnect();
       window.removeEventListener('nodevision-user-preferences-changed',appearanceChanged);
       window.removeEventListener('storage',appearanceStorageChanged);
@@ -177,6 +197,7 @@ export function createMidiEditorRenderer(editorState, actions) {
       editorState.keydownHandler = null; editorState.resizeHandler = null;
       clearRenderEventHandlers();
       if (window.NodevisionMIDITools === midiTools) delete window.NodevisionMIDITools;
+      window.dispatchEvent(new Event('nodevision-midi-context-changed'));
       if (window.getEditorMIDI === getEditorMIDI) delete window.getEditorMIDI;
       if (window.saveMIDIFile === saveMIDIFile) delete window.saveMIDIFile;
       if (window.NodevisionState?.activeActionHandler === handleMIDIAction) {

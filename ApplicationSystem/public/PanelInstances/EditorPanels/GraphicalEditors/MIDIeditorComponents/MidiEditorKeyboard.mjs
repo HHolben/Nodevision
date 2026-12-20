@@ -55,7 +55,7 @@ export function createMidiEditorKeyboard(context, actions) {
           if (replay?.kind === 'program' || replay?.kind === 'name') { context.mixerPanel?.refreshStructure(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'verses') { renderSheetMusic(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'lyric' || replay?.kind === 'melisma' || replay?.kind === 'slur') { restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
-          if (replay?.kind === 'trackEnd' || replay?.kind === 'timeSignature') { restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
+          if (replay?.kind === 'trackEnd' || replay?.kind === 'timeSignature' || replay?.kind === 'tempo') { restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); window.dispatchEvent(new Event('nodevision-midi-timing-context')); return; }
           if (replay?.kind === 'clef') { context.currentClef = resolvedClef(context.scoreTrack); renderSheetMusic(); context.midiLayers?.refresh(); syncMidiDirty(); return; }
           if (replay?.kind === 'structure') { synchronizeTracks(replay.track); return; }
           if (replay?.kind === 'visibility') { refreshTrackVisibility(); syncMidiDirty(); return; }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyIoTDocument, readIoTDocument, validateIoTDocument, writeIoTDocument } from './IoTDocument.mjs';
+import { writeIoTPage, readIoTPage } from './IoTPageSource.mjs';
 
 const model = () => ({ version: 1, board: 'esp32-dev-module', pins: [{ name: 'statusLED', gpio: 18, direction: 'output' }] });
 
@@ -53,4 +54,15 @@ test('board pin assignments reject invalid capabilities, duplicates and extra fi
   assert.throws(() => validateIoTDocument(unknown), /Unsupported/);
   const reserved = model(); reserved.pins[0].gpio = 6;
   assert.throws(() => validateIoTDocument(reserved), /not available/);
+});
+
+test('webpage contents cannot impersonate hardware metadata', () => {
+  const fake = '// @nodevision-iot-v1 e30=\n';
+  const source = writeIoTPage('', fake);
+  assert.equal(readIoTDocument(source).present, false);
+  const updated = writeIoTDocument(source, model());
+  assert.equal(readIoTPage(updated).html, fake);
+  assert.deepEqual(readIoTDocument(updated).model, model());
+  const changed = model(); changed.pins[0].gpio = 19;
+  assert.equal(readIoTPage(writeIoTDocument(updated, changed)).html, fake);
 });

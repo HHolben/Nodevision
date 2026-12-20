@@ -16,6 +16,7 @@ export function createMidiEditorCursor(context, actions) {
     return insertionBoundary(context.midiDocument, context.scoreTrack, rank, channel);
   }
   function updateInsertionCursor() {
+    if (isActive?.() && typeof window !== 'undefined' && typeof window.dispatchEvent==='function') window.dispatchEvent(new Event('nodevision-midi-timing-context'));
     if (!context.midiDocument || !context.scoreLayout || !context.rendererDiv || selection.state.ids.size || !isActive() || !context.insertionCursor) { context.cursorElement?.remove(); return; }
     const position = resolveInsertionBoundary(context.midiDocument, context.insertionCursor);
     if (!position || position.track !== context.scoreTrack) { context.cursorElement?.remove(); return; }

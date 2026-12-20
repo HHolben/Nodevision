@@ -30,7 +30,8 @@ export function prepareSequentialInsert(doc, track, {tick,duration,channel=0,pit
   if (!doc.tracks.includes(track) || !track.endEvent || doc.division&0x8000 || !Number.isSafeInteger(tick) || tick<0 || !Number.isSafeInteger(duration) || duration<1 || !Number.isInteger(channel) || channel<0 || channel>15) throw Error('Invalid insertion position or duration.');
   if (track.events.some(event=>!event.deleted && event!==track.endEvent && event.tick>track.endEvent.tick)) throw Error('Insertion cannot safely alter a track with events after its end marker.');
   if (pitch!==null && (!Number.isInteger(pitch) || pitch<0 || pitch>127 || !Number.isInteger(velocity) || velocity<1 || velocity>127)) throw Error('Invalid inserted pitch or velocity.');
-  if (pitch===null && ticksForRest(doc,notation)!==duration) throw Error('Invalid inserted rest duration.');
+  const restValues=Array.isArray(notation)?notation:[notation];
+  if (pitch===null && (!restValues.length || restValues.some(value=>!Number.isSafeInteger(ticksForRest(doc,value))) || restValues.reduce((sum,value)=>sum+ticksForRest(doc,value),0)!==duration)) throw Error('Invalid inserted rest duration.');
   const notes=doc.notes.filter(note=>note.track===track && !note.on.deleted && !note.off.deleted), rests=liveRests(doc,track,{includeSuppressed:true});
   if (notes.some(note=>note.on.tick<tick && note.off.tick>tick) || rests.some(rest=>rest.tick<tick && rest.tick+rest.ticks>tick)) throw Error('Choose a boundary outside overlapping notes and rests.');
   const paired=new Set(notes.flatMap(note=>[note.on,note.off])), leftEnds=new Set(notes.filter(note=>note.on.tick<tick && note.off.tick===tick).map(note=>note.off)), restEvents=new Set(rests.map(rest=>rest.event));
@@ -60,7 +61,8 @@ export function prepareSequentialInsert(doc, track, {tick,duration,channel=0,pit
   const originalEvents=new Map(track.events.map(event=>[event,{tick:event.tick,order:event.order,data:Array.from(event.data),deleted:!!event.deleted}]));
   const changedEvents=new Map(changes.map(item=>[item.event,item]));
   let note=null, rest=null, added;
-  if (pitch===null) { rest=makeAuthoredRest(doc,track,tick,notation,channel); added=[rest.event]; }
+  let newRests=[];
+  if (pitch===null) { let at=tick;newRests=restValues.map(value=>{const item=makeAuthoredRest(doc,track,at,value,channel);at+=ticksForRest(doc,value);return item;});rest=newRests[0];added=newRests.map(item=>item.event); }
   else {
     const on={id:doc.nextId++,tick,order:track.nextOrder++,data:[0x90|channel,pitch,velocity],deleted:true};
     const off={id:doc.nextId++,tick:tick+duration,order:track.nextOrder++,data:[0x80|channel,pitch,0],deleted:true};
@@ -82,7 +84,7 @@ export function prepareSequentialInsert(doc, track, {tick,duration,channel=0,pit
     validate(forward);
     if (!installed) {
       if (note) { observeInsertedMidiNote(doc,note); added=[note.on,note.off]; doc.notes.push(note); }
-      else doc.rests.push(rest);
+      else doc.rests.push(...newRests);
       track.events.push(...added); installed=true;
     }
     for (const item of changes) { const state=forward?item.after:item.before; item.event.tick=state.tick; if (String(item.event.data)!==String(state.data)) item.event.data=state.data.slice(); }

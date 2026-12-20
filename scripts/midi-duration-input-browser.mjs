@@ -1,0 +1,35 @@
+(async()=>{
+ const pause=ms=>new Promise(r=>setTimeout(r,ms)),frame=()=>new Promise(requestAnimationFrame),checks=[],check=(v,m)=>{if(!v)throw Error(m);checks.push(m);};
+ const form=document.querySelector('#login-form');form.elements.username.value='admin';form.elements.password.value='admin';form.requestSubmit();
+ for(let i=0;i<400&&document.querySelector('#app-shell').classList.contains('hidden');i++)await pause(25);
+ const toolbar=await import('/panels/createToolbar.mjs');await toolbar.createToolbar();
+ const workspace=await import('/panels/workspace.mjs'),cell=await workspace.replaceWorkspaceWithPanel('GraphicalEditor',{panelClass:'EditorPanel',filePath:'cursor-empty.mid'}),root=cell.querySelector('#midi-editor-root');
+ let panel;for(let i=0;i<150;i++){panel=document.querySelector('.panel-cell[data-id="VirtualMidiKeyboard"]');if(panel?.querySelector('[data-midi="60"]'))break;await pause(25);}check(!!panel?.querySelector('[data-midi="60"]'),'virtual keyboard visible');
+ const {parseMidiDocument}=await import('/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.mjs');
+ const doc=()=>parseMidiDocument(window.getEditorMIDI()),notes=()=>doc().notes,rests=()=>doc().rests.filter(r=>!r.deleted);
+ const key=(k,extra={})=>{root.focus();root.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...extra}));};
+ const timed=panel.querySelector('[data-midi-duration-method="timed"]'),custom=panel.querySelector('[data-midi-duration-method="custom"]'),amount=panel.querySelector('[data-midi-custom-duration]');
+ check(timed.disabled&&timed.title.includes('tempo')&&timed.title.includes('time signature'),'timed input explains missing metadata');
+ root.querySelector('[data-midi-tempo]').value='120';root.querySelector('[data-midi-tempo-set]').click();
+ root.querySelector('[data-midi-meter-numerator]').value='4';root.querySelector('[data-midi-meter-denominator]').value='4';root.querySelector('[data-midi-meter-set]').click();await frame();
+ check(!timed.disabled,'explicit tempo and meter enable timed input');check(root.querySelector('[data-midi-tempo]').value==='120','tempo control displays score tempo');
+ custom.click();amount.value='1.25';amount.dispatchEvent(new Event('change',{bubbles:true}));check(custom.getAttribute('aria-checked')==='true','custom duration selected');
+ const press=(element,id=1)=>element.dispatchEvent(new PointerEvent('pointerdown',{pointerId:id,button:0,bubbles:true,cancelable:true}));
+ const release=(element,id=1,type='pointerup')=>element.dispatchEvent(new PointerEvent(type,{pointerId:id,button:0,bubbles:true,cancelable:true}));
+ let pianoKey=panel.querySelector('[data-midi="60"]');press(pianoKey);check(pianoKey.dataset.midiSounding==='true'&&getComputedStyle(pianoKey).backgroundColor==='rgb(255, 215, 0)','pressed piano key is gold');release(pianoKey);
+ check(notes().length===1&&notes()[0].off.tick-notes()[0].on.tick===120,'custom 1.25 beat note retains exact ticks');check(root.querySelectorAll('[data-midi-note-tick="0"]').length>=2,'custom note has tied written segments');
+ key('z',{ctrlKey:true});check(notes().length===0,'custom note undo');key('y',{ctrlKey:true});check(notes().length===1,'custom note redo');
+ await pause(300);await frame();const mode=panel.querySelector('[data-midi-composition-mode]'),piano=panel.querySelector('[data-midi-piano]'),before=piano.getBoundingClientRect();mode.click();await pause(80);await frame();
+ let rest=panel.querySelector('[data-midi-rest-button]');check(rest&&!panel.querySelector('[data-midi="60"]'),'rest surface replaces piano');const rr=piano.getBoundingClientRect();check(Math.abs(before.width-rr.width)<1&&Math.abs(before.height-rr.height)<1,'rest surface preserves keyboard geometry '+JSON.stringify({before:before.toJSON(),after:rr.toJSON(),panel:panel.getBoundingClientRect().toJSON()}));
+ press(rest);check(rest.style.background==='rgb(255, 215, 0)','pressed rest is gold');release(rest);check(rests().length===2&&rests().reduce((s,r)=>s+r.ticks,0)===120,'custom rest uses consecutive authored rests');
+ key('z',{ctrlKey:true});check(rests().length===0,'custom rest undo is atomic');
+ mode.click();await pause(80);await frame();timed.click();check(timed.getAttribute('aria-checked')==='true'&&custom.getAttribute('aria-checked')==='false','timed selection is mutually exclusive');
+ pianoKey=panel.querySelector('[data-midi="62"]');const n=notes().length;press(pianoKey,7);check(pianoKey.dataset.midiSounding==='true'&&notes().length===n,'timed note waits while sounding');await pause(250);release(pianoKey,7);check(notes().length===n+1&&notes().at(-1).off.tick-notes().at(-1).on.tick===48,'timed note quantizes 250ms at 120 BPM');check(!pianoKey.hasAttribute('data-midi-sounding'),'gold clears on release');
+ pianoKey=panel.querySelector('[data-midi="64"]');const n2=notes().length;press(pianoKey,8);await pause(40);release(pianoKey,8,'pointercancel');check(notes().length===n2&&!pianoKey.hasAttribute('data-midi-sounding'),'pointer cancellation inserts nothing and clears key');
+ mode.click();await pause(80);await frame();rest=panel.querySelector('[data-midi-rest-button]');const count=rests().length;press(rest,9);await pause(250);release(rest,9);check(rests().length===count+1&&rests().at(-1).duration==='8','timed rest quantizes without piano audio');
+ key('z',{ctrlKey:true});check(rests().length===count,'timed rest undo');
+ mode.click();await pause(80);await frame();custom.click();amount.value='0';amount.dispatchEvent(new Event('input',{bubbles:true}));pianoKey=panel.querySelector('[data-midi="60"]');const old=notes().length;press(pianoKey,10);release(pianoKey,10);check(notes().length===old,'invalid custom duration does not insert');
+ panel.querySelector('[data-midi-duration="q"]').click();const first=panel.querySelector('[data-midi="60"]'),second=panel.querySelector('[data-midi="64"]');press(first,11);press(second,12);check(first.dataset.midiSounding==='true'&&second.dataset.midiSounding==='true','simultaneous keys remain gold');release(first,11);check(!first.hasAttribute('data-midi-sounding')&&second.dataset.midiSounding==='true','releasing one key preserves the other');release(second,12);
+ window.__nvDurationBrowser={root,panel,doc};
+ return {passed:true,checks};
+})()

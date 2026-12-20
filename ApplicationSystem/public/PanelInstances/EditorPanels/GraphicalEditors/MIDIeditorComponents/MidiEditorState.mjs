@@ -42,6 +42,8 @@ export function createMidiEditorState() {
     cursorElement: null,
     insertionPitch: 60,
     entryDuration: 'q',
+    durationInputMethod: 'standard',
+    customDurationBeats: 1.25,
     compositionMode: 'note',
     midiIsDirty: false,
     playbackTempoBpm: 120,
