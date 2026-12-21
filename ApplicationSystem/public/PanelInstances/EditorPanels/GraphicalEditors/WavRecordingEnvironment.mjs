@@ -18,7 +18,7 @@ export function createWavRecordingEnvironment({ usbDiscovery, nativeRecording, i
   const handoff = nativeRecording ? null : createHandoffRecordingCatalog();
   const catalog = Object.freeze({ list: () => [...simulatedRecordingCatalog.list().filter(item => includeSimulations || item.id === 'generator'), ...(includeSimulations ? [...(nativeRecording ? [] : [...tek.catalog.list(), ...microphone.catalog.list()]), ...rigol.catalog.list(), ...generator.catalog.list()] : []), ...media.catalog.list(), ...(usbDiscovery?.catalog.list() || []), ...(nativeRecording?.catalog.list() || []), ...(handoff?.catalog.list() || [])],
     subscribe(listener) { const a = simulatedRecordingCatalog.subscribe(listener), b = tek?.catalog.subscribe(listener), c = microphone?.catalog.subscribe(listener), d = rigol?.catalog.subscribe(listener), e = generator?.catalog.subscribe(listener), f = usbDiscovery?.catalog.subscribe(listener), g = media.catalog.subscribe(listener), h = nativeRecording?.catalog.subscribe(listener), i = handoff?.catalog.subscribe(listener); return () => { a(); b?.(); c?.(); d?.(); e?.(); f?.(); g(); h?.(); i?.(); }; } });
-  return Object.freeze({ catalog, usbEnrollmentAvailable: Boolean(usbDiscovery && usbDiscovery.enrollmentAvailable !== false && typeof usbDiscovery.enroll === 'function'), usbIdentificationAvailable: typeof usbDiscovery?.identify === 'function', get handoffConfigured() { return Boolean(nativeRecording || handoff?.catalog.list().length); },
+  return Object.freeze({ catalog, usbEnrollmentAvailable: Boolean(usbDiscovery && usbDiscovery.enrollmentAvailable !== false && typeof usbDiscovery.enroll === 'function'), usbIdentificationAvailable: typeof usbDiscovery?.identify === 'function', usbWaveformAvailable: typeof usbDiscovery?.waveform === 'function', get handoffConfigured() { return Boolean(nativeRecording || handoff?.catalog.list().length); },
     async refreshInputs() {
       // Discovery and inventory may share one sequential framed connection.
       const [mediaResult, usbResult] = await Promise.allSettled([media.refresh(), ...(usbDiscovery ? [usbDiscovery.refresh()] : [])]);
@@ -44,6 +44,11 @@ export function createWavRecordingEnvironment({ usbDiscovery, nativeRecording, i
       if (typeof usbDiscovery?.identify !== 'function') throw Error('Instrument identification is not available in this workspace.');
       if (!usbDiscovery.catalog.list().some(item => item.id === source && item.instanceId === instanceId && item.origin === 'physical' && item.availability === 'needs-enrollment')) throw Error('Select a currently detected USBTMC instrument first.');
       return usbDiscovery.identify(source, instanceId, options);
+    },
+    waveformUsbInput(source, instanceId, operation, documentId, documentRevision, options) {
+      if (typeof usbDiscovery?.waveform !== 'function') throw Error('Instrument waveform operations are unavailable.');
+      if (!usbDiscovery.catalog.list().some(item => item.id === source && item.instanceId === instanceId && item.origin === 'physical' && item.availability === 'needs-enrollment')) throw Error('Select a currently detected USBTMC instrument first.');
+      return usbDiscovery.waveform(source, instanceId, operation, documentId, documentRevision, options);
     },
     authorizeMicrophone(event, source) { return media.authorize(event, source); },
     closeOtherMicrophone(id, instanceId) { return media.closeOther(id, instanceId); },

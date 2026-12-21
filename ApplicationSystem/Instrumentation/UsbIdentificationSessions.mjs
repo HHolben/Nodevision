@@ -26,9 +26,9 @@ function diagnostic(error, item) {
   if ((error?.code === 'ENOENT' && error?.path === '/usr/bin/python3') || /worker|spawn.*python3/i.test(String(error?.message))) return 'The USBTMC communication service could not start. Check that Python 3 is installed at /usr/bin/python3 and restart Nodevision.';
   return 'Could not communicate with the USBTMC instrument. Check the USB connection, driver and device permissions.';
 }
-export function createUsbIdentificationSessions({ discovery, startOrigin = startUsbIdentificationOrigin, makeOpener = createLinuxUsbTmcEndpointOpener, timeoutMs = 8000, lifetimeMs = 120000 } = {}) {
+export function createUsbIdentificationSessions({ discovery, startOrigin = startUsbIdentificationOrigin, makeOpener = createLinuxUsbTmcEndpointOpener, timeoutMs = 8000, lifetimeMs = 120000, activeDevices = new Set() } = {}) {
   if (!discovery?.resolve || typeof startOrigin !== 'function' || typeof makeOpener !== 'function' || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60000 || !Number.isSafeInteger(lifetimeMs) || lifetimeMs < 1000) throw TypeError('Invalid USB identification dependencies.');
-  const sessions = new Map(), activeDevices = new Set(); let disposed = false;
+  const sessions = new Map(); let disposed = false;
   function lookup(id, credential) { const item = sessions.get(id); if (!item || item.credential !== credential || item.closed) throw Error('Identification session unavailable.'); return item; }
   async function close(item) { if (item.closed) return; item.closed = true; item.controller.abort(); sessions.delete(item.id); await item.origin?.close(); }
   const timer = setInterval(() => { for (const item of sessions.values()) if (Date.now() - item.created > lifetimeMs) void close(item); }, 1000); timer.unref?.();

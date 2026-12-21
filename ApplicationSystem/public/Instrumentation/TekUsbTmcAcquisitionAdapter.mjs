@@ -5,7 +5,7 @@
 import { readTekDpo2004bWaveform } from './TekDpo2000bReader.mjs';
 import { createEngineeringWaveform } from './EngineeringWaveform.mjs';
 
-export function createTekUsbTmcAcquisitionAdapter({ providerId, adapterId, runtimeId, channelId, channel, service, binding, servicePrincipal, expectedOrigin = 'physical' } = {}) {
+export function createTekUsbTmcAcquisitionAdapter({ providerId, adapterId, runtimeId, channelId, channel, service, binding, servicePrincipal, expectedOrigin = 'physical', expectedInspection } = {}) {
   if (![providerId, adapterId, runtimeId, channelId].every(value => typeof value === 'string' && value) || !/^CH[1-4]$/.test(channel || '') ||
       channelId.toUpperCase() !== channel || !['physical', 'simulated'].includes(expectedOrigin) || typeof service?.open !== 'function' || !binding || typeof binding !== 'object' || !servicePrincipal || typeof servicePrincipal !== 'object') throw TypeError('A trusted Tek endpoint binding, canonical channel and service principal are required.');
   let started = false, capture, reviewed, openedSession;
@@ -39,7 +39,7 @@ export function createTekUsbTmcAcquisitionAdapter({ providerId, adapterId, runti
       }
       (async () => {
         try {
-          const result = await readTekDpo2004bWaveform(session, { channel, signal }), wave = result.waveform;
+          const result = await readTekDpo2004bWaveform(session, { channel, signal, expectedInspection }), wave = result.waveform;
           if (signal.aborted) return;
           // The validated interval is authoritative. Its reciprocal may round one
           // representable number away from the reviewed rate (for example 4 ns).

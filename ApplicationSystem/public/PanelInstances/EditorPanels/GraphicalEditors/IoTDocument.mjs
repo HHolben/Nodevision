@@ -1,7 +1,8 @@
 // Conservative, versioned source metadata for the IoT editor. All other source is opaque.
-import { maskIoTPage } from './IoTPageSource.mjs';
+import { maskIoTGenerated } from './IoTGenerate.mjs';
+import { validateLogicShape } from './IoTLogic.mjs';
 const MARKER = '@nodevision-iot';
-const LINE = /^\/\/ @nodevision-iot-v1 ([A-Za-z0-9+/=]+)(?=\r?$)/gm;
+const LINE = /^\/\/ @nodevision-iot-v([12]) ([A-Za-z0-9+/=]+)(?=\r?$)/gm;
 const INPUT_PINS = new Set([16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]);
 const INPUT_ONLY = new Set([34, 35, 36, 39]);
 
@@ -15,10 +16,11 @@ function exactKeys(value, keys) {
 }
 
 export function validateIoTDocument(model) {
-  if (!exactKeys(model, ['version', 'board', 'pins']) || model.version !== 1 ||
-      ![null, 'esp32-dev-module'].includes(model.board) || !Array.isArray(model.pins) || model.pins.length > 16) {
+  if (model?.version === 2) validateLogicShape(model);
+  else if (!exactKeys(model, ['version', 'board', 'pins']) || model.version !== 1) {
     throw Error('Unsupported or malformed IoT metadata. Edit the source to repair it.');
   }
+  if (![null, 'esp32-dev-module'].includes(model.board) || !Array.isArray(model.pins) || model.pins.length > 16) throw Error('Invalid board or pin configuration.');
   const names = new Set(), numbers = new Set();
   for (const pin of model.pins) {
     if (!exactKeys(pin, ['name', 'gpio', 'direction']) || typeof pin.name !== 'string' ||
@@ -39,17 +41,18 @@ function encode(model) {
 
 export function readIoTDocument(source) {
   if (typeof source !== 'string') throw Error('Source must be text.');
-  const masked = maskIoTPage(source), matches = [...masked.matchAll(LINE)];
+  const masked = maskIoTGenerated(source), matches = [...masked.matchAll(LINE)];
   // Refuse unknown versions, damaged markers and duplicates rather than overwrite them.
   if ((masked.match(/@nodevision-iot/g) || []).length !== matches.length || matches.length > 1) {
     throw Error('Malformed, duplicated, or unsupported IoT metadata. Source has not been changed.');
   }
   if (!matches.length) return { model: emptyIoTDocument(), present: false };
-  const encoded = matches[0][1];
+  const encoded = matches[0][2];
   if (encoded.length > 65536 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) throw Error('Invalid IoT metadata encoding.');
   try {
     const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
     const model = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    if (model.version !== Number(matches[0][1])) throw Error('Metadata version does not match its marker.');
     validateIoTDocument(model);
     return { model, present: true };
   } catch (error) {
@@ -61,9 +64,11 @@ export function writeIoTDocument(source, model) {
   validateIoTDocument(model);
   const existing = readIoTDocument(source);
   if (existing.present && JSON.stringify(existing.model) === JSON.stringify(model)) return source;
-  const line = `// ${MARKER}-v1 ${encode(model)}`;
+  const encoded = encode(model);
+  if (encoded.length > 65536) throw Error('IoT metadata exceeds its size limit.');
+  const line = `// ${MARKER}-v${model.version} ${encoded}`;
   if (existing.present) {
-    const match = [...maskIoTPage(source).matchAll(LINE)][0];
+    const match = [...maskIoTGenerated(source).matchAll(LINE)][0];
     return source.slice(0, match.index) + line + source.slice(match.index + match[0].length);
   }
   const newline = source.includes('\r\n') ? '\r\n' : source.includes('\r') && !source.includes('\n') ? '\r' : '\n';

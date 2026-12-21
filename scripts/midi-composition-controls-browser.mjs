@@ -23,11 +23,11 @@
  await toggle();check(tools.getCompositionMode()==='rest','rest mode');
  check(panel.querySelector('[data-midi-duration="8"]').getAttribute('aria-pressed')==='true','duration survives mode change');
  check(panel.querySelector('[data-midi-duration="8"] svg').innerHTML!==noteGlyph,'rest glyph replaces note glyph');
- check(panel.querySelector('[data-midi="60"]').disabled,'piano disabled');
- clickKey(60);panel.querySelector('[data-midi-composition-mode]').dispatchEvent(new KeyboardEvent('keydown',{key:'a',code:'KeyA',bubbles:true,cancelable:true}));
+ check(panel.querySelector('[data-midi-rest-button]')&&!panel.querySelector('[data-midi="60"]'),'rest button replaces piano');
+ panel.querySelector('[data-midi-composition-mode]').dispatchEvent(new KeyboardEvent('keydown',{key:'a',code:'KeyA',bubbles:true,cancelable:true}));
  check(previews===0&&notes().length===0,'rest mode blocks audition and insertion');
  check(Array.from(new Uint8Array(window.getEditorMIDI())).join()===bytes,'switching mode does not edit score');
- const octave=panel.querySelector('[aria-label="Octave Up"]');octave.click();await frame();check(panel.querySelector('[data-midi="72"]'),'octave works in rest mode');panel.querySelector('[aria-label="Octave Down"]').click();await frame();
+ check(!panel.querySelector('[aria-label="Octave Up"]')&&!panel.querySelector('[aria-label="Octave Down"]'),'octave controls are hidden in rest mode');
  const host=root.querySelector('#vf-renderer'),cursor=host.querySelector('[data-midi-cursor]');check(cursor,'caret visible');
  const cursorRect=cursor.getBoundingClientRect(),hostRect=host.getBoundingClientRect();host.setPointerCapture=()=>{};
  const point={clientX:cursorRect.left+4,clientY:cursorRect.top+cursorRect.height/2,pointerId:5,button:0,bubbles:true};
@@ -68,7 +68,7 @@
  check(toolbarRect.bottom<=pianoRect.top&&modeRect.top>=toolbarRect.top&&modeRect.bottom<=toolbarRect.bottom,'zoom keeps the mode switch in the strip above the piano');
  check(panel.querySelector('[data-midi-composition-mode]').nextElementSibling?.dataset.midiCommand==='backspace','mode switch precedes deletion buttons');
  const piano=panel.querySelector('[data-midi-piano]'),content=piano.parentElement,contentStyle=getComputedStyle(content),available=content.clientHeight-parseFloat(contentStyle.paddingTop)-parseFloat(contentStyle.paddingBottom)-content.children[0].offsetHeight-panel.querySelector('[role="toolbar"][aria-label="Rhythmic duration"]').offsetHeight;
- check(Math.abs(piano.offsetHeight-Math.max(56,available))<=2,'piano fills the actual workspace panel height');
+ check(Math.abs(piano.offsetHeight-Math.max(0,available))<=2,'piano fills the actual workspace panel height');
  check(executePanelZoom(owner,'semantic',{action:'reset'}),'application zoom resets');await frame();await frame();
  tools.preview=originalPreview;window.__nvCompositionBrowser={root,panel,host,doc,rests,notes};return {passed:true,checks:'duration buttons, mode, keyboard suppression, rest staff entry, selection edits, history and save/reopen'};
 })()

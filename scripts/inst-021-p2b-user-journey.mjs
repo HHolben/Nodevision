@@ -112,10 +112,15 @@ try {
   let energy=0;for(let i=0;i<saved.frames;i++)energy+=Math.abs(saved.view.getInt16(saved.data.start+i*saved.align,true));assert.ok(energy>100000,'saved WAV contains non-silent samples');
   // Source channels carry different tones; their measured presence in the
   // saved bytes distinguishes real downmixing from simply copying channel 1.
-  const tone=(channel,frequency)=>{let cosine=0,sine=0;for(let i=0;i<saved.frames;i++){const sample=saved.view.getInt16(saved.data.start+i*saved.align+channel*2,true)/32768;cosine+=sample*Math.cos(2*Math.PI*frequency*i/rate);sine+=sample*Math.sin(2*Math.PI*frequency*i/rate);}return 2*Math.hypot(cosine,sine)/saved.frames;};
+  // Chromium's file-backed fake microphone can restart the one-second fixture
+  // at a different phase. Correlation over the whole recording can then cancel
+  // even when each interval contains the original signal at full amplitude.
+  // Median 100 ms estimates keep the assertion independent of those restarts.
+  const tone=(channel,frequency)=>{const window=rate/10,levels=[];for(let start=0;start+window<=saved.frames;start+=window){let cosine=0,sine=0;for(let i=0;i<window;i++){const sample=saved.view.getInt16(saved.data.start+(start+i)*saved.align+channel*2,true)/32768;cosine+=sample*Math.cos(2*Math.PI*frequency*i/rate);sine+=sample*Math.sin(2*Math.PI*frequency*i/rate);}levels.push(2*Math.hypot(cosine,sine)/window);}levels.sort((a,b)=>a-b);return levels[Math.floor(levels.length/2)];};
   const measured={left440:tone(0,440),left880:tone(0,880),...(outputChannels===2?{right440:tone(1,440),right880:tone(1,880)}:{})};
-  if(outputChannels===1){assert.ok(measured.left440>0.04&&measured.left880>0.04,`mono WAV must retain both source tones: ${JSON.stringify(measured)}`);}
-  else {assert.ok(measured.left440>0.1&&measured.right880>0.1,`stereo WAV must retain both channels: ${JSON.stringify(measured)}`);assert.ok(measured.left880<measured.left440/5&&measured.right440<measured.right880/5,`stereo WAV channels must stay distinct: ${JSON.stringify(measured)}`);}
+  const near=(actual,expected)=>Math.abs(actual-expected)<expected*.1;
+  if(outputChannels===1){assert.ok(near(measured.left440,.15)&&near(measured.left880,.15),`mono WAV must retain both source tones at their expected mixed level: ${JSON.stringify(measured)}`);}
+  else {assert.ok(near(measured.left440,.3)&&near(measured.right880,.3),`stereo WAV must retain both channels at the fixture level: ${JSON.stringify(measured)}`);assert.ok(measured.left880<measured.left440/5&&measured.right440<measured.right880/5,`stereo WAV channels must stay distinct: ${JSON.stringify(measured)}`);}
   console.log('NV_P2B_VISIBLE_JOURNEY '+JSON.stringify({seconds:3,mode:'append',channels:saved.channels,sampleRate:saved.rate,frames:saved.frames,recordEnabled:true,released:true,applied:true,saved:true,measured}));
 
 } finally {ws?.close();await stopBrowser(browser);await stopBrowser(server);await rm(temp,{recursive:true,force:true,maxRetries:8,retryDelay:200});}

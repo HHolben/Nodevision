@@ -52,6 +52,17 @@ test('structural shortcuts remove the same selected chord or the event on the ap
   assert.equal(commands.rippleDelete(backward),true);assert.equal(doc.noteOrder.count(track),1);assert.equal(doc.noteOrder.range(track,0,1)[0].on.tick,96);
  }
 });
+test('structural shortcuts remove selected chord tones and separate notes without deleting unselected notes',()=>{
+ for(const backward of [false,true]) {
+  const {doc,track,state,selection,commands}=setup(),[a,b,c]=doc.noteOrder.range(track,0,3);
+  selection.selectSingleIndex(0);assert.equal(commands.rippleDelete(backward),true);
+  assert.equal(a.on.deleted,true);assert.deepEqual([b.on.tick,b.off.tick,c.on.tick],[0,96,96]);
+  state.midiHistory.undo();assert.equal(a.on.deleted,false);assert.equal(c.on.tick,192);
+  selection.restoreSelection({ids:[a.id,c.id],primary:c.id,anchor:a.id,cursor:state.insertionCursor});assert.equal(commands.rippleDelete(backward),true);
+  assert.equal(a.on.deleted,true);assert.equal(c.on.deleted,true);assert.equal(b.on.deleted,false);assert.deepEqual([b.on.tick,b.off.tick],[0,96]);
+  state.midiHistory.undo();assert.equal(a.on.deleted,false);assert.equal(c.on.deleted,false);state.midiHistory.redo();assert.equal(a.on.deleted,true);assert.equal(b.on.deleted,false);
+ }
+});
 test('appending at the track end can extend it and history restores the original end',()=>{
  const doc=fixture(),track=doc.tracks[0],h=createMidiHistory(doc),note=doc.noteOrder.range(track,2,1)[0],end=track.endEvent.tick;
  const inserted=h.insert(note,57,96,null,{track,tick:end,channel:0}); assert.equal(inserted.on.tick,end); assert.equal(track.endEvent.tick,end+96);
@@ -159,10 +170,12 @@ test('duration commands set entry length or atomically edit selected notes and u
  const reopened=parseMidiDocument(serializeMidiDocument(doc));
  assert.deepEqual(reopened.noteOrder.range(reopened.tracks[0],0,2).map(n=>n.off.tick),[144,144]);
 });
-test('duration expansion rejects overlap while sequential insertion moves later events',()=>{
+test('duration expansion and sequential insertion move later events',()=>{
  const {doc,track,state,selection,commands}=setup();
- selection.selectSingleIndex(0); assert.throws(()=>commands.setSelectedDuration('w'),/overlap/);
- assert.equal(doc.noteOrder.range(track,0,1)[0].off.tick,96);
+ selection.selectSingleIndex(0); commands.setSelectedDuration('w');
+ assert.equal(doc.noteOrder.range(track,0,1)[0].off.tick,384);
+ assert.equal(doc.noteOrder.range(track,2,1)[0].on.tick,480);
+ state.midiHistory.undo();assert.equal(doc.noteOrder.range(track,0,1)[0].off.tick,96);
  selection.clearNoteSelection(); state.insertionCursor={...insertionBoundary(doc,track,2),tick:96};
  commands.insertNote(60,'h'); assert.equal(doc.noteOrder.count(track),4);
  assert.equal(doc.noteOrder.range(track,3,1)[0].on.tick,384);

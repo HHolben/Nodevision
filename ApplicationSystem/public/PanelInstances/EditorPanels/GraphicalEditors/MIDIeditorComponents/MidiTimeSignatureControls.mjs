@@ -14,9 +14,14 @@ export function installTimeSignatureControls(wrapper, state, actions) {
   const tempo=document.createElement('input');tempo.type='number';tempo.min='3.577';tempo.max='60000000';tempo.step='any';tempo.style.width='6em';tempo.placeholder='Not set';tempo.dataset.midiTempo='';tempo.setAttribute('aria-label','Tempo BPM at caret');tempoLabel.append(tempo);
   const setTempo=document.createElement('button');setTempo.type='button';setTempo.textContent='Set tempo';setTempo.dataset.midiTempoSet='';
   row.append(label,numerator,document.createTextNode('/'),denominator,set,tempoLabel,setTempo);wrapper.append(row);
-  const refreshTempo=()=>{if(document.activeElement===tempo)return;const value=midiTimingAt(state.midiDocument,state.insertionCursor?.tick ?? 0).tempo;tempo.value=value ? String(Number(value.toFixed(3))) : '';};
-  window.addEventListener('nodevision-midi-timing-context',refreshTempo);
-  state.midiTimingControlsCleanup=()=>window.removeEventListener('nodevision-midi-timing-context',refreshTempo);
+  const refreshTiming=()=>{
+    if(!state.midiDocument)return;
+    const tick=state.insertionCursor?.tick ?? 0,info=midiTimingAt(state.midiDocument,tick,state.midiHistory?.revision);
+    if(document.activeElement!==tempo)tempo.value=info.tempo ? String(Number(info.tempo.toFixed(3))) : '';
+    if(document.activeElement!==numerator && document.activeElement!==denominator){const value=info.meter || {numerator:4,denominator:4};numerator.value=String(value.numerator);denominator.value=String(value.denominator);}
+  };
+  window.addEventListener('nodevision-midi-timing-context',refreshTiming);
+  state.midiTimingControlsCleanup=()=>window.removeEventListener('nodevision-midi-timing-context',refreshTiming);
   row.addEventListener('focusin',event=>{
     if (event.relatedTarget && row.contains(event.relatedTarget) || !state.midiDocument) return;
     const tick=state.insertionCursor?.tick ?? 0,change=signatureChanges(state.midiDocument).filter(item=>item.tick<=tick).at(-1);

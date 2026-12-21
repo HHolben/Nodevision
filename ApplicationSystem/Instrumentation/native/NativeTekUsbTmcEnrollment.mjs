@@ -6,7 +6,7 @@ import { createTekUsbTmcAcquisitionAdapter } from '../../public/Instrumentation/
 import { createTekUsbTmcService } from '../TekUsbTmcSession.mjs';
 
 // Called only after enrollment review; no endpoint is opened during enrollment.
-export async function createNativeTekUsbTmcEnrollment({ discovery, endpointId, openEndpoint } = {}) {
+export async function createNativeTekUsbTmcEnrollment({ discovery, endpointId, openEndpoint, expectedInspection } = {}) {
   if (typeof discovery?.resolve !== 'function' || typeof endpointId !== 'string' || typeof openEndpoint !== 'function') throw TypeError('Trusted USBTMC dependencies are required.');
   const endpoint = await discovery.resolve(endpointId);
   if (endpoint.vendor !== '0699' || endpoint.product !== '039b' || endpoint.driver !== 'usbtmc' || !/^[0-9a-f]{2}$/i.test(endpoint.interfaceNumber || '') || !/^[\x20-\x7e]{1,80}$/.test(endpoint.serial || '')) throw Error('A uniquely identified supported USBTMC endpoint is required.');
@@ -43,7 +43,7 @@ export async function createNativeTekUsbTmcEnrollment({ discovery, endpointId, o
           const channelId = settings.channelIds[0], binding = bindings.get(channelId);
           if (!binding || settings.channelIds.length !== 1 || frames < 16 || frames > 100000) throw Error('A supported single channel and 16–100000 samples are required.');
           const principal = admin.createPrincipal(owner, 'Reviewed USB waveform acquisition'), transportPrincipal = admin.createPrincipal(owner, 'Reviewed USB query transport');
-          bridge = createTekUsbTmcAcquisitionAdapter({ providerId, adapterId, runtimeId, channelId, channel: channelId.toUpperCase(), service: manager, binding, servicePrincipal: transportPrincipal });
+          bridge = createTekUsbTmcAcquisitionAdapter({ providerId, adapterId, runtimeId, channelId, channel: channelId.toUpperCase(), service: manager, binding, servicePrincipal: transportPrincipal, expectedInspection });
           let review;
           try { review = service.trusted.prepareAcquisitionReview({ principal, runtimeId, adapter: bridge.adapter, onUpdate, onSamples,
             configuration: { sampleRate: settings.sampleRate, channelIds: settings.channelIds, unit: 'V', mode: 'finite', maxFrames: frames, encoding: 'float64', timing: settings.timing } }); }
@@ -58,7 +58,8 @@ export async function createNativeTekUsbTmcEnrollment({ discovery, endpointId, o
             }, revoke: () => review.revoke(),
             dispose() { if (released) return; released = true; review.dispose(); admin.disposePrincipal(principal); admin.disposePrincipal(transportPrincipal); } });
         },
-        captureMetadata(session) { const capture = bridge.getCapture(session); return { sourceDevice: 'Tektronix DPO2004B', instrumentIdentity: capture.identity, calibration: capture.waveform.calibration }; }
+        captureMetadata(session) { const capture = bridge.getCapture(session); return { sourceDevice: 'Tektronix DPO2004B', instrumentIdentity: capture.identity, calibration: capture.waveform.calibration }; },
+        captureWaveform(session) { return bridge.getCapture(session); }
       });
     }
     return Object.freeze({ catalog, createProvider,

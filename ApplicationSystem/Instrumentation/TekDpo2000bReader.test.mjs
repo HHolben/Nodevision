@@ -11,6 +11,7 @@ import { createTekWaveformDocument } from './TekWaveformDocument.mjs';
 import { channelPhysical, channelRaw } from '../public/PanelInstances/Common/Waveform/Channel.mjs';
 import { timeAt } from '../public/PanelInstances/Common/Waveform/Timing.mjs';
 import { createSampledSignalSession } from '../public/DeviceManagement/SampledSignalSession.mjs';
+import { createFakeTekReplies } from '../public/Instrumentation/FakeTekReplies.mjs';
 
 const encoder = new TextEncoder();
 const replies = () => ({ '*IDN?': 'TEKTRONIX,DPO2004B,FAKE123,1.0', 'ACQUIRE:STATE?': '0', 'ACQUIRE:NUMACQ?': '7', 'DATA:SOURCE?': 'CH1',
@@ -73,6 +74,38 @@ test('a changed acquisition during transfer is rejected', async () => {
   let count = 0; const fake = fixture({ 'ACQUIRE:NUMACQ?': () => ++count === 1 ? '7' : '8' });
   await assert.rejects(readTekDpo2004bWaveform(fake.transport, { channel: 'CH1' }), /changed during transfer/);
   await fake.transport.dispose();
+});
+
+test('CH1 preamble supplies the returned record length, timing and voltage calibration', async () => {
+  // The DPO2000B can transfer more points than the native adapter's present
+  // 100,000-point limit. This fake transfer exercises the decoder only: it does
+  // not assert that the native acquisition pipeline can deliver this record.
+  const data = createFakeTekReplies({ channel: 'CH1', sampleRate: 250000000, frames: 125000 });
+  const fake = fixture({ ...data, 'WFMOUTPRE:YOFF?': '3', 'WFMOUTPRE:YZERO?': '0.25' });
+  try {
+    const { waveform } = await readTekDpo2004bWaveform(fake.transport, { channel: 'CH1' });
+    assert.equal(waveform.frames, 125000);
+    assert.equal(waveform.calibration.xIncrement, 4e-9);
+    assert.equal(waveform.calibration.xZero, -.000125);
+    assert.equal(waveform.calibration.yOffset, 3);
+    assert.equal(waveform.calibration.yZero, .25);
+    assert.equal(waveform.volts[0], (waveform.raw[0] - 3) * .01 + .25);
+    assert.equal(waveform.volts[124999], (waveform.raw[124999] - 3) * .01 + .25);
+    assert.ok(fake.commands.every(command => command.endsWith('?')));
+  } finally { await fake.transport.dispose(); }
+});
+
+test('reader rejects a stopped acquisition whose state or selected source changes during transfer', async () => {
+  for (const [query, changed] of [['ACQUIRE:STATE?', '1'], ['DATA:SOURCE?', 'CH2']]) {
+    let count = 0;
+    const initial = query === 'ACQUIRE:STATE?' ? '0' : 'CH1';
+    const fake = fixture({ [query]: () => ++count === 1 ? initial : changed });
+    try {
+      await assert.rejects(readTekDpo2004bWaveform(fake.transport, { channel: 'CH1' }), /changed during transfer/);
+      assert.ok(fake.commands.includes('CURVE?'));
+      assert.ok(fake.commands.every(command => command.endsWith('?')));
+    } finally { await fake.transport.dispose(); }
+  }
 });
 
 test('timeouts, cancellation and disconnect close the injected transport', async () => {

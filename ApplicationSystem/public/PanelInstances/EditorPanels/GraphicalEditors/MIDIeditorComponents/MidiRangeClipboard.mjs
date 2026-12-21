@@ -49,7 +49,7 @@ export function prepareMidiRangePaste(doc,activeTrack,tick,text,visible=()=>true
     if(track.events.some(event=>!event.deleted&&[0x80,0x90].includes(event.data[0]&0xf0)&&!paired.has(event)))throw Error('Paste cannot safely use a track with unmatched MIDI notes.');
     if(doc.notes.some(n=>n.track===track&&!n.on.deleted&&!n.off.deleted&&n.on.tick<end&&n.off.tick>tick)||liveRests(doc,track).some(r=>r.tick<end&&r.tick+r.ticks>tick))throw Error('Paste destination contains musical events.');
     if(track.events.some(event=>!event.deleted&&event!==track.endEvent&&event.tick>track.endEvent.tick))throw Error('The destination track has events after its end marker.');
-    const notes=item.notes.map(n=>({...n,offset:n.offset*scale,duration:n.duration*scale})),rests=item.rests.map(r=>({...r,offset:r.offset*scale}));
+    const notes=item.notes.map(n=>({...n,offset:n.offset*scale,duration:n.duration*scale})),rests=item.rests.map(r=>({...r,offset:r.offset*scale,duration:typeof r.duration==='string' && /^t[1-9]\d*$/.test(r.duration) ? `t${Number(r.duration.slice(1))*scale}` : r.duration}));
     count+=notes.length+rests.length+item.lyrics.length+item.slurs.length;if(count>10000)throw Error('MIDI range contains too many events.');
     for(const n of notes)if(!integer(n.offset,0,length-1)||!integer(n.duration,1,length-n.offset)||!integer(n.pitch,0,127)||!integer(n.velocity,1,127)||!integer(n.channel,0,15))throw Error('Invalid copied note.');
     for(const [i,n] of notes.entries())if(notes.slice(i+1).some(other=>other.channel===n.channel&&other.pitch===n.pitch&&other.offset<n.offset+n.duration&&other.offset+other.duration>n.offset))throw Error('Copied notes overlap at the same pitch.');

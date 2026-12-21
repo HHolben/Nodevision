@@ -15,15 +15,30 @@ import { createTekUsbTmcService } from './TekUsbTmcSession.mjs';
 import { readTekDpo2004bWaveform } from './TekDpo2000bReader.mjs';
 import { createLinuxUsbTmcEndpointOpener } from './LinuxUsbTmcDescriptorOperations.mjs';
 
-async function fixture() {
+async function fixture(options = {}) {
   const dir = await mkdtemp('/tmp/nv-usbtmc-fd-'), server = createServer();
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(join(dir, 'endpoint.sock'), resolve); });
   const incoming = new Promise(resolve => server.once('connection', resolve)), peer = createConnection(join(dir, 'endpoint.sock'));
   const socket = await incoming; socket.pause();
   let child;
-  const backend = createLinuxUsbTmcFdBackend({ fd: socket._handle.fd, spawnWorker: (...args) => { child = spawn(...args); return child; } }); socket.destroy();
+  const backend = createLinuxUsbTmcFdBackend({ ...options, fd: socket._handle.fd, spawnWorker: (...args) => { child = spawn(...args); return child; } }); socket.destroy();
   return { backend, child, peer, async dispose() { peer.destroy(); await backend.close(); await new Promise(resolve => server.close(resolve)); await rm(dir, { recursive: true, force: true }); } };
 }
+
+test('only an explicitly enabled worker accepts the four fixed transfer commands', async () => {
+  const ordinary = await fixture(), setup = await fixture({ allowTransferSetup: true });
+  try {
+    const encode = command => new TextEncoder().encode(`${command}\n`), seen = [];
+    setup.peer.on('data', chunk => seen.push(chunk.toString()));
+    for (const command of ['DATA:SOURCE CH1', 'DATA:ENCDG RIBINARY', 'DATA:START 1', 'DATA:STOP 100000']) {
+      await assert.rejects(ordinary.backend.write(encode(command)), /Unauthorized/);
+      await setup.backend.write(encode(command));
+    }
+    for (const command of ['*RST', 'ACQUIRE:STATE 1', 'DATA:SOURCE CH2', 'DATA:STOP 99999', 'OUTPUT 1']) await assert.rejects(setup.backend.write(encode(command)), /Unauthorized/);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(seen.join(''), 'DATA:SOURCE CH1\nDATA:ENCDG RIBINARY\nDATA:START 1\nDATA:STOP 100000\n');
+  } finally { await ordinary.dispose(); await setup.dispose(); }
+});
 
 test('OS descriptor worker supports partial reads and query-only framed exchange', async () => {
   const f = await fixture();

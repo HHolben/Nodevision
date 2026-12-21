@@ -2,6 +2,9 @@
 // This module creates explicitly simulated WAV recording controls and reports user actions to the owning editor controller.
 import { createLiveRecordingPreview } from '/PanelInstances/Common/Waveform/Wav/LiveRecordingPreview.mjs';
 import { identificationCancelledMessage } from '/DeviceManagement/BrowserUsbIdentification.mjs';
+import { wavInstrumentStatus } from './WavInstrumentStatus.mjs';
+import { mountScopePreview } from './WavScopePreview.mjs';
+import { validateTekDpo2000bPreamble } from '/Instrumentation/TekDpo2000bWaveform.mjs';
 
 export function createWavRecordingControls(panel, recordButton, actions, selection, environment) {
   const box = document.createElement('fieldset'); box.hidden = true; box.dataset.wavRecording = 'controls';
@@ -21,6 +24,12 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   const identifyUsb = document.createElement('button'); identifyUsb.type = 'button'; identifyUsb.dataset.wavAction = 'identify-usb'; identifyUsb.textContent = 'Identify Instrument'; identifyUsb.hidden = true; box.appendChild(identifyUsb);
   const cancelIdentification = document.createElement('button'); cancelIdentification.type = 'button'; cancelIdentification.dataset.wavAction = 'cancel-identification'; cancelIdentification.textContent = 'Cancel identification'; cancelIdentification.hidden = true; box.appendChild(cancelIdentification);
   const identification = document.createElement('div'); identification.dataset.wavRecording = 'instrument-identification'; identification.setAttribute('role', 'status'); box.appendChild(identification);
+  const configureScope = document.createElement('button'); configureScope.type = 'button'; configureScope.dataset.wavAction = 'configure-waveform'; configureScope.textContent = 'Set CH1 transfer format…'; configureScope.hidden = true; configureScope.title = 'After separate review, set CH1, signed binary, and a transfer window of up to the first 100,000 points. These transfer settings persist.'; box.appendChild(configureScope);
+  const inspectScope = document.createElement('button'); inspectScope.type = 'button'; inspectScope.dataset.wavAction = 'inspect-waveform'; inspectScope.textContent = 'Inspect waveform'; inspectScope.hidden = true; box.appendChild(inspectScope);
+  const acquireScope = document.createElement('button'); acquireScope.type = 'button'; acquireScope.dataset.wavAction = 'acquire-waveform'; acquireScope.textContent = 'Acquire waveform'; acquireScope.hidden = true; box.appendChild(acquireScope);
+  const cancelScope = document.createElement('button'); cancelScope.type = 'button'; cancelScope.dataset.wavAction = 'cancel-waveform'; cancelScope.textContent = 'Cancel instrument operation'; cancelScope.hidden = true; box.appendChild(cancelScope);
+  const scopeDetails = document.createElement('p'); scopeDetails.dataset.wavRecording = 'scope-details'; scopeDetails.setAttribute('role', 'status'); box.appendChild(scopeDetails);
+  const scopeWarning = document.createElement('p'); scopeWarning.dataset.wavRecording = 'scope-warning'; scopeWarning.setAttribute('role', 'alert'); box.appendChild(scopeWarning);
   field('inputChannel', 'Input channels', '', '0', [['0', 'Signal output']]);
   field('shape', 'Signal shape', '', 'sine', [['sine', 'Sine'], ['square', 'Square'], ['silence', 'Silence'], ['constant', 'Constant']]);
   field('frequency', 'Frequency (Hz)', 'number', '440'); field('amplitude', 'Amplitude', 'number', '0.5');
@@ -38,6 +47,9 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   advanced.append(scopeInfo); box.append(advanced);
   const info = document.createElement('div'); info.dataset.wavRecording = 'status'; info.textContent = 'Choose a recording input.'; box.appendChild(info);
   const deviceStatus = document.createElement('p'); deviceStatus.dataset.wavRecording = 'device-status'; box.appendChild(deviceStatus);
+  const diagnostics = document.createElement('details'); diagnostics.dataset.wavRecording = 'device-diagnostics';
+  const diagnosticsTitle = document.createElement('summary'); diagnosticsTitle.textContent = 'Instrument diagnostics';
+  const diagnosticsText = document.createElement('p'); diagnostics.append(diagnosticsTitle, diagnosticsText); diagnostics.hidden = true; box.append(diagnostics);
   const microphoneNotice = document.createElement('p'); const inShell = Boolean(new URL(window.location.href).searchParams.get('nodevisionShell')); const microphoneHelp = inShell ? 'In Brave, open this workspace’s site controls, choose Site settings, and set Microphone to Ask or Block. Allow the recording panel when prompted.' : 'In Brave, open this workspace’s site controls, choose Site settings, and set Microphone to Ask or Block. Allow the separate Nodevision microphone window when prompted.';
   microphoneNotice.textContent = `If you previously allowed this workspace to use the microphone: ${microphoneHelp}`; microphoneNotice.hidden = true; box.appendChild(microphoneNotice);
   let microphonePermission, permissionUpdate;
@@ -63,14 +75,16 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   const attachInput = document.createElement('input'); attachInput.type = 'file'; attachInput.accept = 'application/json,.json'; attachInput.dataset.wavAction = 'import-manifest-attach'; attachInput.addEventListener('change', event => actions.attachManifest(event)); attachLabel.appendChild(attachInput); imports.appendChild(attachLabel);
   const manifestStatus = document.createElement('div'); manifestStatus.dataset.wavRecording = 'manifest-status'; imports.appendChild(manifestStatus);
   panel.appendChild(box);
-  let state = 'idle', lastSource, lastDocumentStatus = '', refreshing = false, disposed = false, pendingCandidate, identificationController;
+  let state = 'idle', lastSource, lastDocumentStatus = '', refreshing = false, disposed = false, pendingCandidate, identificationController, identifiedInstrument, scopeController, scopeInspection, disposeScopePreview;
+  function clearScope() { scopeController?.abort(); scopeInspection = null; scopeDetails.textContent = ''; disposeScopePreview?.(); disposeScopePreview = null; }
   function identificationText(result) {
     const display = value => typeof value === 'string' && value.trim() ? value : 'Not reported';
     return [['Manufacturer', result.manufacturer], ['Model', result.model], ['Serial number', result.serialNumber], ['Firmware', result.firmware], ['Connection', result.connection], ['Communication status', result.communicationStatus], ['Adapter compatibility', result.adapterCompatibility]].map(([label, value]) => `${label}: ${display(value)}`).join(' · ');
   }
   const refreshInputs = async () => {
-    if (disposed || refreshing || identificationController || state !== 'idle') return;
-    identification.textContent = '';
+    if (disposed || refreshing || identificationController || scopeController || state !== 'idle') return;
+    clearScope();
+    identification.textContent = ''; identifiedInstrument = undefined;
     refreshing = true; refreshUsb.disabled = enrollUsb.disabled = buttons.start.disabled = fields.source.disabled = true; info.textContent = 'Refreshing inputs…';
     try { const message = await environment.refreshInputs(); if (!disposed) info.textContent = message; }
     catch (error) { if (!disposed) info.textContent = error?.message || 'Input discovery failed.'; }
@@ -78,19 +92,62 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   };
   refreshUsb.addEventListener('click', refreshInputs);
   identifyUsb.addEventListener('click', async () => {
-    if (disposed || refreshing || identificationController || state !== 'idle') return;
+    if (disposed || refreshing || identificationController || scopeController || state !== 'idle') return;
     const choice = selection.sources().find(item => item.id === pendingCandidate?.id && item.instanceId === pendingCandidate.instanceId && item.origin === 'physical' && item.availability === 'needs-enrollment');
     if (!choice) { identification.textContent = 'Select a detected USBTMC instrument first.'; return; }
+    identifiedInstrument = undefined;
     const controller = new AbortController(); identificationController = controller; syncSelection();
     identification.textContent = 'Opening the separate instrument review. Approve identification there to continue.';
     try {
       const result = await environment.identifyUsbInput(choice.id, choice.instanceId, { signal: controller.signal, onStatus(message) { if (!disposed && identificationController === controller && !controller.signal.aborted) identification.textContent = message; } });
-      if (!disposed && identificationController === controller && !controller.signal.aborted && pendingCandidate?.id === choice.id && pendingCandidate.instanceId === choice.instanceId && selection.sources().some(item => item.id === choice.id && item.instanceId === choice.instanceId)) identification.textContent = identificationText(result);
+      if (!disposed && identificationController === controller && !controller.signal.aborted && pendingCandidate?.id === choice.id && pendingCandidate.instanceId === choice.instanceId && selection.sources().some(item => item.id === choice.id && item.instanceId === choice.instanceId)) { identifiedInstrument = result; identification.textContent = identificationText(result); }
     } catch (error) {
       if (!disposed && identificationController === controller) identification.textContent = controller.signal.aborted || error?.message === identificationCancelledMessage ? identificationCancelledMessage : `Instrument identification failed: ${error?.message || 'Communication unavailable.'}`;
     } finally { if (identificationController === controller) { identificationController = null; if (!disposed) syncSelection(); } }
   });
   cancelIdentification.addEventListener('click', () => identificationController?.abort());
+  async function scopeOperation(operation) {
+    if (disposed || refreshing || identificationController || scopeController || state !== 'idle') return;
+    const choice = selection.sources().find(item => item.id === pendingCandidate?.id && item.instanceId === pendingCandidate.instanceId && item.origin === 'physical' && item.availability === 'needs-enrollment');
+    if (!choice) { scopeDetails.textContent = 'Select a detected USBTMC instrument first.'; return; }
+    let owner;
+    try { owner = operation !== 'acquire' ? actions.instrumentOwner() : scopeInspection?.owner; if (!owner?.valid()) throw Error('The WAV document changed. Inspect the waveform again.'); }
+    catch (error) { scopeDetails.textContent = error.message; return; }
+    if (operation === 'acquire' && (!scopeInspection || scopeInspection.source !== choice.id || scopeInspection.instanceId !== choice.instanceId)) { scopeDetails.textContent = 'Inspect this instrument before acquisition.'; return; }
+    if (operation !== 'acquire') clearScope();
+    const controller = new AbortController(); scopeController = controller; syncSelection();
+    scopeDetails.textContent = `Opening the separate ${operation === 'inspect' ? 'waveform inspection' : operation === 'configure' ? 'transfer format' : 'waveform acquisition'} review…`;
+    try {
+      const result = await environment.waveformUsbInput(choice.id, choice.instanceId, operation, owner.documentId, owner.documentRevision, { inspectionId: scopeInspection?.result.inspectionId, signal: controller.signal, onStatus(message) { if (!disposed && scopeController === controller && !controller.signal.aborted) scopeDetails.textContent = message; } });
+      if (disposed || scopeController !== controller || controller.signal.aborted) return;
+      if (!owner.valid() || pendingCandidate?.id !== choice.id || pendingCandidate.instanceId !== choice.instanceId || !selection.sources().some(item => item.id === choice.id && item.instanceId === choice.instanceId)) throw Error('The WAV document or selected instrument changed. Inspect again.');
+      if (operation === 'configure') {
+        if (result.configured !== true || !result.previous || !result.current) throw Error('Invalid transfer configuration result.');
+        const previous = result.previous, current = result.current;
+        scopeWarning.textContent = '';
+        scopeDetails.textContent = `Transfer configured: ${current.source}, ${current.encoding}, points ${current.start}–${current.stop}. Previous transfer settings: ${previous.source}, ${previous.encoding}, points ${previous.start}–${previous.stop}. These settings persist and the previous settings are not automatically restored. Inspect the waveform before acquisition.`;
+      } else if (operation === 'inspect') {
+        if (!/^[a-f0-9]{48}$/.test(result.inspectionId || '') || !result.identity || !result.metadata) throw Error('Invalid waveform inspection result.');
+        validateTekDpo2000bPreamble(result.metadata);
+        if (result.metadata.channel !== 'CH1' || result.metadata.points > 100000) throw Error('Waveform configuration is not supported for CH1 acquisition.');
+        scopeInspection = { result, owner, source: choice.id, instanceId: choice.instanceId };
+        const m = result.metadata, name = [result.identity.manufacturer, result.identity.model, result.identity.serialNumber].filter(Boolean).join(' ');
+        scopeDetails.textContent = `${name} · CH1 · transfer points ${m.dataStart}–${m.dataStop} of ${m.recordLength} in the record · ${m.points} samples · interval ${m.xIncrement} s · first point ${m.xZero} s · ${m.encoding} ${m.bytesPerPoint * 8}-bit ${m.byteOrder} · calibration: (${m.yMultiplier} × (sample − ${m.yOffset})) + ${m.yZero} V. Select Acquire waveform and approve it separately.`;
+      } else {
+        const original = scopeInspection.result;
+        for (const key of ['recordLength','dataStart','dataStop','acquisitionState','acquisitionCount','channel','points','bytesPerPoint','encoding','format','byteOrder','pointFormat','pointOffset','xIncrement','xZero','xUnit','yMultiplier','yOffset','yZero','yUnit']) if (result.metadata?.[key] !== original.metadata[key]) throw Error('Waveform metadata changed. Inspect it again.');
+        for (const key of ['manufacturer','model','serialNumber','firmware']) if (result.identity?.[key] !== original.identity[key]) throw Error('Instrument identity changed. Inspect it again.');
+        disposeScopePreview?.(); disposeScopePreview = mountScopePreview(panel, result, original.inspectionId, owner);
+        scopeInspection = null;
+        scopeDetails.textContent = 'Released CH1 waveform is shown in the WAV editor. The calibrated preview does not alter the WAV file. Inspect again to acquire another waveform.';
+      }
+    } catch (error) { if (!disposed && scopeController === controller) { scopeDetails.textContent = `Instrument waveform ${operation} failed: ${error?.message || 'Communication unavailable.'}`; if (operation === 'configure') scopeWarning.textContent = 'Transfer settings on the selected instrument may have been partially changed and were not restored; reconnect and retry setup.'; if (operation === 'acquire') scopeInspection = null; } }
+    finally { if (scopeController === controller) { scopeController = null; if (!disposed) syncSelection(); } }
+  }
+  inspectScope.addEventListener('click', () => { void scopeOperation('inspect'); });
+  configureScope.addEventListener('click', () => { void scopeOperation('configure'); });
+  acquireScope.addEventListener('click', () => { void scopeOperation('acquire'); });
+  cancelScope.addEventListener('click', () => scopeController?.abort());
   authorizeMicrophone.addEventListener('click', async event => {
     if (disposed || refreshing || state !== 'idle') return;
     const selected = selection.snapshot(), source = selection.sources().find(item => item.id === selected.source && item.instanceId === selected.instanceId);
@@ -109,16 +166,22 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   });
   const syncSelection = () => {
     const selected = selection.snapshot(), options = selection.sources();
-    if (pendingCandidate && !options.some(item => item.id === pendingCandidate.id && item.instanceId === pendingCandidate.instanceId && item.availability === 'needs-enrollment')) pendingCandidate = null;
+    if (pendingCandidate && !options.some(item => item.id === pendingCandidate.id && item.instanceId === pendingCandidate.instanceId && item.availability === 'needs-enrollment')) { pendingCandidate = null; clearScope(); }
     const source = options.find(item => item.id === (pendingCandidate?.id || selected.source));
     authorizeMicrophone.hidden = !source?.discoveryOnly; authorizeMicrophone.disabled = state !== 'idle' || refreshing || authorizeMicrophone.hidden;
     microphoneNotice.hidden = inShell || source?.endpointKind !== 'audioinput';
     enrollUsb.hidden = !pendingCandidate || source?.origin !== 'physical' || !environment.usbEnrollmentAvailable; enrollUsb.disabled = state !== 'idle' || refreshing || enrollUsb.hidden;
     identifyUsb.hidden = !pendingCandidate || source?.origin !== 'physical' || !environment.usbIdentificationAvailable;
-    identifyUsb.disabled = identifyUsb.hidden || state !== 'idle' || refreshing || Boolean(identificationController);
+    identifyUsb.disabled = identifyUsb.hidden || state !== 'idle' || refreshing || Boolean(identificationController || scopeController);
+    const canScope = Boolean(pendingCandidate && source?.origin === 'physical' && source.id?.startsWith('usbtmc-') && environment.usbWaveformAvailable);
+    configureScope.hidden = inspectScope.hidden = acquireScope.hidden = !canScope;
+    inspectScope.disabled = !canScope || state !== 'idle' || refreshing || Boolean(identificationController || scopeController) || actions.documentReady?.() === false;
+    configureScope.disabled = inspectScope.disabled;
+    acquireScope.disabled = inspectScope.disabled || !scopeInspection || !scopeInspection.owner.valid();
+    cancelScope.hidden = !scopeController; cancelScope.disabled = !scopeController || scopeController.signal.aborted;
     cancelIdentification.hidden = !identificationController; cancelIdentification.disabled = !identificationController || identificationController.signal.aborted;
-    fields.source.disabled = state !== 'idle' || refreshing || Boolean(identificationController);
-    refreshUsb.disabled = state !== 'idle' || refreshing || Boolean(identificationController);
+    fields.source.disabled = state !== 'idle' || refreshing || Boolean(identificationController || scopeController);
+    refreshUsb.disabled = state !== 'idle' || refreshing || Boolean(identificationController || scopeController);
     fields.source.replaceChildren();
     const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Select a recording input'; placeholder.disabled = true; fields.source.append(placeholder);
     const usbNameCounts = new Map(), usbNameIndices = new Map();
@@ -136,15 +199,21 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     for (const [indices, text] of choices) { const option = document.createElement('option'); option.value = indices.join(','); option.textContent = text; fields.inputChannel.append(option); }
     fields.inputChannel.value = selected.channels.join(','); fields.channels.value = String(selected.channels.length);
     const profile = pendingCandidate ? null : environment.resolve(selected.source, selected.instanceId), scope = profile?.kind === 'scope';
-    deviceStatus.textContent = !source ? 'No recording input selected.' : browserMicrophone
+    const usbInstrument = source?.origin === 'physical' && source.id?.startsWith('usbtmc-');
+    const instrumentStatus = wavInstrumentStatus({ source, identified: identifiedInstrument, canIdentify: !identifyUsb.hidden, canEnroll: !enrollUsb.hidden, profile });
+    deviceStatus.textContent = (canScope ? 'USB instrument detected. Inspect the stopped CH1 waveform; acquisition requires a separate approval and release.' : instrumentStatus) || (!source ? 'No recording input selected.' : browserMicrophone
       ? (source.diagnostic || (source.discoveryOnly ? 'Microphone detected; authorization required.' : 'Microphone ready.'))
       : [source.origin === 'simulated' ? 'Simulated device' : 'Device origin: ' + (source.origin || 'unknown'),
       `availability: ${source.availability}`, source.connection ? `connection: ${source.connection}` : null,
       source.operation ? `device state: ${source.operation}` : null, source.authorization ? `device authorization: ${source.authorization} (acquisition review still required)` : null,
       source.adapterImplemented === true ? 'adapter implemented' : source.adapterImplemented === false ? 'no acquisition adapter' : null,
-      pendingCandidate ? 'discovery only; recording is not authorized or available' : null, source.diagnostic || null].filter(Boolean).join(' · ') + '.';
+      pendingCandidate ? 'discovery only; recording is not authorized or available' : null, source.diagnostic || null].filter(Boolean).join(' · ') + '.');
+    diagnostics.hidden = !usbInstrument || !source.diagnostic; diagnosticsText.textContent = usbInstrument ? source.diagnostic || '' : '';
     fields.inputChannel.disabled = state !== 'idle' || Boolean(pendingCandidate) || !source || !source.channels.length; buttons.start.disabled = state !== 'idle' || refreshing || !source || !profile || actions.documentReady?.() === false;
-    buttons.start.hidden = profile?.embedded === true;
+    buttons.start.hidden = profile?.embedded === true || Boolean(usbInstrument && !profile);
+    for (const key of ['stop', 'apply', 'cancel', 'undo', 'redo']) buttons[key].hidden = Boolean(usbInstrument && !profile);
+    liveCanvas.hidden = liveInfo.hidden = Boolean(usbInstrument && !profile);
+    advanced.hidden = Boolean(usbInstrument && !profile); fields.duration.closest('label').hidden = Boolean(usbInstrument && !profile);
     fields.shape.closest('label').hidden = profile?.kind !== 'generator'; fields.scopeScale.closest('label').hidden = fields.scopeRateMode.closest('label').hidden = !scope;
     fields.frequency.closest('label').hidden = fields.amplitude.closest('label').hidden = Boolean(source?.discoveryOnly || profile?.mode === 'reviewed' && profile?.kind !== 'generator');
     scopeInfo.hidden = !scope;
@@ -152,14 +221,14 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     fields.amplitude.parentNode.firstChild.nodeValue = scope ? 'Scope amplitude (V) ' : 'Amplitude ';
     buttons.start.textContent = profile?.startLabel || (profile?.mode === 'reviewed' ? 'Review acquisition' : profile?.kind === 'generator' ? 'Start virtual generator' : 'Start recording');
     if (state === 'idle' && selected.source !== lastSource && profile?.mode === 'reviewed') fields.duration.value = String(profile.defaultDuration ?? 0.1);
-    if (state === 'idle' && selected.source !== lastSource) info.textContent = !selected.source ? 'The selected recording input is unavailable. Select an available source.' : !profile ? (source?.diagnostic || 'This input has no approved acquisition adapter; compatibility is unverified.') : profile.mode === 'reviewed' ? 'Review the selected input and acquisition settings before starting.' : scope ? 'Simulated scope amplitude is in volts; choose a full-scale voltage and explicit rate mode. Multichannel capture shares one simulated acquisition.' : 'Choose generator settings and start.';
+    if (state === 'idle' && selected.source !== lastSource) info.textContent = canScope ? '' : !selected.source ? 'The selected recording input is unavailable. Select an available source.' : !profile ? (source?.diagnostic || 'This input has no approved acquisition adapter; compatibility is unverified.') : profile.mode === 'reviewed' ? 'Review the selected input and acquisition settings before starting.' : scope ? 'Simulated scope amplitude is in volts; choose a full-scale voltage and explicit rate mode. Multichannel capture shares one simulated acquisition.' : 'Choose generator settings and start.';
     if (state === 'idle' && actions.documentReady?.() === false) { lastDocumentStatus = actions.documentStatus?.() || 'The WAV document is not ready for recording.'; info.textContent = lastDocumentStatus; }
     else if (lastDocumentStatus) { if (info.textContent === lastDocumentStatus) info.textContent = profile?.mode === 'reviewed' ? 'Review the selected input and acquisition settings before starting.' : 'Choose a recording input.'; lastDocumentStatus = ''; }
     if (state === 'idle' && profile?.embedded && info.textContent === 'Complete microphone authorization in the recording panel.') info.textContent = 'Microphone authorized. Set the recording options, then choose Review recording and Continue to microphone.';
     lastSource = selected.source;
     queueMicrotask(() => { if (!disposed) actions.publish?.(fields); });
   };
-  fields.source.addEventListener('change', () => { identification.textContent = ''; const item = selection.sources().find(source => source.id === fields.source.value); void environment.closeOtherMicrophone?.(item?.id, item?.instanceId); if (item?.availability === 'needs-enrollment' && !item.discoveryOnly) { pendingCandidate = { id: item.id, instanceId: item.instanceId }; selection.clear(); syncSelection(); info.textContent = item.diagnostic || 'This input requires authorization before recording.'; return; } pendingCandidate = null; selection.select(fields.source.value); const selected = selection.snapshot(), profile = environment.resolve(selected.source, selected.instanceId); if (profile?.defaultChannels) selection.selectChannels(profile.defaultChannels); syncSelection(); });
+  fields.source.addEventListener('change', () => { clearScope(); identification.textContent = ''; identifiedInstrument = undefined; const item = selection.sources().find(source => source.id === fields.source.value); void environment.closeOtherMicrophone?.(item?.id, item?.instanceId); if (item?.availability === 'needs-enrollment' && !item.discoveryOnly) { pendingCandidate = { id: item.id, instanceId: item.instanceId }; selection.clear(); syncSelection(); info.textContent = item.id?.startsWith('usbtmc-') ? '' : (item.diagnostic || 'This input requires authorization before recording.'); return; } pendingCandidate = null; selection.select(fields.source.value); const selected = selection.snapshot(), profile = environment.resolve(selected.source, selected.instanceId); if (profile?.defaultChannels) selection.selectChannels(profile.defaultChannels); syncSelection(); });
   fields.inputChannel.addEventListener('change', () => selection.selectChannels(fields.inputChannel.value.split(',').map(Number)));
   for (const input of Object.values(fields)) if (input?.addEventListener) { input.addEventListener('input', () => actions.publish?.(fields)); input.addEventListener('change', () => actions.publish?.(fields)); }
   const unsubscribe = selection.subscribe(event => { if (event?.type === 'selected' || event?.type === 'invalidated') pendingCandidate = null; if (identificationController && (!pendingCandidate || !selection.sources().some(item => item.id === pendingCandidate.id && item.instanceId === pendingCandidate.instanceId))) identificationController.abort(); const selected = selection.snapshot(), profile = environment.resolve(selected.source, selected.instanceId); if (!selected.locked && selected.source && !selected.channels.length && profile?.defaultChannels) { selection.selectChannels(profile.defaultChannels); return; } syncSelection(); }); syncSelection();
@@ -171,8 +240,8 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     resetDefaults() { actions.open(fields); },
     prepareOpen() { actions.prepareOpen(fields); },
     show() { box.hidden = false; actions.publish?.(fields); void refreshInputs(); },
-    hide() { identificationController?.abort(); box.hidden = true; actions.publish?.(fields); },
-    mount(host) { host.append(box); box.hidden = false; actions.publish?.(fields); void refreshInputs(); return () => { if (box.parentNode === host) { identificationController?.abort(); box.hidden = true; panel.append(box); actions.publish?.(fields); } }; },
+    hide() { identificationController?.abort(); scopeController?.abort(); box.hidden = true; actions.publish?.(fields); },
+    mount(host) { host.append(box); box.hidden = false; actions.publish?.(fields); void refreshInputs(); return () => { if (box.parentNode === host) { identificationController?.abort(); scopeController?.abort(); box.hidden = true; panel.append(box); actions.publish?.(fields); } }; },
     setState(next) { state = next; for (const input of Object.values(fields)) input.disabled = state !== 'idle'; refreshUsb.disabled = state !== 'idle' || refreshing; importInput.disabled = metadataExport.disabled = attachInput.disabled = state !== 'idle'; buttons.stop.disabled = state !== 'recording'; buttons.apply.disabled = state !== 'review'; buttons.cancel.disabled = !['preparing', 'verifying', 'recording', 'review'].includes(state); buttons.undo.disabled = buttons.redo.disabled = buttons.close.disabled = state !== 'idle'; selection.setLocked(state !== 'idle'); syncSelection(); },
-    dispose() { disposed = true; identificationController?.abort(); unsubscribe(); microphonePermission?.removeEventListener?.('change', permissionUpdate); live.clear(); box.remove(); } };
+    dispose() { disposed = true; identificationController?.abort(); clearScope(); unsubscribe(); microphonePermission?.removeEventListener?.('change', permissionUpdate); live.clear(); box.remove(); } };
 }

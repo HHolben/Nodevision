@@ -2,6 +2,7 @@
 // operation is available to the browser through this catalog.
 import { createNativeUsbRecordingDiscovery } from './NativeUsbRecordingDiscovery.mjs';
 import { createBrowserUsbIdentifier } from './BrowserUsbIdentification.mjs';
+import { createBrowserUsbWaveform } from './BrowserUsbWaveform.mjs';
 
 export function createBrowserUsbRecordingDiscovery({ fetchInventory = globalThis.fetch } = {}) {
   if (typeof fetchInventory !== 'function') throw TypeError('USB inventory fetch is unavailable.');
@@ -19,5 +20,6 @@ export function createBrowserUsbRecordingDiscovery({ fetchInventory = globalThis
     return result.devices;
   } } });
   const identify = createBrowserUsbIdentifier({ fetchRequest: fetchInventory });
-  return Object.freeze({ catalog: discovery.catalog, enrollmentAvailable: false, get status() { return status; }, refresh: discovery.refresh, identify, dispose: discovery.dispose });
+  const waveform = createBrowserUsbWaveform({ fetchRequest: fetchInventory });
+  return Object.freeze({ catalog: discovery.catalog, enrollmentAvailable: false, get status() { return status; }, refresh: discovery.refresh, identify, waveform, dispose: discovery.dispose });
 }

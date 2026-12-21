@@ -73,7 +73,8 @@ try {
   const select = '[data-wav-field=source]'; await click(select); await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'End', code: 'End', windowsVirtualKeyCode: 35 }, session); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'End', code: 'End', windowsVirtualKeyCode: 35 }, session); await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }, session); await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }, session);
   const selected = await evaluate("document.querySelector('[data-wav-field=source]').value"); assert.ok(inventory.some(device => device.id === selected), 'a USB candidate can be selected');
   assert.equal(await evaluate("document.querySelector('[data-wav-action=start]').disabled"), true, 'selection does not authorize acquisition');
-  assert.match(await evaluate("document.querySelector('[data-wav-recording=device-status]').textContent"), /USBTMC driver detected/);
+  assert.match(await evaluate("document.querySelector('[data-wav-recording=device-status]').textContent"), /Instrument detected|instrument detected/);
+  assert.match(await evaluate("document.querySelector('[data-wav-recording=device-diagnostics]').textContent"), /USBTMC driver detected/);
   const identifyButton = '[data-wav-action=identify-usb]';
   await wait(`(()=>{const b=document.querySelector("${identifyButton}"); return b&&!b.hidden&&!b.disabled})()`, 'identify control');
   await click(identifyButton);
@@ -97,5 +98,20 @@ try {
   assert.match(result, /Manufacturer: TEKTRONIX/); assert.match(result, /Model: DPO2004B/); assert.match(result, /Serial number: C012345/); assert.match(result, /Firmware: CF:91.1CT FV:v1.0/);
   assert.deepEqual(operations, ['*IDN?\n', 'close']); assert.equal(`usbtmc-${selectedEndpoint}`, selected);
   assert.equal(await evaluate("document.querySelector('[data-wav-action=start]').disabled"), true, 'identification does not authorize acquisition');
+  assert.match(await evaluate("document.querySelector('[data-wav-recording=device-status]').textContent"), /acquisition requires a separate approval/i);
+  assert.equal(await evaluate("document.querySelector('[data-wav-action=start]').hidden"), true, 'unavailable USB input does not display microphone recording controls');
+  await click(select);
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 }, session);
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 }, session);
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }, session);
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }, session);
+  assert.notEqual(await evaluate("document.querySelector('[data-wav-field=source]').value"), selected, 'selecting another device switches the source');
+  assert.equal(await evaluate("document.querySelector('[data-wav-recording=instrument-identification]').textContent"), '', 'identification is not transferred to another instrument');
+  assert.doesNotMatch(await evaluate("document.querySelector('[data-wav-recording=device-status]').textContent"), /Instrument identified/);
+  const info = await evaluate("document.querySelector('[data-wav-recording=status]').textContent"), status = await evaluate("document.querySelector('[data-wav-recording=device-status]').textContent");
+  assert.doesNotMatch(info + status, /USBTMC driver detected/); // Hardware details occur only in diagnostics.
+  await refresh();
+  assert.equal(await evaluate("document.querySelector('[data-wav-recording=instrument-identification]').textContent"), '', 'refresh clears a prior identification result');
+  assert.doesNotMatch(await evaluate("document.querySelector('[data-wav-recording=device-status]').textContent"), /Instrument identified/);
   console.log('NV_P3B_USB_IDENTIFICATION', JSON.stringify({ workspace: 'ordinary WAV editor', separatedOrigin: true, untrustedClickRejected: true, crossOriginDenied: true, trustedClick: true, selectedDevice: true, idnOnly: true, closed: true, manufacturer: true, model: true, serial: true, firmware: true }));
 } finally { ws?.close(); await stopBrowser(browser); await identification.dispose(); await stopBrowser(server); await rm(temp, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 }); }

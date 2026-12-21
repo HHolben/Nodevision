@@ -7,6 +7,7 @@ import { wrappedRowItems } from './MidiWrappedRests.mjs';
 import { renderInteractiveSystems } from './MidiInteractiveSystemRenderer.mjs';
 import { applyMidiScoreColors, tagScoreNotehead } from './MidiScoreColors.mjs';
 import { drawMidiSlurs } from './MidiSlurRendering.mjs';
+import { midiTupletForTicks, attachMidiTuplet } from './MidiTuplet.mjs';
 
 // Mount visible systems and reuse the editor-owned cache for unchanged rows.
 export function createMidiScoreSystems(context, actions) {
@@ -54,8 +55,11 @@ export function createMidiScoreSystems(context, actions) {
       const indices = [];
       for (let i = row.start; i < row.end; i += 1) indices.push(i);
       const items=wrappedRowItems(context.midiDocument,context.scoreTrack,context.currentNotesData,row,rowIndex===context.scoreLayout.systems.length-1);
+      const tuplets=[];
       const notes = items.map(item => {
-        const note = item.rest ? makeVexNote({rest:true,duration:item.rest.duration},-1) : makeVexNote(context.currentNotesData[item.index],item.index);
+        const irregular=item.rest?.duration?.startsWith('t') ? midiTupletForTicks(context.midiDocument.division,item.rest.ticks) : null;
+        const note = item.rest ? makeVexNote({rest:true,duration:irregular?.duration || item.rest.duration},-1) : makeVexNote(context.currentNotesData[item.index],item.index);
+        if(irregular)tuplets.push(attachMidiTuplet(VF,note,irregular));
         if (item.index!==undefined) context.renderedNotes[item.index]=note;
         return note;
       });
@@ -66,6 +70,7 @@ export function createMidiScoreSystems(context, actions) {
         scoreProfileEnd("format", formatStart);
         const drawStart = scoreProfileStart();
         voice.draw(ctx, stave);
+        for(const tuplet of tuplets)tuplet.setContext(ctx).draw();
         const anchors=new Map(items.filter(item=>item.index!==undefined).map(item=>[context.currentNotesData[item.index].note,notes[items.indexOf(item)]]));
         const firstTick=rowIndex===0?0:context.currentNotesData[row.start]?.note.on.tick ?? 0;
         const lastTick=context.currentNotesData[row.end]?.note.on.tick ?? (context.scoreTrack?.endEvent?.tick ?? 0)+1;

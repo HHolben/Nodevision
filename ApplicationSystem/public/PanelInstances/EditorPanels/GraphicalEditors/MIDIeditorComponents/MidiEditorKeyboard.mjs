@@ -19,7 +19,7 @@ export function createMidiEditorKeyboard(context, actions) {
     invalidateNoteSystems, updateDurationSystems, refreshNoteHighlights, incrementalBatchIsPractical,
     updateStructureView, rebuildScoreView, renderSheetMusic, restoreViewportAnchor,
     reportMidiEditError, getSelectedIndices, deleteSelectedNotes,
-    backspaceNote, deleteAtCursor, rippleDelete, moveInsertionCursor, jumpInsertionCursor,
+    backspaceNote, deleteAtCursor, rippleDelete, transposeSelectedNotes, moveInsertionCursor, jumpInsertionCursor,
   } = actions;
   function registerMIDIHotkeys(filePath) {
     if (context.keydownHandler) {
@@ -31,7 +31,7 @@ export function createMidiEditorKeyboard(context, actions) {
       const target = e.target;
       const key = String(e.key || "").toLowerCase();
       const deletion=deletionIds.find(id=>matchesShortcut(e,id));
-      if (!(deletion || key === "arrowleft" || key === "arrowright" || key === "home" || key === "end" || ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y")))) return;
+      if (!(deletion || key === "arrowleft" || key === "arrowright" || key === "arrowup" || key === "arrowdown" || key === "home" || key === "end" || ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y")))) return;
       if (!isActive() || !context.midiRoot?.isConnected || window.NodevisionState?.currentMode !== "MIDIediting" || context.midiRoot.closest('[hidden], [aria-hidden="true"]')) return;
       if (target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
       if (!context.midiRoot.contains(document.activeElement)) return;
@@ -51,7 +51,7 @@ export function createMidiEditorKeyboard(context, actions) {
           const replay = context.midiHistory.lastReplay;
           if(selection && Object.hasOwn(selection,'midiRange'))context.midiRange=selection.midiRange;
           if(selection && Object.hasOwn(selection,'midiRangePasteAtCursor'))context.midiRangePasteAtCursor=selection.midiRangePasteAtCursor;
-          if (replay?.kind === 'rests' || replay?.kind === 'sequentialInsert' || replay?.kind === 'rippleDelete' || replay?.kind === 'rangePaste' || replay?.kind === 'rangeCut' || replay?.kind === 'rangeMove') { if(replay.kind.startsWith('range'))context.midiRange=selection?.midiRange || null;rebuildScoreView(); restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
+          if (replay?.kind === 'rests' || replay?.kind === 'sequentialInsert' || replay?.kind === 'rippleDelete' || replay?.kind === 'durationRipple' || replay?.kind === 'rangePaste' || replay?.kind === 'rangeCut' || replay?.kind === 'rangeMove') { if(replay.kind.startsWith('range'))context.midiRange=selection?.midiRange || null;rebuildScoreView(); restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'program' || replay?.kind === 'name') { context.mixerPanel?.refreshStructure(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'verses') { renderSheetMusic(); context.midiLayers?.refresh(); syncMidiDirty(); syncMIDIToolbarState(); return; }
           if (replay?.kind === 'lyric' || replay?.kind === 'melisma' || replay?.kind === 'slur') { restoreSelection(selection); renderSheetMusic(); syncMidiDirty(); syncMIDIToolbarState(); return; }
@@ -105,6 +105,7 @@ export function createMidiEditorKeyboard(context, actions) {
       if (e.ctrlKey || e.metaKey || e.altKey || !context.trackVisibility.isVisible(context.scoreTrack)) return;
       if (e.shiftKey && (key === 'arrowleft' || key === 'arrowright')) { e.preventDefault(); useCaretAfterNavigation(moveInsertionCursor(key === 'arrowleft' ? -1 : 1, true)); return; }
       if (e.shiftKey) return;
+      if ((key === 'arrowup' || key === 'arrowdown') && transposeSelectedNotes?.(key === 'arrowup' ? 12 : -12)) { e.preventDefault(); return; }
       if ((key === 'arrowleft' || key === 'arrowright') && useCaretAfterNavigation(moveInsertionCursor(key === 'arrowleft' ? -1 : 1))) e.preventDefault();
     };
 

@@ -8,6 +8,12 @@ const handlers = new Map();
 
 const load = (path, exportName) => async () => (await import(path))[exportName];
 const BUILTIN_HANDLER_LOADERS = Object.freeze({
+  "iot.run": load("./handlers/IoTCommands.mjs", "iotCommand"),
+  "iot.pause": load("./handlers/IoTCommands.mjs", "iotCommand"),
+  "iot.stop": load("./handlers/IoTCommands.mjs", "iotCommand"),
+  "iot.reset": load("./handlers/IoTCommands.mjs", "iotCommand"),
+  "iot.preview": load("./handlers/IoTCommands.mjs", "iotCommand"),
+  "iot.verify": load("./handlers/IoTCommands.mjs", "iotCommand"),
   "transform.grab": load("./handlers/TransformCommands.mjs", "transformCommand"),
   "midi.composition.toggleMode": load("./handlers/MidiCompositionCommands.mjs", "toggleMidiCompositionMode"),
   "midi.composition.toggleDot": load("./handlers/MidiCompositionCommands.mjs", "toggleMidiDot"),

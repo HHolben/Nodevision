@@ -76,6 +76,7 @@ function applyFileViewContext(tab) {
 function applyGraphicalEditorContext(tab) {
   const host = tab.contentElement?.querySelector?.("[data-nv-graphical-editor-root], #graphical-editor");
   if (/\.wav$/i.test(tabResourcePath(tab)) && window.__nvActivateGraphicalEditorHost?.(host, { fromTabContext: true })) return;
+  if (/\.nodevision\.iot\.(?:ino|cpp)$/i.test(tabResourcePath(tab)) && host?.__nvFamilyTextContext && window.__nvActivateGraphicalEditorHost?.(host, { fromTabContext: true })) return;
   if (host?.__nvMidiEditorContext && window.__nvActivateGraphicalEditorHost?.(host, { fromTabContext: true })) return;
   window.__nvActivateGraphicalEditorHost?.(host);
   const path = tabResourcePath(tab);

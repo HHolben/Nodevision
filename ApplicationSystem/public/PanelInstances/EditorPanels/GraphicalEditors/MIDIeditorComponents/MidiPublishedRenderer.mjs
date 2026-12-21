@@ -9,6 +9,7 @@ import { silenceSegments, interpretDuration } from './MidiRhythm.mjs';
 import { midiToVexKey } from './MidiEditorHelpers.mjs';
 import { staffPositionToMidi } from './MidiClefs.mjs';
 import { systemForTick } from './MidiSystemNavigation.mjs';
+import { midiTupletForTicks, attachMidiTuplet } from './MidiTuplet.mjs';
 
 function makeNote(entry, index, clef) {
   const duration = String(entry.duration || 'q');
@@ -53,10 +54,12 @@ export function renderPublishedScore(host, doc, visibility, width, hiddenLyrics 
         if (mark.signature) ctx.fillText(mark.signature, x - 32, stave.getYForLine(0) - 6);
       }
       for (const rest of silenceSegments(doc, staff.track, system.start, system.end)) {
-        const note = makeNote({ rest: true, duration: rest.duration }, -1, staff.clef);
+        const irregular=rest.duration?.startsWith('t') ? midiTupletForTicks(doc.division,rest.rest.ticks) : null;
+        const note = makeNote({ rest: true, duration: irregular?.duration || rest.duration }, -1, staff.clef);
         note.setStave(stave); note.addToModifierContext(new VF.ModifierContext());
+        const tuplet=attachMidiTuplet(VF,note,irregular);
         new VF.TickContext().addTickable(note).preFormat().setX(system.xForTick(rest.displayTick ?? rest.tick) - note.getAbsoluteX());
-        note.setContext(ctx).drawWithStyle();
+        note.setContext(ctx).drawWithStyle();tuplet?.setContext(ctx).draw();
       }
       const notationDuration = note => interpretDuration(note.off.tick - note.on.tick, doc.division);
       renderWrittenNotes({ doc, staff, state, layout: system, stave, ctx, vf: VF, makeVexNote: makeNote, notationDuration });

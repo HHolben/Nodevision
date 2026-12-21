@@ -39,6 +39,7 @@ export function getToolbarItemState(item, state = window.NodevisionState || {}) 
     attentionSnapshot: getEditorAttentionSnapshot(),
     conditionResolvers: window.NodevisionToolbarConditions || {},
   });
+  if (itemState.visible && item.alwaysDisabled === true) { itemState.enabled = false; itemState.disabledReason = item.disabledReason || 'Unavailable.'; }
   if (item.checkedStateKey) {
     itemState.checked = Boolean(enhancedState[item.checkedStateKey]);
   }

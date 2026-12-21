@@ -21,7 +21,7 @@ import { midiTimingAt, beatUnitLabel, customDurationTicks, quantizeHeldDuration 
 export function createMidiEditorRenderer(editorState, actions) {
   const {
     isActiveInstance, setActiveInstance, backspaceNote, clearNoteSelection,
-    clearRenderEventHandlers, deleteSelectedNotes, deleteAtCursor, rippleDelete, extractNotesForEditor, getEditorMIDI,
+    clearRenderEventHandlers, deleteSelectedNotes, deleteAtCursor, rippleDelete, transposeSelectedNotes, extractNotesForEditor, getEditorMIDI,
     handleMIDIAction, insertNote, invalidateNoteSystems, melodyCapture,
     midiCommandsActive, pauseScore, playScore, publishMidiLayers, installClipboard, insertRest, setSelectedDuration, selectionDuration, slurSelection,
     registerMIDIHotkeys, renderSheetMusic, renderVisibleSystems, reportMidiEditError,
@@ -69,6 +69,7 @@ export function createMidiEditorRenderer(editorState, actions) {
       window.NodevisionState.currentMode = "MIDIediting";
       window.NodevisionState.activeActionHandler = handleMIDIAction;
     }
+    const currentTiming=()=>midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0,editorState.midiHistory?.revision);
     const midiTools = {
       play: playScore,
       pause: pauseScore,
@@ -76,27 +77,31 @@ export function createMidiEditorRenderer(editorState, actions) {
       stop: () => stopPlayback({ resetIndex: true }),
       setTempo,
       getTempo: () => editorState.playbackTempoBpm,
-      insertMidiNote: (midi, duration) => midiCommandsActive() && editorState.compositionMode === 'note' && insertNote(midi, duration),
+      insertMidiNote: (midi, duration) => {
+        if(!midiCommandsActive() || editorState.compositionMode!=='note')return false;
+        if(typeof duration==='number' && editorState.scorePresentation==='wrapped') {editorState.scorePresentation='systems';renderSheetMusic();}
+        return insertNote(midi,duration);
+      },
       setEntryDuration: duration => { if (midiCommandsActive()) { setSelectedDuration(duration); syncMIDIToolbarState(); } },
       getEntryDuration: () => midiCommandsActive() ? selectionDuration() : 'q',
       getDurationInputMethod: () => editorState.durationInputMethod,
       getCustomDuration: () => editorState.customDurationBeats,
       getDurationTiming: () => {
-        const info=midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0);
+        const info=currentTiming();
         return {...info,beatLabel:beatUnitLabel(info.meter),division:editorState.midiDocument?.division};
       },
       setDurationInputMethod: method => {
         if(!midiCommandsActive() || !['standard','custom','timed'].includes(method))return false;
-        if(method==='timed' && midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0).reason)return false;
+        if(method==='timed' && currentTiming().reason)return false;
         editorState.durationInputMethod=method;window.dispatchEvent(new Event('nodevision-midi-duration-method'));return true;
       },
       setCustomDuration: value => {
         if(!midiCommandsActive())return false;
-        try {customDurationTicks(value,editorState.midiDocument,midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0).meter);editorState.customDurationBeats=Number(value);window.dispatchEvent(new Event('nodevision-midi-duration-method'));return true;}
+        try {customDurationTicks(value,editorState.midiDocument,currentTiming().meter);editorState.customDurationBeats=Number(value);window.dispatchEvent(new Event('nodevision-midi-duration-method'));return true;}
         catch(error){reportMidiEditError(error);return false;}
       },
-      customDurationTicks: () => customDurationTicks(editorState.customDurationBeats,editorState.midiDocument,midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0).meter),
-      quantizeHeldDuration: ms => {const timing=midiTimingAt(editorState.midiDocument,editorState.insertionCursor?.tick ?? 0);if(timing.reason)throw Error(timing.reason);return quantizeHeldDuration(ms,timing.tempo,editorState.midiDocument.division);},
+      customDurationTicks: () => customDurationTicks(editorState.customDurationBeats,editorState.midiDocument,currentTiming().meter),
+      quantizeHeldDuration: ms => {const timing=currentTiming();if(timing.reason)throw Error(timing.reason);return quantizeHeldDuration(ms,timing.tempo,editorState.midiDocument.division);},
       getCompositionMode: () => editorState.compositionMode,
       setCompositionMode: mode => {
         if (!midiCommandsActive() || !['note','rest'].includes(mode)) return false;
@@ -112,6 +117,7 @@ export function createMidiEditorRenderer(editorState, actions) {
       eraseBackward: () => midiCommandsActive() && deleteAtCursor(true),
       removeTimeForward: () => midiCommandsActive() && rippleDelete(false),
       removeTimeBackward: () => midiCommandsActive() && rippleDelete(true),
+      transposeSelectedOctave: direction => midiCommandsActive() && transposeSelectedNotes(direction>0 ? 12 : -12),
       getMouseTool: () => editorState.midiMouseTool,
       setMouseTool: tool => {
         if(!midiCommandsActive()||!['midi-compose','midi-range','midi-lyrics'].includes(tool))return false;

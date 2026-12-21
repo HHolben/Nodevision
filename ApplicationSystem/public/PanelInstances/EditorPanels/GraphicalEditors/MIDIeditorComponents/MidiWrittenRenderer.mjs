@@ -6,6 +6,7 @@ import { createMeasureBoundary } from './MidiMultiLayout.mjs';
 import { createAccidentalPlanner } from './MidiKeySignatures.mjs';
 import { tagScoreNotehead } from './MidiScoreColors.mjs';
 import { drawMidiSlurs } from './MidiSlurRendering.mjs';
+import { attachMidiTuplet } from './MidiTuplet.mjs';
 function chordNote(vf, group, clef, spelling) {
   const keys = spelling.map(item => item.key);
   const vex = new vf.StaveNote({ clef, keys, duration:group[0].duration.replace('d',''), autoStem:true });
@@ -26,8 +27,9 @@ export function renderWrittenNotes({ doc, staff, state, layout, stave, ctx, vf, 
     const entry=staff.track===state.scoreTrack ? state.currentNotesData[index] : {note,midi:note.on.data[1],duration:notationDuration(note)};
     const vex=group.length > 1 ? chordNote(vf,group,staff.clef,spelling) : makeVexNote({...entry,duration:group[0].duration,spelling:spelling[0].key,accidental:spelling[0].accidental},index,staff.clef);
     vex.setStave(stave); vex.addToModifierContext(new vf.ModifierContext());
+    const tuplet=attachMidiTuplet(vf,vex,group[0].tuplet);
     const tickContext=new vf.TickContext().addTickable(vex).preFormat().setX(0);
-    tickContext.setX(layout.xForTick(tick)-vex.getAbsoluteX()); vex.setContext(ctx).drawWithStyle();
+    tickContext.setX(layout.xForTick(tick)-vex.getAbsoluteX()); vex.setContext(ctx).drawWithStyle();tuplet?.setContext(ctx).draw();
     for (let key=0; key<group.length; key++) {
       const segment=group[key], source=segment.note, previous=drawn.get(source);
       tagScoreNotehead(vex,key,source.on.data[1]);

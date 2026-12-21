@@ -45,6 +45,11 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
   const actions = {
     documentReady() { return Boolean(doc) && !documentLoadError; },
     documentStatus() { return documentLoadError ? `Recording unavailable: ${documentLoadError}` : 'Loading the WAV document for recording…'; },
+    instrumentOwner() {
+      if (!canImport()) throw Error('Return to the intended WAV editor and finish any pending edit before inspecting the instrument.');
+      const owner = doc, revision = owner.revision;
+      return { documentId: owner.id, documentRevision: revision, valid: () => !disposed && doc === owner && owner.revision === revision && canImport() };
+    },
     publish(fields, reportFailure = false) {
       if (!shellOrigin || disposed) return;
       const selected = recordingSelection.snapshot(), profile = recordingEnvironment.resolve(selected.source, selected.instanceId);

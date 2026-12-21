@@ -23,6 +23,11 @@ test('spectrum uses twelve pitch classes and fades lower absolute octaves toward
   assert.equal(midiPitchColor(60,spectrum),midiPitchColor(60,spectrum));
   assert.equal(midiPitchColor(60,{scheme:'traditional'}),'#ffffff');
   assert.equal(midiPitchColor(61,{scheme:'traditional'}),'#111111');
+  const channel=hex=>parseInt(hex.slice(3,5),16),red=SPECTRUM_COLORS[9];
+  for(const [pitch,alpha] of [[33,.2],[45,.4],[57,.6],[69,.8],[81,1]]) {
+    assert.equal(channel(midiPitchColor(pitch,spectrum)),Math.round(255*(1-alpha)+parseInt(red.slice(3,5),16)*alpha));
+  }
+  assert.equal(midiPitchColor(33,{...spectrum,spectrumOctaveOpacity:false}),red);
 });
 test('custom pitch colors, bounds and octave switch are validated',()=>{
   const colors=[...SPECTRUM_COLORS];colors[9]='#123456';

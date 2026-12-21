@@ -3,11 +3,14 @@
 import { createLinuxUsbTmcDiscovery } from './LinuxUsbTmcDiscovery.mjs';
 import { createUsbTmcDiscoveryProvider } from './native/UsbTmcDiscoveryProvider.mjs';
 import { createUsbIdentificationSessions } from './UsbIdentificationSessions.mjs';
+import { createUsbWaveformSessions } from './UsbWaveformSessions.mjs';
 
-export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.platform, discovery, identificationOptions = {} } = {}) {
+export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.platform, discovery, identificationOptions = {}, waveformOptions = {} } = {}) {
   const backend = platform === 'linux' ? (discovery || createLinuxUsbTmcDiscovery()) : null;
   const provider = backend ? createUsbTmcDiscoveryProvider({ discovery: backend }) : null;
-  const identification = backend ? createUsbIdentificationSessions({ ...identificationOptions, discovery: backend }) : null;
+  const activeDevices = new Set();
+  const identification = backend ? createUsbIdentificationSessions({ ...identificationOptions, activeDevices, discovery: backend }) : null;
+  const waveform = backend ? createUsbWaveformSessions({ ...waveformOptions, activeDevices, discovery: backend }) : null;
   let pending = null;
   async function inventory() {
     if (!provider) throw Error('USB discovery is available on Linux only.');
@@ -51,5 +54,18 @@ export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.pl
     try { identification.cancel(req.params.id, req.cookies.nodevision_session); res.json({ ok: true }); }
     catch { res.status(404).json({ error: 'Identification session unavailable.' }); }
   });
-  return Object.freeze({ async dispose() { await identification?.dispose(); provider?.dispose(); } });
+  const waveformBase = '/api/instrumentation/usb-waveform';
+  app.post(waveformBase, guard, async (req, res) => {
+    try { if (!waveform || !req.is('application/json')) throw Error('Invalid request.'); res.json(await waveform.create(req.cookies.nodevision_session, req.body)); }
+    catch (error) { res.status(409).json({ error: String(error?.message || 'Waveform operation unavailable.').slice(0, 300) }); }
+  });
+  app.get(`${waveformBase}/:id`, guard, (req, res) => {
+    try { res.json(waveform.status(req.params.id, req.cookies.nodevision_session)); }
+    catch { res.status(404).json({ error: 'Waveform session unavailable.' }); }
+  });
+  app.post(`${waveformBase}/:id/cancel`, guard, (req, res) => {
+    try { waveform.cancel(req.params.id, req.cookies.nodevision_session); res.json({ ok: true }); }
+    catch { res.status(404).json({ error: 'Waveform session unavailable.' }); }
+  });
+  return Object.freeze({ async dispose() { await Promise.all([identification?.dispose(), waveform?.dispose()]); provider?.dispose(); } });
 }

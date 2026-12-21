@@ -1,4 +1,12 @@
 [
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Run IoT Simulation","callbackKey":"iotRun","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Pause IoT Simulation","callbackKey":"iotPause","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Stop IoT Simulation","callbackKey":"iotStop","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Reset IoT Simulation","callbackKey":"iotReset","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Preview Web Page","callbackKey":"iotPreview","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Verify IoT Logic","callbackKey":"iotVerify","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Compile IoT Firmware","modes":["IoTFirmwareEditing"],"alwaysDisabled":true,"disabledReason":"An IoT compilation backend has not been integrated."},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Flash","modes":["IoTFirmwareEditing"],"alwaysDisabled":true,"disabledReason":"Flashing requires an authorized Device Management programming provider and toolchain."},
   {
     "ToolbarCategory": "Terminal",
     "parentHeading": "Run",

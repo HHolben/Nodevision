@@ -9,6 +9,7 @@ import { requiresSequentialInsert, prepareSequentialInsert } from './MidiSequent
 import { orderedMusicalEvents, resolveRest } from './MidiInferredRests.mjs';
 import { planMidiErase } from './MidiErase.mjs';
 import { prepareRippleDelete } from './MidiRippleDelete.mjs';
+import { prepareDurationRipple } from './MidiDurationRipple.mjs';
 import { editMidiRange } from './MidiRangeEdits.mjs';
 import { splitCustomDuration } from './MidiTempo.mjs';
 
@@ -115,6 +116,20 @@ export function createMidiEditorCommands(context, actions) {
   }
   function backspaceNote() { return deleteAtCursor(true); }
 
+  function transposeSelectedNotes(octaves) {
+    const notes=[...selection.state.ids].map(id=>context.midiDocument?.noteOrder.byId(id)).filter(Boolean);
+    if (!notes.length) return false;
+    try {
+      if (notes.some(note=>!context.trackVisibility.isVisible(note.track))) throw Error('Show the selected tracks before moving notes.');
+      if (notes.some(note=>note.on.data[1]+octaves<0 || note.on.data[1]+octaves>127)) throw Error('The selected notes cannot move beyond the MIDI pitch range.');
+      const before=selectionSnapshot();
+      if (context.playbackState.status!=='stopped') stopPlayback({resetIndex:false,rerender:false});
+      context.midiHistory.edit(notes.map(note=>({note,pitch:note.on.data[1]+octaves})),before,before);
+      rebuildScoreView();restoreSelection(before);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
+    } catch (error) { reportMidiEditError(error); }
+    return true;
+  }
+
   function rippleDelete(backward=false) {
     const doc=context.midiDocument;if(!doc || !context.trackVisibility.isVisible(context.scoreTrack))return false;
     if(context.midiMouseTool==='midi-range' && context.midiRange)return editMidiRange(context,actions,true);
@@ -132,7 +147,8 @@ export function createMidiEditorCommands(context, actions) {
     if(tracks.size!==1 || !tracks.has(context.scoreTrack)){reportMidiEditError(Error('Structural deletion operates on the active track; select one track at a time.'));return false;}
     const start=Math.min(...targets.map(item=>item.tick)),end=Math.max(...targets.map(item=>item.end));
     try {
-      const change=prepareRippleDelete(doc,context.scoreTrack,start,end,{notes:new Set(notes),rests:new Set(rests.filter(rest=>!rest.inferred)),mode:context.combinedLyricMode,activeVerse:context.midiVerseActions?.activeVerse?.(context.scoreTrack)});
+      const intervals=targets.map(item=>[item.tick,item.end]).sort((a,b)=>a[0]-b[0]).reduce((merged,range)=>{const last=merged.at(-1);if(last && range[0]<=last[1])last[1]=Math.max(last[1],range[1]);else merged.push(range);return merged;},[]);
+      const change=prepareRippleDelete(doc,context.scoreTrack,start,end,{notes:new Set(notes),rests:new Set(rests.filter(rest=>!rest.inferred)),intervals,mode:context.combinedLyricMode,activeVerse:context.midiVerseActions?.activeVerse?.(context.scoreTrack)});
       const before=selectionSnapshot(),rank=doc.noteOrder.insertionRank({track:context.scoreTrack,id:-1,on:{tick:start,order:-Infinity}}),after={ids:[],primary:null,anchor:null,cursor:{...cursorSnapshotAt(rank),tick:start}};
       if(context.playbackState.status!=='stopped')stopPlayback({resetIndex:false,rerender:false});
       context.midiHistory.trackChange(change,before,after);rebuildScoreView();restoreSelection(after);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
@@ -202,6 +218,17 @@ export function createMidiEditorCommands(context, actions) {
     const before = selectionSnapshot(), after={...before,ids:[...before.ids]};
     try {
       const ticks = durationTicks(duration);
+      if (notes.length && !rests.length && !crossTrack && notes.every(note=>note.on.tick===notes[0].on.tick && note.off.tick===notes[0].off.tick)) {
+        const change=prepareDurationRipple(context.midiDocument,context.scoreTrack,notes,ticks);
+        if (change) {
+          if (context.playbackState.status!=='stopped') stopPlayback({resetIndex:false,rerender:false});
+          context.midiHistory.trackChange(change,before,after);
+          rebuildScoreView();restoreSelection(after);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
+        }
+        context.entryDuration=duration;
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('nodevision-midi-entry-duration',{detail:duration}));
+        return true;
+      }
       for (const note of notes) {
         if (ticks <= note.off.tick - note.on.tick) continue;
         if (context.midiDocument.notes.some(other => other !== note && other.track === note.track && !other.on.deleted && !other.off.deleted && other.on.tick > note.on.tick && other.on.tick < note.on.tick + ticks && other.on.tick >= note.off.tick)) throw Error('Duration would overlap a later note; shorten it or move the later note first.');
@@ -242,5 +269,5 @@ export function createMidiEditorCommands(context, actions) {
     } catch (error) { reportMidiEditError(error); }
   }
 
-  return { insertNote, backspaceNote, deleteAtCursor, rippleDelete, insertRest:restCommands.insertRest, deleteSelectedNotes, setSelectedDuration, setClef };
+  return { insertNote, backspaceNote, deleteAtCursor, rippleDelete, transposeSelectedNotes, insertRest:restCommands.insertRest, deleteSelectedNotes, setSelectedDuration, setClef };
 }

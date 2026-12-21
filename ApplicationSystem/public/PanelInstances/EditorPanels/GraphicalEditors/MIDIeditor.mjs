@@ -104,7 +104,7 @@ function createMidiEditorInstance() {
     isActive: () => activeMidiInstance === instanceToken, getSelectedIndices, updatePlaybackHighlight, syncMIDIToolbarState, reportMidiEditError,
   });
 
-  const { insertNote, backspaceNote, deleteAtCursor, rippleDelete, insertRest, deleteSelectedNotes, setSelectedDuration, setClef } = createMidiEditorCommands(editorState, {
+  const { insertNote, backspaceNote, deleteAtCursor, rippleDelete, transposeSelectedNotes, insertRest, deleteSelectedNotes, setSelectedDuration, setClef } = createMidiEditorCommands(editorState, {
     selection, viewportAnchor, noteIsVisible, durationTicks,
     selectionSnapshot, cursorSnapshotAt, reportMidiEditError, updateStructureView,
     restoreSelection, refreshNoteHighlights, scrollNoteIntoView, syncMidiDirty,
@@ -125,12 +125,15 @@ function createMidiEditorInstance() {
     insertNote, insertRest, setSelectedDuration, setClef, getTrack: () => editorState.scoreTrack, melodyCapture,
     setScorePresentation: value => {
       if (value==='wrapped' && ['midi-lyrics','midi-range'].includes(editorState.midiMouseTool) && !window.NodevisionMIDITools?.setMouseTool('midi-compose')) return;
+      if(value==='wrapped' && editorState.midiDocument?.notes.some(note=>!note.on.deleted && !note.off.deleted && !RHYTHMS.some(([,beats])=>beats*editorState.midiDocument.division===note.off.tick-note.on.tick))) {
+        value='systems';if(editorState.statusDiv)editorState.statusDiv.textContent='Using systems view to show tied and tuplet note durations accurately.';
+      }
       editorState.scorePresentation = value; renderSheetMusic();
     }, openLyrics:lyricEditor.open });
 
   function selectionDuration() {
     const events = [...selection.state.ids].map(id => editorState.midiDocument?.noteOrder.byId(id) || resolveRest(editorState.midiDocument,id)).filter(Boolean);
-    const durations = new Set(events.map(event => event.event || event.inferred ? event.duration : RHYTHMS.find(([, beats]) => beats * editorState.midiDocument.division === event.off.tick - event.on.tick)?.[0] ?? ''));
+    const durations = new Set(events.map(event => event.event || event.inferred ? (RHYTHMS.some(([value])=>value===event.duration) ? event.duration : '') : RHYTHMS.find(([, beats]) => beats * editorState.midiDocument.division === event.off.tick - event.on.tick)?.[0] ?? ''));
     return events.length ? (durations.size === 1 ? [...durations][0] : '') : (editorState.entryDuration || 'q');
   }
   function syncMIDIToolbarState(extraState = {}) {
@@ -173,14 +176,14 @@ function createMidiEditorInstance() {
     synchronizeTracks, selectMidiTrack, refreshTrackVisibility, notationDuration, restoreSelection, invalidateNoteSystems,
     updateDurationSystems, refreshNoteHighlights, incrementalBatchIsPractical, updateStructureView,
     rebuildScoreView, renderSheetMusic, restoreViewportAnchor, reportMidiEditError,
-    saveMIDIFile, getSelectedIndices, deleteSelectedNotes, backspaceNote, deleteAtCursor, rippleDelete,
+    saveMIDIFile, getSelectedIndices, deleteSelectedNotes, backspaceNote, deleteAtCursor, rippleDelete, transposeSelectedNotes,
     moveInsertionCursor, jumpInsertionCursor,
   });
 
   const { renderEditor } = createMidiEditorRenderer(editorState, {
     isActiveInstance: () => activeMidiInstance === instanceToken,
     setActiveInstance: value => activateMidiInstance(value ? instanceToken : null),
-    backspaceNote, deleteAtCursor, rippleDelete, clearNoteSelection, clearRenderEventHandlers, deleteSelectedNotes,
+    backspaceNote, deleteAtCursor, rippleDelete, transposeSelectedNotes, clearNoteSelection, clearRenderEventHandlers, deleteSelectedNotes,
     extractNotesForEditor, getEditorMIDI, handleMIDIAction, insertNote, insertRest, setSelectedDuration, selectionDuration, slurSelection,
     invalidateNoteSystems, melodyCapture, midiCommandsActive, pauseScore,
     installClipboard: root => installMidiClipboard(root, clipboard),

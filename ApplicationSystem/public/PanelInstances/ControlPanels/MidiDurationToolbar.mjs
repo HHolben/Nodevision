@@ -3,7 +3,7 @@
 import { VexFlow as VF } from '/lib/vexflow/build/esm/entry/vexflow.js';
 import { RHYTHMS } from '../EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiRhythmValues.mjs';
 
-const LABELS = {wd:'Dotted whole',w:'Whole',hd:'Dotted half',h:'Half',qd:'Dotted quarter',q:'Quarter','8d':'Dotted eighth','8':'Eighth','16d':'Dotted sixteenth','16':'Sixteenth'};
+export const MIDI_DURATION_LABELS = {wd:'Dotted whole',w:'Whole',hd:'Dotted half',h:'Half',qd:'Dotted quarter',q:'Quarter','8d':'Dotted eighth','8':'Eighth','16d':'Dotted sixteenth','16':'Sixteenth'};
 
 export function renderDurationNotation(value, mode) {
   const host = document.createElement('span');
@@ -59,10 +59,10 @@ export function createMidiDurationToolbar({ modeButton } = {}) {
     custom.setAttribute('aria-checked',String(method==='custom'));custom.style.background=method==='custom'?'#b7d6f3':'';
     if(document.activeElement!==customInput)customInput.value=String(customValue);
     beat.title=timing.beatLabel || 'quarter beat';beat.textContent=timing.beatLabel || 'quarter beat';customInput.title=`Duration in ${timing.beatLabel || 'quarter beat'}s`;
-    timed.disabled=Boolean(timing.reason);timed.title=timing.reason || 'Hold a key or the rest button to measure duration';timed.setAttribute('aria-label',timed.title);timed.setAttribute('aria-checked',String(method==='timed'));timed.style.background=method==='timed'?'#b7d6f3':'';
+    timed.disabled=Boolean(timing.reason);timed.title=timing.reason || 'Hold a key or rest to choose the nearest duration. Exact ties choose the longer value; long holds stop at a dotted whole.';timed.setAttribute('aria-label',timed.title);timed.setAttribute('aria-checked',String(method==='timed'));timed.style.background=method==='timed'?'#b7d6f3':'';
     dot.style.background=value?.endsWith('d') ? '#b7d6f3' : '';
     for (const [duration, button] of controls) {
-      const label = `${LABELS[duration]} ${mode}`;
+      const label = `${MIDI_DURATION_LABELS[duration]} ${mode}`;
       button.setAttribute('aria-label', label); button.title = label;
       const selected=method==='standard' && duration===value;
       button.setAttribute('aria-pressed', String(selected));button.setAttribute('aria-checked',String(selected));

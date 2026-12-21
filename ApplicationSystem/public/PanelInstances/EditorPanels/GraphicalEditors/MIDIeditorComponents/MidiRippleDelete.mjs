@@ -3,6 +3,7 @@ import { liveRests } from './MidiRests.mjs';
 import { lyricVerseAssociations } from './MidiVerses.mjs';
 import { melismasForTrack, melismaMarkerData } from './MidiMelisma.mjs';
 import { slursForTrack, slurData } from './MidiSlurs.mjs';
+import { MidiIntervalIndex } from './MidiIntervalIndex.mjs';
 
 function fixedMetadata(event) {
   const d=event.data;if(d[0]===255 && [0x51,0x58,0x59,0x03,0x04].includes(d[1]))return true;
@@ -10,31 +11,44 @@ function fixedMetadata(event) {
   const text=String.fromCharCode(...d.slice(3));
   return text.includes('Nodevision:verses:1:') || text.includes('Nodevision:notation:1:clef:') || text.includes('Nodevision:notation:1:visibility:');
 }
-export function prepareRippleDelete(doc, track, start, end, {notes=null,rests=null,mode='notes',activeVerse='1'}={}) {
+export function prepareRippleDelete(doc, track, start, end, {notes=null,rests=null,mode='notes',activeVerse='1',intervals=null}={}) {
   if(!doc.tracks.includes(track)||!track.endEvent||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=end||end>track.endEvent.tick)throw Error('Choose a complete interval within one track.');
+  const ranges=(intervals || [[start,end]]).map(([a,b])=>[a,b]).sort((a,b)=>a[0]-b[0]);
+  if(!ranges.length || ranges.some(([a,b],i)=>!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<start||b>end||a>=b||(i>0&&a<ranges[i-1][1])))throw Error('Choose non-overlapping intervals within the track.');
   const allNotes=doc.notes.filter(note=>note.track===track&&!note.on.deleted&&!note.off.deleted),allRests=liveRests(doc,track,{includeSuppressed:true});
   const paired=new Set(allNotes.flatMap(note=>[note.on,note.off]));
   if(track.events.some(event=>!event.deleted&&[0x80,0x90].includes(event.data[0]&0xf0)&&!paired.has(event)))throw Error('Time removal cannot safely move unmatched MIDI notes.');
-  if(allNotes.some(n=>n.on.tick<start&&n.off.tick>start||n.on.tick<end&&n.off.tick>end) || allRests.some(r=>r.tick<start&&r.tick+r.ticks>start||r.tick<end&&r.tick+r.ticks>end))throw Error('The deletion boundary crosses a note or rest.');
-  const removed=allNotes.filter(n=>n.on.tick>=start&&n.off.tick<=end),removedRests=allRests.filter(r=>r.tick>=start&&r.tick+r.ticks<=end);
-  if(notes && removed.some(n=>!notes.has(n)))throw Error('Select every note and chord tone in the time interval.');
+  const selectedNotes=Boolean(notes?.size);
+  if(ranges.some(([a,b])=>(!selectedNotes && allNotes.some(n=>n.on.tick<a&&n.off.tick>a||n.on.tick<b&&n.off.tick>b)) || allRests.some(r=>r.tick<a&&r.tick+r.ticks>a||r.tick<b&&r.tick+r.ticks>b)))throw Error('The deletion boundary crosses a note or rest.');
+  if(notes && !selectedNotes && allNotes.some(n=>ranges.some(([a,b])=>n.on.tick>=a&&n.off.tick<=b)))throw Error('Select every note in the time interval.');
+  const removed=allNotes.filter(n=>(!notes||notes.has(n))&&ranges.some(([a,b])=>n.on.tick>=a&&n.off.tick<=b)),removedRests=allRests.filter(r=>ranges.some(([a,b])=>r.tick>=a&&r.tick+r.ticks<=b));
   if(rests && removedRests.some(r=>!r.suppressed&&!rests.has(r)))throw Error('Select every authored rest in the time interval.');
-  const delta=end-start,removedSet=new Set(removed),removedRestSet=new Set(removedRests),updates=new Map(),known=new Set();
+  const delta=ranges.reduce((sum,[a,b])=>sum+b-a,0),removedSet=new Set(removed),removedRestSet=new Set(removedRests),updates=new Map(),known=new Set();
   const set=(event,tick=event.tick,deleted=false,data=event.data)=>{known.add(event);updates.set(event,{tick,deleted,data:Array.from(data)});};
-  const shift=tick=>tick>=end?tick-delta:tick;
+  const shift=tick=>tick-ranges.reduce((sum,[a,b])=>sum+Math.max(0,Math.min(tick,b)-a),0);
   for(const note of allNotes) {
     const remove=removedSet.has(note);
-    for(const event of [note.on,note.off])set(event,remove?event.tick:shift(event.tick),remove);
+    const onset=shift(note.on.tick);
+    set(note.on,remove?note.on.tick:onset,remove);
+    set(note.off,remove?note.off.tick:selectedNotes?onset+note.off.tick-note.on.tick:shift(note.off.tick),remove);
+  }
+  if(selectedNotes) {
+    const index=new MidiIntervalIndex();
+    for(const note of allNotes.filter(n=>!removedSet.has(n))) {
+      const onset=updates.get(note.on).tick, offset=updates.get(note.off).tick, channel=note.on.data[0]&15, pitch=note.on.data[1];
+      for(const other of index.query(track,channel,pitch,onset,offset)) if(!(other.on.tick<note.off.tick && note.on.tick<other.off.tick))throw Error('Removing this time would overlap notes of the same pitch and channel.');
+      index.add(note,{start:onset,end:offset,channel,pitch});
+    }
   }
   for(const rest of allRests)set(rest.event,removedRestSet.has(rest)?rest.tick:shift(rest.tick),removedRestSet.has(rest));
   const associations=lyricVerseAssociations(track),extensions=melismasForTrack(track);
   for(const [lyric,association] of associations) {
     const eligible=mode==='all'||mode==='active'&&association.id===activeVerse;
-    const deleting=eligible && lyric.tick>=start && lyric.tick<end;
+    const deleting=eligible && ranges.some(([a,b])=>lyric.tick>=a && lyric.tick<b);
     const lyricTick=eligible?shift(lyric.tick):lyric.tick,extension=extensions.get(lyric);
     set(lyric,lyricTick,deleting);if(association.marker)set(association.marker,lyricTick,deleting);
     if(extension) {
-      const targetEnd=eligible?(extension.end>=end?extension.end-delta:extension.end>start?start:extension.end):extension.end;
+      const targetEnd=eligible?shift(extension.end):extension.end;
       const removeMarker=deleting||targetEnd<=lyricTick;
       set(extension.marker,lyricTick,removeMarker,removeMarker?extension.marker.data:melismaMarkerData(targetEnd));
     }
@@ -55,7 +69,7 @@ export function prepareRippleDelete(doc, track, start, end, {notes=null,rests=nu
     const marker=updates.get(extension.marker), owner=updates.get(lyric);
     if(marker && !marker.deleted && owner && !owner.deleted) {
       const eligible=mode==='all'||mode==='active'&&associations.get(lyric).id===activeVerse;
-      ending=Math.max(ending,eligible?(extension.end>=end?extension.end-delta:extension.end>start?start:extension.end):extension.end);
+      ending=Math.max(ending,eligible?shift(extension.end):extension.end);
     }
   }
   set(track.endEvent,ending);

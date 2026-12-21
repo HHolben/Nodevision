@@ -31,26 +31,27 @@ export function renderMidiPiano(keyboard, baseMidi, mode, octaveDown, octaveUp, 
   keyboard.innerHTML = '';
   const styles = window.getComputedStyle(keyboard);
   const horizontal = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
-  const vertical = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
   const {whiteKeys,blackKeys,whiteWidth} = keyboardLayout(baseMidi, keyboard.clientWidth - horizontal);
-  const height = Math.max(0, keyboard.clientHeight - vertical), blackHeight = Math.floor(height * 0.62), blackWidth = whiteWidth * 0.62;
+  const blackWidth = whiteWidth * 0.62;
   const row = document.createElement('div');
-  row.style.cssText = `display:flex;height:${height}px;position:relative;width:${whiteWidth * (whiteKeys.length + 2)}px;`;
+  // Vertical geometry follows the flex-sized piano region even when a held
+  // note postpones the width redraw that would replace its pointer target.
+  row.style.cssText = `display:flex;height:100%;position:relative;width:${whiteWidth * (whiteKeys.length + 2)}px;`;
   keyboard.appendChild(row);
-  const controlStyle = `width:${whiteWidth}px;height:${height}px;flex:0 0 ${whiteWidth}px;box-sizing:border-box;border:1px solid #777;background:#d1d9e4;color:#253b55;display:flex;align-items:flex-end;justify-content:center;padding:2px;font:11px sans-serif;overflow:hidden;`;
+  const controlStyle = `width:${whiteWidth}px;height:100%;flex:0 0 ${whiteWidth}px;box-sizing:border-box;border:1px solid #777;background:#d1d9e4;color:#253b55;display:flex;align-items:flex-end;justify-content:center;padding:2px;font:11px sans-serif;overflow:hidden;`;
   octaveDown.style.cssText = controlStyle; octaveUp.style.cssText = controlStyle;
   octaveDown.disabled = baseMidi <= 0; octaveUp.disabled = baseMidi >= 120;
   row.appendChild(octaveDown);
   const key = (midi,type) => { const el = document.createElement('button'); el.type = 'button'; el.className='nv-midi-piano-key'; el.textContent = noteName(midi); el.dataset.midi = String(midi); el.dataset.midiKeyType=type; el.disabled = mode === 'rest'; bindPreview(el,midi); return el; };
   for (const midi of whiteKeys) {
     const el = key(midi,'natural');
-    el.style.cssText = `width:${whiteWidth}px;height:${height}px;border:1px solid #777;box-sizing:border-box;background:${el.disabled ? '#dedede' : '#fff'};color:${el.disabled ? '#777' : '#111'};display:flex;align-items:flex-end;justify-content:center;padding:0 0 ${Math.min(8,Math.max(2,height*0.08))}px;font:12px sans-serif;flex:0 0 ${whiteWidth}px;overflow:hidden;`;
+    el.style.cssText = `width:${whiteWidth}px;height:100%;border:1px solid #777;box-sizing:border-box;background:${el.disabled ? '#dedede' : '#fff'};color:${el.disabled ? '#777' : '#111'};display:flex;align-items:flex-end;justify-content:center;padding:0 0 6px;font:12px sans-serif;flex:0 0 ${whiteWidth}px;overflow:hidden;`;
     row.appendChild(el);
   }
   row.appendChild(octaveUp);
   for (const {midi,after} of blackKeys) {
     const el = key(midi,'accidental');
-    el.style.cssText = `position:absolute;left:${(after+1)*whiteWidth-blackWidth/2}px;top:0;width:${blackWidth}px;height:${blackHeight}px;border:1px solid ${el.disabled ? '#888' : '#111'};box-sizing:border-box;background:${el.disabled ? '#999' : '#111'};color:${el.disabled ? '#eee' : '#fff'};z-index:2;font:10px sans-serif;display:flex;align-items:flex-end;justify-content:center;padding:0 0 ${Math.min(6,Math.max(1,blackHeight*0.08))}px;overflow:hidden;`;
+    el.style.cssText = `position:absolute;left:${(after+1)*whiteWidth-blackWidth/2}px;top:0;width:${blackWidth}px;height:62%;border:1px solid ${el.disabled ? '#888' : '#111'};box-sizing:border-box;background:${el.disabled ? '#999' : '#111'};color:${el.disabled ? '#eee' : '#fff'};z-index:2;font:10px sans-serif;display:flex;align-items:flex-end;justify-content:center;padding:0 0 4px;overflow:hidden;`;
     row.appendChild(el);
   }
   applyMidiPianoAppearance(keyboard, mode, appearance);

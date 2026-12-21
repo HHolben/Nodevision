@@ -83,6 +83,10 @@ export default async function executeFile() {
     alert("No active file selected to compile/run.");
     return;
   }
+  if (/\.nodevision\.iot\.(?:ino|cpp)$/i.test(filePath)) {
+    alert('IoT firmware compilation is not available yet. Use IoT Run to simulate supported graphical logic.');
+    return;
+  }
 
   const language = inferLanguage(filePath);
   if (!language) {

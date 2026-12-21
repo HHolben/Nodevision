@@ -89,3 +89,9 @@ test('range layout exposes a trailing measure without modifying the document',()
  const meterDoc=fixture();createMidiHistory(meterDoc).trackChange(prepareTimeSignatureChange(meterDoc,0,3,4));
  assert.equal(createMultiLayout(meterDoc,visibility,meterDoc.tracks[0],800,null,true).timelineEnd,864);
 });
+test('custom tick rests scale with the destination MIDI resolution',()=>{
+ const source=fixture(),track=source.tracks[0],history=createMidiHistory(source);history.trackChange(prepareRestChange(source,[{track,tick:96,duration:'t1',channel:0}]));
+ const text=copyMidiRange(source,{start:96,end:192,tracks:[track]});
+ const destination=fixture(),target=destination.tracks[0];destination.division=192;createMidiHistory(destination).trackChange(prepareMidiRangePaste(destination,target,768,text));
+ assert.equal(liveRests(destination,target).find(rest=>rest.tick===768).ticks,2);
+});

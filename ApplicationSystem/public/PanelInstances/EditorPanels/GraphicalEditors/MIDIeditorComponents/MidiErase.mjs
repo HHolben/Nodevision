@@ -1,5 +1,5 @@
 // Plan explicit rests for the parts of erased notes that contain no surviving sound.
-import { RHYTHMS } from './MidiRhythmValues.mjs';
+import { NOTATION_RHYTHMS } from './MidiRhythmValues.mjs';
 import { liveRests, ticksForRest } from './MidiRests.mjs';
 import { createMeasureBoundary } from './MidiMultiLayout.mjs';
 
@@ -20,12 +20,12 @@ function subtract(intervals,blocked) {
   return result;
 }
 function durations(doc,total) {
-  const values=RHYTHMS.map(([name])=>({name,ticks:ticksForRest(doc,name)})).filter(item=>Number.isSafeInteger(item.ticks));
+  const values=NOTATION_RHYTHMS.map(([name])=>({name,ticks:ticksForRest(doc,name)})).filter(item=>Number.isSafeInteger(item.ticks));
   const gcd=(a,b)=>b?gcd(b,a%b):a,unit=values.reduce((a,b)=>gcd(a,b.ticks),total);
-  if (!unit || total%unit || total/unit>100000) throw Error('The erased duration cannot be represented as supported rests.');
+  if (!unit || total%unit || total/unit>100000) return [{name:`t${total}`,ticks:total}];
   const count=total/unit,previous=new Int32Array(count+1).fill(-1);previous[0]=-2;
   for(let i=1;i<=count;i++)for(let j=0;j<values.length;j++){const n=values[j].ticks/unit;if(Number.isInteger(n)&&i>=n&&previous[i-n]!==-1){previous[i]=j;break;}}
-  if(previous[count]===-1)throw Error('The erased duration cannot be represented as supported rests.');
+  if(previous[count]===-1)return [{name:`t${total}`,ticks:total}];
   const result=[];for(let i=count;i>0;){const value=values[previous[i]];result.push(value);i-=value.ticks/unit;}
   return result;
 }

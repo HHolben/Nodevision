@@ -4,7 +4,7 @@
 import { playMidi } from "./VirtualMidiKeyboardAudio.mjs";
 import { noteName, renderMidiPiano, applyMidiPianoAppearance } from './VirtualMidiPiano.mjs';
 import { readMidiAppearance, normalizeMidiAppearance, MIDI_APPEARANCE_KEY, USER_PREFERENCES_KEY } from './MidiKeyboardAppearance.mjs';
-import { createMidiDurationToolbar, renderDurationNotation } from './MidiDurationToolbar.mjs';
+import { createMidiDurationToolbar, renderDurationNotation, MIDI_DURATION_LABELS } from './MidiDurationToolbar.mjs';
 import { dispatchNodevisionCommand } from '../../Commands/NodevisionCommandDispatcher.mjs';
 
 const KEYBOARD_KEYS = new Map([
@@ -13,11 +13,15 @@ const KEYBOARD_KEYS = new Map([
 ]);
 
 export async function setupPanel(panel, instanceVars = {}) {
-  panel.innerHTML = "";
+  const host=panel;host.innerHTML = "";
+  // The tab host controls its own display style on activation; keep the
+  // keyboard's flex layout in an inner element that the host does not reset.
+  panel=document.createElement('div');panel.dataset.midiKeyboardSurface='';host.append(panel);
   Object.assign(panel.style, {
     display: "flex",
     flexDirection: "column",
     height: "100%",
+    width: "100%",
     minHeight: "0",
     flex: "1 1 auto",
     boxSizing: "border-box",
@@ -54,7 +58,7 @@ export async function setupPanel(panel, instanceVars = {}) {
 
   const keyboard = document.createElement("div");
   keyboard.dataset.midiPiano = '';
-  keyboard.style.cssText = "position:relative;flex:1 0 56px;min-height:56px;overflow:hidden;border:1px solid #b8b8b8;background:#d9d9d9;padding:0 8px;box-sizing:border-box;";
+  keyboard.style.cssText = "position:relative;flex:1 1 0;min-height:0;overflow:hidden;border:1px solid #b8b8b8;background:#d9d9d9;padding:0 8px;box-sizing:border-box;";
   panel.appendChild(keyboard);
   let resizeFrame = null;
   let renderPending = false;
@@ -102,7 +106,7 @@ export async function setupPanel(panel, instanceVars = {}) {
   // Track pointer-held previews and release them when the gesture ends.
   function bindPreview(key, midi) {
     const pointers=new Map();
-    key.addEventListener('pointerdown', event => {if(event.button>0)return;event.preventDefault();key.setPointerCapture?.(event.pointerId);const release=pressMidi(midi);if(release)pointers.set(event.pointerId,release);});
+    key.addEventListener('pointerdown', event => {if(event.button>0)return;event.preventDefault();try{key.setPointerCapture?.(event.pointerId);}catch{}const release=pressMidi(midi);if(release)pointers.set(event.pointerId,release);});
     const finish=(event,commit)=>{const release=pointers.get(event.pointerId);pointers.delete(event.pointerId);release?.(commit);};
     key.addEventListener('pointerup',event=>finish(event,true));
     key.addEventListener('pointercancel',event=>finish(event,false));
@@ -127,7 +131,7 @@ export async function setupPanel(panel, instanceVars = {}) {
   }
   function timedEstimate(tools,started) {
     let frame=0,active=true;
-    const update=()=>{if(!active)return;try{status.textContent=`Held: ${tools.quantizeHeldDuration(performance.now()-started)} duration`; }catch{}frame=requestAnimationFrame(update);};
+    const update=()=>{if(!active)return;try{const value=tools.quantizeHeldDuration(performance.now()-started);status.textContent=`Held: ${MIDI_DURATION_LABELS[value] || value}`; }catch{}frame=requestAnimationFrame(update);};
     frame=requestAnimationFrame(update);return ()=>{active=false;cancelAnimationFrame(frame);};
   }
   function pressMidi(midi) {
@@ -168,7 +172,7 @@ export async function setupPanel(panel, instanceVars = {}) {
     const icon=renderDurationNotation(displayedDuration || 'q','rest');icon.style.transform='scale(1.5)';
     const caption=document.createElement('span'),detail=document.createElement('small');caption.textContent='Insert rest';
     const tools=window.NodevisionMIDITools,method=tools?.getDurationInputMethod?.() || 'standard';
-    detail.textContent=method==='timed'?'Hold to set duration':method==='custom'?`${tools?.getCustomDuration?.() ?? ''} ${tools?.getDurationTiming?.().beatLabel || 'beats'}`:`${({wd:'Dotted whole',w:'Whole',hd:'Dotted half',h:'Half',qd:'Dotted quarter',q:'Quarter','8d':'Dotted eighth','8':'Eighth','16d':'Dotted sixteenth','16':'Sixteenth'})[displayedDuration] || 'Quarter'} rest`;
+    detail.textContent=method==='timed'?'Hold to set duration':method==='custom'?`${tools?.getCustomDuration?.() ?? ''} ${tools?.getDurationTiming?.().beatLabel || 'beats'}`:`${MIDI_DURATION_LABELS[displayedDuration] || 'Quarter'} rest`;
     rest.append(icon,caption,detail);
     const held=new Map();
     const begin=()=>{
@@ -182,7 +186,7 @@ export async function setupPanel(panel, instanceVars = {}) {
         if(renderPending && !sounding.size && !heldRests.size)scheduleRender();};
       heldRests.add(release);if(method!=='timed')tools?.insertRest?.(duration);return release;
     };
-    rest.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();rest.setPointerCapture?.(e.pointerId);const release=begin();if(release)held.set(e.pointerId,release);});
+    rest.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();try{rest.setPointerCapture?.(e.pointerId);}catch{}const release=begin();if(release)held.set(e.pointerId,release);});
     const finish=(e,commit)=>{const release=held.get(e.pointerId);held.delete(e.pointerId);release?.(commit);};
     rest.addEventListener('pointerup',e=>finish(e,true));rest.addEventListener('pointercancel',e=>finish(e,false));rest.addEventListener('lostpointercapture',e=>finish(e,false));
     rest.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();const release=begin();if(release)held.set(e.key,release);}});
@@ -206,8 +210,18 @@ export async function setupPanel(panel, instanceVars = {}) {
     if (!tools?.isActive?.() || document.querySelector('dialog[open], [aria-modal="true"]')) return;
     const focus = event.target === document.body ? document.activeElement : event.target;
     if (!panel.contains(focus) && !tools.ownsFocus?.(focus)) return;
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.target?.closest?.("input, select, textarea, [contenteditable]:not([contenteditable='false'])")) return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.target?.closest?.("input, select, textarea, [contenteditable]:not([contenteditable='false'])")) return;
     const command = String(event.key || '').toLowerCase();
+    if (panel.contains(focus) && event.shiftKey && (command === 'backspace' || command === 'delete')) {
+      const handled=command==='backspace' ? tools.removeTimeBackward?.() : tools.removeTimeForward?.();
+      if (handled) event.preventDefault();
+      return;
+    }
+    if (event.shiftKey) return;
+    if (panel.contains(focus) && (command==='arrowup' || command==='arrowdown')) {
+      if (tools.transposeSelectedOctave?.(command==='arrowup' ? 1 : -1)) event.preventDefault();
+      return;
+    }
     if (panel.contains(focus) && !event.shiftKey && (command === 'backspace' || command === 'delete')) {
       const handled = command === 'backspace' ? tools.backspace?.() : tools.deleteSelected?.();
       if (handled) event.preventDefault();
@@ -232,7 +246,7 @@ export async function setupPanel(panel, instanceVars = {}) {
   resizeObserver?.observe(keyboard);
   window.addEventListener('resize', scheduleRender);
 
-  panel.cleanup = () => {
+  host.cleanup = () => {
     window.removeEventListener("nodevision-midi-entry-duration", updateDuration);
     window.removeEventListener('nodevision-midi-composition-mode', updateMode);
     window.removeEventListener('nodevision-user-preferences-changed', updateAppearance);

@@ -9,8 +9,12 @@ import platform
 import struct
 import sys
 
-queries = {'*IDN?', 'ACQUIRE:STATE?', 'ACQUIRE:NUMACQ?', 'DATA:SOURCE?', 'CURVE?'}
-queries.update('WFMOUTPRE:' + field + '?' for field in ('NR_PT', 'BYT_NR', 'BN_FMT', 'BYT_OR', 'PT_FMT', 'PT_OFF', 'XINCR', 'XZERO', 'XUNIT', 'YMULT', 'YOFF', 'YZERO', 'YUNIT', 'ENCDG'))
+queries = {'*IDN?', 'ACQUIRE:STATE?', 'ACQUIRE:NUMACQ?', 'DATA:SOURCE?', 'DATA:ENCDG?', 'DATA:START?', 'DATA:STOP?', 'CURVE?'}
+queries.update('WFMOUTPRE:' + field + '?' for field in ('NR_PT', 'BYT_NR', 'BN_FMT', 'BYT_OR', 'PT_FMT', 'PT_ORDER', 'PT_OFF', 'XINCR', 'XZERO', 'XUNIT', 'YMULT', 'YOFF', 'YZERO', 'YUNIT', 'ENCDG', 'RECORDLENGTH'))
+args = sys.argv[1:]
+if '--transfer-setup' in args:
+    queries.update(('DATA:SOURCE CH1', 'DATA:ENCDG RIBINARY', 'DATA:START 1', 'DATA:STOP 100000'))
+    args = [arg for arg in args if arg != '--transfer-setup']
 try:
     try:
         fcntl.flock(3, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -18,7 +22,7 @@ try:
         sys.stdout.write('{"error":"busy"}\n')
         sys.stdout.flush()
         sys.exit(1)
-    if sys.argv[1:] == ['--usbtmc']:
+    if args == ['--usbtmc']:
         if platform.machine() not in ('x86_64', 'aarch64'):
             raise OSError('Unsupported USBTMC ioctl architecture')
         fcntl.ioctl(3, 0x40045B0A, struct.pack('=I', 5000))
@@ -26,7 +30,7 @@ try:
         fcntl.ioctl(3, 0x80045B09, timeout, True)
         if struct.unpack('=I', timeout)[0] != 5000:
             raise OSError('USBTMC kernel timeout is unconfirmed')
-    elif sys.argv[1:]:
+    elif args:
         raise OSError('Unsupported worker mode')
     sys.stdout.write('{"ready":true}\n')
     sys.stdout.flush()

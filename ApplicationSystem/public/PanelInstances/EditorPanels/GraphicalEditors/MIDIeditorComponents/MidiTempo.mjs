@@ -2,14 +2,20 @@
 import { RHYTHMS, NOTATION_RHYTHMS } from './MidiRhythmValues.mjs';
 import { createMeasureBoundary } from './MidiMultiLayout.mjs';
 
-export function midiTimingAt(doc, tick=0) {
+const timingCache=new WeakMap();
+export function midiTimingAt(doc, tick=0, revision=undefined) {
   if (!doc || doc.format===2 || !doc.division || doc.division&0x8000) return {tempo:null,meter:null,reason:'Timed input requires a shared PPQN timeline.'};
-  const events=doc.tracks.flatMap(track=>track.events.filter(e=>!e.deleted && e.tick<=tick).map(event=>({event,track:track.index}))).sort((a,b)=>a.event.tick-b.event.tick || a.track-b.track || a.event.order-b.event.order);
+  let cached=revision===undefined ? null : timingCache.get(doc);
+  if(!cached || cached.revision!==revision) {
+    const events=doc.tracks.flatMap(track=>track.events.filter(e=>!e.deleted && e.data[0]===255 && (e.data[1]===81 || e.data[1]===88)).map(event=>({event,track:track.index}))).sort((a,b)=>a.event.tick-b.event.tick || a.track-b.track || a.event.order-b.event.order);
+    cached={revision,events};if(revision!==undefined)timingCache.set(doc,cached);
+  }
   let tempo=null,meter=null;
-  for (const {event} of events) {
+  for (const {event} of cached.events) {
+    if(event.tick>tick)break;
     const d=event.data;
     if(d[0]===255 && d[1]===81 && d[2]===3 && d.length===6) {const us=d[3]*65536+d[4]*256+d[5];if(us)tempo=60000000/us;}
-    if(d[0]===255 && d[1]===88 && d[2]===4 && d.length===7 && d[3]>0 && d[4]<=7)meter={numerator:d[3],denominator:2**d[4]};
+    if(d[0]===255 && d[1]===88 && d[2]===4 && d.length===7 && d[3]>0 && d[4]<=7 && Number.isSafeInteger(doc.division*4*d[3]/(2**d[4])))meter={numerator:d[3],denominator:2**d[4]};
   }
   const missing=[!tempo && 'tempo',!meter && 'time signature'].filter(Boolean);
   return {tempo,meter,reason:missing.length?`Set an explicit ${missing.join(' and ')} at or before the caret to use timed input.`:''};
@@ -21,7 +27,8 @@ export function beatQuarterUnits(meter) {
 export function beatUnitLabel(meter) {
   if (!meter) return 'quarter beat (4/4 fallback)';
   const compound=meter.denominator>=8 && meter.numerator>3 && meter.numerator%3===0;
-  const name={1:'whole',2:'half',4:'quarter',8:'eighth',16:'sixteenth',32:'32nd',64:'64th',128:'128th'}[meter.denominator] || `1/${meter.denominator}`;
+  const base=compound ? meter.denominator/2 : meter.denominator;
+  const name={1:'whole',2:'half',4:'quarter',8:'eighth',16:'sixteenth',32:'32nd',64:'64th',128:'128th'}[base] || `1/${base}`;
   return `${compound?'dotted ':''}${name} beat${compound?' (compound meter)':''}`;
 }
 export function customDurationTicks(value,doc,meter) {
@@ -44,7 +51,7 @@ export function splitCustomDuration(ticks,division,doc=null,start=0) {
   while(remaining>0 && out.length<10000) {
     const available=boundary?Math.min(remaining,boundary(position,true)-position):remaining;
     const item=NOTATION_RHYTHMS.find(([,beats])=>Number.isSafeInteger(beats*division) && beats*division<=available);
-    if(!item)throw Error('This duration cannot yet be displayed exactly with the available note and rest symbols.');
+    if(!item){out.push(`t${available}`);remaining-=available;position+=available;continue;}
     out.push(item[0]);remaining-=item[1]*division;position+=item[1]*division;
   }
   if(remaining)throw Error('Custom duration requires too many notation symbols.');

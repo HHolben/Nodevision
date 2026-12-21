@@ -8,6 +8,7 @@ import { TRANSFORM_COMMANDS } from './TransformCommandDefinitions.mjs';
 import { WORKSPACE_COMMANDS } from './WorkspaceCommandDefinitions.mjs';
 
 export const NODEVISION_SHARED_COMMANDS = Object.freeze([
+  ...['run', 'pause', 'stop', 'reset', 'preview', 'verify'].map(action => ({ id:`iot.${action}`, category:'IoT', label:`IoT ${action}`, description:`${action} the active IoT simulation or document.`, sessionSafe:false, arguments:[] })),
   ...WORKSPACE_COMMANDS,
   ...TRANSFORM_COMMANDS,
   { id: 'midi.composition.toggleMode', category: 'MIDI', label: 'Toggle Note/Rest mode', description: 'Switch the active MIDI editor between note and rest composition modes.', sessionSafe: false, arguments: [], locations: ['MIDI Keyboard > Note/Rest mode'] },

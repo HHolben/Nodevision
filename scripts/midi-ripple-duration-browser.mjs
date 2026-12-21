@@ -1,0 +1,34 @@
+(async()=>{
+ const pause=ms=>new Promise(r=>setTimeout(r,ms)), frame=()=>new Promise(requestAnimationFrame), checks=[],check=(value,message)=>{if(!value)throw Error(message+'; status='+root?.querySelector('#midi-status')?.textContent);checks.push(message);};
+ const form=document.querySelector('#login-form');form.elements.username.value='admin';form.elements.password.value='admin';form.requestSubmit();
+ for(let i=0;i<400&&document.querySelector('#app-shell').classList.contains('hidden');i++)await pause(25);
+ const toolbar=await import('/panels/createToolbar.mjs');await toolbar.createToolbar();
+ const workspace=await import('/panels/workspace.mjs'),cell=await workspace.replaceWorkspaceWithPanel('GraphicalEditor',{panelClass:'EditorPanel',filePath:'cursor-empty.mid'}),root=cell.querySelector('#midi-editor-root');
+ for(let i=0;i<150&&!document.querySelector('.panel-cell[data-id="VirtualMidiKeyboard"] [data-midi="60"]');i++)await pause(25);
+ const panel=document.querySelector('.panel-cell[data-id="VirtualMidiKeyboard"]'),host=root.querySelector('#vf-renderer');host.setPointerCapture=()=>{};
+ const {parseMidiDocument}=await import('/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.mjs');
+ const doc=()=>parseMidiDocument(window.getEditorMIDI()),notes=()=>doc().notes.map(n=>[n.on.data[1],n.on.tick,n.off.tick]),rests=()=>doc().rests.filter(r=>!r.deleted&&!r.suppressed).map(r=>[r.tick,r.ticks]);
+ const press=element=>{element.dispatchEvent(new PointerEvent('pointerdown',{pointerId:1,button:0,bubbles:true}));element.dispatchEvent(new PointerEvent('pointerup',{pointerId:1,button:0,bubbles:true}));};
+ const key=(name,extra={})=>{root.focus();const e=new KeyboardEvent('keydown',{key:name,bubbles:true,cancelable:true,...extra});root.dispatchEvent(e);return e.defaultPrevented;};
+ const panelKey=(name,extra={})=>{const target=panel.querySelector('[data-midi-duration="q"]');target.focus();const e=new KeyboardEvent('keydown',{key:name,bubbles:true,cancelable:true,...extra});target.dispatchEvent(e);return e.defaultPrevented;};
+ const pick=selector=>{const glyph=host.querySelector(selector);check(glyph,'score item exists '+selector);const r=(glyph.querySelector('.vf-notehead')||glyph).getBoundingClientRect(),p={clientX:r.x+r.width/2,clientY:r.y+r.height/2,pointerId:5,button:0,bubbles:true};host.dispatchEvent(new PointerEvent('pointerdown',p));host.dispatchEvent(new PointerEvent('pointerup',p));};
+ const piano=pitch=>press(panel.querySelector(`[data-midi="${pitch}"]`));
+ piano(60);panel.querySelector('[data-midi-composition-mode]').click();for(let i=0;i<100&&!panel.querySelector('[data-midi-rest-button]');i++)await pause(25);press(panel.querySelector('[data-midi-rest-button]'));panel.querySelector('[data-midi-composition-mode]').click();for(let i=0;i<100&&!panel.querySelector('[data-midi="62"]');i++)await pause(25);piano(62);piano(64);await frame();
+ check(JSON.stringify(notes())===JSON.stringify([[60,0,96],[62,192,288],[64,288,384]])&&JSON.stringify(rests())==='[[96,96]]','prepared note, rest, and following notes');
+ pick('[data-midi-note-tick="0"]');check(window.NodevisionState.midiSelectedType==='note','selected first note');
+ check(key('ArrowUp')&&notes()[0][0]===72,'up arrow moves selected note one octave');check(panelKey('ArrowDown')&&notes()[0][0]===60,'down arrow moves selected note from the keyboard panel');
+ key('z',{ctrlKey:true});check(notes()[0][0]===72,'octave change undo');key('y',{ctrlKey:true});check(notes()[0][0]===60,'octave change redo');
+ panel.querySelector('[data-midi-duration="h"]').click();check(JSON.stringify(notes())===JSON.stringify([[60,0,192],[62,288,384],[64,384,480]])&&JSON.stringify(rests())==='[[192,96]]','half note moves rest and later notes forward');
+ key('z',{ctrlKey:true});check(notes()[1][1]===192&&rests()[0][0]===96,'duration change undo');key('y',{ctrlKey:true});check(notes()[1][1]===288&&rests()[0][0]===192,'duration change redo');
+ panel.querySelector('[data-midi-duration="8"]').click();check(JSON.stringify(notes())===JSON.stringify([[60,0,48],[62,144,240],[64,240,336]])&&JSON.stringify(rests())==='[[48,96]]','eighth note moves rest and later notes backward');
+ pick('[data-midi-rest-id]');check(window.NodevisionState.midiSelectedType==='rest','selected authored rest');key('Delete',{shiftKey:true});check(JSON.stringify(notes())===JSON.stringify([[60,0,48],[62,48,144],[64,144,240]])&&rests().length===0,'shift-delete selected rest closes time');
+ key('z',{ctrlKey:true});check(rests().length===1&&notes()[1][1]===144,'rest deletion undo restores selection and time');check(panelKey('Backspace',{shiftKey:true})&&rests().length===0&&notes()[1][1]===48,'shift-backspace selected rest closes time from keyboard panel');
+ pick('[data-midi-note-tick="48"]');check(window.NodevisionState.midiSelectedType==='note','selected middle note');
+ check(key('Delete',{shiftKey:true})&&JSON.stringify(notes())===JSON.stringify([[60,0,48],[64,48,144]]),'shift-delete removes selected note and moves following note back');
+ key('z',{ctrlKey:true});check(JSON.stringify(notes())===JSON.stringify([[60,0,48],[62,48,144],[64,144,240]]),'selected note deletion undo restores the selection and timing');
+ check(panelKey('Backspace',{shiftKey:true})&&JSON.stringify(notes())===JSON.stringify([[60,0,48],[64,48,144]]),'shift-backspace removes selected note from keyboard panel');
+ key('z',{ctrlKey:true});key('y',{ctrlKey:true});check(notes().length===2&&notes()[1][1]===48,'selected note deletion redo restores the shifted score');
+ await window.saveMIDIFile('cursor-empty.mid',{notify:false});const reopened=parseMidiDocument(await fetch('/Notebook/cursor-empty.mid?note-ripple').then(r=>r.arrayBuffer()));
+ check(reopened.notes.length===2&&reopened.notes[1].on.tick===48,'selected note deletion survives save and reopen');
+ return {passed:true,checks};
+})()

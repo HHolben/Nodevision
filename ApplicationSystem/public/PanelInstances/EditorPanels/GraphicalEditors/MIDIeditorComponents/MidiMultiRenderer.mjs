@@ -8,6 +8,7 @@ import { createMultiLayout, measureMarks, MULTI_TOP } from './MidiMultiLayout.mj
 import { vexBoundingBoxToObject } from './MidiEditorHelpers.mjs';
 import { inferredRest } from './MidiInferredRests.mjs';
 import { midiKeyChanges, keyAtTick } from './MidiKeySignatures.mjs';
+import { midiTupletForTicks, attachMidiTuplet } from './MidiTuplet.mjs';
 
 // The existing renderer remains authoritative for note spelling and duration inference.
 export function renderMultiScore(state, makeVexNote, notationDuration, vf = VF, makeRest = null, written = false, system = null) {
@@ -43,10 +44,12 @@ export function renderMultiScore(state, makeVexNote, notationDuration, vf = VF, 
       if (staff === layout.staves[0]) ctx.fillText(String(mark.number), x, staff.staffTop - 18);
     }
     for (const rest of makeRest ? silenceSegments(doc, staff.track, layout.tickForX(layout.renderLeft), Math.min(layout.timelineEnd, layout.tickForX(layout.renderRight))) : []) {
-      const vex = makeRest({ rest: true, duration: rest.duration }, -1, staff.clef);
+      const irregular=rest.duration?.startsWith('t') ? midiTupletForTicks(doc.division,rest.rest.ticks) : null;
+      const vex = makeRest({ rest: true, duration: irregular?.duration || rest.duration }, -1, staff.clef);
       vex.setStave(stave); vex.addToModifierContext(new vf.ModifierContext());
+      const tuplet=attachMidiTuplet(vf,vex,irregular);
       const tickContext = new vf.TickContext().addTickable(vex).preFormat().setX(0);
-      tickContext.setX(layout.xForTick(rest.displayTick ?? rest.tick) - vex.getAbsoluteX()); vex.setContext(ctx).drawWithStyle();
+      tickContext.setX(layout.xForTick(rest.displayTick ?? rest.tick) - vex.getAbsoluteX()); vex.setContext(ctx).drawWithStyle();tuplet?.setContext(ctx).draw();
       {
         const identity=rest.rest || inferredRest(doc,staff.track,rest);
         const element=vex.getSVGElement?.();

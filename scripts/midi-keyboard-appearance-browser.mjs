@@ -59,8 +59,8 @@
  check(key(69).style.backgroundColor===rgb(model.midiPitchColor(69,{...model.readMidiAppearance(),scheme:'custom'})),'brightness settings applied');
  const stored=JSON.parse(localStorage.getItem('nodevision.userPreferences'));check(stored.theme==='dark'&&stored.editorTabSize===7&&stored.midiVirtualKeyboardAppearance.colors[9]==='#123456','preference persistence preserves unrelated settings');
  const toggle=async()=>{panel.querySelector('[data-midi-composition-mode]').click();await pause(30);await frame();};
- await toggle();check(key(60).disabled&&key(60).style.backgroundColor===rgb('#dedede')&&key(61).style.backgroundColor===rgb('#999999'),'rest mode grays keys');
- a.value='#aabbcc';a.dispatchEvent(new Event('input',{bubbles:true}));check(key(60).style.backgroundColor===rgb('#dedede'),'rest mode keeps gray during preference change');
+ await toggle();check(panel.querySelector('[data-midi-rest-button]')&&!key(60),'rest mode replaces piano keys');
+ a.value='#aabbcc';a.dispatchEvent(new Event('input',{bubbles:true}));check(panel.querySelector('[data-midi-rest-button]')&&!key(60),'rest mode retains rest surface during preference change');
  await toggle();check(!key(60).disabled&&key(69).style.backgroundColor===rgb(model.midiPitchColor(69,model.readMidiAppearance())),'note mode restores configured colors');
  check(notes().length===1&&baseline!==Array.from(new Uint8Array(window.getEditorMIDI())).join(),'only the explicit key press changed MIDI');
  const after=Array.from(new Uint8Array(window.getEditorMIDI())).join();settings.querySelector('[data-close]').click();await openSettings();

@@ -29,6 +29,73 @@ try {
  for(let i=0;i<200;i++){const r=await call('Runtime.evaluate',{expression:"location.origin !== 'null' && document.readyState === 'complete'",returnByValue:true},sessionId);if(r.result?.value)break;await new Promise(r=>setTimeout(r,50));}
  const expr=await fs.readFile(new URL(process.env.NODEVISION_MIDI_BROWSER_TEST || './midi-cursor-browser.mjs',import.meta.url),'utf8');
  const res=await call('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true},sessionId);if(res.exceptionDetails)throw Error(res.exceptionDetails.exception?.description||res.exceptionDetails.text);console.log('NV_MIDI_RESULT '+JSON.stringify(res.result.value));
+ if(process.env.NODEVISION_MIDI_BROWSER_TEST==='./midi-keyboard-geometry-browser.mjs'){
+  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+  await call('Emulation.setDeviceMetricsOverride',{width:1200,height:1100,deviceScaleFactor:1,mobile:false},sessionId);await new Promise(r=>setTimeout(r,300));
+  const dir=process.env.NODEVISION_MIDI_GEOMETRY_DIR || '/tmp/nv-midi-keyboard-sizing',phase=process.env.NODEVISION_MIDI_GEOMETRY_PHASE || 'after';await fs.mkdir(dir,{recursive:true});
+  const read=()=>evaluate('window.__nvGeometry.snapshot()');
+  const shot=async(name,snapshot)=>{const r=snapshot.cell.rect;const image=await call('Page.captureScreenshot',{format:'png',clip:{x:r.x,y:r.y,width:r.width,height:r.height,scale:1},captureBeyondViewport:true},sessionId);await fs.writeFile(path.join(dir,`${phase}-${name}.png`),Buffer.from(image.data,'base64'));};
+  await evaluate("(()=>{const p=window.__nvGeometry.cell;p.querySelector('[data-midi-duration-method=custom]').click();const n=p.querySelector('[data-midi-custom-duration]');n.value='1.25';n.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  const initial=await read();
+  const verify=(value,message)=>{if(!value)throw Error('MIDI keyboard geometry: '+message);};
+  const checkNote=(s,label,checkScore=true)=>{const inner=s.region.rect.height-2,key=s.natural?.rect.height,black=s.accidental?.rect.height;
+   verify(key>=inner*.98 && Math.abs(key-inner)<2,label+' natural key '+key+' / '+inner);
+   verify(black/key>=.60 && black/key<=.65,label+' accidental proportion '+black/key);
+   verify(Math.abs(s.octave.rect.height-key)<1,label+' octave height');
+   verify(Math.abs(s.region.rect.y-s.toolbar.rect.bottom)<1 && Math.abs(s.natural.rect.bottom-(s.region.rect.bottom-1))<1,label+' keyboard fills available region');
+   verify(Math.abs(s.region.rect.bottom-(s.surface.rect.bottom-4))<1,label+' bottom alignment');
+   verify(s.natural.style.alignItems==='flex-end',label+' label alignment');
+   verify((!checkScore || s.score===initial.score) && s.duration===initial.duration && s.method===initial.method && s.custom===initial.custom && s.base===initial.base,label+' composition state');};
+  const results=[];for(const desired of [150,250,400,600]){
+   const before=await read(),d=before.divider.rect,x=d.x+Math.min(35,d.width/4),y=d.y+d.height/2,dy=before.cell.rect.height-desired;
+   await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y},sessionId);await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1},sessionId);
+   const samples=[];for(let i=1;i<=8;i++){await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y:y+dy*i/8,button:'left',buttons:1},sessionId);await new Promise(r=>setTimeout(r,35));const s=await read();samples.push({cell:s.cell.rect.height,region:s.region.rect.height,key:s.natural?.rect.height});}
+   await call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y:y+dy,button:'left',clickCount:1},sessionId);await new Promise(r=>setTimeout(r,250));let note=await read();
+   for(let correction=0;correction<3 && Math.abs(note.cell.rect.height-desired)>1;correction++){
+    const d=note.divider.rect,x=d.x+Math.min(35,d.width/4),y=d.y+d.height/2,dy=note.cell.rect.height-desired;
+    await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y},sessionId);await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1},sessionId);await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y:y+dy,button:'left',buttons:1},sessionId);await call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y:y+dy,button:'left',clickCount:1},sessionId);await new Promise(r=>setTimeout(r,180));note=await read();
+   }
+   await shot(`note-${desired}`,note);
+   if(phase==='after'){verify(Math.abs(note.cell.rect.height-desired)<16,'divider target '+desired);checkNote(note,'note '+desired);verify(samples.every(s=>Math.abs(s.key-(s.region-2))<3),'continuous resize '+desired);}
+   await evaluate("window.__nvGeometry.cell.querySelector('[data-midi-composition-mode]').click()");await new Promise(r=>setTimeout(r,150));const rest=await read();await shot(`rest-${desired}`,rest);
+   if(phase==='after'){verify(rest.mode==='rest' && Math.abs(rest.rest.rect.height-(rest.region.rect.height-2))<2,'rest geometry '+desired);verify(Math.abs(rest.region.rect.height-note.region.rect.height)<1 && rest.score===initial.score && rest.duration===initial.duration && rest.method===initial.method && rest.custom===initial.custom,'rest state '+desired);}
+   await evaluate("window.__nvGeometry.cell.querySelector('[data-midi-composition-mode]').click()");await new Promise(r=>setTimeout(r,150));results.push({desired,note,rest,samples});
+  }
+  const resize=async desired=>{const s=await read(),d=s.divider.rect,x=d.x+Math.min(35,d.width/4),y=d.y+d.height/2,dy=s.cell.rect.height-desired;await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y},sessionId);await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1},sessionId);await call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y:y+dy,button:'left',buttons:1},sessionId);await new Promise(r=>setTimeout(r,200));await call('Input.dispatchMouseEvent',{type:'mouseReleased',x,y:y+dy,button:'left',clickCount:1},sessionId);await new Promise(r=>setTimeout(r,200));};
+  await resize(150);await evaluate("(()=>{const r=document.querySelector('#midi-editor-root');r.focus();r.dispatchEvent(new KeyboardEvent('keydown',{key:'a',code:'KeyA',bubbles:true,cancelable:true}));})()");await new Promise(r=>setTimeout(r,100));const heldBefore=await read();
+  await resize(400);const heldAfter=await read();await shot('held-resize',heldAfter);
+  if(phase==='after'){checkNote(heldAfter,'held note after resize',false);verify(heldAfter.score===heldBefore.score,'held resize leaves the score unchanged');verify(heldAfter.sounding==='true'&&heldAfter.naturalColor==='rgb(255, 215, 0)','held key remains sounding and gold');}
+  await evaluate("document.querySelector('#midi-editor-root').dispatchEvent(new KeyboardEvent('keyup',{key:'a',code:'KeyA',bubbles:true,cancelable:true}))");await new Promise(r=>setTimeout(r,200));const released=await read();
+  console.log('NV_MIDI_GEOMETRY '+JSON.stringify({phase,results,held:{before:heldBefore,after:heldAfter,released}}));
+ }
+ if(process.env.NODEVISION_MIDI_BROWSER_TEST==='./midi-duration-input-browser.mjs'){
+  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+  const target=async selector=>evaluate(`(()=>{const el=window.__nvDurationBrowser.panel.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing ${selector}');el.scrollIntoView({block:'center',inline:'center'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height*.8}})()`);
+  const mouse=async(type,p)=>call('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...p},sessionId);
+  await evaluate(`(()=>{const b=window.__nvDurationBrowser.panel.querySelector('[data-midi-duration-method="timed"]');b.click()})()`);
+  const p=await target('[data-midi="60"]'),beforeDurations=await evaluate('window.__nvDurationBrowser.doc().notes.map(n=>n.off.tick-n.on.tick)'),before=beforeDurations.length;
+  await mouse('mousePressed',p);await new Promise(r=>setTimeout(r,240));
+  const held=await evaluate(`(()=>{const e=window.__nvDurationBrowser.panel.querySelector('[data-midi="60"]');return {color:getComputedStyle(e).backgroundColor,sounding:e.dataset.midiSounding,count:window.__nvDurationBrowser.doc().notes.length}})()`);
+  if(held.color!=='rgb(255, 215, 0)'||held.sounding!=='true'||held.count!==before)throw Error('Native held key feedback failed: '+JSON.stringify(held));
+  if(process.env.NODEVISION_MIDI_SCREENSHOT){const shot=await call('Page.captureScreenshot',{format:'png'},sessionId);await fs.writeFile(process.env.NODEVISION_MIDI_SCREENSHOT,Buffer.from(shot.data,'base64'));}
+  await mouse('mouseReleased',p);await new Promise(r=>setTimeout(r,100));
+  const after=await evaluate('window.__nvDurationBrowser.doc().notes.map(n=>n.off.tick-n.on.tick)');if(after.length!==before+1||after.filter(value=>value===72).length!==beforeDurations.filter(value=>value===72).length+1)throw Error('Native timed mouse insertion failed: '+JSON.stringify(after));
+  await evaluate(`window.__nvDurationBrowser.panel.querySelector('[data-midi-composition-mode]').click()`);await new Promise(r=>setTimeout(r,150));
+  await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1},sessionId);
+  const rest=await target('[data-midi-rest-button]'),restBefore=await evaluate('window.__nvDurationBrowser.doc().rests.filter(r=>!r.deleted).length');
+  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[rest]},sessionId);await new Promise(r=>setTimeout(r,240));
+  const restHeld=await evaluate(`getComputedStyle(window.__nvDurationBrowser.panel.querySelector('[data-midi-rest-button]')).backgroundColor`);if(restHeld!=='rgb(255, 215, 0)')throw Error('Native held rest was not gold');
+  await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]},sessionId);await new Promise(r=>setTimeout(r,100));
+  const restAfter=await evaluate('window.__nvDurationBrowser.doc().rests.filter(r=>!r.deleted).length');if(restAfter!==restBefore+1)throw Error('Native timed touch rest failed');
+  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[rest]},sessionId);await call('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]},sessionId);await new Promise(r=>setTimeout(r,100));
+  if(await evaluate('window.__nvDurationBrowser.doc().rests.filter(r=>!r.deleted).length')!==restAfter)throw Error('Canceled touch inserted a rest');
+  await evaluate(`(()=>{const f=window.__nvDurationBrowser;f.panel.querySelector('[data-midi-composition-mode]').click();f.panel.querySelector('[data-midi-duration="q"]').click();f.root.focus()})()`);await new Promise(r=>setTimeout(r,150));
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'a',code:'KeyA',windowsVirtualKeyCode:65},sessionId);
+  if(await evaluate(`window.__nvDurationBrowser.panel.querySelector('[data-midi="60"]')?.dataset.midiSounding`)!=='true')throw Error('Native computer-keyboard note did not show held state');
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'a',code:'KeyA',windowsVirtualKeyCode:65},sessionId);
+  if(await evaluate(`window.__nvDurationBrowser.panel.querySelector('[data-midi="60"]')?.dataset.midiSounding`)==='true')throw Error('Native computer-keyboard release did not clear held state');
+  console.log('NV_MIDI_DURATION_NATIVE {"mouseTimedNote":true,"touchTimedRest":true,"heldGold":true,"touchCancel":true,"computerKeyboard":true}');
+ }
  if(process.env.NODEVISION_MIDI_BROWSER_TEST==='./midi-range-clipboard-browser.mjs'){
   const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
   await call('Browser.grantPermissions',{origin:`http://127.0.0.1:${server.address().port}`,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
@@ -87,8 +154,8 @@ try {
   if(process.env.NODEVISION_MIDI_REST_SCREENSHOT){const shot=await call('Page.captureScreenshot',{format:'png'},sessionId);await fs.writeFile(process.env.NODEVISION_MIDI_REST_SCREENSHOT,Buffer.from(shot.data,'base64'));}
   await evaluate(`(()=>{const f=window.__nvCompositionBrowser;f.previewCount=0;f.originalPreview=window.NodevisionMIDITools.preview;window.NodevisionMIDITools.preview=(...args)=>{f.previewCount++;return f.originalPreview(...args)}})()`);
   await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1},sessionId);
-  const beforeDisabled=await evaluate('window.__nvCompositionBrowser.notes().length');await touch(await target('[data-midi="60"]'));await evaluate('new Promise(r=>setTimeout(r,100))');
-  if(await evaluate('window.__nvCompositionBrowser.notes().length')!==beforeDisabled||await evaluate('window.__nvCompositionBrowser.previewCount')!==0)throw Error('Rest mode allowed piano audition or insertion');
+  const beforeDisabled=await evaluate('window.__nvCompositionBrowser.notes().length'),beforeRest=await evaluate('window.__nvCompositionBrowser.rests().length');await touch(await target('[data-midi-rest-button]'));await evaluate('new Promise(r=>setTimeout(r,100))');
+  if(await evaluate('window.__nvCompositionBrowser.notes().length')!==beforeDisabled||await evaluate('window.__nvCompositionBrowser.previewCount')!==0||await evaluate('window.__nvCompositionBrowser.rests().length')!==beforeRest+1)throw Error('Rest button did not insert a silent rest');
   const point=await evaluate(`(()=>{const f=window.__nvCompositionBrowser;f.root.focus();f.root.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));const cursor=f.host.querySelector('[data-midi-cursor]');if(!cursor)throw Error('missing caret');cursor.scrollIntoView({block:'center',inline:'center'});const r=cursor.getBoundingClientRect();return {x:r.left+26,y:r.top+r.height/2,before:f.rests().length}})()`);
   await mouse(point);if(await evaluate('window.__nvCompositionBrowser.rests().length')!==point.before+1)throw Error('Native staff click did not insert a rest: '+JSON.stringify({point,detail:await evaluate(`(()=>{const f=window.__nvCompositionBrowser;return {status:f.root.querySelector('#midi-status')?.textContent,selection:window.NodevisionState.midiSelectionCount,hit:document.elementFromPoint(${point.x},${point.y})?.outerHTML.slice(0,160),cursor:f.host.querySelector('[data-midi-cursor]')?.dataset.tick}})()`)}));
   await touch(await target('[data-midi-composition-mode]'));await evaluate('new Promise(r=>setTimeout(r,200))');

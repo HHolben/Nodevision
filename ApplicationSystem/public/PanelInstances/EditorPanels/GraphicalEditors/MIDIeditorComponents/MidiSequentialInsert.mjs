@@ -13,7 +13,7 @@ function metadataText(event) {
   if (length!==data.length-index || data[index++]!==0x7d) return '';
   return new TextDecoder().decode(Uint8Array.from(data.slice(index)));
 }
-function eventPolicy(event, paired, restEvents, melismaEvents, verseMarkers, slurEvents) {
+export function eventPolicy(event, paired, restEvents, melismaEvents, verseMarkers, slurEvents) {
   if (paired.has(event) || restEvents.has(event) || melismaEvents.has(event) || verseMarkers.has(event) || slurEvents.has(event)) return 'shift';
   const d=event.data;
   if (d[0]===255 && [0x2f,0x05].includes(d[1])) return 'shift';

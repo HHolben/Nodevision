@@ -80,3 +80,39 @@ test('identification routes bind selected device and workspace owner and never e
     assert.equal((await request('GET /api/instrumentation/usb-identification/:id', { id })).body.state, 'cancelled'); assert.equal(opens, 0);
   } finally { await registration.dispose(); }
 });
+
+test('successful identification does not enroll an instrument or authorize acquisition', async () => {
+  const routes = new Map(), writes = []; let companion, closes = 0;
+  const backend = createLinuxUsbTmcDiscovery({ list: async () => ['usbtmc0'], inspect: async () => ({ ...endpoint('usbtmc0'), interfaceNumber: '00' }), diagnose: async () => ({ unbound: 0 }) });
+  const registration = registerWorkspaceUsbDiscoveryRoutes({
+    get(path, ...handlers) { routes.set(`GET ${path}`, handlers); }, post(path, ...handlers) { routes.set(`POST ${path}`, handlers); }
+  }, { discovery: backend, identificationOptions: {
+    startOrigin: async args => { companion = args.companion; return { launchUrl: 'http://synthetic', async close() {} }; },
+    makeOpener: ({ authorize, deploymentAccepted }) => async () => ({
+      async write(bytes) { assert.equal(authorize() && deploymentAccepted(), true); writes.push(new TextDecoder().decode(bytes)); },
+      async read() { return new TextEncoder().encode('TEKTRONIX,DPO2004B,C123456,CF:91.1CT FV:v1.16\n'); },
+      async close() { closes++; }
+    })
+  } });
+  const request = async (key, { body, id } = {}) => {
+    const req = { body, params: { id }, identity: {}, cookies: { nodevision_session: 'owner' }, socket: { remoteAddress: '127.0.0.1' }, protocol: 'http', is: value => value === 'application/json', get: name => ({ host: 'localhost:3000', 'sec-fetch-site': 'same-origin' })[name.toLowerCase()] };
+    const res = { statusCode: 200, set() { return this; }, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; return this; } };
+    const handlers = routes.get(key); assert.ok(handlers, `No route ${key}`); let index = 0;
+    await handlers[index++](req, res, function next() { return handlers[index++](req, res, next); }); return res;
+  };
+  try {
+    const selected = (await request('GET /api/instrumentation/usb-discovery')).body.devices[0];
+    const proposal = await request('POST /api/instrumentation/usb-identification', { body: { id: selected.id, instanceId: selected.instanceId } });
+    assert.equal(proposal.statusCode, 200); assert.deepEqual(await companion({ action: 'approve' }), { ok: true });
+    const completed = await request('GET /api/instrumentation/usb-identification/:id', { id: proposal.body.id });
+    assert.equal(completed.body.state, 'completed'); assert.equal(completed.body.result.model, 'DPO2004B');
+    assert.deepEqual(writes, ['*IDN?\n']); assert.equal(closes, 1);
+    const after = (await request('GET /api/instrumentation/usb-discovery')).body.devices[0];
+    // Discovery tokens are deliberately regenerated on every refresh; they are
+    // observations, not persistent enrollment or authorization identifiers.
+    assert.notEqual(after.id, selected.id); assert.notEqual(after.instanceId, selected.instanceId);
+    assert.equal(after.availability, 'needs-enrollment'); assert.equal(after.authorization, 'unknown');
+    assert.equal(after.adapterImplemented, false); assert.deepEqual(after.channels, []);
+    assert.equal(routes.has('POST /api/instrumentation/usb-identification/:id/approve'), false);
+  } finally { await registration.dispose(); }
+});

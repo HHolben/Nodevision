@@ -1,0 +1,67 @@
+// Deterministic GPIO-only Arduino generation with explicit generated-region conflict detection.
+import { maskIoTPage } from './IoTPageSource.mjs';
+import { logicDiagnostics, validateLogicShape } from './IoTLogic.mjs';
+
+const BEGIN = '// @nodevision-iot-generated-v1 begin ';
+const END = '// @nodevision-iot-generated-v1 end';
+const REGION = /^\/\/ @nodevision-iot-generated-v1 begin ([a-f0-9]{64})\r?\n([\s\S]*?)^\/\/ @nodevision-iot-generated-v1 end(?=\r?$)/gm;
+const META = /^\/\/ @nodevision-iot-v[12] [A-Za-z0-9+/=]+(?=\r?$)/gm;
+
+export function generateIoTGpioCode(model) {
+  validateLogicShape(model);
+  const issues = logicDiagnostics(model);
+  if (issues.length) throw Error(issues.join(' '));
+  if (model.board !== 'esp32-dev-module') throw Error('Select the ESP32 Dev Module target first.');
+  const events = model.blocks.filter(block => block.type === 'variableChanged');
+  const reserved = new Set(events.map((_, index) => `nodevision_iot_previous_${index}`));
+  if (model.variables.some(variable => reserved.has(variable.name))) throw Error('A variable conflicts with an internal generated identifier.');
+  const lines = ['// Generated GPIO-only sketch. Web hosting and bindings are not generated.', '#include <Arduino.h>', ''];
+  for (const variable of model.variables) lines.push(`bool ${variable.name} = ${variable.initial ? 'true' : 'false'};`);
+  for (const [index, block] of events.entries()) {
+    const variable = model.variables.find(item => item.id === block.variable);
+    lines.push(`static bool nodevision_iot_previous_${index} = ${variable.name};`);
+  }
+  lines.push('', 'void setup() {');
+  for (const pin of model.pins) {
+    lines.push(`  pinMode(${pin.gpio}, ${pin.direction === 'output' ? 'OUTPUT' : 'INPUT'});`);
+    if (pin.direction === 'output') lines.push(`  digitalWrite(${pin.gpio}, LOW);`);
+  }
+  lines.push('}', '', 'void loop() {');
+  for (const [index, block] of events.entries()) {
+    const variable = model.variables.find(item => item.id === block.variable), prior = `nodevision_iot_previous_${index}`;
+    lines.push(`  if (${variable.name} != ${prior}) {`, `    ${prior} = ${variable.name};`);
+    const edge = model.connections.find(item => item.from === block.id && item.fromPort === 'exec');
+    if (edge) {
+      const target = model.blocks.find(item => item.id === edge.to), pin = model.pins.find(item => item.name === target.pin);
+      const data = model.connections.find(item => item.to === target.id && item.toPort === 'value');
+      const producer = model.blocks.find(item => item.id === data.from), value = model.variables.find(item => item.id === producer.variable);
+      lines.push(`    digitalWrite(${pin.gpio}, ${value.name} ? HIGH : LOW);`);
+    }
+    lines.push('  }');
+  }
+  lines.push('}', '');
+  return lines.join('\n');
+}
+
+export async function prepareIoTGpioGeneration(source, model, digest) {
+  const masked = maskIoTPage(source), matches = [...masked.matchAll(REGION)];
+  if (matches.length > 1) throw Error('Multiple generated regions require manual repair.');
+  const match = matches[0], outside = match ? masked.slice(0, match.index) + masked.slice(match.index + match[0].length) : masked;
+  if (outside.includes('@nodevision-iot-generated')) throw Error('Malformed generated region; repair it in source before generation.');
+  if (outside.replace(META, '').trim()) throw Error('GPIO generation currently requires no handwritten source outside the webpage and metadata regions.');
+  const newline = source.includes('\r\n') ? '\r\n' : '\n';
+  const code = generateIoTGpioCode(model).replaceAll('\n', newline);
+  const hash = await digest(new TextEncoder().encode(code));
+  const conflict = Boolean(match && await digest(new TextEncoder().encode(match[2])) !== match[1]);
+  const region = `${BEGIN}${hash}${newline}${code}${END}`;
+  const next = match ? source.slice(0, match.index) + region + source.slice(match.index + match[0].length) : source + (source && !/[\r\n]$/.test(source) ? newline : '') + region + newline;
+  return { source:next, conflict };
+}
+
+export function maskIoTGenerated(source) {
+  const masked = maskIoTPage(source), matches = [...masked.matchAll(REGION)];
+  if (matches.length > 1) throw Error('Multiple generated regions require manual repair.');
+  const match = matches[0], outside = match ? masked.slice(0, match.index) + masked.slice(match.index + match[0].length) : masked;
+  if (outside.includes('@nodevision-iot-generated')) throw Error('Malformed generated region; repair it in source before graphical edits.');
+  return match ? masked.slice(0, match.index) + match[0].replace(/[^\r\n]/g, ' ') + masked.slice(match.index + match[0].length) : masked;
+}

@@ -1,5 +1,7 @@
 # INST-021-P3B — USBTMC instrument identification
 
+**Physical acceptance:** Henry independently identified his connected Tektronix DPO2004B on Fedora and confirmed that the returned identification appeared in the WAV editor. This establishes the identification baseline; waveform acquisition has not yet been physically accepted.
+
 The ordinary WAV editor offers **Identify Instrument** after a detected USBTMC candidate is selected. A separate, fixed, one-use review window displays the selected USB descriptor and asks the user to approve one `*IDN?` query. A USB-reported serial, when available, is explicitly labeled unverified. Identically named candidates are numbered in the dropdown. The workspace can request or cancel a review; it cannot approve it or provide a command. The independently isolated origin requires a direct user action and rejects cross-origin requests and framing.
 
 After approval, the server revalidates the selected discovery record, opens the verified USBTMC character device through the existing descriptor opener and bounded worker, sends the literal `*IDN?` query, parses the response, and closes the transport. It reports the returned manufacturer, model, serial and firmware/configuration field, connection, communication status and adapter recognition in the WAV editor. Adapter recognition is not a grant of acquisition access or proof of physical waveform compatibility. No configuration, waveform, acquisition or output commands are issued by this flow.
@@ -12,4 +14,4 @@ Synthetic tests cover DPO2004B and other identification responses, malformed rep
 
 After the identification changes, a separate synthetic microphone browser regression passed release, Apply, save and reopen with 9,600 stereo frames and independently checked tones. That microphone harness uses partly programmatic workspace setup and a shortened fake capture; it is not physical acceptance.
 
-The implementation and tests are uncommitted in the development checkout and will not reach Fedora through `git pull` until included in a published update. Physical USB discovery and `*IDN?` on Henry's DPO2004B remain unverified. The [waveform compatibility review](inst-021-p3b-compatibility.md) records the limitations to address separately before displaying CH1.
+The P3B identification implementation is included in the existing Git history; subsequent uncommitted development changes will not reach Fedora through `git pull` until included in a published update. The [waveform compatibility review](inst-021-p3b-compatibility.md) records the limitations to address separately before displaying CH1.

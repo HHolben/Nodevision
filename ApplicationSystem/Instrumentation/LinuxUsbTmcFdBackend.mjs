@@ -2,11 +2,11 @@
 // Isolated I/O on an already-authorized FD. This module never opens physical devices.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { isTekReadOnlyQuery } from './TekReadOnlyQueries.mjs';
+import { isTekReadOnlyQuery, isTekTransferSetup } from './TekReadOnlyQueries.mjs';
 
-export function createLinuxUsbTmcFdBackend({ fd, spawnWorker = spawn, startupTimeoutMs = 5000, requireUsbTmc = false } = {}) {
-  if (!Number.isSafeInteger(fd) || fd < 3 || typeof spawnWorker !== 'function' || !Number.isSafeInteger(startupTimeoutMs) || startupTimeoutMs < 1 || startupTimeoutMs > 60000 || typeof requireUsbTmc !== 'boolean') throw TypeError('A trusted, already-open descriptor is required.');
-  const worker = spawnWorker('/usr/bin/python3', ['-I', fileURLToPath(new URL('./LinuxUsbTmcFdWorker.py', import.meta.url)), ...(requireUsbTmc ? ['--usbtmc'] : [])],
+export function createLinuxUsbTmcFdBackend({ fd, spawnWorker = spawn, startupTimeoutMs = 5000, requireUsbTmc = false, allowTransferSetup = false } = {}) {
+  if (!Number.isSafeInteger(fd) || fd < 3 || typeof spawnWorker !== 'function' || !Number.isSafeInteger(startupTimeoutMs) || startupTimeoutMs < 1 || startupTimeoutMs > 60000 || typeof requireUsbTmc !== 'boolean' || typeof allowTransferSetup !== 'boolean') throw TypeError('A trusted, already-open descriptor is required.');
+  const worker = spawnWorker('/usr/bin/python3', ['-I', fileURLToPath(new URL('./LinuxUsbTmcFdWorker.py', import.meta.url)), ...(requireUsbTmc ? ['--usbtmc'] : []), ...(allowTransferSetup ? ['--transfer-setup'] : [])],
     { stdio: ['pipe', 'pipe', 'ignore', fd], env: { PATH: '/usr/bin:/bin', LANG: 'C' } });
   let pending, buffer = '', exited = false, failed = false, closePromise, readyState = 'pending', readyResolve, readyReject;
   const ready = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; }); ready.catch(() => {});
@@ -61,7 +61,7 @@ export function createLinuxUsbTmcFdBackend({ fd, spawnWorker = spawn, startupTim
     async write(bytes, { signal } = {}) {
       if (!(bytes instanceof Uint8Array) || bytes.length < 2 || bytes.length > 129) throw TypeError('Invalid USBTMC query.');
       const value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      if (!value.endsWith('\n') || !isTekReadOnlyQuery(value.slice(0, -1))) throw Error('Unauthorized USBTMC query.');
+      if (!value.endsWith('\n') || !(isTekReadOnlyQuery(value.slice(0, -1)) || allowTransferSetup && isTekTransferSetup(value.slice(0, -1)))) throw Error('Unauthorized USBTMC query.');
       const response = await exchange({ query: value.slice(0, -1) }, signal);
       if (!response || Object.keys(response).length !== 1 || response.ok !== true) throw Error('Invalid USBTMC write response.');
     },

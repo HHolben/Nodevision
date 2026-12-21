@@ -4,16 +4,18 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { stopBrowser } from './r1/stop-browser.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
+const applicationRoot = process.env.NODEVISION_IOT_APPLICATION_ROOT || path.join(root, 'ApplicationSystem');
 const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'nv-iot-app-'));
 process.env.NODEVISION_ROOT = temporary;
 let server, browser, socket;
 try {
   await fs.mkdir(path.join(temporary, 'Notebook'));
-  const { default:createApp } = await import('../ApplicationSystem/server.mjs');
-  const app = await createApp({ runtimeRoot:temporary, applicationSystemRoot:path.join(root, 'ApplicationSystem'), nodeModulesDir:path.join(root, 'ApplicationSystem/node_modules'), host:'127.0.0.1', port:0 });
+  const { default:createApp } = await import(pathToFileURL(path.join(applicationRoot, 'server.mjs')).href);
+  const app = await createApp({ runtimeRoot:temporary, applicationSystemRoot:applicationRoot, nodeModulesDir:path.join(root, 'ApplicationSystem/node_modules'), host:'127.0.0.1', port:0 });
   server = http.createServer(app);
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   browser = spawn('chromium', ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--remote-debugging-port=0', `--user-data-dir=${temporary}/browser`, 'about:blank'], { stdio:['ignore', 'ignore', 'pipe'] });
@@ -40,7 +42,31 @@ try {
     await new Promise(resolve => setTimeout(resolve, 50));
   }
   const expression = await fs.readFile(new URL('./iot-production-browser.mjs', import.meta.url), 'utf8');
-  const outcome = await call('Runtime.evaluate', { expression, awaitPromise:true, returnByValue:true, userGesture:true }, sessionId);
+  let completed = false;
+  const pendingResult = call('Runtime.evaluate', { expression, awaitPromise:true, returnByValue:true, userGesture:true }, sessionId);
+  pendingResult.finally(() => { completed = true; }).catch(() => {});
+  for (let i = 0; i < 1000 && !completed; i++) {
+    const check = await call('Runtime.evaluate', { expression:`(() => { const id=window.__nvIotDragRequest; if(!id || window.__nvIotDragComplete)return null; const el=document.querySelector('[data-block-id="'+id+'"] strong'); if(!el)return null; const r=el.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()`, returnByValue:true }, sessionId);
+    if (check.result?.value) {
+      const { x, y } = check.result.value;
+      await call('Input.dispatchMouseEvent', { type:'mouseMoved', x, y }, sessionId);
+      await call('Input.dispatchMouseEvent', { type:'mousePressed', x, y, button:'left', clickCount:1 }, sessionId);
+      await call('Input.dispatchMouseEvent', { type:'mouseMoved', x:x+70, y:y+20, button:'left', buttons:1 }, sessionId);
+      await call('Input.dispatchMouseEvent', { type:'mouseReleased', x:x+70, y:y+20, button:'left', clickCount:1 }, sessionId);
+      await call('Runtime.evaluate', { expression:'window.__nvIotDragComplete = true' }, sessionId);
+    }
+    const ports = await call('Runtime.evaluate', { expression:`(() => { if(!window.__nvIotConnectRequest || window.__nvIotConnectComplete)return null; const out=document.querySelector('button[data-direction="out"][data-port="exec"]'), input=document.querySelector('button[data-direction="in"][data-port="exec"]'); if(!out||!input)return null; const a=out.getBoundingClientRect(), b=input.getBoundingClientRect(); return {x:a.x+a.width/2,y:a.y+a.height/2,tx:b.x+b.width/2,ty:b.y+b.height/2}; })()`, returnByValue:true }, sessionId);
+    if (ports.result?.value) {
+      const { x, y, tx, ty } = ports.result.value;
+      await call('Input.dispatchMouseEvent', { type:'mouseMoved', x, y }, sessionId);
+      await call('Input.dispatchMouseEvent', { type:'mousePressed', x, y, button:'left', clickCount:1 }, sessionId);
+      await call('Input.dispatchMouseEvent', { type:'mouseMoved', x:tx, y:ty, button:'left', buttons:1 }, sessionId);
+      await call('Input.dispatchMouseEvent', { type:'mouseReleased', x:tx, y:ty, button:'left', clickCount:1 }, sessionId);
+      await call('Runtime.evaluate', { expression:'window.__nvIotConnectComplete = true' }, sessionId);
+    }
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+  const outcome = await pendingResult;
   if (outcome.exceptionDetails) throw Error(outcome.exceptionDetails.exception?.description || outcome.exceptionDetails.text);
   if (!outcome.result?.value?.ok) throw Error('Production browser did not report success.');
   console.log('PASS: ' + outcome.result.value.checks.join(', '));

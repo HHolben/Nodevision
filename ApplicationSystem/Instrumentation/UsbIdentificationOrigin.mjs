@@ -3,10 +3,11 @@ import http from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
-export async function startUsbIdentificationOrigin({ companion, lifetimeMs = 120000 } = {}) {
+export async function startUsbIdentificationOrigin({ companion, lifetimeMs = 120000, purpose = 'identification' } = {}) {
   if (typeof companion !== 'function') throw TypeError('Identification companion is required.');
+  if (!['identification', 'waveform'].includes(purpose)) throw TypeError('Unsupported instrument review purpose.');
   const assets = new Map();
-  for (const [name, type] of [['index.html', 'text/html; charset=utf-8'], ['app.js', 'text/javascript; charset=utf-8'], ['style.css', 'text/css; charset=utf-8']]) assets.set(name, { type, body: await readFile(new URL(`./usb-identification/${name}`, import.meta.url)) });
+  for (const [name, type] of [['index.html', 'text/html; charset=utf-8'], ['app.js', 'text/javascript; charset=utf-8'], ['style.css', 'text/css; charset=utf-8']]) assets.set(name, { type, body: await readFile(new URL(`./usb-${purpose}/${name}`, import.meta.url)) });
   const hostName = `nodevision-instrument-${randomBytes(16).toString('hex')}.localhost`, launch = `/launch/${randomBytes(32).toString('hex')}`, base = `/session/${randomBytes(32).toString('hex')}/`, deadline = Date.now() + lifetimeMs;
   let launched = false, opened = false;
   const server = http.createServer((req, res) => {
