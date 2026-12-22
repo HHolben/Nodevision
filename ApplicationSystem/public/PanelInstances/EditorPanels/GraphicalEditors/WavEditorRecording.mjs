@@ -13,9 +13,10 @@ import { createWavImportedManifest } from './WavImportedManifest.mjs';
 import { activeWavRecording, registerWavRecording } from './WavRecordingRegistry.mjs';
 import { observeRecordingSource } from '/PanelInstances/Common/Waveform/Wav/RecordingSourceInvalidation.mjs';
 import { confirmWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
+import { parseWavFormat } from '/PanelInstances/Common/Waveform/Wav/WavFormat.mjs';
 
-export function createWavEditorRecording({ filePath, panel, recordButton, hint, status, audio, updateWaveform, replacement, recordingSelection, recordingEnvironment, activateSave = () => {} }) {
-  let doc, controller, controllerKey, scopeMetadata, scopeOptions, disposed = false, loadId = 0, objectUrl, lastStatus = 0, startedAt = 0, diskRevision, replacementSaving = false, documentLoadError = '';
+export function createWavEditorRecording({ filePath, panel, recordButton, hint, status, audio, updateWaveform, replacement, recordingSelection, recordingEnvironment, activateSave = () => {}, stopPlayback = () => {} }) {
+  let doc, controller, controllerKey, scopeMetadata, scopeOptions, disposed = false, loadId = 0, objectUrl, lastStatus = 0, startedAt = 0, diskRevision, replacementSaving = false, documentLoadError = '', playbackSource;
   const shellOrigin = (() => { try { const here = new URL(window.location.href), value = here.searchParams.get('nodevisionShell'), shell = new URL(value); return window.parent !== window && shell.protocol === 'http:' && shell.hostname === here.hostname && shell.port && shell.origin === value && shell.origin !== here.origin ? shell.origin : ''; } catch { return ''; } })();
   const shellDirtyOwner = shellOrigin ? crypto.randomUUID() : ''; let lastShellDirty, draftErrorShown = false;
   const publishShellDirty = value => {
@@ -78,6 +79,7 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
     prepareOpen(fields) { if (doc && controller?.state === 'idle' && fields.mode.value === 'overwrite') fields.start.value = String(Math.min(audio.currentTime || 0, doc.format.frames / doc.format.sampleRate)); },
     async start(fields) {
       try {
+        stopPlayback();
         if (!doc || documentLoadError) throw new Error(actions.documentStatus());
         if (replacement.hasSelection()) throw new Error('Save the selected replacement or choose Clear replacement in the WAV editor before recording.');
         const selected = recordingSelection.snapshot();
@@ -165,6 +167,7 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
   async function reload() {
     if (disposed) return;
     if (dirty()) throw new Error('Apply or save the WAV changes before reloading');
+    stopPlayback(); playbackSource = null;
     const current = ++loadId; recordButton.disabled = true; documentLoadError = '';
     controller?.dispose(); controller = null; doc?.dispose(); doc = null; diskRevision = undefined;
     if (objectUrl) { if (audio.src === objectUrl) { audio.pause(); audio.removeAttribute('src'); audio.load(); } URL.revokeObjectURL(objectUrl); objectUrl = undefined; }
@@ -175,13 +178,15 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
       const bytes = await response.arrayBuffer(), revision = await documentRevision(bytes);
       if (disposed || current !== loadId) return;
       diskRevision = revision;
+      const format = parseWavFormat(bytes);
+      playbackSource = { bytes, revision:`disk-${current}`, format:{ sampleRate:format.rate, channels:format.channels, frames:format.frames } };
       const next = createWavRecordingDocument({ id: filePath, bytes, diskRevision: revision });
       controller?.dispose(); doc?.dispose(); doc = next;
       controller = makeSimulatedController(); controllerKey = null;
       controls.resetDefaults();
       hint.textContent = 'Recording inputs available. Refresh inputs to check browser microphones and the protected handoff. You can also use the virtual input or import an explicitly exported PCM16 WAV segment.';
       recordButton.disabled = false; preview(); controls.setState(controller.state); sync();
-    } catch (error) { if (!disposed && current === loadId) { documentLoadError = String(error?.message || error); hint.textContent = actions.documentStatus(); recordButton.disabled = true; controls.setState('idle'); } }
+    } catch (error) { if (!disposed && current === loadId) { documentLoadError = String(error?.message || error); if (playbackSource && !audio.getAttribute('src')) { audio.src = toNotebookAssetUrl(normalizeNotebookFilePath(filePath)); void updateWaveform(audio.src); } hint.textContent = actions.documentStatus(); recordButton.disabled = true; controls.setState('idle'); } }
   }
   async function save(path = filePath) {
     if (!doc || !sameDocumentPath(path, filePath)) throw new Error('WAV recording can only save its owning document');
@@ -211,11 +216,13 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
   const blockPlayback = () => { if (controller?.state === 'recording') { audio.pause(); controls.setStatus('Playback is unavailable during recording.'); } };
   audio.addEventListener('play', blockPlayback);
   const api = { filePath, isDirty: dirty, isSaving: () => Boolean(doc?.isSaving || replacementSaving), canSave: () => Boolean(doc), save, saveReplacement, reload,
+    playbackSnapshot() { if (disposed || replacement.hasSelection() || !ownerActive() || (doc && controller?.state !== 'idle') || (!doc && !playbackSource)) throw Error('The WAV editor is not ready for playback. Finish recording or replacement first.'); return doc ? { id:filePath, bytes: doc.snapshot(), format: doc.format, revision: doc.revision, measurement:importedManifest.kind(doc) === 'scope' } : { id:filePath, ...playbackSource, bytes:playbackSource.bytes.slice(0), measurement:false }; },
+    playbackValid(revision) { return !disposed && (doc ? doc.revision === revision && controller?.state === 'idle' : playbackSource?.revision === revision) && !replacement.hasSelection() && ownerActive(); },
     editorCell() { return panel.closest('.panel-cell'); },
     openToolbar() { if (disposed) return; controls.prepareOpen(); if (activeWavRecording() !== api || !document.querySelector('#sub-toolbar')) { controls.show(); return; } window.dispatchEvent(new CustomEvent('nv-show-subtoolbar', { detail: { heading: 'Record Signal', force: true, toggle: false } })); },
     mountToolbar(host) { return controls.mount(host); },
     activate() { if (!disposed) { activateSave(); sync(); } },
-    deactivate() { audio.pause(); if (controller?.state === 'recording') controller.stop().catch(reportError); },
+    deactivate() { stopPlayback(); audio.pause(); if (controller?.state === 'recording') controller.stop().catch(reportError); },
     dispose() { if (disposed) return; if (shellOrigin) window.parent.postMessage({ type: 'nodevision-shell-recording-draft', draft: null }, shellOrigin); publishShellDirty(false); disposed = true; window.removeEventListener('message', shellMessage); unsubscribeSelection(); unregister(); loadId++; controller?.dispose(); doc?.dispose(); audio.removeEventListener('play', blockPlayback); controls.dispose(); if (objectUrl) URL.revokeObjectURL(objectUrl); delete panel.__nvWavApi; } };
   const unregister = registerWavRecording(panel, filePath, api);
   panel.__nvWavApi = api; reload(); return api;

@@ -5,6 +5,7 @@ import { identificationCancelledMessage } from '/DeviceManagement/BrowserUsbIden
 import { wavInstrumentStatus } from './WavInstrumentStatus.mjs';
 import { mountScopePreview } from './WavScopePreview.mjs';
 import { validateTekDpo2000bPreamble } from '/Instrumentation/TekDpo2000bWaveform.mjs';
+import { instrumentDiagnostics } from './WavInstrumentDiagnostics.mjs';
 
 export function createWavRecordingControls(panel, recordButton, actions, selection, environment) {
   const box = document.createElement('fieldset'); box.hidden = true; box.dataset.wavRecording = 'controls';
@@ -24,7 +25,7 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   const identifyUsb = document.createElement('button'); identifyUsb.type = 'button'; identifyUsb.dataset.wavAction = 'identify-usb'; identifyUsb.textContent = 'Identify Instrument'; identifyUsb.hidden = true; box.appendChild(identifyUsb);
   const cancelIdentification = document.createElement('button'); cancelIdentification.type = 'button'; cancelIdentification.dataset.wavAction = 'cancel-identification'; cancelIdentification.textContent = 'Cancel identification'; cancelIdentification.hidden = true; box.appendChild(cancelIdentification);
   const identification = document.createElement('div'); identification.dataset.wavRecording = 'instrument-identification'; identification.setAttribute('role', 'status'); box.appendChild(identification);
-  const configureScope = document.createElement('button'); configureScope.type = 'button'; configureScope.dataset.wavAction = 'configure-waveform'; configureScope.textContent = 'Set CH1 transfer format…'; configureScope.hidden = true; configureScope.title = 'After separate review, set CH1, signed binary, and a transfer window of up to the first 100,000 points. These transfer settings persist.'; box.appendChild(configureScope);
+  const configureScope = document.createElement('button'); configureScope.type = 'button'; configureScope.dataset.wavAction = 'configure-waveform'; configureScope.textContent = 'Review transfer changes…'; configureScope.hidden = true; configureScope.title = 'Review the inspected transfer settings and approve only the necessary changes.'; box.appendChild(configureScope);
   const inspectScope = document.createElement('button'); inspectScope.type = 'button'; inspectScope.dataset.wavAction = 'inspect-waveform'; inspectScope.textContent = 'Inspect waveform'; inspectScope.hidden = true; box.appendChild(inspectScope);
   const acquireScope = document.createElement('button'); acquireScope.type = 'button'; acquireScope.dataset.wavAction = 'acquire-waveform'; acquireScope.textContent = 'Acquire waveform'; acquireScope.hidden = true; box.appendChild(acquireScope);
   const cancelScope = document.createElement('button'); cancelScope.type = 'button'; cancelScope.dataset.wavAction = 'cancel-waveform'; cancelScope.textContent = 'Cancel instrument operation'; cancelScope.hidden = true; box.appendChild(cancelScope);
@@ -49,7 +50,10 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   const deviceStatus = document.createElement('p'); deviceStatus.dataset.wavRecording = 'device-status'; box.appendChild(deviceStatus);
   const diagnostics = document.createElement('details'); diagnostics.dataset.wavRecording = 'device-diagnostics';
   const diagnosticsTitle = document.createElement('summary'); diagnosticsTitle.textContent = 'Instrument diagnostics';
-  const diagnosticsText = document.createElement('p'); diagnostics.append(diagnosticsTitle, diagnosticsText); diagnostics.hidden = true; box.append(diagnostics);
+  const diagnosticsText = document.createElement('p');
+  const diagnosticReport = document.createElement('pre'); diagnosticReport.dataset.wavRecording = 'instrument-diagnostic-report';
+  const exportDiagnostics = document.createElement('button'); exportDiagnostics.type = 'button'; exportDiagnostics.dataset.wavAction = 'export-instrument-diagnostics'; exportDiagnostics.textContent = 'Export diagnostics'; exportDiagnostics.hidden = true;
+  diagnostics.append(diagnosticsTitle, diagnosticsText, diagnosticReport, exportDiagnostics); diagnostics.hidden = true; box.append(diagnostics);
   const microphoneNotice = document.createElement('p'); const inShell = Boolean(new URL(window.location.href).searchParams.get('nodevisionShell')); const microphoneHelp = inShell ? 'In Brave, open this workspace’s site controls, choose Site settings, and set Microphone to Ask or Block. Allow the recording panel when prompted.' : 'In Brave, open this workspace’s site controls, choose Site settings, and set Microphone to Ask or Block. Allow the separate Nodevision microphone window when prompted.';
   microphoneNotice.textContent = `If you previously allowed this workspace to use the microphone: ${microphoneHelp}`; microphoneNotice.hidden = true; box.appendChild(microphoneNotice);
   let microphonePermission, permissionUpdate;
@@ -75,7 +79,18 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   const attachInput = document.createElement('input'); attachInput.type = 'file'; attachInput.accept = 'application/json,.json'; attachInput.dataset.wavAction = 'import-manifest-attach'; attachInput.addEventListener('change', event => actions.attachManifest(event)); attachLabel.appendChild(attachInput); imports.appendChild(attachLabel);
   const manifestStatus = document.createElement('div'); manifestStatus.dataset.wavRecording = 'manifest-status'; imports.appendChild(manifestStatus);
   panel.appendChild(box);
-  let state = 'idle', lastSource, lastDocumentStatus = '', refreshing = false, disposed = false, pendingCandidate, identificationController, identifiedInstrument, scopeController, scopeInspection, disposeScopePreview;
+  let state = 'idle', lastSource, lastDocumentStatus = '', refreshing = false, disposed = false, pendingCandidate, identificationController, identifiedInstrument, scopeController, scopeInspection, disposeScopePreview, lastDiagnostics;
+  function showDiagnostics(operation, message, details, identity = identifiedInstrument) {
+    lastDiagnostics = instrumentDiagnostics({ operation, message, diagnostics: details, identity });
+    diagnosticReport.textContent = JSON.stringify(lastDiagnostics, null, 2);
+    exportDiagnostics.hidden = false; diagnostics.hidden = false;
+  }
+  exportDiagnostics.addEventListener('click', () => {
+    if (!lastDiagnostics) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(lastDiagnostics, null, 2) + '\n'], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'nodevision-instrument-diagnostics.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   function clearScope() { scopeController?.abort(); scopeInspection = null; scopeDetails.textContent = ''; disposeScopePreview?.(); disposeScopePreview = null; }
   function identificationText(result) {
     const display = value => typeof value === 'string' && value.trim() ? value : 'Not reported';
@@ -102,7 +117,7 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
       const result = await environment.identifyUsbInput(choice.id, choice.instanceId, { signal: controller.signal, onStatus(message) { if (!disposed && identificationController === controller && !controller.signal.aborted) identification.textContent = message; } });
       if (!disposed && identificationController === controller && !controller.signal.aborted && pendingCandidate?.id === choice.id && pendingCandidate.instanceId === choice.instanceId && selection.sources().some(item => item.id === choice.id && item.instanceId === choice.instanceId)) { identifiedInstrument = result; identification.textContent = identificationText(result); }
     } catch (error) {
-      if (!disposed && identificationController === controller) identification.textContent = controller.signal.aborted || error?.message === identificationCancelledMessage ? identificationCancelledMessage : `Instrument identification failed: ${error?.message || 'Communication unavailable.'}`;
+      if (!disposed && identificationController === controller) { identification.textContent = controller.signal.aborted || error?.message === identificationCancelledMessage ? identificationCancelledMessage : `Instrument identification failed: ${error?.message || 'Communication unavailable.'}`; showDiagnostics('identify', error?.message || 'Communication unavailable.', error?.diagnostics); }
     } finally { if (identificationController === controller) { identificationController = null; if (!disposed) syncSelection(); } }
   });
   cancelIdentification.addEventListener('click', () => identificationController?.abort());
@@ -111,10 +126,10 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     const choice = selection.sources().find(item => item.id === pendingCandidate?.id && item.instanceId === pendingCandidate.instanceId && item.origin === 'physical' && item.availability === 'needs-enrollment');
     if (!choice) { scopeDetails.textContent = 'Select a detected USBTMC instrument first.'; return; }
     let owner;
-    try { owner = operation !== 'acquire' ? actions.instrumentOwner() : scopeInspection?.owner; if (!owner?.valid()) throw Error('The WAV document changed. Inspect the waveform again.'); }
+    try { owner = operation === 'inspect' ? actions.instrumentOwner() : scopeInspection?.owner; if (!owner?.valid()) throw Error('The WAV document changed. Inspect the waveform again.'); }
     catch (error) { scopeDetails.textContent = error.message; return; }
-    if (operation === 'acquire' && (!scopeInspection || scopeInspection.source !== choice.id || scopeInspection.instanceId !== choice.instanceId)) { scopeDetails.textContent = 'Inspect this instrument before acquisition.'; return; }
-    if (operation !== 'acquire') clearScope();
+    if (operation !== 'inspect' && (!scopeInspection || scopeInspection.source !== choice.id || scopeInspection.instanceId !== choice.instanceId)) { scopeDetails.textContent = 'Inspect this instrument before continuing.'; return; }
+    if (operation === 'inspect') clearScope();
     const controller = new AbortController(); scopeController = controller; syncSelection();
     scopeDetails.textContent = `Opening the separate ${operation === 'inspect' ? 'waveform inspection' : operation === 'configure' ? 'transfer format' : 'waveform acquisition'} review…`;
     try {
@@ -123,25 +138,31 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
       if (!owner.valid() || pendingCandidate?.id !== choice.id || pendingCandidate.instanceId !== choice.instanceId || !selection.sources().some(item => item.id === choice.id && item.instanceId === choice.instanceId)) throw Error('The WAV document or selected instrument changed. Inspect again.');
       if (operation === 'configure') {
         if (result.configured !== true || !result.previous || !result.current) throw Error('Invalid transfer configuration result.');
-        const previous = result.previous, current = result.current;
+        const previous = result.previous, current = result.current; scopeInspection = null;
         scopeWarning.textContent = '';
         scopeDetails.textContent = `Transfer configured: ${current.source}, ${current.encoding}, points ${current.start}–${current.stop}. Previous transfer settings: ${previous.source}, ${previous.encoding}, points ${previous.start}–${previous.stop}. These settings persist and the previous settings are not automatically restored. Inspect the waveform before acquisition.`;
       } else if (operation === 'inspect') {
-        if (!/^[a-f0-9]{48}$/.test(result.inspectionId || '') || !result.identity || !result.metadata) throw Error('Invalid waveform inspection result.');
-        validateTekDpo2000bPreamble(result.metadata);
-        if (result.metadata.channel !== 'CH1' || result.metadata.points > 100000) throw Error('Waveform configuration is not supported for CH1 acquisition.');
+        if (!/^[a-f0-9]{48}$/.test(result.inspectionId || '') || !result.identity) throw Error('Invalid waveform inspection result.');
+        if (!result.preflight || typeof result.preflight.needsConfiguration !== 'boolean') throw Error('Invalid waveform preflight result.');
         scopeInspection = { result, owner, source: choice.id, instanceId: choice.instanceId };
-        const m = result.metadata, name = [result.identity.manufacturer, result.identity.model, result.identity.serialNumber].filter(Boolean).join(' ');
-        scopeDetails.textContent = `${name} · CH1 · transfer points ${m.dataStart}–${m.dataStop} of ${m.recordLength} in the record · ${m.points} samples · interval ${m.xIncrement} s · first point ${m.xZero} s · ${m.encoding} ${m.bytesPerPoint * 8}-bit ${m.byteOrder} · calibration: (${m.yMultiplier} × (sample − ${m.yOffset})) + ${m.yZero} V. Select Acquire waveform and approve it separately.`;
+        if (result.preflight.needsConfiguration) {
+          const p = result.preflight, changes = Array.isArray(p.changes) ? p.changes.map(change => `${change.setting}: ${change.from} → ${change.to}`).join('; ') : '';
+          scopeDetails.textContent = `Configuration required. ${p.reason || ''} ${changes}. ${p.partial ? 'Only the first portion of the available record will be transferred. ' : ''}${/^RED/i.test(p.current?.resolution || '') ? 'The instrument reports reduced-resolution (filtered or decimated) transfer data. ' : ''}Choose Review transfer changes to approve the proposed changes.`;
+        } else {
+          validateTekDpo2000bPreamble(result.metadata);
+          if (result.metadata.channel !== 'CH1' || result.metadata.pointOrder !== 'LINEAR' || result.metadata.points > 100000) throw Error('Waveform configuration is not supported for CH1 acquisition.');
+          const m = result.metadata, name = [result.identity.manufacturer, result.identity.model, result.identity.serialNumber].filter(Boolean).join(' ');
+          scopeDetails.textContent = `${name} · CH1 · transfer range setting ${m.dataStart}–${m.dataStop} · record length ${m.recordLength} · ${m.points} samples to transfer · interval ${m.xIncrement} s · first point ${m.xZero} s · ${m.encoding} ${m.bytesPerPoint * 8}-bit ${m.byteOrder} · calibration: (${m.yMultiplier} × (sample − ${m.yOffset})) + ${m.yZero} V. ${result.preflight.partial ? 'Only the first portion of the available record will be transferred. ' : ''}${/^RED/i.test(result.preflight.current?.resolution || '') ? 'The instrument reports reduced-resolution (filtered or decimated) transfer data. ' : ''}Select Acquire waveform and approve it separately.`;
+        }
       } else {
         const original = scopeInspection.result;
-        for (const key of ['recordLength','dataStart','dataStop','acquisitionState','acquisitionCount','channel','points','bytesPerPoint','encoding','format','byteOrder','pointFormat','pointOffset','xIncrement','xZero','xUnit','yMultiplier','yOffset','yZero','yUnit']) if (result.metadata?.[key] !== original.metadata[key]) throw Error('Waveform metadata changed. Inspect it again.');
+        for (const key of ['recordLength','dataStart','dataStop','acquisitionState','acquisitionCount','channel','points','bytesPerPoint','encoding','format','byteOrder','pointFormat','pointOffset','pointOrder','xIncrement','xZero','xUnit','yMultiplier','yOffset','yZero','yUnit']) if (result.metadata?.[key] !== original.metadata[key]) throw Error('Waveform metadata changed. Inspect it again.');
         for (const key of ['manufacturer','model','serialNumber','firmware']) if (result.identity?.[key] !== original.identity[key]) throw Error('Instrument identity changed. Inspect it again.');
         disposeScopePreview?.(); disposeScopePreview = mountScopePreview(panel, result, original.inspectionId, owner);
         scopeInspection = null;
         scopeDetails.textContent = 'Released CH1 waveform is shown in the WAV editor. The calibrated preview does not alter the WAV file. Inspect again to acquire another waveform.';
       }
-    } catch (error) { if (!disposed && scopeController === controller) { scopeDetails.textContent = `Instrument waveform ${operation} failed: ${error?.message || 'Communication unavailable.'}`; if (operation === 'configure') scopeWarning.textContent = 'Transfer settings on the selected instrument may have been partially changed and were not restored; reconnect and retry setup.'; if (operation === 'acquire') scopeInspection = null; } }
+    } catch (error) { if (!disposed && scopeController === controller) { scopeDetails.textContent = `Instrument waveform ${operation} failed: ${error?.message || 'Communication unavailable.'}`; showDiagnostics(operation, error?.message || 'Communication unavailable.', error?.diagnostics, scopeInspection?.result?.identity || identifiedInstrument); scopeInspection = null; } }
     finally { if (scopeController === controller) { scopeController = null; if (!disposed) syncSelection(); } }
   }
   inspectScope.addEventListener('click', () => { void scopeOperation('inspect'); });
@@ -176,8 +197,8 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     const canScope = Boolean(pendingCandidate && source?.origin === 'physical' && source.id?.startsWith('usbtmc-') && environment.usbWaveformAvailable);
     configureScope.hidden = inspectScope.hidden = acquireScope.hidden = !canScope;
     inspectScope.disabled = !canScope || state !== 'idle' || refreshing || Boolean(identificationController || scopeController) || actions.documentReady?.() === false;
-    configureScope.disabled = inspectScope.disabled;
-    acquireScope.disabled = inspectScope.disabled || !scopeInspection || !scopeInspection.owner.valid();
+    configureScope.disabled = inspectScope.disabled || !scopeInspection?.result.preflight?.needsConfiguration || !scopeInspection.owner.valid();
+    acquireScope.disabled = inspectScope.disabled || !scopeInspection || scopeInspection.result.preflight?.needsConfiguration || !scopeInspection.result.metadata || !scopeInspection.owner.valid();
     cancelScope.hidden = !scopeController; cancelScope.disabled = !scopeController || scopeController.signal.aborted;
     cancelIdentification.hidden = !identificationController; cancelIdentification.disabled = !identificationController || identificationController.signal.aborted;
     fields.source.disabled = state !== 'idle' || refreshing || Boolean(identificationController || scopeController);
@@ -201,19 +222,19 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     const profile = pendingCandidate ? null : environment.resolve(selected.source, selected.instanceId), scope = profile?.kind === 'scope';
     const usbInstrument = source?.origin === 'physical' && source.id?.startsWith('usbtmc-');
     const instrumentStatus = wavInstrumentStatus({ source, identified: identifiedInstrument, canIdentify: !identifyUsb.hidden, canEnroll: !enrollUsb.hidden, profile });
-    deviceStatus.textContent = (canScope ? 'USB instrument detected. Inspect the stopped CH1 waveform; acquisition requires a separate approval and release.' : instrumentStatus) || (!source ? 'No recording input selected.' : browserMicrophone
+    deviceStatus.textContent = (canScope ? scopeController ? 'Instrument operation in progress; follow the separate review window.' : scopeInspection?.result.preflight?.needsConfiguration ? 'Transfer configuration requires review.' : scopeInspection?.result.metadata ? 'Configuration verified; ready to acquire with separate approval.' : `${identifiedInstrument ? 'Instrument identified' : 'USB instrument detected'}. Display CH1 on the oscilloscope, capture the desired signal, then stop acquisition before inspection.` : instrumentStatus) || (!source ? 'No recording input selected.' : browserMicrophone
       ? (source.diagnostic || (source.discoveryOnly ? 'Microphone detected; authorization required.' : 'Microphone ready.'))
       : [source.origin === 'simulated' ? 'Simulated device' : 'Device origin: ' + (source.origin || 'unknown'),
       `availability: ${source.availability}`, source.connection ? `connection: ${source.connection}` : null,
       source.operation ? `device state: ${source.operation}` : null, source.authorization ? `device authorization: ${source.authorization} (acquisition review still required)` : null,
       source.adapterImplemented === true ? 'adapter implemented' : source.adapterImplemented === false ? 'no acquisition adapter' : null,
       pendingCandidate ? 'discovery only; recording is not authorized or available' : null, source.diagnostic || null].filter(Boolean).join(' · ') + '.');
-    diagnostics.hidden = !usbInstrument || !source.diagnostic; diagnosticsText.textContent = usbInstrument ? source.diagnostic || '' : '';
+    diagnostics.hidden = !lastDiagnostics && (!usbInstrument || !source.diagnostic); diagnosticsText.textContent = usbInstrument ? source.diagnostic || '' : '';
     fields.inputChannel.disabled = state !== 'idle' || Boolean(pendingCandidate) || !source || !source.channels.length; buttons.start.disabled = state !== 'idle' || refreshing || !source || !profile || actions.documentReady?.() === false;
     buttons.start.hidden = profile?.embedded === true || Boolean(usbInstrument && !profile);
     for (const key of ['stop', 'apply', 'cancel', 'undo', 'redo']) buttons[key].hidden = Boolean(usbInstrument && !profile);
     liveCanvas.hidden = liveInfo.hidden = Boolean(usbInstrument && !profile);
-    advanced.hidden = Boolean(usbInstrument && !profile); fields.duration.closest('label').hidden = Boolean(usbInstrument && !profile);
+    advanced.hidden = imports.hidden = Boolean(usbInstrument && !profile); fields.inputChannel.closest('label').hidden = Boolean(usbInstrument && !profile); fields.duration.closest('label').hidden = Boolean(usbInstrument && !profile);
     fields.shape.closest('label').hidden = profile?.kind !== 'generator'; fields.scopeScale.closest('label').hidden = fields.scopeRateMode.closest('label').hidden = !scope;
     fields.frequency.closest('label').hidden = fields.amplitude.closest('label').hidden = Boolean(source?.discoveryOnly || profile?.mode === 'reviewed' && profile?.kind !== 'generator');
     scopeInfo.hidden = !scope;

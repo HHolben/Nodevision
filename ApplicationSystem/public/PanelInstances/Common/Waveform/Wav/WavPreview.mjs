@@ -65,7 +65,7 @@ export function createWavPreview({ canvas, status, selector, host, viewportFacto
       overview = createOverviewCache();
       for (const channel of doc.channels) rememberSourceExtrema(channel, overview.get(channel));
       layers = createWaveformLayers(doc);
-      viewport = viewportFactory({ canvas, host, channel: doc.channels[0], overviewCache: overview });
+      viewport = viewportFactory({ canvas, host, channel: doc.channels[0], overviewCache: overview, enableSelection: true });
       unsubscribe = layers.subscribe(event => { if (event.kind !== 'destination') refreshLayers(); });
       refreshLayers(true);
       onLayers(layers);
@@ -94,5 +94,5 @@ export function createWavPreview({ canvas, status, selector, host, viewportFacto
     doc = null;
   }
 
-  return { load, draw, dispose };
+  return { load, draw, dispose, setPlaybackCursor: time => viewport?.setPlaybackCursor?.(time), selection: () => viewport?.selection?.() || null };
 }

@@ -31,7 +31,7 @@ try {
   server=spawn(process.execPath,['start-servers.js'],{cwd:repo,env:runtimeEnv,stdio:['ignore','pipe','pipe']});
   let serverLog='';for(const stream of [server.stdout,server.stderr])stream.on('data',chunk=>serverLog+=chunk);
   for(let i=0;i<300;i++){try{if((await fetch(origin)).ok)break;}catch{}if(server.exitCode!==null)throw Error(`Runtime exited: ${serverLog}`);await new Promise(resolve=>setTimeout(resolve,100));if(i===299)throw Error(`Runtime did not start: ${serverLog}`);}
-  console.log('NV_P2B_PROGRESS test server ready');browser=spawn(process.env.NV_P2B_BROWSER||'/opt/brave.com/brave/brave',['--headless',...(process.env.NV_P2B_NO_SANDBOX==='1'?['--no-sandbox']:[]),'--disable-gpu','--disable-dev-shm-usage',`--window-size=${process.env.NV_P2B_WINDOW_SIZE||'1280,1100'}`,'--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${fixture}`,'--remote-debugging-port=0',`--user-data-dir=${temp}/browser`,'about:blank'],{stdio:['ignore','ignore','pipe']});
+  console.log('NV_P2B_PROGRESS test server ready');browser=spawn(process.env.NV_P2B_BROWSER||'/opt/brave.com/brave/brave',['--headless',...(process.env.NV_P2B_NO_SANDBOX==='1'?['--no-sandbox']:[]),'--mute-audio','--disable-gpu','--disable-dev-shm-usage',`--window-size=${process.env.NV_P2B_WINDOW_SIZE||'1280,1100'}`,'--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${fixture}`,'--remote-debugging-port=0',`--user-data-dir=${temp}/browser`,'about:blank'],{stdio:['ignore','ignore','pipe']});
   const endpoint=await new Promise((resolve,reject)=>{let output='';const timer=setTimeout(()=>reject(Error('Brave startup timed out')),20000);browser.stderr.on('data',chunk=>{if(process.env.NV_P2B_BROWSER_DEBUG==='1')process.stderr.write(chunk);output+=chunk;const match=output.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(match){clearTimeout(timer);resolve(match[1]);}});browser.once('exit',()=>reject(Error('Brave exited')));});
   console.log('NV_P2B_PROGRESS Brave debug endpoint available');ws=new WebSocket(endpoint);await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});console.log('NV_P2B_PROGRESS Brave debug connected');
   let sequence=0;const pending=new Map(),contexts=new Map(),attached=new Map();
@@ -49,9 +49,14 @@ try {
   const shellOrigin=await rootEval('location.origin');assert.notEqual(shellOrigin,origin);
   const waitFrame=async(frame,expression,label,rounds)=>wait(()=>evalFrame(frame,expression),label,rounds);
   const click=async(frame,selector,iframe)=>{
-    const point=await evalFrame(frame,`(()=>{const b=document.querySelector(${JSON.stringify(selector)});if(!b||b.disabled)throw Error('Disabled or missing control');const r=b.getBoundingClientRect();if(r.width===0||r.height===0||r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)throw Error('Control is outside visible viewport: '+${JSON.stringify(selector)});return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+    const point=await evalFrame(frame,`(()=>{const b=document.querySelector(${JSON.stringify(selector)});if(!b||b.disabled)throw Error('Disabled or missing control');let r=b.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth){b.scrollIntoView({block:'center',inline:'nearest'});r=b.getBoundingClientRect();}if(r.width===0||r.height===0||r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)throw Error('Control is outside visible viewport: '+${JSON.stringify(selector)}+' '+JSON.stringify({left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight}));return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
     const offset=await rootEval(`(()=>{const r=document.querySelector(${JSON.stringify(iframe)}).getBoundingClientRect();return {x:r.x,y:r.y}})()`);
     await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x+offset.x,y:point.y+offset.y},rootSession);
+    if(selector==='#record'){
+      const hit=await evalFrame(frame,`(()=>{const e=document.elementFromPoint(${point.x},${point.y});return {target:e?.tagName,id:e?.id,disabled:e?.disabled,html:e?.outerHTML?.slice(0,500),x:${point.x},y:${point.y}}})()`);
+      const shellHit=await rootEval(`(()=>{const e=document.elementFromPoint(${point.x+offset.x},${point.y+offset.y});return {target:e?.tagName,id:e?.id}})()`);
+      console.log('JOURNEY_RECORD_HIT',JSON.stringify({hit,shellHit}));
+    }
     for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x:point.x+offset.x,y:point.y+offset.y,button:'left',clickCount:1},rootSession);
   };
   const clickShell=async selector=>{const point=await rootEval(`(()=>{const b=document.querySelector(${JSON.stringify(selector)});if(!b||b.hidden||b.disabled)throw Error('Shell control unavailable');const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x:point.x,y:point.y,button:'left',clickCount:1},rootSession);};
@@ -102,7 +107,7 @@ try {
   assert.match(await evalFrame(recorder.id,"document.querySelector('#capture-status').textContent"),/Ready to record/i,'the panel must explain that Record is ready');
   const proposal=await evalFrame(recorder.id,"document.querySelector('#proposal').textContent");assert.match(proposal,/3 seconds/);assert.match(proposal,/append/i);
   console.log('JOURNEY_READY',JSON.stringify({proposal,recordDisabled:false}));
-  await click(recorder.id,'#record','#recorder');await waitFrame(recorder.id,"!document.querySelector('#release').disabled",'three-second preview',400);
+  await click(recorder.id,'#record','#recorder');await waitFrame(recorder.id,"!document.querySelector('#release').disabled",'three-second preview',400).catch(async error=>{console.error('JOURNEY_CAPTURE_DIAGNOSTIC',JSON.stringify(await evalFrame(recorder.id,"({status:document.querySelector('#capture-status')?.textContent,proposal:document.querySelector('#proposal')?.textContent,preview:document.querySelector('#preview')?.dataset.frames})").catch(()=>null)));throw error;});
   await click(recorder.id,'#release','#recorder');await waitFrame(workspace.id,"!document.querySelector('[data-wav-action=apply]').disabled",'released recording available');
   await click(workspace.id,'[data-wav-action=apply]','#workspace');await waitFrame(workspace.id,"document.querySelector('[data-wav-recording=status]')?.textContent.includes('Reviewed acquisition applied')",'recording applied');
   await click(workspace.id,'#global-toolbar [data-heading=File] > button','#workspace');
@@ -121,6 +126,42 @@ try {
   const near=(actual,expected)=>Math.abs(actual-expected)<expected*.1;
   if(outputChannels===1){assert.ok(near(measured.left440,.15)&&near(measured.left880,.15),`mono WAV must retain both source tones at their expected mixed level: ${JSON.stringify(measured)}`);}
   else {assert.ok(near(measured.left440,.3)&&near(measured.right880,.3),`stereo WAV must retain both channels at the fixture level: ${JSON.stringify(measured)}`);assert.ok(measured.left880<measured.left440/5&&measured.right440<measured.right880/5,`stereo WAV channels must stay distinct: ${JSON.stringify(measured)}`);}
-  console.log('NV_P2B_VISIBLE_JOURNEY '+JSON.stringify({seconds:3,mode:'append',channels:saved.channels,sampleRate:saved.rate,frames:saved.frames,recordEnabled:true,released:true,applied:true,saved:true,measured}));
+  // Reload the workspace and reopen the file via the ordinary editor controls;
+  // the disk check alone does not show that the saved WAV can be reopened.
+  // A completed file write can precede the editor's save completion and its
+  // dirty-owner message to the enclosing shell. Wait for both before reload,
+  // otherwise the shell's unsaved-work dialog blocks the DevTools command.
+  await waitFrame(workspace.id,"document.querySelector('[data-nv-wav-editor]')?.__nvWavApi?.isDirty()===false",'save completion');
+  await pause(500);
+  console.log('JOURNEY_REOPEN reload');
+  const previousContext=contexts.get(workspace.id);
+  await call('Page.reload',{},rootSession);
+  // Page.reload can return while the old frame tree and execution context are
+  // still visible. Wait for a new execution context, not merely the same URL.
+  const reopened=await wait(async()=>{const frames=await getFrames();return frames.find(f=>{const c=contexts.get(f.id);return f.url.startsWith(`${origin}/index.html?nodevisionShell=`)&&c&&(c.session!==previousContext.session||c.id!==previousContext.id);});},'reloaded workspace');
+  console.log('JOURNEY_REOPEN workspace');
+  await waitFrame(reopened.id,"document.querySelector('#app-shell')&&!document.querySelector('#app-shell').classList.contains('hidden')",'reopened session');
+  // File-list and app-shell exist before the default file viewer finishes
+  // restoring its initial selection. Wait for the viewer to settle before
+  // selecting the saved file, or that restoration can replace our selection.
+  await waitFrame(reopened.id,"document.body.innerText.includes('File Viewer')",'reopened file viewer initialization');
+  await pause(500);
+  await waitFrame(reopened.id,"document.querySelector('#file-list a.file[data-full-path$=\"single-tab.wav\"]')",'saved WAV in file manager');
+  await click(reopened.id,'#file-list a.file[data-full-path$="single-tab.wav"]','#workspace');
+  await pause(500); await click(reopened.id,'#global-toolbar [data-heading="Edit"] > button','#workspace');
+  await waitFrame(reopened.id,"document.querySelector('[data-heading=\"Graphical Editing\"] > button')",'reopen graphical editing');
+  await click(reopened.id,'[data-heading="Graphical Editing"] > button','#workspace');
+  await waitFrame(reopened.id,"(()=>{const p=document.querySelector('[data-nv-wav-editor]'),a=p?.querySelector('audio');return p?.__nvWavApi?.canSave()&&a&&Number.isFinite(a.duration)&&Math.abs(a.duration-3)<.01})()",'reopened three-second WAV').catch(async error=>{console.error('JOURNEY_REOPEN_DIAGNOSTIC',JSON.stringify(await evalFrame(reopened.id,"(()=>{const p=document.querySelector('[data-nv-wav-editor]'),a=p?.querySelector('audio');return {text:document.body.innerText.slice(-5000),canSave:p?.__nvWavApi?.canSave(),duration:a?.duration,readyState:a?.readyState,error:a?.error?.message}})()").catch(()=>null)));throw error;});
+  assert.equal(await evalFrame(reopened.id,"document.querySelector('[data-nv-wav-editor]').__nvWavApi.isDirty()"),false,'reopened WAV has no unsaved edit');
+  await click(reopened.id,'#global-toolbar [data-heading="View"] > button','#workspace');
+  await waitFrame(reopened.id,"document.querySelector('[data-heading=\"Play Signal\"] > button')",'Play Signal for recorded WAV');
+  await click(reopened.id,'[data-heading="Play Signal"] > button','#workspace');
+  await waitFrame(reopened.id,"document.querySelector('#sub-toolbar [data-wav-play-action=play]')",'recorded WAV playback controls');
+  await click(reopened.id,'#sub-toolbar [data-wav-play-action=play]','#workspace');
+  await waitFrame(reopened.id,"document.querySelector('#sub-toolbar [data-wav-playback=status]')?.textContent==='Playing.'",'recorded WAV playback');
+  await waitFrame(reopened.id,"[...document.querySelectorAll('[data-nv-wav-editor] audio')].some(audio=>!audio.paused&&audio.currentTime>.15)",'recorded WAV playback advances');
+  await click(reopened.id,'#sub-toolbar [data-wav-play-action=stop]','#workspace');
+  assert.equal(await evalFrame(reopened.id,"document.querySelector('[data-nv-wav-editor]').__nvWavApi.isDirty()"),false,'playback does not dirty the recorded WAV');
+  console.log('NV_P2B_VISIBLE_JOURNEY '+JSON.stringify({seconds:3,mode:'append',channels:saved.channels,sampleRate:saved.rate,frames:saved.frames,recordEnabled:true,released:true,applied:true,saved:true,reopened:true,played:true,measured}));
 
 } finally {ws?.close();await stopBrowser(browser);await stopBrowser(server);await rm(temp,{recursive:true,force:true,maxRetries:8,retryDelay:200});}

@@ -13,6 +13,15 @@ function waitForAbort(signal) {
     signal?.addEventListener('abort', abort, { once: true }); if (signal?.aborted) abort();
   });
 }
+function waitDelay(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const done = () => { signal?.removeEventListener('abort', abort); resolve(); };
+    const timer = setTimeout(done, ms);
+    const abort = () => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(Error('Simulated USBTMC operation cancelled or timed out.')); };
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) abort();
+  });
+}
 
 function validConfig(config) {
   const finite = key => Number.isFinite(config[key]);
@@ -29,6 +38,9 @@ function validConfig(config) {
       !/^[\x20-\x7e]{1,60}$/.test(config.firmware) || !Number.isSafeInteger(config.acquisitionCount) || config.acquisitionCount < 0) {
     throw TypeError('Invalid simulated DPO2004B configuration.');
   }
+  if (typeof config.channel1Displayed !== 'boolean' || !['FULL', 'REDUCED'].includes(config.resolution) || !['COMPOSITE_YT', 'COMPOSITE_ENV', 'SINGULAR_YT'].includes(config.composition) || typeof config.availableComposition !== 'string' || !/^(?:COMPOSITE_YT|COMPOSITE_ENV|SINGULAR_YT)(?:,(?:COMPOSITE_YT|COMPOSITE_ENV|SINGULAR_YT))*$/.test(config.availableComposition) || typeof config.responseHeaders !== 'boolean' || typeof config.abbreviatedHeaders !== 'boolean' ||
+      !Number.isSafeInteger(config.maxReadChunk) || config.maxReadChunk < 1 || config.maxReadChunk > 65536 ||
+      !Number.isSafeInteger(config.responseDelayMs) || config.responseDelayMs < 0 || config.responseDelayMs > 60000) throw TypeError('Invalid simulated USBTMC response behavior.');
   const min = config.format === 'RI' ? -(2 ** (8 * config.bytesPerPoint - 1)) : 0;
   const max = config.format === 'RI' ? 2 ** (8 * config.bytesPerPoint - 1) - 1 : 2 ** (8 * config.bytesPerPoint) - 1;
   if (config.dc - config.amplitude < min || config.dc + config.amplitude > max) throw TypeError('Simulated signal exceeds encoding range.');
@@ -58,7 +70,8 @@ function binary(config) {
 export function createSimulatedTekDpo2004b(options = {}) {
   const defaults = { frames: 100000, interval: 4e-9, xZero: -.0002, yMultiplier: .01, yOffset: 0, yZero: 0,
     amplitude: 80, dc: 0, period: 100, shape: 'sine', channel: 'CH1', bytesPerPoint: 1,
-    byteOrder: 'MSB', format: 'RI', transferEncoding: 'RIBINARY', state: '0', start: 1, serial: 'SIMULATED', firmware: 'SIM-1.0', acquisitionCount: 1 };
+    byteOrder: 'MSB', format: 'RI', transferEncoding: 'RIBINARY', state: '0', start: 1, serial: 'SIMULATED', firmware: 'SIM-1.0', acquisitionCount: 1,
+    channel1Displayed: true, resolution: 'FULL', composition: 'COMPOSITE_YT', availableComposition: 'COMPOSITE_YT', responseHeaders: false, abbreviatedHeaders: false, maxReadChunk: 65536, responseDelayMs: 0 };
   let config = { ...defaults, ...options };
   config.stop ??= config.start + config.frames - 1;
   config.recordLength ??= config.stop;
@@ -78,7 +91,9 @@ export function createSimulatedTekDpo2004b(options = {}) {
   const query = command => {
     const replies = { '*IDN?': `TEKTRONIX,DPO2004B,${config.serial},${config.firmware}`, 'ACQUIRE:STATE?': config.state,
       'ACQUIRE:NUMACQ?': String(config.acquisitionCount), 'DATA:SOURCE?': config.channel, 'DATA:ENCDG?': config.transferEncoding, 'DATA:START?': String(config.start),
-      'DATA:STOP?': String(config.stop), 'WFMOUTPRE:RECORDLENGTH?': String(config.recordLength),
+      'DATA:STOP?': String(config.stop), 'DATA:WIDTH?': String(config.bytesPerPoint), 'DATA:RESOLUTION?': config.resolution,
+      'DATA:COMPOSITION?': config.composition, 'DATA:COMPOSITION:AVAILABLE?': config.availableComposition, 'SELECT:CH1?': config.channel1Displayed ? '1' : '0', '*OPC?': '1',
+      'WFMOUTPRE:RECORDLENGTH?': String(config.recordLength),
       'WFMOUTPRE:NR_PT?': String(config.frames), 'WFMOUTPRE:BYT_NR?': String(config.bytesPerPoint), 'WFMOUTPRE:BN_FMT?': config.format,
       'WFMOUTPRE:BYT_OR?': config.byteOrder, 'WFMOUTPRE:PT_FMT?': 'Y', 'WFMOUTPRE:PT_OFF?': '0',
       'WFMOUTPRE:PT_ORDER?': 'LINEAR', 'WFMOUTPRE:XINCR?': String(config.interval), 'WFMOUTPRE:XZERO?': String(config.xZero),
@@ -101,24 +116,36 @@ export function createSimulatedTekDpo2004b(options = {}) {
         return {
           async write(bytes, { signal } = {}) {
             check(signal); const text = decoder.decode(bytes);
-            if (!text.endsWith('\n') || (!/^[*A-Z0-9_:?]+\?\n$/.test(text) && !['DATA:SOURCE CH1\n', 'DATA:ENCDG RIBINARY\n', 'DATA:START 1\n', 'DATA:STOP 100000\n'].includes(text))) throw Error('Simulator accepts predefined queries and reviewed transfer setup only.');
+            if (!text.endsWith('\n') || (!/^[*A-Z0-9_:?]+\?\n$/.test(text) && !/^DATA:(?:SOURCE CH1|ENCDG RIBINARY|START 1|STOP (?:[1-9][0-9]{0,4}|100000))\n$/.test(text))) throw Error('Simulator accepts predefined queries and reviewed transfer setup only.');
             const command = text.slice(0, -1); commands.push(command); pendingFault = faults.get(command);
             if (!command.endsWith('?') && !allowTransferSetup) throw Error('Simulated transfer setup is not authorized.');
             if (pendingFault === 'disconnect') { connected = false; generation++; check(signal); }
             if (pendingFault === 'timeout') return await waitForAbort(signal);
+            // Transport success does not imply that the instrument accepted a setting.
+            if (pendingFault === 'reject' && !command.endsWith('?')) return;
             if (command === 'DATA:SOURCE CH1') { config = { ...config, channel: 'CH1' }; return; }
             if (command === 'DATA:ENCDG RIBINARY') { config = { ...config, transferEncoding: 'RIBINARY', format: 'RI', byteOrder: 'MSB' }; return; }
             if (command === 'DATA:START 1') { config = { ...config, xZero: config.xZero - (config.start - 1) * config.interval, start: 1, frames: Math.min(config.stop, config.recordLength) }; return; }
-            if (command === 'DATA:STOP 100000') { config = { ...config, stop: 100000, frames: Math.min(100000, config.recordLength) - config.start + 1 }; return; }
+            if (command.startsWith('DATA:STOP ')) { const requested = Number(command.slice('DATA:STOP '.length)); const stop = pendingFault && typeof pendingFault === 'object' && pendingFault.clampTo !== undefined ? pendingFault.clampTo : requested; config = { ...config, stop, frames: Math.min(stop, config.recordLength) - config.start + 1 }; return; }
             let value = overrides.has(command) ? overrides.get(command) : query(command);
             if (typeof value === 'function') value = value({ command, config: { ...config }, calls: commands.filter(item => item === command).length });
             if (pendingFault === 'malformed') value = command === 'CURVE?' ? new Uint8Array([35, 49, 50, 0, 10]) : 'not-a-valid-response';
+            if (pendingFault === 'truncated' && value instanceof Uint8Array) value = value.slice(0, Math.max(0, value.length - 4));
+            if (pendingFault === 'incorrect-length' && command === 'CURVE?' && value instanceof Uint8Array) { value = value.slice(); value[2] = 57; }
+            if (config.responseHeaders && !command.startsWith('*')) {
+              const header = config.abbreviatedHeaders ? command.replace(/^ACQUIRE:/, 'ACQ:').replace(/^WFMOUTPRE:/, 'WFMO:').replace(/^CURVE\?$/, 'CURV?').replace(':NUMACQ?', ':NUMAC?').replace(':SOURCE?', ':SOU?').replace(':START?', ':STAR?').replace(':ENCDG?', ':ENC?').slice(0, -1) : command.slice(0, -1);
+              const prefix = encoder.encode(`:${header} `);
+              if (value instanceof Uint8Array) { const combined = new Uint8Array(prefix.length + value.length); combined.set(prefix); combined.set(value, prefix.length); value = combined; }
+              else value = `${decoder.decode(prefix)}${value}`;
+            }
             response = value instanceof Uint8Array ? value.slice() : encoder.encode(`${value}\n`); cursor = 0;
           },
           async read({ signal, maxBytes } = {}) {
             check(signal);
             if (pendingFault === 'timeout') return await waitForAbort(signal);
-            const end = Math.min(response.length, cursor + Math.min(maxBytes, 65536)), chunk = response.slice(cursor, end); cursor = end; return chunk;
+            if (config.responseDelayMs > 0) await waitDelay(config.responseDelayMs, signal);
+            check(signal);
+            const end = Math.min(response.length, cursor + Math.min(maxBytes, config.maxReadChunk)), chunk = response.slice(cursor, end); cursor = end; return chunk;
           },
           async close() { if (!isClosed) { isClosed = true; closed++; } }
         };
@@ -134,7 +161,7 @@ export function createSimulatedTekDpo2004b(options = {}) {
       validConfig(next); config = next;
     },
     setReply(command, value) { if (value === undefined) overrides.delete(command); else overrides.set(command, value); },
-    setFault(command, fault) { if (fault == null) faults.delete(command); else if (['timeout', 'disconnect', 'malformed'].includes(fault)) faults.set(command, fault); else throw TypeError('Unknown simulated fault.'); },
+    setFault(command, fault) { if (fault == null) faults.delete(command); else if (['timeout', 'disconnect', 'malformed', 'reject', 'truncated', 'incorrect-length'].includes(fault) || (fault && Number.isSafeInteger(fault.clampTo) && fault.clampTo >= 1 && fault.clampTo <= 100000)) faults.set(command, fault); else throw TypeError('Unknown simulated fault.'); },
     disconnect() { if (connected) { connected = false; generation++; } },
     reconnect() { if (!connected) { connected = true; generation++; } },
     replace({ serial = 'SIMULATED-REPLACEMENT' } = {}) { config = { ...config, serial }; validConfig(config); generation++; deviceNumber = nextDevice++; endpoint = makeEndpoint(); connected = true; },

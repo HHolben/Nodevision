@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFramedInstrumentExchange } from './FramedInstrumentExchange.mjs';
 import { createInstrumentTransport } from './InstrumentTransport.mjs';
+import { decodeTekDpo2000bWaveform } from '../public/Instrumentation/TekDpo2000bWaveform.mjs';
 const encoder = new TextEncoder();
 function transport(chunks) {
   let closed = 0;
@@ -14,6 +15,18 @@ function transport(chunks) {
 test('partial binary response keeps embedded newline as sample data', async () => {
   const t = transport([encoder.encode(':CUR'), encoder.encode('VE #'), encoder.encode('14'), new Uint8Array([0, 10]), new Uint8Array([2, 3, 13]), new Uint8Array([10])]);
   const result = await t.instance.request('CURVE?'); assert.deepEqual([...result.slice(-6)], [0, 10, 2, 3, 13, 10]); await t.instance.dispose(); assert.equal(t.closed, 1);
+});
+test('abbreviated and full waveform headers survive fragmented reads and embedded newlines', async () => {
+  const preamble = { points: 4, bytesPerPoint: 1, format: 'RI', byteOrder: 'MSB', channel: 'CH1', pointFormat: 'Y', pointOffset: 0, xUnit: 's', yUnit: 'V', xIncrement: 4e-9, xZero: 0, yMultiplier: 0.1, yOffset: 0, yZero: 0 };
+  for (const prefix of [':CURV ', ':CURVE ', 'CURV ', 'CURVE ']) {
+    const bytes = new Uint8Array([...encoder.encode(prefix + '#14'), 0, 10, 2, 3, 10]);
+    const chunks = [...bytes].map(byte => new Uint8Array([byte]));
+    const t = transport(chunks);
+    const block = await t.instance.request('CURVE?');
+    const waveform = decodeTekDpo2000bWaveform(block, preamble);
+    assert.deepEqual([...waveform.raw], [0, 10, 2, 3], prefix);
+    await t.instance.dispose();
+  }
 });
 test('oversize, malformed, truncated and unexpected trailing data close the transport', async () => {
   for (const chunks of [[encoder.encode('#3999')], [encoder.encode('#1x')], [encoder.encode('#14x')], [encoder.encode('OK\nEXTRA')], [encoder.encode('#11xZ')]]) {

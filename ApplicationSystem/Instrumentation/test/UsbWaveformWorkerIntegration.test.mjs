@@ -11,7 +11,8 @@ import { createUsbWaveformSessions } from '../UsbWaveformSessions.mjs';
 
 async function fixture() {
   const dir = await mkdtemp('/tmp/nodevision-tek-worker-');
-  const sim = createSimulatedTekDpo2004b({ frames: 100000, interval: 4e-9, channel: 'CH2', transferEncoding: 'ASCII', shape: 'square', period: 4, amplitude: 80, yMultiplier: .125, yOffset: 3, yZero: 1 });
+  // 1000 points is a synthetic edge case, not a claim about nominal full-resolution records.
+  const sim = createSimulatedTekDpo2004b({ frames: 500, start: 11, stop: 510, recordLength: 1000, interval: 4e-9, channel: 'CH2', transferEncoding: 'ASCII', responseHeaders: true, shape: 'square', period: 4, amplitude: 80, yMultiplier: .125, yOffset: 3, yZero: 1 });
   let companion, serial = 0;
   const makeOpener = options => async (endpoint, { signal }) => {
     // The simulated instrument backend handles the peer side, while the
@@ -55,16 +56,23 @@ async function fixture() {
 test('reviewed setup, inspection and calibrated acquisition travel through the real isolated FD worker', async () => {
   const f = await fixture();
   try {
-    const setup = await f.create('configure'); assert.equal(f.sim.opened, 0);
+    async function inspect() { const session = await f.create('inspect'); const result = await session.companion({ action: 'approve' }); assert.equal(result.ok, true, result.error); return f.sessions.status(session.id, 'owner').result; }
+    const first = await inspect();
+    const source = await f.create('configure', { inspectionId: first.inspectionId });
+    const sourceResponse = await source.companion({ action: 'approve' }); assert.equal(sourceResponse.ok, true, sourceResponse.error);
+    const second = await inspect();
+    assert.equal(second.preflight.availableRecordLength, 1000);
+    assert.equal(second.preflight.proposed.stop, 1000);
+    const setup = await f.create('configure', { inspectionId: second.inspectionId });
     const setupResponse = await setup.companion({ action: 'approve' }); assert.equal(setupResponse.ok, true, setupResponse.error);
-    assert.deepEqual(f.sim.commands.filter(command => !command.endsWith('?')), ['DATA:SOURCE CH1', 'DATA:ENCDG RIBINARY', 'DATA:START 1', 'DATA:STOP 100000']);
-    const inspected = await f.create('inspect'); assert.equal((await inspected.companion({ action: 'approve' })).ok, true);
-    const inspectionId = f.sessions.status(inspected.id, 'owner').result.inspectionId;
+    assert.deepEqual(f.sim.commands.filter(command => !command.endsWith('?')), ['DATA:SOURCE CH1', 'DATA:ENCDG RIBINARY', 'DATA:START 1', 'DATA:STOP 1000']);
+    const inspected = await inspect();
+    const inspectionId = inspected.inspectionId;
     const acquired = await f.create('acquire', { inspectionId }); assert.equal((await acquired.companion({ action: 'approve' })).ok, true);
     assert.ok(!f.sessions.status(acquired.id, 'owner').result);
     assert.equal((await acquired.companion({ action: 'release' })).ok, true);
     const result = f.sessions.status(acquired.id, 'owner').result;
-    assert.equal(result.samples.length, 100000); assert.equal(result.metadata.xIncrement, 4e-9);
+    assert.equal(result.samples.length, 1000); assert.equal(result.metadata.xIncrement, 4e-9);
     assert.deepEqual(result.raw.slice(0, 4), [80, 80, -80, -80]);
     assert.deepEqual(result.samples.slice(0, 4), [10.625, 10.625, -9.375, -9.375]);
   } finally { await f.dispose(); }

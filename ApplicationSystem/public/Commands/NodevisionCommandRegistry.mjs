@@ -8,6 +8,7 @@ const handlers = new Map();
 
 const load = (path, exportName) => async () => (await import(path))[exportName];
 const BUILTIN_HANDLER_LOADERS = Object.freeze({
+  'wav.playSignal': load('../ToolbarCallbacks/view/wavPlaySignal.mjs', 'default'),
   "iot.run": load("./handlers/IoTCommands.mjs", "iotCommand"),
   "iot.pause": load("./handlers/IoTCommands.mjs", "iotCommand"),
   "iot.stop": load("./handlers/IoTCommands.mjs", "iotCommand"),

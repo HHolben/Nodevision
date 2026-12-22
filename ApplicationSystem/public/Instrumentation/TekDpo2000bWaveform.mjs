@@ -10,10 +10,11 @@ export function decodeTekDpo2000bWaveform(block, preamble) {
   validateTekDpo2000bPreamble(preamble);
   if (!(block instanceof Uint8Array)) throw Error('Invalid oscilloscope waveform block.');
   const { points, bytesPerPoint, format, byteOrder, xIncrement, xZero, yMultiplier, yOffset, yZero, channel, pointOffset = 0, xUnit, yUnit } = preamble;
-  if (block[0] === 58) {
-    const prefix = new TextDecoder().decode(block.subarray(0, 7)).toUpperCase();
-    if (prefix !== ':CURVE ') throw Error('Invalid waveform response header.');
-    block = block.subarray(7);
+  if (block[0] !== 35) {
+    const start = new TextDecoder().decode(block.subarray(0, 7)).toUpperCase();
+    const prefix = [':CURVE ', ':CURV ', 'CURVE ', 'CURV '].find(candidate => start.startsWith(candidate));
+    if (!prefix) throw Error('Invalid waveform response header.');
+    block = block.subarray(prefix.length);
   }
   if (block.length < 3 || block[0] !== 35 || block[1] < 49 || block[1] > 57) throw Error('Invalid definite-length waveform block.');
   const digits = block[1] - 48, start = 2 + digits;

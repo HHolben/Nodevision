@@ -4,11 +4,19 @@
 function responseLength(bytes, limit) {
   if (!bytes.length) return null;
   let offset = 0;
-  if (bytes[0] === 58) {
-    const prefix = ':CURVE ';
-    for (let i = 0; i < Math.min(prefix.length, bytes.length); i++) if (String.fromCharCode(bytes[i]).toUpperCase() !== prefix[i]) return textLength(bytes);
-    if (bytes.length < prefix.length) return null;
-    offset = prefix.length;
+  if (bytes[0] !== 35) {
+    // HEADER ON with VERBOSE OFF can abbreviate CURVe to CURV. Match
+    // incrementally so a newline inside binary samples is never treated as
+    // a response terminator merely because the prefix arrived in pieces.
+    const prefixes = [':CURVE ', ':CURV ', 'CURVE ', 'CURV '];
+    const matching = prefixes.filter(prefix => {
+      for (let i = 0; i < Math.min(prefix.length, bytes.length); i++) if (String.fromCharCode(bytes[i]).toUpperCase() !== prefix[i]) return false;
+      return true;
+    });
+    if (!matching.length) return textLength(bytes);
+    const complete = matching.find(prefix => bytes.length >= prefix.length);
+    if (!complete) return null;
+    offset = complete.length;
   }
   if (bytes[offset] !== 35) return textLength(bytes);
   if (bytes.length <= offset + 1) return null;
@@ -51,9 +59,9 @@ export function createFramedInstrumentExchange({ write, read, close }) {
           if (length !== buffer.length) throw Error('Unexpected trailing instrument response data.');
           return buffer.slice();
         }
-        if (buffer.length >= maxBytes) throw Error('Instrument response exceeds limit.');
+        if (buffer.length >= maxBytes) throw Object.assign(Error('Instrument response exceeds limit.'), { bytesReceived: used });
         const chunk = await read({ signal, maxBytes: maxBytes - buffer.length });
-        if (!(chunk instanceof Uint8Array) || !chunk.length) throw Error('Instrument disconnected during response.');
+        if (!(chunk instanceof Uint8Array) || !chunk.length) throw Object.assign(Error('Instrument disconnected during response.'), { bytesReceived: used });
         if (chunk.length > maxBytes - buffer.length) throw Error('Instrument read exceeded requested limit.');
         storage.set(chunk, used); used += chunk.length;
       }

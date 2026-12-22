@@ -52,6 +52,7 @@ const widgets = new Set([
   "worldSoundWidget.mjs",
   "worldTextWidget.mjs",
   "wavRecordToolbar.mjs",
+  "wavPlayToolbar.mjs",
   "zoomPanControlsWidget.mjs",
 ]);
 

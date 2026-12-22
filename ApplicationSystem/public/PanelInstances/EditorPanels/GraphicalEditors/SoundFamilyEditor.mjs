@@ -18,6 +18,7 @@ import { createFamilyBinarySession } from './FamilyBinarySession.mjs';
 import { createSoundPanel } from './SoundFamilyView.mjs';
 import { createRecordingSourceSelection } from '/PanelInstances/Common/Waveform/Wav/RecordingSourceSelection.mjs';
 import { createWavRecordingEnvironment } from './WavRecordingEnvironment.mjs';
+import { createWavPlaybackControls } from './WavPlaybackControls.mjs';
 import { createBrowserUsbRecordingDiscovery } from '/DeviceManagement/BrowserUsbRecordingDiscovery.mjs';
 
 const NOTEBOOK_BASE = "/Notebook";
@@ -89,7 +90,13 @@ export async function renderEditor(filePath, container, { usbDiscovery, nativeRe
   let binarySession;
   const replacement = setupSoundReplacement(panel, status, ext, selected => selected ? binarySession?.changed() : binarySession?.cleared());
   const replaceState = replacement.message;
-  const wavRecording = ext === 'wav' ? createWavEditorRecording({ filePath, panel, recordButton: recordBtn, hint: recordHint, status, audio, updateWaveform, replacement, recordingSelection, recordingEnvironment, activateSave: () => { window.saveWYSIWYGFile = saveSoundFile; } }) : null;
+  let playback;
+  const wavRecording = ext === 'wav' ? createWavEditorRecording({ filePath, panel, recordButton: recordBtn, hint: recordHint, status, audio, updateWaveform, replacement, recordingSelection, recordingEnvironment, activateSave: () => { window.saveWYSIWYGFile = saveSoundFile; }, stopPlayback: () => playback?.stop() }) : null;
+  if (wavRecording) {
+    playback = createWavPlaybackControls({ panel, audio, preview: wavPreview, snapshot: () => wavRecording.playbackSnapshot(), valid: revision => wavRecording.playbackValid(revision), close: async () => { const toolbar = await import('/panels/createToolbar.mjs'); toolbar.hideToolbarSubToolbar('Play Signal'); } });
+    wavRecording.openPlaybackToolbar = () => { try { playback.prepare(); window.dispatchEvent(new CustomEvent('nv-show-subtoolbar', { detail: { heading: 'Play Signal', force: true, toggle: false } })); } catch (error) { status.textContent = error.message; } };
+    wavRecording.mountPlaybackToolbar = host => playback.mount(host);
+  }
   if (!wavRecording) binarySession = await createFamilyBinarySession({ filePath, host:container, bytes, mode:'SoundFamilyEditing', content:path => replacement.get(path).base64, onSaved:refreshAudioSrc });
 
   let disposed = false;
@@ -193,6 +200,7 @@ export async function renderEditor(filePath, container, { usbDiscovery, nativeRe
     if (recorder?.state === "recording") recorder.stop();
     recorderStream?.getTracks().forEach(track => track.stop());
     binarySession?.destroy();
+    playback?.dispose();
     wavRecording?.dispose();
     wavPreview?.dispose();
     recordingSelection?.dispose();

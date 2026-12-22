@@ -1,7 +1,9 @@
 // The workspace may request a review, but only the independent review origin
 // can authorize communication with the instrument.
 export const identificationCancelledMessage = 'Identification cancelled. Device cleanup may still be in progress; the device is unavailable until it finishes.';
-export function createBrowserUsbIdentifier({ fetchRequest = globalThis.fetch, openWindow = (...args) => globalThis.open(...args), delay = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+export function createBrowserUsbIdentifier({ fetchRequest = globalThis.fetch, openWindow = (...args) => globalThis.open(...args), delay = ms => new Promise(resolve => setTimeout(resolve, ms)), operation = 'identification' } = {}) {
+  if (!['identification', 'afg-inspection'].includes(operation)) throw TypeError('Unsupported instrument operation.');
+  const base = operation === 'identification' ? '/api/instrumentation/usb-identification' : '/api/instrumentation/usb-afg-inspection';
   return async function identify(source, instanceId, { signal, onStatus = () => {} } = {}) {
     if (!/^usbtmc-[a-f0-9]{48}$/.test(source) || instanceId !== `usbtmc-discovery:${source.slice(7)}`) throw Error('Select a currently detected USBTMC instrument.');
     if (signal?.aborted) throw Error('Identification cancelled.');
@@ -22,7 +24,7 @@ export function createBrowserUsbIdentifier({ fetchRequest = globalThis.fetch, op
       finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
     };
     try {
-      const response = await request('/api/instrumentation/usb-identification', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers, body: JSON.stringify({ id: source, instanceId }) });
+      const response = await request(base, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers, body: JSON.stringify({ id: source, instanceId }) });
       const proposal = await readBody(response); check(response, proposal);
       if (typeof proposal.id !== 'string' || !/^[a-f0-9]{48}$/.test(proposal.id)) throw Error('Invalid instrument review session.');
       id = proposal.id;
@@ -35,7 +37,7 @@ export function createBrowserUsbIdentifier({ fetchRequest = globalThis.fetch, op
         // COOP may sever the WindowProxy when the isolated page opens, causing
         // popup.closed to report true even though the review is still visible.
         if (signal?.aborted) throw Error('Identification cancelled.');
-        const response = await request(`/api/instrumentation/usb-identification/${id}`, { credentials: 'same-origin', cache: 'no-store' });
+        const response = await request(`${base}/${id}`, { credentials: 'same-origin', cache: 'no-store' });
         const body = await readBody(response); check(response, body);
         if (signal?.aborted) throw Error('Identification cancelled.');
         if (body.state === 'completed') {
@@ -45,14 +47,14 @@ export function createBrowserUsbIdentifier({ fetchRequest = globalThis.fetch, op
         }
         if (body.state === 'cancelled') { terminal = true; throw Error(identificationCancelledMessage); }
         if (body.state === 'failed') { terminal = true; throw Error(typeof body.error === 'string' && body.error.length <= 512 ? body.error : 'Identification failed.'); }
-        if (body.state === 'awaiting-approval') onStatus('Approve Identify Instrument in the separate instrument review window.');
+        if (body.state === 'awaiting-approval') onStatus(operation === 'identification' ? 'Approve Identify Instrument in the separate instrument review window.' : 'Approve Inspect Configuration in the separate instrument review window.');
         else if (body.state === 'communicating') onStatus('Communicating with the selected instrument…');
         else throw Error('Invalid instrument identification status.');
         await delay(400);
       }
       throw Error('Instrument identification timed out. Try again.');
     } finally {
-      if (id && !terminal) void fetchRequest(`/api/instrumentation/usb-identification/${id}/cancel`, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers, body: '{}' }).catch(() => {});
+      if (id && !terminal) void fetchRequest(`${base}/${id}/cancel`, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers, body: '{}' }).catch(() => {});
       try { popup.close(); } catch { /* Already closed. */ }
     }
   };

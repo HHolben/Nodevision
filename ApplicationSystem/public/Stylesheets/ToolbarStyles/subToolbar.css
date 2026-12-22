@@ -104,6 +104,30 @@
 #sub-toolbar .nv-wav-record-toolbar p { flex-basis: 100%; margin: 2px 0; }
 #sub-toolbar .nv-wav-record-toolbar canvas { max-width: 100%; height: 80px; }
 
+/* Playback is also a full contextual panel; the compact widget height would
+   put wrapped controls underneath the toolbar collapse strip. */
+#sub-toolbar .nv-subtoolbar-widget.nv-subtoolbar-widget--compact-script.nv-wav-play-toolbar {
+  display: block;
+  flex: 1 1 100%;
+  height: auto;
+  max-height: 42vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 4px 6px;
+}
+#sub-toolbar .nv-wav-play-toolbar [data-wav-playback="controls"]:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+#sub-toolbar .nv-wav-play-toolbar [data-wav-playback="generator"]:not([hidden]),
+#sub-toolbar .nv-wav-play-toolbar [data-wav-playback="status"],
+#sub-toolbar .nv-wav-play-toolbar p { flex-basis: 100%; margin: 2px 0; }
+#sub-toolbar .nv-wav-play-toolbar [hidden] { display: none !important; }
+
 /* Analysis commands share the real toolbar's wrapping rows instead of a fixed-height widget box. */
 #sub-toolbar .nv-subtoolbar-widget.nv-image-analysis-toolbar,
 #sub-toolbar .nv-image-analysis-toolbar [data-png-analysis]:not([hidden]),

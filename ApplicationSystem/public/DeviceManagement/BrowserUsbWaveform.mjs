@@ -3,7 +3,7 @@
 export function createBrowserUsbWaveform({ fetchRequest = globalThis.fetch, openWindow = (...args) => globalThis.open(...args), delay = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
   return async function waveform(source, instanceId, operation, documentId, documentRevision, { inspectionId, signal, onStatus = () => {} } = {}) {
     if (!/^usbtmc-[a-f0-9]{48}$/.test(source) || instanceId !== `usbtmc-discovery:${source.slice(7)}`) throw Error('Select a currently detected USBTMC instrument.');
-    if (!['inspect', 'acquire', 'configure'].includes(operation) || typeof documentId !== 'string' || !documentId || !Number.isSafeInteger(documentRevision) || documentRevision < 0 || (operation === 'acquire' && !/^[a-f0-9]{48}$/.test(inspectionId || ''))) throw Error('Invalid waveform request.');
+    if (!['inspect', 'acquire', 'configure'].includes(operation) || typeof documentId !== 'string' || !documentId || !Number.isSafeInteger(documentRevision) || documentRevision < 0 || (operation !== 'inspect' && !/^[a-f0-9]{48}$/.test(inspectionId || ''))) throw Error('Inspect the selected instrument before this waveform operation.');
     if (signal?.aborted) throw Error('Waveform operation cancelled.');
     // Open in the original user gesture, before any asynchronous request.
     const popup = openWindow('about:blank', '_blank');
@@ -25,7 +25,7 @@ export function createBrowserUsbWaveform({ fetchRequest = globalThis.fetch, open
       finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
     };
     try {
-      const payload = { id: source, instanceId, operation, documentId, documentRevision, ...(operation === 'acquire' ? { inspectionId } : {}) };
+      const payload = { id: source, instanceId, operation, documentId, documentRevision, ...(operation !== 'inspect' ? { inspectionId } : {}) };
       const proposal = await request('/api/instrumentation/usb-waveform', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers, body: JSON.stringify(payload) });
       if (!/^[a-f0-9]{48}$/.test(proposal?.id || '')) throw Error('Invalid instrument review session.');
       id = proposal.id;
@@ -40,7 +40,7 @@ export function createBrowserUsbWaveform({ fetchRequest = globalThis.fetch, open
         if (signal?.aborted) throw Error('Waveform operation cancelled.');
         if (body.state === 'completed') { terminal = true; if (!body.result || typeof body.result !== 'object' || Array.isArray(body.result)) throw Error('Invalid instrument result.'); return body.result; }
         if (body.state === 'cancelled') { terminal = true; throw Error('Waveform operation cancelled.'); }
-        if (body.state === 'failed') { terminal = true; throw Error(typeof body.error === 'string' && body.error.length <= 512 ? body.error : 'Instrument operation failed.'); }
+        if (body.state === 'failed') { terminal = true; const error = Error(typeof body.error === 'string' && body.error.length <= 512 ? body.error : 'Instrument operation failed.'); error.diagnostics = body.diagnostics; throw error; }
         if (body.state === 'awaiting-approval') onStatus(`Approve ${operation === 'inspect' ? 'waveform inspection' : operation === 'configure' ? 'the transfer format change' : 'waveform acquisition'} in the separate instrument review window.`);
         else if (body.state === 'communicating') onStatus('Communicating with the selected instrument…');
         else if (body.state === 'awaiting-release') onStatus('Release the acquired waveform in the instrument review window to see its calibrated preview here.');

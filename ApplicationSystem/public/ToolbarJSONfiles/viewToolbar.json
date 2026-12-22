@@ -1,4 +1,6 @@
 [
+  {"ToolbarCategory":"View","parentHeading":"View","heading":"Play Signal","callbackKey":"wavPlaySignal","command":"wav.playSignal","modes":["SoundFamilyEditing","GraphicalEditing"],"conditions":{"activeFileIsWav":true},"preventDropdown":true,"preventAutoSubToolbar":true},
+  {"ToolbarCategory":"View","parentHeading":"Play Signal","heading":"Playback controls","script":"wavPlayToolbar.mjs","modes":["SoundFamilyEditing","GraphicalEditing"],"conditions":{"activeFileIsWav":true},"preventAutoSubToolbar":true},
   {
     "ToolbarCategory": "View",
     "heading": "Geometry Inspector",

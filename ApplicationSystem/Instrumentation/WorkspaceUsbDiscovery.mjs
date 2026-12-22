@@ -4,13 +4,16 @@ import { createLinuxUsbTmcDiscovery } from './LinuxUsbTmcDiscovery.mjs';
 import { createUsbTmcDiscoveryProvider } from './native/UsbTmcDiscoveryProvider.mjs';
 import { createUsbIdentificationSessions } from './UsbIdentificationSessions.mjs';
 import { createUsbWaveformSessions } from './UsbWaveformSessions.mjs';
+import { createSimulatedAfgOutputSessions } from './SimulatedAfgOutputSessions.mjs';
 
 export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.platform, discovery, identificationOptions = {}, waveformOptions = {} } = {}) {
   const backend = platform === 'linux' ? (discovery || createLinuxUsbTmcDiscovery()) : null;
   const provider = backend ? createUsbTmcDiscoveryProvider({ discovery: backend }) : null;
   const activeDevices = new Set();
   const identification = backend ? createUsbIdentificationSessions({ ...identificationOptions, activeDevices, discovery: backend }) : null;
+  const afgInspection = backend ? createUsbIdentificationSessions({ timeoutMs:30000, ...identificationOptions, activeDevices, discovery: backend, operation:'afg-inspection' }) : null;
   const waveform = backend ? createUsbWaveformSessions({ ...waveformOptions, activeDevices, discovery: backend }) : null;
+  const afgSimulation = createSimulatedAfgOutputSessions();
   let pending = null;
   async function inventory() {
     if (!provider) throw Error('USB discovery is available on Linux only.');
@@ -44,7 +47,7 @@ export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.pl
     try {
       if (!identification || !req.is('application/json') || !req.body || Object.keys(req.body).sort().join(',') !== 'id,instanceId') throw Error('Invalid request.');
       res.json(await identification.create(req.cookies.nodevision_session, req.body.id, req.body.instanceId));
-    } catch { res.status(409).json({ error: 'Instrument selection is unavailable. Refresh inputs and select the instrument again.' }); }
+    } catch { res.status(409).json({ error: 'Instrument selection is unavailable. Refresh the device list and select the instrument again.' }); }
   });
   app.get(`${base}/:id`, guard, (req, res) => {
     try { res.json(identification.status(req.params.id, req.cookies.nodevision_session)); }
@@ -53,6 +56,34 @@ export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.pl
   app.post(`${base}/:id/cancel`, guard, (req, res) => {
     try { identification.cancel(req.params.id, req.cookies.nodevision_session); res.json({ ok: true }); }
     catch { res.status(404).json({ error: 'Identification session unavailable.' }); }
+  });
+  const inspectionBase = '/api/instrumentation/usb-afg-inspection';
+  app.post(inspectionBase, guard, async (req, res) => {
+    try {
+      if (!afgInspection || !req.is('application/json') || !req.body || Object.keys(req.body).sort().join(',') !== 'id,instanceId') throw Error('Invalid request.');
+      res.json(await afgInspection.create(req.cookies.nodevision_session, req.body.id, req.body.instanceId));
+    } catch { res.status(409).json({ error:'Instrument selection is unavailable. Refresh the device list and select the instrument again.' }); }
+  });
+  app.get(`${inspectionBase}/:id`, guard, (req, res) => {
+    try { res.json(afgInspection.status(req.params.id, req.cookies.nodevision_session)); }
+    catch { res.status(404).json({ error:'Inspection session unavailable.' }); }
+  });
+  app.post(`${inspectionBase}/:id/cancel`, guard, (req, res) => {
+    try { afgInspection.cancel(req.params.id, req.cookies.nodevision_session); res.json({ ok:true }); }
+    catch { res.status(404).json({ error:'Inspection session unavailable.' }); }
+  });
+  const simulationBase = '/api/instrumentation/afg-simulation';
+  app.post(simulationBase, guard, async (req, res) => {
+    try { if (!req.is('application/json')) throw Error('Invalid request.'); res.json(await afgSimulation.create(req.cookies.nodevision_session,req.body)); }
+    catch (error) { res.status(409).json({ error:String(error?.message || 'Simulated output unavailable.').slice(0,300) }); }
+  });
+  app.get(`${simulationBase}/:id`, guard, (req, res) => {
+    try { res.json(afgSimulation.status(req.params.id,req.cookies.nodevision_session)); }
+    catch { res.status(404).json({ error:'Simulated output session unavailable.' }); }
+  });
+  app.post(`${simulationBase}/:id/cancel`, guard, async (req, res) => {
+    try { res.json({ ok:true, ...await afgSimulation.cancel(req.params.id,req.cookies.nodevision_session) }); }
+    catch { res.status(404).json({ error:'Simulated output session unavailable.' }); }
   });
   const waveformBase = '/api/instrumentation/usb-waveform';
   app.post(waveformBase, guard, async (req, res) => {
@@ -67,5 +98,5 @@ export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.pl
     try { waveform.cancel(req.params.id, req.cookies.nodevision_session); res.json({ ok: true }); }
     catch { res.status(404).json({ error: 'Waveform session unavailable.' }); }
   });
-  return Object.freeze({ async dispose() { await Promise.all([identification?.dispose(), waveform?.dispose()]); provider?.dispose(); } });
+  return Object.freeze({ async dispose() { await Promise.all([identification?.dispose(), afgInspection?.dispose(), waveform?.dispose(), afgSimulation.dispose()]); provider?.dispose(); } });
 }

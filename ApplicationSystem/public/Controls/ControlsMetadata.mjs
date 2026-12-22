@@ -39,7 +39,8 @@ function toolbarNameFromFile(file = "") {
 
 export function toolbarLocationForItem(file, item = {}) {
   const category = displayPart(clean(item.ToolbarCategory, toolbarNameFromFile(file)));
-  return [category, clean(item.parentHeading), clean(item.heading)].filter(Boolean).join(" > ");
+  const parent = clean(item.parentHeading);
+  return [category, parent.toLowerCase() === category.toLowerCase() ? '' : parent, clean(item.heading)].filter(Boolean).join(" > ");
 }
 
 export function toolbarRowsFromItems(file, items = []) {

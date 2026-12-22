@@ -20,6 +20,7 @@ export function createBrowserUsbRecordingDiscovery({ fetchInventory = globalThis
     return result.devices;
   } } });
   const identify = createBrowserUsbIdentifier({ fetchRequest: fetchInventory });
+  const inspectAfg = createBrowserUsbIdentifier({ fetchRequest: fetchInventory, operation:'afg-inspection' });
   const waveform = createBrowserUsbWaveform({ fetchRequest: fetchInventory });
-  return Object.freeze({ catalog: discovery.catalog, enrollmentAvailable: false, get status() { return status; }, refresh: discovery.refresh, identify, waveform, dispose: discovery.dispose });
+  return Object.freeze({ catalog: discovery.catalog, enrollmentAvailable: false, get status() { return status; }, refresh: discovery.refresh, identify, inspectAfg, waveform, dispose: discovery.dispose });
 }

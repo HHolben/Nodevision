@@ -32,14 +32,18 @@ async function inspect(f) {
 test('approved transfer setup writes only the four reviewed settings and then supports inspection, acquisition and release', async () => {
   const f = fixture({ sim: { channel: 'CH2', transferEncoding: 'ASCII', start: 11, stop: 100010, recordLength: 200000 } });
   try {
-    const setup = await f.create('configure');
+    const initial = await inspect(f), initialId = f.sessions.status(initial.id, 'owner').result.inspectionId;
+    const source = await f.create('configure', { inspectionId: initialId });
+    assert.equal((await source.companion({ action: 'approve' })).ok, true);
+    const sourceInspection = await inspect(f), sourceId = f.sessions.status(sourceInspection.id, 'owner').result.inspectionId;
+    const setup = await f.create('configure', { inspectionId: sourceId });
     const description = await setup.companion({ action: 'describe' });
-    assert.equal(description.operation, 'configure'); assert.equal(f.sim.opened, 0); assert.deepEqual(f.sim.commands, []);
+    assert.equal(description.operation, 'configure');
     assert.equal((await setup.companion({ action: 'approve' })).ok, true);
     const configured = f.sessions.status(setup.id, 'owner').result;
     assert.equal(configured.configured, true);
-    assert.deepEqual(configured.previous, { source: 'CH2', encoding: 'ASCII', start: '11', stop: '100010' });
-    assert.deepEqual(configured.current, { source: 'CH1', encoding: 'RIBINARY', start: 1, stop: 100000 });
+    assert.deepEqual(configured.previous, { source: 'CH1', encoding: 'ASCII', resolution: 'FULL', start: 11, stop: 100010 });
+    assert.deepEqual(configured.current, { source: 'CH1', encoding: 'RIBINARY', resolution: 'FULL', start: 1, stop: 100000 });
     assert.deepEqual(f.sim.commands.filter(command => !command.endsWith('?')), ['DATA:SOURCE CH1', 'DATA:ENCDG RIBINARY', 'DATA:START 1', 'DATA:STOP 100000']);
     const inspected = await inspect(f), inspectionId = f.sessions.status(inspected.id, 'owner').result.inspectionId;
     const session = await f.create('acquire', { inspectionId });
@@ -53,40 +57,83 @@ test('approved transfer setup writes only the four reviewed settings and then su
 });
 
 test('denied transfer setup makes no writes, and a partial failure reports that settings may have changed', async () => {
-  const denied = fixture();
+  const denied = fixture({ sim: { channel: 'CH2' } });
   try {
-    const setup = await denied.create('configure'); await setup.companion({ action: 'cancel' });
-    assert.equal(denied.sim.opened, 0); assert.deepEqual(denied.sim.commands, []);
+    const inspection = await inspect(denied), inspectionId = denied.sessions.status(inspection.id, 'owner').result.inspectionId;
+    const setup = await denied.create('configure', { inspectionId }); await setup.companion({ action: 'cancel' });
+    assert.ok(denied.sim.commands.every(command => command.endsWith('?')));
   } finally { await denied.sessions.dispose(); }
   for (const failure of ['disconnect', 'unconfirmed']) {
-    const f = fixture({ sim: { channel: 'CH2', transferEncoding: 'ASCII' } });
+    const f = fixture({ sim: { transferEncoding: 'ASCII', start: 11, stop: 100010, recordLength: 200000 } });
     try {
-      const setup = await f.create('configure');
+      const inspection = await inspect(f), inspectionId = f.sessions.status(inspection.id, 'owner').result.inspectionId;
+      const setup = await f.create('configure', { inspectionId });
       if (failure === 'disconnect') f.sim.setFault('DATA:STOP 100000', 'disconnect');
-      else f.sim.setReply('DATA:SOURCE?', 'CH2');
+      else f.sim.setFault('DATA:STOP 100000', { clampTo: 99999 });
       const response = await setup.companion({ action: 'approve' });
       assert.equal(response.ok, false, failure);
-      assert.match(response.error, /settings may have changed|not restored/i, failure);
+      assert.match(response.error, /not restored/i, failure);
       assert.equal(f.sessions.status(setup.id, 'owner').state, 'failed');
-      assert.match(f.sessions.status(setup.id, 'owner').error, /settings may have changed|not restored/i);
-      assert.ok(f.sim.commands.includes('DATA:SOURCE CH1'));
+      const status = f.sessions.status(setup.id, 'owner');
+      assert.match(status.error, /not restored/i);
+      assert.match(status.diagnostics.stage, /stop/i);
+      assert.deepEqual(status.diagnostics.completed, ['encoding', 'start']);
+      assert.ok(f.sim.commands.includes('DATA:ENCDG RIBINARY'));
+      if (failure === 'unconfirmed') { assert.equal(status.diagnostics.expected, 100000); assert.equal(status.diagnostics.actual, 99999); }
     } finally { await f.sessions.dispose(); }
     assert.equal(f.sim.opened, f.sim.closed);
   }
 });
 
 test('cancelling setup after a write warns that changes may remain', async () => {
-  const f = fixture({ sim: { channel: 'CH2', transferEncoding: 'ASCII' } });
+  const f = fixture({ sim: { transferEncoding: 'ASCII', start: 11, stop: 100010, recordLength: 200000 } });
   try {
-    const setup = await f.create('configure'); f.sim.setFault('DATA:ENCDG RIBINARY', 'timeout');
+    const inspection = await inspect(f), inspectionId = f.sessions.status(inspection.id, 'owner').result.inspectionId;
+    const setup = await f.create('configure', { inspectionId }); f.sim.setFault('DATA:START 1', 'timeout');
     const pending = setup.companion({ action: 'approve' });
     const deadline = Date.now() + 3000;
-    while (!f.sim.commands.includes('DATA:ENCDG RIBINARY') && Date.now() < deadline) await new Promise(resolve => setImmediate(resolve));
-    assert.ok(f.sim.commands.includes('DATA:SOURCE CH1'));
+    while (!f.sim.commands.includes('DATA:START 1') && Date.now() < deadline) await new Promise(resolve => setImmediate(resolve));
     assert.ok(f.sim.commands.includes('DATA:ENCDG RIBINARY'));
+    assert.ok(f.sim.commands.includes('DATA:START 1'));
     await setup.companion({ action: 'cancel' });
     assert.match((await pending).error, /settings may have changed|not restored/i);
     assert.match(f.sessions.status(setup.id, 'owner').error, /settings may have changed|not restored/i);
+  } finally { await f.sessions.dispose(); }
+  assert.equal(f.sim.opened, f.sim.closed);
+});
+
+test('a rejected short-record stop setting reports the failing readback and permits a fresh review and two releases', async () => {
+  // Short records are synthetic edge cases, not nominal acquisition-length claims.
+  const f = fixture({ sim: { frames: 500, recordLength: 1000 } });
+  try {
+    const first = await inspect(f), firstId = f.sessions.status(first.id, 'owner').result.inspectionId;
+    const failed = await f.create('configure', { inspectionId: firstId });
+    f.sim.setFault('DATA:STOP 1000', 'reject');
+    assert.equal((await failed.companion({ action: 'approve' })).ok, false);
+    const status = f.sessions.status(failed.id, 'owner');
+    assert.equal(status.diagnostics.stage, 'verifying stop');
+    assert.equal(status.diagnostics.command, 'DATA:STOP?');
+    assert.equal(status.diagnostics.expected, 1000);
+    assert.equal(status.diagnostics.actual, 500);
+    assert.deepEqual(status.diagnostics.completed, []);
+    assert.equal(status.diagnostics.verified.stop, 500);
+    assert.deepEqual(status.diagnostics.unknown, [], 'a rejected write has a known value when readback succeeds');
+    assert.ok(!status.result);
+    f.sim.setFault('DATA:STOP 1000', null);
+    const next = await inspect(f), nextId = f.sessions.status(next.id, 'owner').result.inspectionId;
+    const setup = await f.create('configure', { inspectionId: nextId });
+    assert.equal((await setup.companion({ action: 'approve' })).ok, true);
+    for (let index = 0; index < 2; index++) {
+      const inspected = await inspect(f), inspectionId = f.sessions.status(inspected.id, 'owner').result.inspectionId;
+      const acquired = await f.create('acquire', { inspectionId });
+      assert.equal((await acquired.companion({ action: 'approve' })).ok, true);
+      assert.ok(!f.sessions.status(acquired.id, 'owner').result);
+      assert.equal((await acquired.companion({ action: 'release' })).ok, true);
+      const result = f.sessions.status(acquired.id, 'owner').result;
+      assert.equal(result.samples.length, 1000);
+      assert.deepEqual(result.raw.slice(0, 4), [80, 80, -80, -80]);
+      assert.deepEqual(result.samples.slice(0, 4), [10.625, 10.625, -9.375, -9.375]);
+    }
   } finally { await f.sessions.dispose(); }
   assert.equal(f.sim.opened, f.sim.closed);
 });
@@ -184,6 +231,22 @@ test('cancelling review does not open the instrument or release a result', async
   } finally { await f.sessions.dispose(); }
 });
 
+test('inspection proposes a valid window instead of acquiring a transfer shorter than the native minimum', async () => {
+  const f = fixture();
+  try {
+    f.sim.configure({ frames: 15 });
+    const session = await f.create('inspect');
+    const outcome = await session.companion({ action: 'approve' });
+    assert.equal(outcome.ok, true);
+    const result = f.sessions.status(session.id, 'owner').result;
+    assert.equal(result.preflight.needsConfiguration, true);
+    assert.equal(result.preflight.proposed.stop, 100000);
+    await assert.rejects(f.create('acquire', { inspectionId: result.inspectionId }), /does not authorize/i);
+    assert.ok(!f.sim.commands.includes('CURVE?'));
+  } finally { await f.sessions.dispose(); }
+  assert.equal(f.sim.opened, f.sim.closed);
+});
+
 test('terminal session pruning permits more than eight operations without invalidating an existing inspection', async () => {
   const f = fixture();
   try {
@@ -223,4 +286,42 @@ test('noncooperative late open times out promptly and retains the device lock un
     assert.equal(closes, 1); assert.equal(writes, 0); assert.equal(locks.has(sim.endpoint.deviceNumber), false);
     assert.ok(!sessions.status(first.id, 'owner').result);
   } finally { await sessions.dispose(); }
+});
+
+test('timeout during delayed cleanup never resurrects inspection or acquisition results', async () => {
+  for (const operation of ['inspect', 'acquire']) {
+    const sim = createSimulatedTekDpo2004b({ frames: 16 }), activeDevices = new Set();
+    let companion, delayClose = false, releaseClose, enteredClose;
+    const closing = new Promise(resolve => { enteredClose = resolve; });
+    const sessions = createUsbWaveformSessions({ discovery: sim.discovery, timeoutMs: 150, activeDevices,
+      startOrigin: async args => { companion = args.companion; return { launchUrl: 'http://synthetic.invalid/', async close() {} }; },
+      makeOpener: options => async (...args) => {
+        const channel = await sim.makeOpener(options)(...args);
+        return { ...channel, async close() { if (delayClose) { enteredClose(); await new Promise(resolve => { releaseClose = resolve; }); } await channel.close(); } };
+      } });
+    const request = { id: `usbtmc-${sim.selectionId}`, instanceId: `usbtmc-discovery:${sim.selectionId}`, documentId: 'test.wav', documentRevision: 0 };
+    try {
+      let inspectionId;
+      if (operation === 'acquire') {
+        const inspection = await sessions.create('owner', { ...request, operation: 'inspect' });
+        assert.equal((await companion({ action: 'approve' })).ok, true);
+        inspectionId = sessions.status(inspection.id, 'owner').result.inspectionId;
+      }
+      const job = await sessions.create('owner', { ...request, operation, ...(inspectionId ? { inspectionId } : {}) }), review = companion;
+      delayClose = true;
+      const pending = review({ action: 'approve' });
+      await closing;
+      assert.equal((await pending).ok, false);
+      assert.equal(sessions.status(job.id, 'owner').state, 'failed');
+      assert.equal(activeDevices.has(sim.endpoint.deviceNumber), true);
+      releaseClose();
+      const deadline = Date.now() + 1000;
+      while (activeDevices.has(sim.endpoint.deviceNumber) && Date.now() < deadline) await new Promise(resolve => setImmediate(resolve));
+      assert.equal(activeDevices.has(sim.endpoint.deviceNumber), false);
+      assert.equal(sessions.status(job.id, 'owner').state, 'failed');
+      assert.ok(!sessions.status(job.id, 'owner').result);
+      await assert.rejects(review({ action: 'release' }));
+    } finally { releaseClose?.(); await sessions.dispose(); }
+    assert.equal(sim.opened, sim.closed);
+  }
 });

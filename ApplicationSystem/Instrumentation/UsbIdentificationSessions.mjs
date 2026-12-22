@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { createFramedInstrumentExchange } from './FramedInstrumentExchange.mjs';
 import { createLinuxUsbTmcEndpointOpener } from './LinuxUsbTmcDescriptorOperations.mjs';
 import { startUsbIdentificationOrigin } from './UsbIdentificationOrigin.mjs';
+import { classifyAfg3102Identity } from '../public/Instrumentation/TekAfg3102Capabilities.mjs';
+import { inspectAfg3102 } from '../public/Instrumentation/TekAfg3102Inspection.mjs';
 
 const text = value => typeof value === 'string' && /^[\x20-\x7e]{1,256}$/.test(value) ? value : null;
 export function parseInstrumentIdentification(bytes) {
@@ -13,9 +15,11 @@ export function parseInstrumentIdentification(bytes) {
   if (fields.length !== 4 || fields.some(item => !text(item))) throw Error('Malformed instrument identification response.');
   const [manufacturer, model, serialNumber, firmware] = fields;
   const recognized = /^TEKTRONIX$/i.test(manufacturer) && /^DPO2004B$/i.test(model);
-  return Object.freeze({ manufacturer, model, serialNumber, firmware, connection: 'USB / USBTMC', communicationStatus: 'Identification query succeeded.', adapterCompatibility: recognized ? 'DPO2004B identification matches the Tektronix adapter; USB identity, enrollment and waveform compatibility still require verification.' : 'No compatible acquisition adapter confirmed for this instrument.' });
+  const afg = classifyAfg3102Identity({ manufacturer, model });
+  return Object.freeze({ manufacturer, model, serialNumber, firmware, connection: 'USB / USBTMC', communicationStatus: 'Identification query succeeded.', adapterCompatibility: recognized ? 'DPO2004B identification matches the Tektronix adapter; USB identity, enrollment and waveform compatibility still require verification.' : afg ? 'AFG3102 identified. The model-specific physical output adapter is not yet available; no output can be configured or enabled.' : 'No compatible acquisition or output adapter confirmed for this instrument.' });
 }
 function diagnostic(error, item) {
+  if (/not an identified Tektronix AFG3102/i.test(String(error?.message))) return 'The selected instrument did not identify as a Tektronix AFG3102; configuration inspection was not performed.';
   if (error?.cleanupFailed || /cleanup unconfirmed/i.test(String(error?.message))) return 'Identification ended but device cleanup could not be confirmed. Restart Nodevision before trying again.';
   if (item.timedOut) return 'Instrument identification timed out. Cleanup may still be in progress; this device cannot be retried until cleanup completes.';
   if (item.controller.signal.aborted) return 'Instrument identification was cancelled.';
@@ -26,8 +30,8 @@ function diagnostic(error, item) {
   if ((error?.code === 'ENOENT' && error?.path === '/usr/bin/python3') || /worker|spawn.*python3/i.test(String(error?.message))) return 'The USBTMC communication service could not start. Check that Python 3 is installed at /usr/bin/python3 and restart Nodevision.';
   return 'Could not communicate with the USBTMC instrument. Check the USB connection, driver and device permissions.';
 }
-export function createUsbIdentificationSessions({ discovery, startOrigin = startUsbIdentificationOrigin, makeOpener = createLinuxUsbTmcEndpointOpener, timeoutMs = 8000, lifetimeMs = 120000, activeDevices = new Set() } = {}) {
-  if (!discovery?.resolve || typeof startOrigin !== 'function' || typeof makeOpener !== 'function' || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60000 || !Number.isSafeInteger(lifetimeMs) || lifetimeMs < 1000) throw TypeError('Invalid USB identification dependencies.');
+export function createUsbIdentificationSessions({ discovery, startOrigin = startUsbIdentificationOrigin, makeOpener = createLinuxUsbTmcEndpointOpener, timeoutMs = 8000, lifetimeMs = 120000, activeDevices = new Set(), operation = 'identification' } = {}) {
+  if (!['identification', 'afg-inspection'].includes(operation) || !discovery?.resolve || typeof startOrigin !== 'function' || typeof makeOpener !== 'function' || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60000 || !Number.isSafeInteger(lifetimeMs) || lifetimeMs < 1000) throw TypeError('Invalid USB identification dependencies.');
   const sessions = new Map(); let disposed = false;
   function lookup(id, credential) { const item = sessions.get(id); if (!item || item.credential !== credential || item.closed) throw Error('Identification session unavailable.'); return item; }
   async function close(item) { if (item.closed) return; item.closed = true; item.controller.abort(); sessions.delete(item.id); await item.origin?.close(); }
@@ -49,9 +53,17 @@ export function createUsbIdentificationSessions({ discovery, startOrigin = start
         channel = await opener(endpoint, { signal: item.controller.signal });
         exchange = createFramedInstrumentExchange(channel);
         if (!authorize()) throw Error('Identification cancelled.');
-        const response = await exchange.exchange('*IDN?', { signal: item.controller.signal, maxBytes: 1024 });
-        if (!authorize()) throw Error('Identification cancelled.');
-        result = parseInstrumentIdentification(response);
+        if (operation === 'identification') {
+          const response = await exchange.exchange('*IDN?', { signal: item.controller.signal, maxBytes: 1024 });
+          if (!authorize()) throw Error('Identification cancelled.');
+          result = parseInstrumentIdentification(response);
+        } else {
+          result = await inspectAfg3102({ request: async (command, { limit } = {}) => {
+            if (!authorize()) throw Error('Inspection cancelled.');
+            return exchange.exchange(command, { signal:item.controller.signal, maxBytes:limit });
+          } }, { signal:item.controller.signal });
+          if (!authorize()) throw Error('Inspection cancelled.');
+        }
       } catch (error) { failure = error; }
       if (channel) {
         if (typeof channel.close !== 'function') failure = Object.assign(Error('USBTMC cleanup unconfirmed.'), { cleanupFailed: true });
@@ -81,7 +93,7 @@ export function createUsbIdentificationSessions({ discovery, startOrigin = start
         if (request.action === 'cancel') { if (!['completed', 'failed'].includes(item.state)) { item.controller.abort(); item.state = 'cancelled'; item.result = null; } return { ok: true }; }
         throw Error('Identification request unavailable.');
       };
-      try { item.origin = await startOrigin({ companion }); if (item.closed || disposed) { await item.origin.close(); throw Error('Identification session unavailable.'); } return { id: item.id, launchUrl: item.origin.launchUrl }; }
+      try { item.origin = await startOrigin({ companion, purpose:operation }); if (item.closed || disposed) { await item.origin.close(); throw Error('Identification session unavailable.'); } return { id: item.id, launchUrl: item.origin.launchUrl }; }
       catch (error) { await close(item); throw error; }
     },
     status(id, credential) { const item = lookup(id, credential); return { state: item.state, ...(item.state === 'completed' ? { result: item.result } : {}), ...(item.state === 'failed' ? { error: item.error } : {}) }; },

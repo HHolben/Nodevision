@@ -6,13 +6,17 @@ import fcntl
 import json
 import os
 import platform
+import re
 import struct
 import sys
 
-queries = {'*IDN?', 'ACQUIRE:STATE?', 'ACQUIRE:NUMACQ?', 'DATA:SOURCE?', 'DATA:ENCDG?', 'DATA:START?', 'DATA:STOP?', 'CURVE?'}
+queries = {'*IDN?', '*OPC?', 'SELECT:CH1?', 'ACQUIRE:STATE?', 'ACQUIRE:NUMACQ?', 'DATA:SOURCE?', 'DATA:ENCDG?', 'DATA:RESOLUTION?', 'DATA:COMPOSITION?', 'DATA:COMPOSITION:AVAILABLE?', 'DATA:START?', 'DATA:STOP?', 'CURVE?'}
 queries.update('WFMOUTPRE:' + field + '?' for field in ('NR_PT', 'BYT_NR', 'BN_FMT', 'BYT_OR', 'PT_FMT', 'PT_ORDER', 'PT_OFF', 'XINCR', 'XZERO', 'XUNIT', 'YMULT', 'YOFF', 'YZERO', 'YUNIT', 'ENCDG', 'RECORDLENGTH'))
+for channel in (1, 2):
+    queries.update((f'OUTP{channel}:STAT?', f'OUTP{channel}:IMP?', f'SOUR{channel}:FUNC?', f'SOUR{channel}:FREQ?', f'SOUR{channel}:VOLT?', f'SOUR{channel}:VOLT:UNIT?', f'SOUR{channel}:VOLT:OFFS?'))
 args = sys.argv[1:]
-if '--transfer-setup' in args:
+allow_transfer = '--transfer-setup' in args
+if allow_transfer:
     queries.update(('DATA:SOURCE CH1', 'DATA:ENCDG RIBINARY', 'DATA:START 1', 'DATA:STOP 100000'))
     args = [arg for arg in args if arg != '--transfer-setup']
 try:
@@ -43,7 +47,7 @@ try:
         request = json.loads(line)
         if not isinstance(request, dict):
             break
-        if set(request) == {'query'} and request['query'] in queries:
+        if set(request) == {'query'} and (request['query'] in queries or (allow_transfer and isinstance(request['query'], str) and re.fullmatch(r'DATA:STOP [1-9][0-9]{0,5}', request['query']) and int(request['query'][10:]) <= 100000)):
             data = (request['query'] + '\n').encode('ascii')
             if os.write(3, data) != len(data):
                 raise OSError('Partial USBTMC query write')

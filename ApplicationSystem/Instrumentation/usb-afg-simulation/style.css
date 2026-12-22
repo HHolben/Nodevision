@@ -1,0 +1,1 @@
+body { font: 16px system-ui, sans-serif; color: #17202a; background: #f7f9fc; margin: 2em; } main { max-width: 45em; margin: auto; background: white; border: 1px solid #b8c5d1; padding: 1.5em; } button { font: inherit; padding: .6em 1em; } #status { min-height: 2em; }

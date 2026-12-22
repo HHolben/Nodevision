@@ -8,6 +8,7 @@ import { TRANSFORM_COMMANDS } from './TransformCommandDefinitions.mjs';
 import { WORKSPACE_COMMANDS } from './WorkspaceCommandDefinitions.mjs';
 
 export const NODEVISION_SHARED_COMMANDS = Object.freeze([
+  { id: 'wav.playSignal', category: 'View', label: 'Play Signal', description: 'Open playback controls for the active WAV editor.', sessionSafe: false, arguments: [], locations: ['View > Play Signal'] },
   ...['run', 'pause', 'stop', 'reset', 'preview', 'verify'].map(action => ({ id:`iot.${action}`, category:'IoT', label:`IoT ${action}`, description:`${action} the active IoT simulation or document.`, sessionSafe:false, arguments:[] })),
   ...WORKSPACE_COMMANDS,
   ...TRANSFORM_COMMANDS,

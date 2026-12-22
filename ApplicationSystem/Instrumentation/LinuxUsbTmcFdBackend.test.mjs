@@ -25,18 +25,18 @@ async function fixture(options = {}) {
   return { backend, child, peer, async dispose() { peer.destroy(); await backend.close(); await new Promise(resolve => server.close(resolve)); await rm(dir, { recursive: true, force: true }); } };
 }
 
-test('only an explicitly enabled worker accepts the four fixed transfer commands', async () => {
+test('only an explicitly enabled worker accepts bounded transfer setup commands', async () => {
   const ordinary = await fixture(), setup = await fixture({ allowTransferSetup: true });
   try {
     const encode = command => new TextEncoder().encode(`${command}\n`), seen = [];
     setup.peer.on('data', chunk => seen.push(chunk.toString()));
-    for (const command of ['DATA:SOURCE CH1', 'DATA:ENCDG RIBINARY', 'DATA:START 1', 'DATA:STOP 100000']) {
+    for (const command of ['DATA:SOURCE CH1', 'DATA:ENCDG RIBINARY', 'DATA:START 1', 'DATA:STOP 100000', 'DATA:STOP 99999']) {
       await assert.rejects(ordinary.backend.write(encode(command)), /Unauthorized/);
       await setup.backend.write(encode(command));
     }
-    for (const command of ['*RST', 'ACQUIRE:STATE 1', 'DATA:SOURCE CH2', 'DATA:STOP 99999', 'OUTPUT 1']) await assert.rejects(setup.backend.write(encode(command)), /Unauthorized/);
+    for (const command of ['*RST', 'ACQUIRE:STATE 1', 'DATA:SOURCE CH2', 'DATA:STOP 100001', 'OUTPUT 1']) await assert.rejects(setup.backend.write(encode(command)), /Unauthorized/);
     await new Promise(resolve => setTimeout(resolve, 10));
-    assert.equal(seen.join(''), 'DATA:SOURCE CH1\nDATA:ENCDG RIBINARY\nDATA:START 1\nDATA:STOP 100000\n');
+    assert.equal(seen.join(''), 'DATA:SOURCE CH1\nDATA:ENCDG RIBINARY\nDATA:START 1\nDATA:STOP 100000\nDATA:STOP 99999\n');
   } finally { await ordinary.dispose(); await setup.dispose(); }
 });
 
@@ -49,6 +49,17 @@ test('OS descriptor worker supports partial reads and query-only framed exchange
     const transport = createInstrumentTransport(createFramedInstrumentExchange(f.backend));
     assert.equal(decoder.decode(await transport.request('*IDN?', { limit: 128 })), 'TEKTRONIX,DPO2004B,FAKE,1\n');
     assert.deepEqual(seen, ['*IDN?\n']); await transport.dispose();
+  } finally { await f.dispose(); }
+});
+
+test('AFG inspection whitelist reaches the worker but cannot set or enable outputs', async () => {
+  const f = await fixture();
+  try {
+    const seen = []; f.peer.on('data', data => { seen.push(data.toString()); f.peer.write('0\n'); });
+    const transport = createInstrumentTransport(createFramedInstrumentExchange(f.backend));
+    for (const command of ['OUTP1:STAT?', 'OUTP2:IMP?', 'SOUR1:FUNC?', 'SOUR2:FREQ?', 'SOUR1:VOLT?', 'SOUR2:VOLT:UNIT?', 'SOUR2:VOLT:OFFS?']) assert.equal(new TextDecoder().decode(await transport.request(command)), '0\n');
+    for (const command of ['OUTP1:STAT ON', 'SOUR2:FREQ 1000', 'TRACE:DATA EMEMORY,#14']) await assert.rejects(f.backend.write(new TextEncoder().encode(`${command}\n`)), /Unauthorized/);
+    assert.equal(seen.length, 7); await transport.dispose();
   } finally { await f.dispose(); }
 });
 

@@ -63,6 +63,16 @@ export function createApplicationDeviceService(environment = globalThis) {
   }
   return Object.freeze({ consumer, trusted: Object.freeze({ registryAdmin: registry.admin, discovery, permissionAdmin: permissions.admin, authorizeMedia,
     observedMediaRuntimeIds: () => reconciler.observedRuntimeIds(), subscribeMediaDiscovery(listener) { mediaListeners.add(listener); return () => mediaListeners.delete(listener); },
+    async setAudioOutput(element, runtimeId) {
+      if (disposed || typeof element?.setSinkId !== 'function') throw new Error('Explicit audio output selection is unavailable.');
+      if (!runtimeId) { await element.setSinkId(''); return; }
+      const device = registry.reader.get(runtimeId), local = reconciler.localIdentity(runtimeId);
+      if (!device || device.descriptor.endpoint?.kind !== 'audiooutput' || device.state.availability !== 'available' || !local || !reconciler.observedRuntimeIds().has(runtimeId)) throw new Error('The selected output is no longer available. Refresh outputs.');
+      let pair; try { pair = JSON.parse(local); } catch { throw new Error('Invalid output identity.'); }
+      if (!Array.isArray(pair) || pair[0] !== 'audiooutput' || typeof pair[1] !== 'string' || !pair[1]) throw new Error('Invalid output identity.');
+      await element.setSinkId(pair[1]);
+      if (disposed || reconciler.localIdentity(runtimeId) !== local || !reconciler.observedRuntimeIds().has(runtimeId)) { element.pause(); throw new Error('The selected output changed. Refresh outputs.'); }
+    },
     createBoundConsumer: (principal, providerId) => createScopedDeviceConsumer(consumer, permissions.admin, principal, providerId),
     runProtected: (principal, operation, parameters, callback) => runProtectedOperation(permissions.admin, principal, operation, parameters, callback),
     configureMicrophone(principal, runtimeId, channels) { if (!enrolled.has(principal) || !permissions.admin.isPrincipalActive(principal)) throw new Error('Live microphone discovery enrollment is required'); return reconciler.configureMicrophone(runtimeId, channels); },
