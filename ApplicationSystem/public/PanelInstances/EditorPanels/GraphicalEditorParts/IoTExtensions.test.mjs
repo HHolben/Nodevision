@@ -10,7 +10,7 @@ test('compound IoT extensions resolve before conventional C++ and Arduino files'
   for (const [path, ext, editor] of [
     ['LED.nodevision.iot.ino', 'nodevision.iot.ino', 'IoTFirmwareEditor.mjs'],
     ['LED.NODEVISION.IOT.CPP', 'nodevision.iot.cpp', 'IoTFirmwareEditor.mjs'],
-    ['LED.ino', 'ino', 'ArduinoBlocksEditor.mjs'],
+    ['LED.ino', 'ino', 'ArduinoSketchEditor.mjs'],
     ['LED.cpp', 'cpp', 'TextFamilyEditor.mjs'],
   ]) {
     assert.equal(resolveExtension(path), ext);

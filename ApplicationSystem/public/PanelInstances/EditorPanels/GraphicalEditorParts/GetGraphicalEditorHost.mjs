@@ -130,6 +130,7 @@ export async function setupPanel(cell, instanceVars = {}) {
   const container = document.createElement("div");
   container.className = "nv-graphical-editor-host";
   container.dataset.nvGraphicalEditorRoot = "true";
+  if (["arduino-logic", "arduino-web", "arduino-source"].includes(instanceVars.editorMode)) container.dataset.nvArduinoView = instanceVars.editorMode.slice(8);
   container.style.width = "100%";
   container.style.height = "100%";
   container.style.display = "flex";
@@ -145,13 +146,45 @@ export async function setupPanel(cell, instanceVars = {}) {
     destroy: () => container.__nvMidiEditorContext?.destroy?.(),
   });
 
-  // Initial render
+  // An explicitly restored or chosen layout owns its arrangement. Only a fresh
+  // Arduino open gets a content-based initial split.
   const initialPath = instanceVars.filePath || window.selectedFilePath;
+  let openArduinoPage = false;
+  if (!instanceVars.editorMode && !instanceVars.__nvLayoutRestore && /(?:\.ino|\.nodevision\.iot\.cpp)$/i.test(initialPath || '')) {
+    try {
+      const [{ fetchArrayBuffer }, { hasLegacyArduinoBlocks, recognizeArduinoWebpages }, { readIoTPage }] = await Promise.all([
+        import('../GraphicalEditors/FamilyEditorCommon.mjs'), import('../GraphicalEditors/ArduinoWebResources.mjs'), import('../GraphicalEditors/IoTPageSource.mjs')
+      ]);
+      const source = new TextDecoder().decode(await fetchArrayBuffer(initialPath));
+      const compound = /\.nodevision\.iot\.(?:ino|cpp)$/i.test(initialPath);
+      if (!hasLegacyArduinoBlocks(source)) {
+        openArduinoPage = recognizeArduinoWebpages(source).resources.some(item => item.routes.length) || readIoTPage(source).present;
+        if (openArduinoPage || !compound) {
+          container.dataset.nvArduinoView = 'logic';
+          const panelCell = cell.closest('.panel-cell');
+          const tab = panelCell?.__nvPanelTabs?.tabs?.find(item => item.contentElement === cell);
+          if (tab) tab.panelVars.editorMode = 'arduino-logic';
+        }
+      }
+    } catch (error) { console.warn('Arduino default workspace recognition failed:', error); }
+  }
   await updateGraphicalEditor(initialPath, {
     force: true,
     host: container
   });
   activateGraphicalEditorHost(container);
+  if (openArduinoPage && container.isConnected) {
+    try {
+      const { ensureAdjacentPanelCell } = await import('/panels/workspaceParts/workspaceAdjacentPanel.mjs');
+      const { loadPanelIntoCell } = await import('/panels/workspace.mjs');
+      const split = ensureAdjacentPanelCell({ originCell:cell.closest('.panel-cell'), panelId:'GraphicalEditor', panelClass:'EditorPanel', edge:'right', splitPercent:50, reuseExistingPanel:false, reuseAdjacentSibling:false });
+      if (split?.cell) {
+        window.activeCell = split.cell;
+        await loadPanelIntoCell('GraphicalEditor', { panelClass:'EditorPanel', filePath:initialPath, editorMode:'arduino-web' });
+        activateGraphicalEditorHost(container);
+      }
+    } catch (error) { console.error('Unable to open the Arduino webpage panel:', error); }
+  }
   const destroy = () => {
     cleanupEditorHost(container);
     cleanupGraphicalEditorAttention(container.dataset.currentFilePath || GraphicalEditorModuleState.lastEditedPath || window.currentActiveFilePath || null);

@@ -1,5 +1,9 @@
 // Typed, bounded first subset of the graphical firmware model and simulator.
 export const BLOCKS = Object.freeze({
+  buttonClicked: Object.freeze({ label:'Button Clicked', category:'Events', outputs:{ exec:'execution' }, inputs:{} }),
+  toggleBoolean: Object.freeze({ label:'Toggle Boolean', category:'Variables', outputs:{ exec:'execution' }, inputs:{ exec:'execution' } }),
+  readVariable: Object.freeze({ label:'Read Variable', category:'Variables', outputs:{ value:'boolean' }, inputs:{} }),
+  setVariable: Object.freeze({ label:'Set Variable', category:'Variables', outputs:{ exec:'execution' }, inputs:{ exec:'execution', value:'boolean' } }),
   variableChanged: Object.freeze({ label:'Variable Changed', category:'Events', outputs:{ exec:'execution', value:'boolean' }, inputs:{} }),
   digitalWrite: Object.freeze({ label:'Digital Write', category:'Hardware', outputs:{}, inputs:{ exec:'execution', value:'boolean' } }),
 });
@@ -26,7 +30,7 @@ export function validateLogicShape(model) {
     if (names.has(variable.name)) throw Error('Variable names must be unique.'); names.add(variable.name); unique(variable.id);
   }
   for (const widget of model.widgets) {
-    if (!keys(widget, ['id','type','label','variable']) || !['toggle','status'].includes(widget.type) ||
+    if (!keys(widget, ['id','type','label','variable']) || !['toggle','status','button','display'].includes(widget.type) ||
         typeof widget.label !== 'string' || widget.label.length > 100 || !(widget.variable === null || id(widget.variable))) throw Error('Invalid webpage component.');
     unique(widget.id);
   }
@@ -59,17 +63,30 @@ export function logicDiagnostics(model) {
     if (problem) issues.push(problem); else seen.push(edge);
   }
   for (const widget of model.widgets) {
+    if (widget.type === 'button') continue;
     const variable = model.variables.find(item => item.id === widget.variable);
     if (!variable) issues.push(`${widget.label || 'Component'} needs a Boolean variable.`);
     else if (variable.access === 'private' || (widget.type === 'toggle' && variable.access !== 'readwrite')) issues.push(`${widget.label || 'Component'} needs appropriate web access.`);
   }
   for (const block of model.blocks) {
-    if (block.type === 'variableChanged' && !model.variables.some(item => item.id === block.variable)) issues.push('Variable Changed needs a variable.');
+    if (['variableChanged','toggleBoolean','readVariable','setVariable'].includes(block.type) && !model.variables.some(item => item.id === block.variable)) issues.push(`${BLOCKS[block.type].label} needs a variable.`);
+    if (block.type === 'buttonClicked' && !model.widgets.some(item => item.id === block.pin && item.type === 'button')) issues.push('Button Clicked needs a webpage button.');
+    if (['toggleBoolean','setVariable'].includes(block.type) && !model.connections.some(edge => edge.to === block.id && edge.toPort === 'exec')) issues.push(`${BLOCKS[block.type].label} needs an execution connection.`);
+    if (block.type === 'setVariable' && !model.connections.some(edge => edge.to === block.id && edge.toPort === 'value')) issues.push('Set Variable needs a Boolean connection.');
     if (block.type === 'digitalWrite') {
       if (!model.pins.some(pin => pin.name === block.pin && pin.direction === 'output')) issues.push('Digital Write needs a named output pin.');
       for (const port of ['exec','value']) if (!model.connections.some(edge => edge.to === block.id && edge.toPort === port)) issues.push(`Digital Write needs a ${port} connection.`);
     }
   }
+  const visiting = new Set(), visited = new Set();
+  function visit(blockId) {
+    if (visiting.has(blockId)) return true;
+    if (visited.has(blockId)) return false;
+    visiting.add(blockId);
+    for (const edge of model.connections) if (edge.from === blockId && edge.fromPort === 'exec' && visit(edge.to)) return true;
+    visiting.delete(blockId); visited.add(blockId); return false;
+  }
+  if (model.blocks.some(block => visit(block.id))) issues.push('Execution connections must not form a cycle.');
   return issues;
 }
 
@@ -83,30 +100,51 @@ export function createIoTSimulator(input, onChange = () => {}) {
   const live = () => { if (disposed) throw Error('The simulation has been disposed.'); };
   const publish = () => onChange(snapshot());
   const snapshot = () => ({ state, values:{ ...values }, pins:{ ...pins } });
+  function execute(action) {
+    const queue = [], enqueueEvents = variableId => {
+      for (const block of model.blocks) if (block.type === 'variableChanged' && block.variable === variableId) queue.push(block);
+    };
+    function setValue(variableId, value) {
+      if (!model.variables.some(variable => variable.id === variableId) || typeof value !== 'boolean') throw Error('A Boolean variable and value are required.');
+      if (values[variableId] !== value) { values[variableId] = value; enqueueEvents(variableId); }
+    }
+    function readInput(block) {
+      const edge = model.connections.find(item => item.to === block.id && item.toPort === 'value');
+      const producer = model.blocks.find(item => item.id === edge?.from);
+      if (!producer || !['variableChanged','readVariable'].includes(producer.type)) throw Error('A supported Boolean producer is required.');
+      return Boolean(values[producer.variable]);
+    }
+    if (action.type === 'set') setValue(action.variableId, action.value);
+    else for (const block of model.blocks) if (block.type === 'buttonClicked' && block.pin === action.widgetId) queue.push(block);
+    let steps = 0;
+    try {
+      while (queue.length) {
+        if (++steps > 4096) throw Error('Simulation event limit exceeded.');
+        const block = queue.shift();
+        if (block.type === 'toggleBoolean') setValue(block.variable, !values[block.variable]);
+        else if (block.type === 'setVariable') setValue(block.variable, readInput(block));
+        else if (block.type === 'digitalWrite') pins[block.pin] = readInput(block);
+        for (const edge of model.connections) if (edge.from === block.id && edge.fromPort === 'exec') {
+          const target = model.blocks.find(item => item.id === edge.to); if (target) queue.push(target);
+        }
+      }
+    } catch (error) { state = 'stopped'; publish(); throw error; }
+    publish();
+  }
   const api = {
     snapshot,
     start() { live(); state = 'running'; publish(); },
     pause() { live(); if (state === 'running') { state = 'paused'; publish(); } },
-    stop() { live(); state = 'stopped'; publish(); },
+    stop() { live(); state = 'stopped'; values = initial(); pins = Object.fromEntries(model.pins.map(pin => [pin.name, false])); publish(); },
     reset() { live(); values = initial(); pins = Object.fromEntries(model.pins.map(pin => [pin.name, false])); publish(); },
     set(variableId, value) {
-      live();
-      if (state !== 'running') throw Error('Start or resume simulation first.');
-      const variable = model.variables.find(item => item.id === variableId);
-      if (!variable || typeof value !== 'boolean') throw Error('A Boolean variable and value are required.');
-      if (values[variableId] === value) return;
-      values[variableId] = value;
-      const events = model.blocks.filter(block => block.type === 'variableChanged' && block.variable === variableId);
-      let steps = 0;
-      for (const event of events) for (const edge of model.connections) {
-        if (++steps > 32768) throw Error('Simulation event limit exceeded.');
-        if (edge.from !== event.id || edge.fromPort !== 'exec') continue;
-        const target = model.blocks.find(block => block.id === edge.to && block.type === 'digitalWrite');
-        const data = model.connections.find(item => item.to === target?.id && item.toPort === 'value');
-        const producer = model.blocks.find(block => block.id === data?.from && block.type === 'variableChanged');
-        if (target && producer) pins[target.pin] = Boolean(values[producer.variable]);
-      }
-      publish();
+      live(); if (state !== 'running') throw Error('Start or resume simulation first.');
+      execute({ type:'set', variableId, value });
+    },
+    click(widgetId) {
+      live(); if (state !== 'running') throw Error('Start or resume simulation first.');
+      if (!model.widgets.some(widget => widget.id === widgetId && widget.type === 'button')) throw Error('The webpage button is missing.');
+      execute({ type:'click', widgetId });
     },
     dispose() { state = 'stopped'; disposed = true; },
   };

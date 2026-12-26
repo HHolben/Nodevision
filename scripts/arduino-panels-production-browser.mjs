@@ -1,0 +1,78 @@
+// Exercise the actual Edit menu and separate Arduino workspace cells.
+(async () => {
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const wait = async (predicate, message) => { for (let i = 0; i < 500; i++) { const value = await predicate(); if (value) return value; await pause(25); } throw Error(`Timeout: ${message}`); };
+  const check = (value, message) => { if (!value) throw Error(message); };
+  const login = document.querySelector('#login-form'); login.elements.username.value = 'admin'; login.elements.password.value = 'admin'; login.requestSubmit();
+  await wait(() => !document.querySelector('#app-shell')?.classList.contains('hidden'), 'authentication');
+  const { createNewFile } = await import('/TemplateSystem/NewDocumentController.mjs'); const creation = createNewFile();
+  const filename = await wait(() => document.querySelector('#nv-new-document-filename'), 'new file'); filename.value = 'Panels.ino'; filename.dispatchEvent(new Event('input', { bubbles:true })); filename.closest('form').requestSubmit(); const created = await creation;
+  const workspace = await import('/panels/workspace.mjs'); const cell = await workspace.replaceWorkspaceWithPanel('GraphicalEditor', { panelClass:'EditorPanel', filePath:created.path });
+  const first = await wait(() => cell.querySelector('[data-nv-graphical-editor-root]')?.__nvFamilyTextContext && cell.querySelector('[data-nv-graphical-editor-root]'), 'first editor');
+  const initial = `#include <WebServer.h>\nWebServer server(80);\nconst char home[] = R"HTML(<html><body><h1>Home</h1></body></html>)HTML";\nvoid setup(){ server.on("/", [](){ server.send(200,"text/html",home); }); }\nvoid loop(){}\n`;
+  const original = first.querySelector('textarea'); original.value = initial; original.dispatchEvent(new Event('input', { bubbles:true })); check(await window.saveCurrentFile(), 'initial save');
+  async function open(name, role) {
+    const menu = await wait(() => document.querySelector('#global-toolbar [data-heading="Edit"] > button'), 'Edit menu'); menu.click();
+    const item = await wait(() => document.querySelector(`[data-heading="${name}"] > button`), name + ' menu item'); check(!item.disabled, name + ' is enabled'); item.click();
+    return wait(() => [...document.querySelectorAll('[data-nv-graphical-editor-root]')].find(node => node.dataset.nvArduinoView === role && node.__nvFamilyTextContext), name + ' panel');
+  }
+  const logic = await open('Logic Editor', 'logic');
+  check(logic.querySelector('[aria-label="Logic editor"]') && !logic.querySelector('[aria-label="Web page editor"]'), 'logic view has its own host');
+  const web = await open('Graphical Editor', 'web');
+  check(web.querySelector('[aria-label="Web page editor"]') && !web.querySelector('[aria-label="Logic editor"]'), 'web view has its own host');
+  const source = await open('Arduino Source Editor', 'source');
+  check(!source.querySelector('[aria-label="Logic editor"]') && !source.querySelector('[aria-label="Web page editor"]'), 'source view has its own host');
+  check(new Set([logic, web, source].map(node => node.closest('.panel-cell'))).size === 3, 'three independent workspace cells');
+  const text = source.querySelector('textarea');
+  const editor = await wait(() => source.querySelector('.monaco-editor-container')?.__nvArduinoMonaco, 'Monaco source editor');
+  check(editor.getModel().getLanguageId() === 'cpp', 'Arduino syntax highlighting');
+  const replace = (before, after) => {
+    const model = editor.getModel(), start = model.getValue().indexOf(before);
+    check(start >= 0, `source contains ${before}`);
+    editor.executeEdits('acceptance', [{ range:monaco.Range.fromPositions(model.getPositionAt(start), model.getPositionAt(start + before.length)), text:after }]);
+  };
+  replace('Home</h1>', 'Changed in source</h1>');
+  await wait(() => web.querySelector('iframe')?.contentDocument?.body?.textContent.includes('Changed in source'), 'web view updates on source edit');
+  check(logic.querySelector('textarea').value === text.value, 'logic receives source edits');
+  replace('home[]', 'homeNext[]'); replace('"text/html",home)', '"text/html",homeNext)');
+  await wait(() => web.querySelector('[aria-label="Webpage resource"]')?.textContent.includes('homeNext'), 'resource rename synchronized');
+  replace('server.on("/", [](){ server.send(200,"text/html",homeNext); });', '');
+  await wait(() => web.textContent.includes('No served webpage resource recognized.'), 'removed route updates webpage capability');
+  check(web.isConnected, 'source change does not close webpage panel');
+  window.__nvActivateGraphicalEditorHost(source); [...source.querySelectorAll('button')].find(item => item.textContent === 'Undo').click();
+  await wait(() => web.querySelector('[aria-label="Webpage resource"]')?.textContent.includes('homeNext'), 'undo restores hosted resource');
+  window.__nvActivateGraphicalEditorHost(logic);
+  const position = editor.getModel().getPositionAt(10);
+  editor.setSelection(new monaco.Selection(position.lineNumber, position.column, position.lineNumber, position.column));
+  logic.querySelector('[aria-label="Variable name"]').value = 'ledState'; [...logic.querySelectorAll('button')].find(item => item.textContent === 'Add Boolean variable').click();
+  check(text.value.includes('@nodevision-iot-v2') && web.querySelector('textarea').value === text.value, 'logic edit updates both other panels');
+  check(editor.getValue() === text.value && editor.getModel().getOffsetAt(editor.getPosition()) === 10, 'graphical edit updates Monaco and preserves cursor');
+  window.__nvActivateGraphicalEditorHost(source);
+  [...source.querySelectorAll('button')].find(item => item.textContent === 'Undo').click();
+  check(!text.value.includes('@nodevision-iot-v2') && logic.querySelector('textarea').value === text.value, 'undo from source updates logic');
+  [...source.querySelectorAll('button')].find(item => item.textContent === 'Redo').click();
+  check(text.value.includes('@nodevision-iot-v2'), 'redo restores logic metadata');
+  check(await window.saveCurrentFile(), 'save from source view');
+  const { sanitizeWorkspaceLayout } = await import('/panels/savedLayoutModel.mjs');
+  const savedLayout = JSON.stringify(sanitizeWorkspaceLayout(workspace.serializeWorkspace(document.getElementById('workspace'))));
+  check(savedLayout.includes('arduino-logic') && savedLayout.includes('arduino-web') && savedLayout.includes('arduino-source') && !savedLayout.includes(created.path), 'saved layout retains view roles without document paths');
+  window.__nvActivateGraphicalEditorHost(logic);
+  const { openCodeEditor } = await import('/PanelInstances/EditorPanels/CodeEditor.mjs');
+  await openCodeEditor(created.path);
+  const secondSource = await wait(() => [...document.querySelectorAll('[data-nv-arduino-view="source"]')].find(host => host !== source && host.querySelector('.monaco-editor-container')?.__nvArduinoMonaco), 'ordinary Code Editor opens shared Arduino source');
+  const secondEditor = secondSource.querySelector('.monaco-editor-container').__nvArduinoMonaco;
+  secondEditor.executeEdits('acceptance', [{ range:new monaco.Range(1, 1, 1, 1), text:'// shared Monaco\n' }]);
+  check(editor.getValue().startsWith('// shared Monaco\n') && web.querySelector('textarea').value.startsWith('// shared Monaco\n'), 'ordinary Code Editor shares document');
+  secondEditor.trigger('acceptance', 'undo', null);
+  check(!editor.getValue().startsWith('// shared Monaco\n'), 'Monaco command undo uses shared history');
+  const otherCreation = createNewFile();
+  const otherName = await wait(() => document.querySelector('#nv-new-document-filename'), 'ordinary code file');
+  otherName.value = 'Ordinary.js'; otherName.dispatchEvent(new Event('input', { bubbles:true })); otherName.closest('form').requestSubmit();
+  const other = await otherCreation;
+  await openCodeEditor(other.path);
+  const code = await wait(() => [...document.querySelectorAll('.monaco-editor-container')].find(node => node.__nvCodeEditorSession?.filePath === other.path)?.__nvCodeEditorSession, 'ordinary Code Editor remains available');
+  code.editor.executeEdits('acceptance', [{ range:new monaco.Range(1, 1, 1, 1), text:'const example = 1;\n' }]);
+  check(window.__nvCodeEditorDirty, 'ordinary Code Editor tracks its own dirty state');
+  check(await window.saveCurrentFile(), 'ordinary Code Editor saves');
+  return { ok:true, checks:['authenticated Edit menu', 'independent logic, web and Monaco source cells', 'C++ highlighting', 'cross-panel source and logic edits', 'cursor preservation', 'coordinated undo and redo', 'shared save', 'saved layout roles', 'ordinary Code Editor routing shares Arduino ownership', 'non-Arduino Code Editor editing and save'] };
+})()

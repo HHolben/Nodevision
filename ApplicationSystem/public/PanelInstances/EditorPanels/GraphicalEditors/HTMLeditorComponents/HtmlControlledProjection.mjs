@@ -4,14 +4,14 @@
 import { controlledAttribute, controlledElement, controlledStyle } from './HtmlControlledPolicy.mjs';
 import { markHtmlEmbeddedPlaceholder } from './HtmlEmbeddedProjection.mjs';
 
-export function createHtmlControlledProjection({ head, body, hidden, resources = null }) {
+export function createHtmlControlledProjection({ head, body, hidden, resources = null, iotControls = false }) {
   const document = body.ownerDocument;
   let prepared, disposed = false, owned = new WeakSet();
   const live = () => { if (disposed) throw new Error('The controlled projection is disposed.'); };
   const isImageElement = source => resources && source.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
     (source.localName === 'img' || source.localName === 'picture' || (source.localName === 'source' && source.parentNode?.localName === 'picture'));
   const isMidiScore = source => source.nodeType === 1 && source.getAttribute('data-nv-midi-score') !== null;
-  const canProject = source => !isMidiScore(source) && (controlledElement(source) || isImageElement(source));
+  const canProject = source => !isMidiScore(source) && (controlledElement(source) || isImageElement(source) || (iotControls && source.namespaceURI === 'http://www.w3.org/1999/xhtml' && source.localName === 'button'));
   function project(source) {
     const canonical = prepared.canonical;
     let node;
@@ -19,7 +19,8 @@ export function createHtmlControlledProjection({ head, body, hidden, resources =
     else if (source.nodeType === 8) node = document.createComment(source.data);
     else if (source.nodeType === 1 && canProject(source)) {
       node = document.createElementNS(source.namespaceURI, source.localName);
-      for (const attribute of source.attributes || []) if (controlledAttribute(attribute)) node.setAttribute(attribute.name, attribute.value);
+      for (const attribute of source.attributes || []) if (controlledAttribute(attribute) || (iotControls && ((attribute.name === 'data-nv-iot-widget' && /^[A-Za-z0-9_-]{1,64}$/.test(attribute.value)) || (['data-nv-iot-true', 'data-nv-iot-false'].includes(attribute.name) && attribute.value.length <= 100) || (attribute.name === 'data-nv-iot-interval' && /^[0-9]{1,6}$/.test(attribute.value))))) node.setAttribute(attribute.name, attribute.value);
+      if (iotControls && source.localName === 'button') { node.setAttribute('type', 'button'); node.disabled = true; }
       const style = controlledStyle(source.getAttribute('style'));
       if (style) node.setAttribute('style', style);
       if (source.localName === 'img' || source.localName === 'source') {

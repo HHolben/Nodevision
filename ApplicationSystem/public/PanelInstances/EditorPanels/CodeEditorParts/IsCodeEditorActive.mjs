@@ -6,6 +6,7 @@ import { ensureUnsavedPrompt, markEditorClean } from "./ShowCommonVarOverlay.mjs
 import { openCodeEditor } from "./OpenCodeEditor.mjs";
 import { activateCodeEditorHost, codeEditorSessionFromHost } from "./SetPreviewOutput.mjs";
 import { setEditorContext, setSelectionContext, getEditingContext, saveEditingContext } from "../../../EditorAttentionState.mjs";
+import { usesSharedArduinoSource } from './ArduinoCodeRouting.mjs';
 
 export function isCodeEditorActive() {
   const activeCell = window.activeCell?.closest?.(".panel-cell") || window.activeCell;
@@ -60,6 +61,11 @@ export async function setupPanel(panelElem, panelVars = {}) {
 
   // Determine file to open (if passed)
   const filePath = panelVars.filePath || panelVars.path || window.selectedFilePath || null;
+
+  if (await usesSharedArduinoSource(filePath)) {
+    const { setupPanel: setupArduinoPanel } = await import('../GraphicalEditorParts/GetGraphicalEditorHost.mjs');
+    return setupArduinoPanel(panelElem, { ...panelVars, filePath, editorMode:'arduino-source' });
+  }
 
   // Treat this panelElem as the active cell
   window.activeCell = panelElem;

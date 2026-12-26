@@ -1,4 +1,7 @@
 [
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Logic Editor","callbackKey":"openArduinoLogic","command":"arduino.openLogic","conditions":{"activeFileIsArduinoDocument":true}},
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Graphical Editor","callbackKey":"openArduinoWeb","command":"arduino.openWeb","conditions":{"activeFileIsArduinoDocument":true}},
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Arduino Source Editor","callbackKey":"openArduinoSource","command":"arduino.openSource","conditions":{"activeFileIsArduinoDocument":true}},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Record Signal","callbackKey":"wavRecordSignal","modes":["SoundFamilyEditing","GraphicalEditing"],"conditions":{"activeFileIsWav":true},"preventDropdown":true,"preventAutoSubToolbar":true},
   {"ToolbarCategory":"Edit","parentHeading":"Record Signal","heading":"Recording controls","script":"wavRecordToolbar.mjs","modes":["SoundFamilyEditing","GraphicalEditing"],"conditions":{"activeFileIsWav":true},"preventAutoSubToolbar":true},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"HTML Editor Mode","modes":["HTMLediting"]},

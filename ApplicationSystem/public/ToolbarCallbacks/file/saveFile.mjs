@@ -58,6 +58,14 @@ export default async function saveFile(options = {}) {
     } = context;
     await finishInlineImageSave();
 
+    // Arduino views share a source owner; a retained Monaco instance for another
+    // panel must not intercept their save.
+    if (mode === 'IoTFirmwareEditing') {
+      const arduino = activePanelApi('[data-nv-graphical-editor-root]', '__nvFamilyTextContext');
+      if (!arduino || !sameSavePath(filePath, arduino.filePath)) return false;
+      return await arduino.save(filePath) ? notifyFileSaved(filePath) : false;
+    }
+
     // A revision-owning HTML session must save its own snapshot before generic serializers run.
     if (activeHtmlContext?.ownsRevisionSave) {
       if (fileExt === 'svg' || typeof activeHtmlContext.save !== 'function') return false;

@@ -1,4 +1,7 @@
 [
+  {"ToolbarCategory":"Insert","parentHeading":"Insert","heading":"Webpage","callbackKey":"iotInsertWebpage","command":"iot.insertWebpage","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeFileIsArduinoDocument":true}},
+  {"ToolbarCategory":"Insert","parentHeading":"Insert","heading":"Button","callbackKey":"iotInsertButton","command":"iot.insertButton","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoWebEditor":true}},
+  {"ToolbarCategory":"Insert","parentHeading":"Insert","heading":"Variable Display","callbackKey":"iotInsertDisplay","command":"iot.insertDisplay","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoWebEditor":true}},
   {
     "ToolbarCategory": "Insert",
     "parentHeading": "Insert",

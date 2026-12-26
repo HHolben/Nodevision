@@ -3,7 +3,7 @@ import { maskIoTGenerated } from './IoTGenerate.mjs';
 import { validateLogicShape } from './IoTLogic.mjs';
 const MARKER = '@nodevision-iot';
 const LINE = /^\/\/ @nodevision-iot-v([12]) ([A-Za-z0-9+/=]+)(?=\r?$)/gm;
-const INPUT_PINS = new Set([16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]);
+const INPUT_PINS = new Set([5, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]);
 const INPUT_ONLY = new Set([34, 35, 36, 39]);
 
 export function emptyIoTDocument() {

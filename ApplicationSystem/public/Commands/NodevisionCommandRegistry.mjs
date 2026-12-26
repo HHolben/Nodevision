@@ -8,7 +8,13 @@ const handlers = new Map();
 
 const load = (path, exportName) => async () => (await import(path))[exportName];
 const BUILTIN_HANDLER_LOADERS = Object.freeze({
+  'arduino.openLogic': load('./handlers/ArduinoEditorCommands.mjs', 'openArduinoEditorCommand'),
+  'arduino.openWeb': load('./handlers/ArduinoEditorCommands.mjs', 'openArduinoEditorCommand'),
+  'arduino.openSource': load('./handlers/ArduinoEditorCommands.mjs', 'openArduinoEditorCommand'),
   'wav.playSignal': load('../ToolbarCallbacks/view/wavPlaySignal.mjs', 'default'),
+  'iot.insertWebpage': load('./handlers/IoTCommands.mjs', 'insertWebpageCommand'),
+  'iot.insertButton': load('./handlers/IoTCommands.mjs', 'iotCommand'),
+  'iot.insertDisplay': load('./handlers/IoTCommands.mjs', 'iotCommand'),
   "iot.run": load("./handlers/IoTCommands.mjs", "iotCommand"),
   "iot.pause": load("./handlers/IoTCommands.mjs", "iotCommand"),
   "iot.stop": load("./handlers/IoTCommands.mjs", "iotCommand"),

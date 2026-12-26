@@ -9,23 +9,23 @@ const button = (label, handler) => { const node = make('button', label); node.ty
 const option = (value, text) => { const node = make('option', text); node.value = value; return node; };
 const field = (label, control) => { const node = make('label', label + ' '); node.append(control); return node; };
 
-export function mountIoTLogicPanel({ host, source, apply, onSimulation = () => {} }) {
+export function mountIoTLogicPanel({ host, source, apply, onSimulation = () => {}, additionalDiagnostics = () => [], beforeStart = () => {} }) {
   const root = make('section'); root.setAttribute('aria-label', 'Logic editor');
   root.style.cssText = 'min-width:360px;flex:1 1 420px;display:flex;flex-direction:column;gap:6px';
-  const title = make('h3', 'Logic editor');
+  const title = make('h3', 'Logic Editor');
   const description = make('p', 'Drag from an output to a compatible input, or select the two ports. Drag block headings to move them.');
   const variables = make('details'); variables.open = true;
   variables.append(make('summary', 'Variables'));
   const name = make('input'); name.placeholder = 'ledEnabled'; name.setAttribute('aria-label', 'Variable name');
   const initial = make('input'); initial.type = 'checkbox';
   const access = make('select'); access.setAttribute('aria-label', 'Web access');
-  access.append(option('readwrite', 'Read/write'), option('read', 'Read only'), option('private', 'Private'));
+  access.append(option('private', 'Private'), option('read', 'Read only'), option('readwrite', 'Read/write'));
   const variableList = make('div');
   variables.append(field('Variable name', name), field('Initial value', initial), field('Web access', access),
     button('Add Boolean variable', () => mutate(model => { model.variables.push({ id:uniqueId(), name:name.value.trim(), initial:initial.checked, access:access.value }); })), variableList);
   const palette = make('div'); palette.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px';
   const addBlock = type => mutate(model => { const index = model.blocks.length; model.blocks.push({ id:uniqueId(), type, x:30 + (index % 3) * 250, y:35 + Math.floor(index / 3) * 170, variable:null, pin:null }); });
-  palette.append(button('Add Variable Changed', () => addBlock('variableChanged')), button('Add Digital Write', () => addBlock('digitalWrite')));
+  for (const type of ['buttonClicked','toggleBoolean','readVariable','setVariable','variableChanged','digitalWrite']) palette.append(button(`Add ${BLOCKS[type].label}`, () => addBlock(type)));
   const status = make('div'); status.setAttribute('role', 'status');
   const viewport = make('div'); viewport.setAttribute('aria-label', 'Logic canvas');
   viewport.style.cssText = 'height:360px;overflow:auto;border:1px solid #aab4bf;background:#f1f5f9;position:relative';
@@ -48,8 +48,10 @@ export function mountIoTLogicPanel({ host, source, apply, onSimulation = () => {
   function stopForEdit() { if (runtime) { runtime.dispose(); runtime = null; runtimeModel = null; renderSimulation(); } }
   function start() {
     try {
+      beforeStart();
       if (runtime?.snapshot().state === 'paused') { runtime.start(); return true; }
       runtime?.dispose(); runtimeModel = structuredClone(model());
+      const issues = additionalDiagnostics(runtimeModel); if (issues.length) throw Error(issues.join(' '));
       runtime = createIoTSimulator(runtimeModel, renderSimulation); runtime.start(); return true;
     } catch (error) { state.textContent = `Cannot run: ${error.message}`; return false; }
   }
@@ -107,12 +109,16 @@ export function mountIoTLogicPanel({ host, source, apply, onSimulation = () => {
       header.addEventListener('pointermove', event => { if (!drag) return; node.style.left = `${drag.left + (event.clientX-drag.x)/Number(zoom.value)}px`; node.style.top = `${drag.top + (event.clientY-drag.y)/Number(zoom.value)}px`; });
       header.addEventListener('pointerup', event => { if (!drag) return; const x = Math.round(drag.left + (event.clientX-drag.x)/Number(zoom.value)), y = Math.round(drag.top + (event.clientY-drag.y)/Number(zoom.value)); drag = null; if (x !== block.x || y !== block.y) mutate(next => { const item = next.blocks.find(b => b.id === block.id); item.x = x; item.y = y; }); });
       node.append(header);
-      const selector = make('select'); selector.setAttribute('aria-label', block.type === 'variableChanged' ? 'Event variable' : 'Output pin');
-      selector.append(option('', block.type === 'variableChanged' ? 'Select variable' : 'Select output'));
-      if (block.type === 'variableChanged') for (const variable of current.variables) selector.append(option(variable.id, variable.name));
+      const selector = make('select');
+      const isVariable = ['variableChanged','toggleBoolean','readVariable','setVariable'].includes(block.type);
+      const isButton = block.type === 'buttonClicked';
+      selector.setAttribute('aria-label', isVariable ? (block.type === 'variableChanged' ? 'Event variable' : `${BLOCKS[block.type].label} variable`) : isButton ? 'Event button' : 'Output pin');
+      selector.append(option('', isVariable ? 'Select variable' : isButton ? 'Select button' : 'Select output'));
+      if (isVariable) for (const variable of current.variables) selector.append(option(variable.id, variable.name));
+      else if (isButton) for (const widget of current.widgets.filter(item => item.type === 'button')) selector.append(option(widget.id, widget.label));
       else for (const pin of current.pins.filter(item => item.direction === 'output')) selector.append(option(pin.name, pin.name));
-      selector.value = (block.type === 'variableChanged' ? block.variable : block.pin) || '';
-      selector.addEventListener('change', () => mutate(next => { const item = next.blocks.find(b => b.id === block.id); if (item.type === 'variableChanged') item.variable = selector.value || null; else item.pin = selector.value || null; }));
+      selector.value = (isVariable ? block.variable : block.pin) || '';
+      selector.addEventListener('change', () => mutate(next => { const item = next.blocks.find(b => b.id === block.id); if (isVariable) item.variable = selector.value || null; else item.pin = selector.value || null; }));
       node.append(selector);
       for (const port of Object.keys(BLOCKS[block.type].outputs)) {
         const out = button(`${port === 'exec' ? 'Execution' : 'Boolean'} out`, () => { pending = { from:block.id, fromPort:port }; refresh(); status.textContent = `Choose a compatible ${port} input.`; });
@@ -155,12 +161,12 @@ export function mountIoTLogicPanel({ host, source, apply, onSimulation = () => {
       node.append(button('Delete block', () => mutate(next => { next.blocks = next.blocks.filter(item => item.id !== block.id); next.connections = next.connections.filter(edge => edge.from !== block.id && edge.to !== block.id); })));
       canvas.append(node);
     }
-    const issues = logicDiagnostics(current);
+    const issues = [...logicDiagnostics(current), ...additionalDiagnostics(current)];
     status.textContent = issues.length ? issues.join(' ') : 'Logic is ready to simulate.';
   }
   renderSimulation(); refresh();
   return { refresh, stopForEdit, start, pause() { if (!runtime) return false; runtime.pause(); return true; },
     stop() { if (!runtime) return false; runtime.stop(); return true; }, reset() { if (!runtime) return false; runtime.reset(); return true; },
-    verify() { const issues = logicDiagnostics(model()); status.textContent = issues.length ? issues.join(' ') : 'Logic is ready to simulate.'; return !issues.length; },
+    verify() { const current = model(), issues = [...logicDiagnostics(current), ...additionalDiagnostics(current)]; status.textContent = issues.length ? issues.join(' ') : 'Logic is ready to simulate.'; return !issues.length; },
     destroy() { disposed = true; runtime?.dispose(); runtime = null; } };
 }

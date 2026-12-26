@@ -38,3 +38,10 @@ test('GPIO-only generated code compiles and follows a Boolean event in a host fi
     assert.equal(spawnSync(join(directory, 'test')).status, 0);
   } finally { rmSync(directory, { recursive:true, force:true }); }
 });
+
+test('GPIO-only generator refuses unsupported webpage event blocks', () => {
+  const document = model();
+  document.blocks.push({ id:'buttonBlock', type:'buttonClicked', x:0, y:0, variable:null, pin:'button1' });
+  document.widgets.push({ id:'button1', type:'button', label:'Toggle', variable:null });
+  assert.throws(() => generateIoTGpioCode(document), /does not support webpage controls/);
+});

@@ -99,6 +99,8 @@ try {
   check(conflict && confirmations.length > 0 && host.__nvFamilyTextContext.isDirty(), 'external edit conflicts without losing local changes');
   check(currentSource.value.includes('// local edit'), 'local edit retained after conflict');
   check((await (await fetch('/Notebook/' + path, { cache: 'no-store' })).text()) === '// external edit\n', 'external disk revision retained');
+  // Close the other owner before checking that the final dirty owner is guarded.
+  otherHost.__nvActiveEditorCleanup?.(); otherCell.remove();
   const { setupPanel } = await import('/PanelInstances/EditorPanels/GraphicalEditor.mjs');
   const { openPanelTabInCell, closePanelTab, getActivePanelTab } = await import('/panels/panelTabs.mjs');
   await import('/EditorSwitchGuard.mjs');

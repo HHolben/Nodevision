@@ -1,5 +1,6 @@
 // Deterministic GPIO-only Arduino generation with explicit generated-region conflict detection.
 import { maskIoTPage } from './IoTPageSource.mjs';
+import { maskArduinoStringLiterals } from './ArduinoWebResources.mjs';
 import { logicDiagnostics, validateLogicShape } from './IoTLogic.mjs';
 
 const BEGIN = '// @nodevision-iot-generated-v1 begin ';
@@ -9,6 +10,7 @@ const META = /^\/\/ @nodevision-iot-v[12] [A-Za-z0-9+/=]+(?=\r?$)/gm;
 
 export function generateIoTGpioCode(model) {
   validateLogicShape(model);
+  if (model.blocks.some(block => !['variableChanged', 'digitalWrite'].includes(block.type)) || model.widgets.some(widget => ['button', 'display'].includes(widget.type))) throw Error('GPIO-only generation does not support webpage controls or these logic blocks.');
   const issues = logicDiagnostics(model);
   if (issues.length) throw Error(issues.join(' '));
   if (model.board !== 'esp32-dev-module') throw Error('Select the ESP32 Dev Module target first.');
@@ -59,9 +61,9 @@ export async function prepareIoTGpioGeneration(source, model, digest) {
 }
 
 export function maskIoTGenerated(source) {
-  const masked = maskIoTPage(source), matches = [...masked.matchAll(REGION)];
+  const masked = maskArduinoStringLiterals(maskIoTPage(source)), matches = [...masked.matchAll(REGION)];
   if (matches.length > 1) throw Error('Multiple generated regions require manual repair.');
   const match = matches[0], outside = match ? masked.slice(0, match.index) + masked.slice(match.index + match[0].length) : masked;
-  if (outside.includes('@nodevision-iot-generated')) throw Error('Malformed generated region; repair it in source before graphical edits.');
-  return match ? masked.slice(0, match.index) + match[0].replace(/[^\r\n]/g, ' ') + masked.slice(match.index + match[0].length) : masked;
+  if (maskArduinoStringLiterals(outside).includes('@nodevision-iot-generated')) throw Error('Malformed generated region; repair it in source before graphical edits.');
+  return maskArduinoStringLiterals(match ? masked.slice(0, match.index) + match[0].replace(/[^\r\n]/g, ' ') + masked.slice(match.index + match[0].length) : masked);
 }

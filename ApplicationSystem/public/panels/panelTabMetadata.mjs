@@ -149,7 +149,7 @@ function identityForReference(reference = null, fallback = "") {
 
 export function buildPanelTabMetadata({ panelType, panelClass = "", panelVars = {}, tabId = "" } = {}) {
   const cleanType = String(panelType || "").trim() || "Panel";
-  const contentName = panelContentLabel(cleanType);
+  const contentName = cleanType === 'GraphicalEditor' && panelVars.editorMode === 'arduino-logic' ? 'Logic Editor' : cleanType === 'GraphicalEditor' && panelVars.editorMode === 'arduino-source' ? 'Source Editor' : panelContentLabel(cleanType);
   const reference = referenceForPanel(panelVars, cleanType);
   const resourcePath = reference?.path || "";
   const objectName = objectNameForPanel(cleanType, panelVars);
@@ -181,14 +181,14 @@ export function refreshPanelTabMetadata(tab, cell = null) {
   const cellPath = normalizeNotebookPath(cell?.dataset?.currentFilePath || "");
   const resourcePath = contentPath || cellPath || tab.resourcePath || "";
   if (!resourcePath) return tab;
-  const contentName = panelContentLabel(tab.panelType);
+  const contentName = tab.panelType === 'GraphicalEditor' && tab.panelVars?.editorMode === 'arduino-logic' ? 'Logic Editor' : tab.panelType === 'GraphicalEditor' && tab.panelVars?.editorMode === 'arduino-source' ? 'Source Editor' : panelContentLabel(tab.panelType);
   tab.reference = tab.reference && tab.reference.path === resourcePath
     ? tab.reference
     : createNotebookReference({ path: resourcePath, kind: tab.panelVars?.isDirectory ? "directory" : "file", rootId: tab.panelVars?.rootId });
   tab.resourcePath = resourcePath;
   tab.displayName = `${contentName}: ${compactResourceName(resourcePath)}`;
   tab.fullDisplayName = `${contentName}: ${referenceFullDisplayName(tab.reference)}`;
-  tab.identityKey = [tab.panelType, identityForReference(tab.reference, resourcePath), tab.panelVars?.mode || tab.panelVars?.renderMode || ""]
+  tab.identityKey = [tab.panelType, identityForReference(tab.reference, resourcePath), tab.panelVars?.mode || tab.panelVars?.renderMode || tab.panelVars?.editorMode || ""]
     .map((part) => String(part || ""))
     .join("::");
   tab.panelVars = { ...(tab.panelVars || {}), filePath: resourcePath, reference: serializeNodevisionReference(tab.reference) };

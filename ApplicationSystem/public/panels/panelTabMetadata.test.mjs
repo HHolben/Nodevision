@@ -7,6 +7,7 @@ import {
   normalizeNotebookPath,
   normalizeTabOrientation,
   panelContentLabel,
+  refreshPanelTabMetadata,
   serializePanelTab,
 } from "./panelTabMetadata.mjs";
 
@@ -17,7 +18,9 @@ globalThis.window = {
 
 assert.equal(normalizeTabOrientation("left"), "left");
 assert.equal(normalizeTabOrientation("sideways"), "top");
-assert.equal(normalizeNotebookPath("/Notebook/docs/readme.md?draft=1#intro"), "docs/readme.md");
+// Panel paths identify filesystem objects, where ? and # are valid filename
+// characters. URL references are normalized separately by notebookPath.
+assert.equal(normalizeNotebookPath("/Notebook/docs/readme.md?draft=1#intro"), "docs/readme.md?draft=1#intro");
 assert.equal(panelContentLabel("GraphicalEditor"), "Graphical Editor");
 
 const fileTab = buildPanelTabMetadata({
@@ -95,6 +98,15 @@ const caseB = buildPanelTabMetadata({
   panelVars: { filePath: "Notebook/case/Alpha.md" },
 });
 assert.notEqual(caseA.identityKey, caseB.identityKey, "case-sensitive Notebook paths must remain distinct");
+
+const logicTab = buildPanelTabMetadata({ panelType: 'GraphicalEditor', panelVars: { filePath: 'Notebook/led.ino', editorMode: 'arduino-logic' } });
+const webTab = buildPanelTabMetadata({ panelType: 'GraphicalEditor', panelVars: { filePath: 'Notebook/led.ino', editorMode: 'arduino-web' } });
+logicTab.panelVars = { editorMode: 'arduino-logic' };
+webTab.panelVars = { editorMode: 'arduino-web' };
+refreshPanelTabMetadata(logicTab);
+refreshPanelTabMetadata(webTab);
+assert.notEqual(logicTab.identityKey, webTab.identityKey, 'refresh preserves distinct Arduino view identities');
+assert.equal(logicTab.displayName, 'Logic Editor: led.ino');
 
 const directoryTab = buildPanelTabMetadata({
   panelType: "FileView",

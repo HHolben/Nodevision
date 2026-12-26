@@ -203,3 +203,18 @@ await imageSession.save();
 assert.match(savedImages, /src="three.png"/); assert.match(savedImages, /src="new.png"/);
 assert.match(savedImages, /onerror="authored\(\)"/); assert.doesNotMatch(savedImages, /html-image-content/);
 imageSession.dispose(); assert.equal(disposedImages, true);
+
+// IoT opts into native buttons, but authored handlers, URLs and custom elements remain inert.
+const { createConfinedHtmlCanonical } = await import('./HtmlConfinedCanonical.mjs');
+const { createHtmlControlledProjection } = await import('./HtmlControlledProjection.mjs');
+const iotParsed = createConfinedHtmlCanonical('<html><body><button is="x-danger" onclick="evil()" formaction="/attack" data-nv-iot-widget="button1">Push</button><script>evil()</script><span data-nv-iot-widget="display1" data-nv-iot-true="YES">NO</span></body></html>');
+const iotRoot = document.createElement('div'); iotRoot.ownerDocument = document;
+const iotProjection = createHtmlControlledProjection({ head:document.createElement('div'), body:iotRoot, hidden:document.createElement('div'), iotControls:true });
+iotProjection.load('', iotParsed);
+const iotButton = iotRoot.childNodes[0];
+assert.equal(iotButton.localName, 'button'); assert.equal(iotButton.disabled, true); assert.equal(iotButton.getAttribute('type'), 'button');
+assert.equal(iotButton.getAttribute('data-nv-iot-widget'), 'button1');
+for (const attr of ['is', 'onclick', 'formaction']) assert.equal(iotButton.getAttribute(attr), null);
+assert.equal(htmlEmbeddedPlaceholderKind(iotRoot.childNodes[1]), 'script');
+assert.equal(iotRoot.childNodes[2].getAttribute('data-nv-iot-true'), 'YES');
+iotProjection.dispose(); iotParsed.dispose();

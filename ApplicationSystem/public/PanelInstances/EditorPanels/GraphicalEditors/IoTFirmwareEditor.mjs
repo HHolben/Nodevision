@@ -1,15 +1,19 @@
 // Source-preserving IoT configuration editor, using the shared revision-aware text session.
-import { createBaseLayout, fetchArrayBuffer, ensureNodevisionState, resetEditorHooks } from './FamilyEditorCommon.mjs';
-import { createFamilyTextSession } from './FamilyTextSession.mjs';
+import { createBaseLayout, fetchArrayBuffer } from './FamilyEditorCommon.mjs';
+import { createArduinoDocumentSession } from './ArduinoDocumentSession.mjs';
+import { mountArduinoMonaco } from './ArduinoMonacoEditor.mjs';
 import { readIoTDocument, writeIoTDocument } from './IoTDocument.mjs';
 import { showTemplateFormDialog } from '/TemplateSystem/TemplateFormDialog.mjs';
 import { mountIoTWebPagePanel } from './IoTWebPagePanel.mjs';
 import { mountIoTLogicPanel } from './IoTLogicPanel.mjs';
 import { upgradeIoTDocument } from './IoTLogic.mjs';
+import { iotWebBindingDiagnostics } from './IoTWebBindings.mjs';
 import { dispatchNodevisionCommand } from '/Commands/NodevisionCommandDispatcher.mjs';
 import { prepareIoTGpioGeneration } from './IoTGenerate.mjs';
 import { documentRevision } from '/utils/documentRevision.mjs';
 import { confirmWorkspace } from '/ui/modals/WorkspaceDialog.mjs';
+import { insertArduinoWebpage, recognizeArduinoWebpages, inspectArduinoWebController } from './ArduinoWebResources.mjs';
+import { prepareIoTWebGeneration } from './IoTWebIntegration.mjs';
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -23,10 +27,10 @@ function field(label, control) {
   return wrapper;
 }
 
-export async function renderEditor(filePath, container) {
-  resetEditorHooks();
-  ensureNodevisionState('IoTFirmwareEditing');
-  const { status, body } = createBaseLayout(container, `IoT Firmware — ${filePath}`);
+export async function renderEditor(filePath, container, { arduinoView = 'combined' } = {}) {
+  window.NodevisionState = window.NodevisionState || {};
+  const label = arduinoView === 'web' ? 'Graphical Editor' : arduinoView === 'source' ? 'Source Editor' : 'Logic Editor';
+  const { status, body } = createBaseLayout(container, `${label} — ${filePath}`);
   const bytes = await fetchArrayBuffer(filePath);
   const source = element('textarea');
   source.setAttribute('aria-label', 'Firmware source code');
@@ -45,18 +49,19 @@ export async function renderEditor(filePath, container) {
   const list = element('ul');
   const name = element('input'); name.placeholder = 'statusLED'; name.maxLength = 64;
   const gpio = element('select');
-  for (const number of [16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]) {
-    const option = element('option', `GPIO ${number}${number >= 34 ? ' (input only)' : ''}`); option.value = String(number); gpio.append(option);
+  for (const number of [5, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]) {
+    const option = element('option', `GPIO ${number}${number === 5 ? ' (boot strapping pin)' : number >= 34 ? ' (input only)' : ''}`); option.value = String(number); gpio.append(option);
   }
   const direction = element('select');
   for (const value of ['input', 'output']) { const option = element('option', value); option.value = value; direction.append(option); }
   const assign = element('button', 'Add pin assignment'); assign.type = 'button';
   const saveBoard = element('button', 'Apply board'); saveBoard.type = 'button';
   const message = element('div'); message.setAttribute('role', 'status');
-  hardware.append(heading, note, field('Board', board), saveBoard, list, field('Pin name', name), field('GPIO', gpio), field('Direction', direction), assign, message);
+  const gpioConflicts = element('div'); gpioConflicts.setAttribute('aria-label', 'Handwritten GPIO conflicts');
+  hardware.append(heading, note, field('Board', board), saveBoard, list, field('Pin name', name), field('GPIO', gpio), field('Direction', direction), assign, gpioConflicts, message);
   const sourceHeading = element('h3', 'Source code');
-  const generate = element('button', 'Generate GPIO-only source…'); generate.type = 'button';
-  const generateNote = element('p', 'GPIO-only generation does not host the webpage or generate network bindings. It currently requires no handwritten source outside the IoT regions.');
+  const generate = element('button', 'Generate firmware…'); generate.type = 'button';
+  const generateNote = element('p', 'Web firmware generation requires explicit HTTP credentials. Credentials are stored in source and HTTP does not encrypt them; use only on a trusted network.');
   const workbench = element('div'); workbench.style.cssText = 'display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px';
   const historyBar = element('div');
   const undo = element('button', 'Undo'); undo.type = 'button';
@@ -65,13 +70,21 @@ export async function renderEditor(filePath, container) {
   const webHost = element('div'); webHost.style.cssText = 'min-width:320px;flex:1 1 400px';
   const anchor = element('div'); webHost.append(anchor); workbench.append(webHost);
   body.append(historyBar, hardware, workbench, sourceHeading, generate, generateNote, source);
+  if (arduinoView === 'web') {
+    hardware.hidden = sourceHeading.hidden = generate.hidden = generateNote.hidden = true;
+    source.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  } else if (arduinoView === 'source') {
+    hardware.hidden = workbench.hidden = generate.hidden = generateNote.hidden = true;
+    source.hidden = true;
+    body.style.cssText = 'flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden';
+  }
 
   let iotContext;
-  const session = await createFamilyTextSession({ filePath, host: container, textarea: source, bytes, mode: 'IoTFirmwareEditing', onActivate() { if (iotContext) window.NodevisionIoTContext = iotContext; } });
+  const session = await createArduinoDocumentSession({ filePath, host: container, textarea: source, bytes, mode: 'IoTFirmwareEditing', onActivate() { if (iotContext) window.NodevisionIoTContext = iotContext; } });
   const saveCopy = element('button', 'Save Copy…'); saveCopy.type = 'button';
   heading.after(saveCopy);
   saveCopy.addEventListener('click', async () => {
-    const extension = filePath.toLowerCase().endsWith('.nodevision.iot.ino') ? '.nodevision.iot.ino' : '.nodevision.iot.cpp';
+    const extension = filePath.toLowerCase().endsWith('.nodevision.iot.ino') ? '.nodevision.iot.ino' : filePath.toLowerCase().endsWith('.nodevision.iot.cpp') ? '.nodevision.iot.cpp' : '.ino';
     const result = await showTemplateFormDialog({ form: { fields: [] } }, {
       title: 'Save IoT Firmware Copy', description: 'Choose a new Notebook-relative path. Existing files will not be overwritten.',
       includeFilename: true, defaultFilename: filePath.slice(0, -extension.length) + ' copy' + extension, confirmText: 'Save Copy',
@@ -85,10 +98,10 @@ export async function renderEditor(filePath, container) {
   });
   status.textContent = session.formatError() || 'Source loaded. Changes are saved with the document.';
   if (session.formatError()) source.readOnly = true;
+  const monacoView = arduinoView === 'source' ? mountArduinoMonaco({ filePath, source, session, body, status }) : null;
   const history = action => {
     if (!session.isActive() || session.formatError()) return;
-    source.focus({ preventScroll:true });
-    if (!document.execCommand?.(action)) status.textContent = `Nothing to ${action}.`;
+    if (!session[action]()) status.textContent = `Nothing to ${action}.`;
   };
   undo.addEventListener('click', () => history('undo'));
   redo.addEventListener('click', () => history('redo'));
@@ -126,6 +139,7 @@ export async function renderEditor(filePath, container) {
   }
   function refresh() {
     list.replaceChildren();
+    gpioConflicts.replaceChildren();
     try {
       const { model } = readIoTDocument(source.value);
       board.value = model.board || '';
@@ -139,6 +153,23 @@ export async function renderEditor(filePath, container) {
         item.append(remove); list.append(item);
       }
       saveBoard.disabled = assign.disabled = Boolean(session.formatError());
+      if (model.version === 2 && model.pins.length && !source.value.includes('@nv-fw-hook')) {
+        try {
+          const server = recognizeArduinoWebpages(source.value).resources.flatMap(page => page.routes)[0]?.server;
+          if (server) for (const conflict of inspectArduinoWebController(source.value, model, server).conflicts) {
+            const row = element('div', `GPIO ${conflict.pin}: ${conflict.text} `);
+            if (conflict.removable) {
+              const remove = element('button', 'Remove handwritten GPIO write'); remove.type = 'button';
+              remove.addEventListener('click', () => {
+                if (source.value.slice(conflict.start, conflict.end) !== conflict.text) { message.textContent = 'Source changed; review the GPIO conflict again.'; return; }
+                updateSource(source.value.slice(0, conflict.start) + source.value.slice(conflict.end));
+              });
+              row.append(remove);
+            } else row.append('Remove this unsupported statement in the Source Editor.');
+            gpioConflicts.append(row);
+          }
+        } catch { /* Generation reports unsupported source when requested. */ }
+      }
       message.textContent = '';
     } catch (error) {
       saveBoard.disabled = assign.disabled = true;
@@ -158,26 +189,67 @@ export async function renderEditor(filePath, container) {
     try {
       const model = readIoTDocument(snapshot).model;
       if (model.version !== 2) throw Error('Create graphical variables and logic first.');
-      const result = await prepareIoTGpioGeneration(snapshot, model, documentRevision);
-      if (result.conflict && !await confirmWorkspace('The generated region was edited manually. Replace it with generated GPIO code?')) return;
+      let next;
+      if (model.widgets.some(widget => ['button','display'].includes(widget.type))) {
+        const credentials = await showTemplateFormDialog({ form:{ fields:[
+          { name:'username', label:'HTTP username', required:true },
+          { name:'password', label:'HTTP password (at least 8 characters)', type:'password', required:true },
+        ] } }, { title:'Generate ESP32 Firmware', description:'Credentials are written into the sketch. HTTP Basic authentication is not encrypted; use a trusted network or an authenticated encrypted gateway. Wokwi credentials should be used only for development.', confirmText:'Generate' });
+        if (!credentials) return;
+        next = await prepareIoTWebGeneration(snapshot, model, credentials.values, documentRevision);
+      } else {
+        const result = await prepareIoTGpioGeneration(snapshot, model, documentRevision);
+        if (result.conflict && !await confirmWorkspace('The generated region was edited manually. Replace it with generated GPIO code?')) return;
+        next = result.source;
+      }
       if (source.value !== snapshot) throw Error('The document changed while generation was pending; try again.');
-      updateSource(result.source);
-      status.textContent = 'GPIO-only source generated. Webpage hosting and network bindings are not generated.';
+      updateSource(next);
+      status.textContent = model.widgets.some(widget => ['button','display'].includes(widget.type)) ? 'Firmware generated. Review the source and save the document.' : 'GPIO-only source generated. Review the source and save the document.';
     } catch (error) { status.textContent = `Generation failed: ${error.message}`; }
   });
-  const web = mountIoTWebPagePanel({ before: anchor, source, updateSource, applyGraph });
-  const logic = mountIoTLogicPanel({ host:workbench, source, apply:applyGraph, onSimulation:(...args) => web.setSimulation(...args) });
+  const web = arduinoView === 'logic' || arduinoView === 'source' ? null : mountIoTWebPagePanel({ before: anchor, source, updateSource, applyGraph, hideWhenEmpty: arduinoView === 'combined' && !/\.nodevision\.iot\.(?:ino|cpp)$/i.test(filePath) });
+  const unsubscribeSimulation = web ? session.subscribeSimulation((...args) => web.setSimulation(...args)) : () => {};
+  const logic = arduinoView === 'web' || arduinoView === 'source' ? null : mountIoTLogicPanel({ host:workbench, source, apply:applyGraph, additionalDiagnostics:model => iotWebBindingDiagnostics(source.value, model), beforeStart:() => session.prepareLogic(logic), onSimulation:(...args) => session.publishSimulation(...args) });
+  if (logic) session.setLogic(logic);
+  workbench.append(webHost);
   iotContext = {
-    isActive:session.isActive, run:logic.start, pause:logic.pause, stop:logic.stop, reset:logic.reset, verify:logic.verify, preview:web.preview,
+    isActive:session.isActive,
+    async insertWebpage() {
+      const before = source.value;
+      const result = await showTemplateFormDialog({ form:{ fields:[
+        { name:'name', label:'Webpage name (C++ identifier)', defaultValue:'devicePage', required:true },
+        { name:'route', label:'HTTP route', defaultValue:'/', required:true },
+        { name:'title', label:'Page title', defaultValue:'Device', required:true },
+        { name:'port', label:'Server port', type:'number', defaultValue:'80', required:true },
+        { name:'server', label:'Web server identifier', defaultValue:'server', required:true },
+        { name:'network', label:'Network configuration', type:'select', defaultValue:'existing', options:[
+          { value:'existing', label:'Use existing Wi-Fi initialization' },
+          { value:'wokwi', label:'Wokwi development network' },
+        ] },
+      ] } }, { title:'Insert Webpage', description:'The page is added only when the sketch can be integrated safely. Wokwi networking is for simulation.', confirmText:'Insert' });
+      if (!result) return false;
+      try {
+        if (source.value !== before) throw Error('The sketch changed while the dialog was open. Reopen the dialog and try again.');
+        updateSource(insertArduinoWebpage(before, result.values));
+        status.textContent = 'Webpage inserted. Save the document to keep it.';
+        const opened = await dispatchNodevisionCommand('arduino.openWeb');
+        if (opened?.ok === false) status.textContent = `Webpage inserted; open the graphical view manually: ${opened.reason || 'view unavailable'}`;
+        return true;
+      } catch (error) { status.textContent = `Webpage insertion failed: ${error.message}`; return false; }
+    },
+    run:() => session.getLogic()?.start() || false, pause:() => session.getLogic()?.pause() || false,
+    stop:() => session.getLogic()?.stop() || false, reset:() => session.getLogic()?.reset() || false,
+    verify:() => session.getLogic()?.verify() || false, preview:() => web?.preview() || false,
+    canInsert:Boolean(web), insertButton:() => web?.insertButton() || false, insertDisplay:() => web?.insertDisplay() || false,
     handleToolbarAction(key) {
-      const commands = { iotRun:'iot.run', iotPause:'iot.pause', iotStop:'iot.stop', iotReset:'iot.reset', iotPreview:'iot.preview', iotVerify:'iot.verify' };
+      const commands = { iotRun:'iot.run', iotPause:'iot.pause', iotStop:'iot.stop', iotReset:'iot.reset', iotPreview:'iot.preview', iotVerify:'iot.verify', iotInsertWebpage:'iot.insertWebpage', iotInsertButton:'iot.insertButton', iotInsertDisplay:'iot.insertDisplay' };
       if (!this.isActive() || !commands[key]) return false;
       dispatchNodevisionCommand(commands[key]).catch(error => { status.textContent = error.message; });
       return true;
     },
   };
-  if (session.isActive()) window.NodevisionIoTContext = iotContext;
-  source.addEventListener('input', () => { logic.stopForEdit(); refresh(); web.refresh(); logic.refresh(); });
+  if (session.isActive()) { window.NodevisionIoTContext = iotContext; session.activate(); }
+  source.addEventListener('input', () => { logic?.stopForEdit(); refresh(); web?.refresh(); logic?.refresh(); });
   refresh();
-  return { ...session, destroy() { if (window.NodevisionIoTContext === iotContext) window.NodevisionIoTContext = null; logic.destroy(); web.destroy(); session.destroy(); } };
+  return { ...session, destroy() { if (window.NodevisionIoTContext === iotContext) window.NodevisionIoTContext = null; monacoView?.destroy(); unsubscribeSimulation(); if (logic) { session.clearLogic(logic); logic.destroy(); } web?.destroy(); session.destroy(); } };
 }

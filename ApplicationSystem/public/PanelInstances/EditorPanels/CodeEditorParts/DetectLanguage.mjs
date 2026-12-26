@@ -17,6 +17,7 @@ export function detectLanguage(filePath) {
       nbt: "json",
       py: "python",
       cpp: "cpp",
+      ino: "cpp",
       cc: "cpp",
       h: "cpp",
       hpp: "cpp",

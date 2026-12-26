@@ -1,3 +1,5 @@
+import { maskArduinoStringLiterals } from './ArduinoWebResources.mjs';
+
 // One explicitly authored webpage resource in ordinary C++ source. No source outside its region is rewritten.
 const START = '// @nodevision-iot-page main';
 const END = '// @nodevision-iot-page-end main';
@@ -10,7 +12,8 @@ function regionOf(source) {
   if (matches.length > 1) throw Error('Duplicate webpage source regions. Edit the source to resolve them.');
   const match = matches[0];
   const outside = match ? source.slice(0, match.index) + source.slice(match.index + match[0].length) : source;
-  if (outside.includes(START) || outside.includes(END)) throw Error('Malformed or unsupported webpage source region. Edit the source to repair it.');
+  const code = maskArduinoStringLiterals(outside);
+  if (code.includes(START) || code.includes(END)) throw Error('Malformed or unsupported webpage source region. Edit the source to repair it.');
   return match || null;
 }
 

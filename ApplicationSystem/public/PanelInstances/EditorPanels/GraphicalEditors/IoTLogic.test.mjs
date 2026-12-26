@@ -33,7 +33,8 @@ test('simulated changes propagate without modifying configured initial values', 
   sim.set('v1', false); assert.equal(sim.snapshot().pins.statusLED, false);
   assert.equal(model.variables[0].initial, false); sim.pause(); assert.throws(() => sim.set('v1', true), /Start/);
   sim.start(); sim.set('v1', true); sim.reset(); assert.equal(sim.snapshot().pins.statusLED, false);
-  sim.stop(); sim.dispose(); assert.throws(() => sim.start(), /disposed/); assert.ok(updates.length > 0);
+  sim.set('v1', true); sim.stop(); assert.equal(sim.snapshot().values.v1, false); assert.equal(sim.snapshot().pins.statusLED, false);
+  sim.dispose(); assert.throws(() => sim.start(), /disposed/); assert.ok(updates.length > 0);
 });
 
 test('variable names can change without invalidating stable references', () => {
@@ -58,4 +59,33 @@ test('undefined bindings, pins, missing edges, private access and identifiers ar
   assert.ok(logicDiagnostics(model).length >= 3); assert.throws(() => createIoTSimulator(model));
   const other = graph(); other.variables[0].name = 'class'; assert.throws(() => validateLogicShape(other));
   other.variables[0].name = 'ledEnabled'; other.variables[0].access = 'private'; assert.ok(logicDiagnostics(other).length);
+});
+
+test('actual button events toggle a Boolean and update GPIO with a bounded runtime', () => {
+  const model = graph(); model.widgets = [{ id:'button1', type:'button', label:'Toggle LED', variable:null }, { id:'display1', type:'display', label:'LED', variable:'v1' }];
+  model.blocks.push({ id:'buttonBlock', type:'buttonClicked', x:0, y:0, variable:null, pin:'button1' }, { id:'toggleBlock', type:'toggleBoolean', x:200, y:0, variable:'v1', pin:null });
+  model.connections.push({ from:'buttonBlock', fromPort:'exec', to:'toggleBlock', toPort:'exec' });
+  assert.deepEqual(logicDiagnostics(model), []);
+  const sim = createIoTSimulator(model); sim.start();
+  sim.click('button1'); assert.equal(sim.snapshot().values.v1, true); assert.equal(sim.snapshot().pins.statusLED, true);
+  sim.click('button1'); assert.equal(sim.snapshot().values.v1, false); assert.equal(sim.snapshot().pins.statusLED, false);
+  assert.equal(model.variables[0].initial, false); assert.throws(() => sim.click('missing'), /missing/);
+  sim.dispose();
+});
+
+test('read and set variable blocks propagate typed Boolean values', () => {
+  const model = graph(); model.widgets = [{ id:'button1', type:'button', label:'Copy', variable:null }];
+  model.variables.push({ id:'v2', name:'sourceValue', initial:true, access:'private' });
+  model.blocks.push({ id:'click', type:'buttonClicked', x:0, y:0, variable:null, pin:'button1' }, { id:'read', type:'readVariable', x:0, y:0, variable:'v2', pin:null }, { id:'set', type:'setVariable', x:0, y:0, variable:'v1', pin:null });
+  model.connections.push({ from:'click', fromPort:'exec', to:'set', toPort:'exec' }, { from:'read', fromPort:'value', to:'set', toPort:'value' });
+  assert.deepEqual(logicDiagnostics(model), []);
+  const sim = createIoTSimulator(model); sim.start(); sim.click('button1');
+  assert.equal(sim.snapshot().values.v1, true); assert.equal(sim.snapshot().pins.statusLED, true); sim.dispose();
+});
+
+test('feedback through variable change is stopped by the event limit', () => {
+  const model = graph(); model.widgets = [];
+  model.blocks.push({ id:'toggle', type:'toggleBoolean', x:0, y:0, variable:'v1', pin:null });
+  model.connections = [{ from:'b1', fromPort:'exec', to:'toggle', toPort:'exec' }, { from:'b1', fromPort:'value', to:'b2', toPort:'value' }, { from:'toggle', fromPort:'exec', to:'b2', toPort:'exec' }];
+  const sim = createIoTSimulator(model); sim.start(); assert.throws(() => sim.set('v1', true), /event limit/); assert.equal(sim.snapshot().state, 'stopped'); sim.dispose();
 });

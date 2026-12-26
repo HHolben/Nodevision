@@ -12,7 +12,7 @@ export function readGraphicalLiveContent(filePath, editorDiv) {
   if(resolveExtension(filePath)==='nvmap')return undefined;
   if (editorDiv?.__nvHtmlEditorContext) return editorDiv.__nvHtmlEditorContext.getHTML();
   const ext = resolveExtension(filePath);
-  if (ext.startsWith('nodevision.iot.') && editorDiv?.__nvFamilyTextContext?.filePath === filePath) return editorDiv.__nvFamilyTextContext.getContent();
+  if ((ext === 'ino' || ext.startsWith('nodevision.iot.')) && editorDiv?.__nvFamilyTextContext?.filePath === filePath) return editorDiv.__nvFamilyTextContext.getContent();
   const markdownPreferred = new Set(["md", "markdown", "txt", "tex", "latex", "scad", "usd", "usda", "mtl", "obj", "ics", "php", "json", "xml"]);
   if (ext === "svg") {
     const svgContext = editorDiv?.__nvSvgEditorContext || window.SVGEditorContext || null;

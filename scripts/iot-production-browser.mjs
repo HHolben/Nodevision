@@ -29,7 +29,7 @@
   pagePanel.querySelector('input').value = 'Production page'; button('Add heading').click();
   await wait(() => pagePanel.querySelector('iframe')?.contentDocument?.body?.textContent.includes('Production page'), 'isolated page preview');
   const logic = host.querySelector('[aria-label="Logic editor"]');
-  logic.querySelector('[aria-label="Variable name"]').value = 'ledEnabled'; button('Add Boolean variable').click();
+  logic.querySelector('[aria-label="Variable name"]').value = 'ledEnabled'; logic.querySelector('[aria-label="Web access"]').value = 'readwrite'; button('Add Boolean variable').click();
   const component = pagePanel.querySelector('[aria-label="Component label"]'); component.value = 'LED'; button('Add toggle switch').click();
   component.value = 'LED status'; button('Add status indicator').click();
   function bind(label) {
@@ -80,8 +80,10 @@
     check(!run.disabled, 'IoT Run is available'); run.click();
     const sim = host.querySelector('[aria-label="Simulation"]');
     await wait(() => sim.textContent.includes('Simulation: running'), 'simulation starts through Run menu');
-    button('Preview mode').click();
-    const page = host.querySelector('[aria-label="Interactive simulated webpage"]');
+    const webHost = host.querySelector('[aria-label="Web page editor"]') ? host : [...document.querySelectorAll('[data-nv-graphical-editor-root]')].find(node => node.dataset.nvArduinoView === 'web' && node.dataset.nvGraphicalEditorPath === created.path);
+    check(webHost, 'webpage panel is available');
+    [...webHost.querySelectorAll('button')].find(item => item.textContent === 'Preview mode').click();
+    const page = webHost.querySelector('[aria-label="Interactive simulated webpage"]');
     let toggle = page.querySelector('input[type="checkbox"]');
     check(toggle && !toggle.checked, 'LED starts off');
     toggle.checked = true; toggle.dispatchEvent(new Event('change', { bubbles:true }));
@@ -92,14 +94,14 @@
     button('Stop simulation').click();
   };
   await simulate();
-  button('Generate GPIO-only source…').click();
+  button('Generate firmware…').click();
   await wait(() => host.textContent.includes('GPIO-only source generated.'), 'GPIO-only source generation');
   const generated = host.querySelector('textarea').value;
   check(generated.includes('digitalWrite(18, ledEnabled ? HIGH : LOW)') && generated.includes('@nodevision-iot-generated-v1'), 'generated source contains the graphical GPIO logic');
   const input = host.querySelector('textarea');
   input.value = generated.replace('digitalWrite(18, LOW)', 'digitalWrite(18, HIGH)'); input.dispatchEvent(new Event('input', { bubbles:true }));
   let warned = false; const previousConfirm = window.confirm; window.confirm = () => { warned = true; return false; };
-  try { button('Generate GPIO-only source…').click(); await wait(() => warned, 'generated region conflict'); }
+  try { button('Generate firmware…').click(); await wait(() => warned, 'generated region conflict'); }
   finally { window.confirm = previousConfirm; }
   check(input.value.includes('digitalWrite(18, HIGH)'), 'declining generated-region replacement preserves manual edits');
   input.value = generated; input.dispatchEvent(new Event('input', { bubbles:true }));

@@ -10,6 +10,7 @@ import { persistCodeEditorAttention } from "./IsCodeEditorActive.mjs";
 import { clearEditorContext } from "../../../EditorAttentionState.mjs";
 import { incrementPerformanceCounter } from "/PerformanceDiagnostics.mjs";
 import { updateEditorPanel } from "./RegisterCodeEditorLiveProvider.mjs";
+import { usesSharedArduinoSource } from './ArduinoCodeRouting.mjs';
 
 export async function openCodeEditor(filePath, options = {}) {
   if (!filePath) {
@@ -29,6 +30,24 @@ export async function openCodeEditor(filePath, options = {}) {
   if (!options.__nvGuardedEditorSwitch && !options.bypassTabs && window.__nvCodeEditorDirty && typeof window.__nvGuardEditorSwitch === "function" && normalizeEditorPath(filePath) !== normalizeEditorPath(window.__nvCodeEditorActivePath || moduleState.lastEditedPath)) {
     window.__nvGuardEditorSwitch(filePath, () => openCodeEditor(filePath, { ...options, __nvGuardedEditorSwitch: true }));
     return;
+  }
+
+  if (await usesSharedArduinoSource(filePath)) {
+    const target = options.targetElement || window.activeCell;
+    if (!options.bypassTabs && typeof window.__nvOpenPanelTab === 'function') {
+      const cell = target?.closest?.('.panel-cell') || target;
+      if (cell?.classList?.contains('panel-cell') && workspace.contains(cell)) {
+        return window.__nvOpenPanelTab(cell, 'GraphicalEditor', 'EditorPanel', { filePath, editorMode:'arduino-source' });
+      }
+    }
+    if (target && workspace.contains(target)) {
+      cleanupCellBeforeCodeEditor(target);
+      target.innerHTML = '';
+      const { setupPanel } = await import('../GraphicalEditorParts/GetGraphicalEditorHost.mjs');
+      const lifecycle = await setupPanel(target, { filePath, editorMode:'arduino-source' });
+      target.cleanup = lifecycle.destroy;
+      return lifecycle;
+    }
   }
 
   if (!options.bypassTabs && typeof window.__nvOpenPanelTab === "function") {

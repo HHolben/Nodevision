@@ -13,6 +13,7 @@ export function sanitizeWorkspaceLayout(node) {
     result.panelType = node.panelType || node.instanceName || node.id || 'FileView';
     result.id = result.panelType;
     result.panelVars = { layoutEmpty: true };
+    if (['arduino-logic', 'arduino-web', 'arduino-source'].includes(node.panelVars?.editorMode)) result.panelVars.editorMode = node.panelVars.editorMode;
     for (const name of variableKeys) if (['string','number','boolean'].includes(typeof node.panelVars?.[name])) result.panelVars[name] = node.panelVars[name];
     if (node.tabs?.length) {
       result.tabs = node.tabs.map((tab, index) => ({ ...sanitizeWorkspaceLayout({ ...tab, type: 'cell' }), tabId: `layout-tab-${index}` }));

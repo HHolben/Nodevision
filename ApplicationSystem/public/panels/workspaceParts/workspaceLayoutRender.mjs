@@ -51,7 +51,7 @@ async function restorePanelTabsForCell(cell, node = {}) {
       ...(tab.panelVars || {}), id: tabPanelType, displayName: tab.displayName || tabPanelType,
       panelClass: tab.panelClass || node.panelClass || "InfoPanel",
       tabOrientation: node.tabOrientation || node.tabsOrientation || "top",
-      allowDuplicateTab: true, __nvTabId: tab.tabId, __nvTabIndex: index,
+      allowDuplicateTab: true, __nvTabId: tab.tabId, __nvTabIndex: index, __nvLayoutRestore:true,
     });
   }
   if (activeTabId) activatePanelTab(cell, activeTabId, { announce: false });
@@ -92,7 +92,7 @@ export function renderLayout(node, parent, options = {}) {
     if (node.deferLoad !== true) {
       loadPromises.push(Promise.resolve(loadPanelIntoCell(panelType, {
         id: normalizedCellId || requestedCellId, displayName: node.displayName || normalizedCellId || requestedCellId,
-        tabOrientation: node.tabOrientation || node.tabsOrientation || "top", ...node.panelVars,
+        tabOrientation: node.tabOrientation || node.tabsOrientation || "top", ...node.panelVars, __nvLayoutRestore:true,
       })));
     }
   }

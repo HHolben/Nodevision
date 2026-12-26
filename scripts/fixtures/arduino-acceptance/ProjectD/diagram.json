@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "author": "Nodevision acceptance test",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-led", "id": "led", "top": 20, "left": 220, "attrs": { "color": "red", "label": "GPIO 5 LED" } },
+    { "type": "wokwi-resistor", "id": "resistor", "top": 105, "left": 220, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:D5", "resistor:1", "green", [] ],
+    [ "resistor:2", "led:A", "green", [] ],
+    [ "led:C", "esp:GND.1", "black", [] ],
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ]
+  ],
+  "dependencies": {}
+}

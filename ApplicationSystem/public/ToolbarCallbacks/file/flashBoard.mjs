@@ -88,7 +88,7 @@ export default async function flashBoard() {
     alert("Open or select a .ino file before using Flash Board.");
     return;
   }
-  if (/\.nodevision\.iot\.ino$/i.test(filePath)) {
+  if (/\.nodevision\.iot\.ino$/i.test(filePath) || (window.NodevisionIoTContext?.isActive?.() && /\.ino$/i.test(filePath))) {
     alert('IoT firmware flashing is not available yet. It requires device authorization and exclusive access integration.');
     return;
   }

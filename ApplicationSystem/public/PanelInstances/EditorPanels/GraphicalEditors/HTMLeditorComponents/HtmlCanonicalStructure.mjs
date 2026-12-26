@@ -3,7 +3,7 @@
 
 import { isCanonicalHtmlText } from './HtmlCanonicalText.mjs';
 
-const insertable = new Set(['div', 'span', 'p', 'section', 'article', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'img']);
+const insertable = new Set(['button', 'div', 'span', 'p', 'section', 'article', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'img']);
 const noChildren = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr',
   'script', 'style', 'title', 'textarea', 'iframe', 'object', 'template', 'xmp', 'noembed', 'noframes', 'plaintext']);
 

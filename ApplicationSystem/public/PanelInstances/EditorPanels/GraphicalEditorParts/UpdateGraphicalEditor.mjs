@@ -25,9 +25,9 @@ export async function updateGraphicalEditor(filePath, {
   const replacing = !filePath || force || filePath !== editorDiv.dataset.nvGraphicalEditorPath || !editorDiv.childElementCount;
   const html = editorDiv.__nvHtmlEditorContext;
   const wav = editorDiv.querySelector?.('[data-nv-wav-editor]')?.__nvWavApi;
-  const iot = /\.nodevision\.iot\.(ino|cpp)$/i.test(editorDiv.dataset.nvGraphicalEditorPath || '') ? editorDiv.__nvFamilyTextContext : null;
+  const iot = /(?:\.ino|\.nodevision\.iot\.cpp)$/i.test(editorDiv.dataset.nvGraphicalEditorPath || '') ? editorDiv.__nvFamilyTextContext : null;
   if (replacing && iot?.isSaving()) throw new Error('Wait for the IoT document save to finish before replacing it.');
-  if (replacing && iot?.isDirty() && !allowDirtyHtmlReplacement) throw new Error('Save or explicitly discard the IoT document before replacing it.');
+  if (replacing && iot?.isDirty() && !(iot.ownerCount?.() > 1) && !allowDirtyHtmlReplacement) throw new Error('Save or explicitly discard the IoT document before replacing it.');
   if (replacing && wav?.isSaving()) throw new Error('Wait for the WAV save to finish before replacing the document.');
   if (replacing && wav?.isDirty() && !allowDirtyHtmlReplacement) throw new Error('Save or explicitly discard the WAV recording before replacing the document.');
   if (replacing && html?.ownsRevisionSave) {
@@ -131,7 +131,7 @@ export async function updateGraphicalEditor(filePath, {
     const editor = await import(editorImportPath);
     if (!editorDiv.isConnected || editorDiv.dataset.nvGraphicalEditorPath !== filePath) return;
     if (typeof editor.renderEditor === "function") {
-      const cleanup = await editor.renderEditor(filePath, editorDiv);
+      const cleanup = await editor.renderEditor(filePath, editorDiv, { arduinoView: editorDiv.dataset.nvArduinoView || 'combined' });
       if (!editorDiv.isConnected || editorDiv.dataset.nvGraphicalEditorPath !== filePath) {
         if (typeof cleanup === "function") cleanup();
         else cleanup?.destroy?.();

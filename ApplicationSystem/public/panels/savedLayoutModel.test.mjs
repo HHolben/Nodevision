@@ -26,3 +26,7 @@ assert.equal(tab.reference, null);
 refreshPanelTabMetadata(tab, { dataset: { currentFilePath: 'private.svg' } });
 assert.equal(tab.reference, null, 'empty restored tab never inherits a neighboring document');
 delete globalThis.window;
+const arduinoLayout = sanitizeWorkspaceLayout({ type:'cell', panelType:'GraphicalEditor', panelVars:{ editorMode:'arduino-web', filePath:'private.ino' } });
+assert.equal(arduinoLayout.panelVars.editorMode, 'arduino-web');
+assert.equal(arduinoLayout.panelVars.filePath, undefined);
+assert.equal(sanitizeWorkspaceLayout({ type:'cell', panelType:'GraphicalEditor', panelVars:{ editorMode:'arbitrary-secret' } }).panelVars.editorMode, undefined);
