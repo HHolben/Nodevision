@@ -20,6 +20,8 @@ export const eraseMidiForward=()=>run('eraseForward');
 export const eraseMidiBackward=()=>run('eraseBackward');
 export const removeMidiTimeForward=()=>run('removeTimeForward');
 export const removeMidiTimeBackward=()=>run('removeTimeBackward');
+export const moveMidiNoteUp=()=>run('moveSelectedNotesUp');
+export const moveMidiNoteDown=()=>run('moveSelectedNotesDown');
 const selectTool=tool=>{const tools=globalThis.window?.NodevisionMIDITools;return Boolean(tools?.isActive?.() && tools.setMouseTool?.(tool));};
 export const selectMidiCompositionTool=()=>selectTool('midi-compose');
 export const selectMidiRangeTool=()=>selectTool('midi-range');

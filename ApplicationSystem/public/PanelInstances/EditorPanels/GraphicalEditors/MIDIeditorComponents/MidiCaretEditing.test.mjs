@@ -10,6 +10,8 @@ import { createMidiEditorSelection } from './MidiEditorSelection.mjs';
 import { orderedMusicalEvents } from './MidiInferredRests.mjs';
 import { createMidiEditorCursor } from './MidiEditorCursor.mjs';
 import { prepareRestChange } from './MidiRests.mjs';
+import { prepareSequentialInsert } from './MidiSequentialInsert.mjs';
+import { lyricsForTrack } from './MidiLyrics.mjs';
 const chunk=a=>[77,84,114,107,0,0,0,a.length,...a];
 const fixture=()=>parseMidiDocument(Uint8Array.from([77,84,104,100,0,0,0,6,0,1,0,2,0,96,...chunk([0,144,48,90,0,144,52,90,96,128,48,0,0,128,52,0,96,144,55,80,96,128,55,0,0,255,47,0]),...chunk([0,145,72,90,96,129,72,0,0,255,47,0])]).buffer);
 function setup() {
@@ -25,6 +27,23 @@ test('navigation skips chord members and handles score ends without modifying da
  assert.equal(moveOnsetBoundary(doc,track,2,1),3); assert.equal(moveOnsetBoundary(doc,track,3,1),3);
  assert.equal(moveOnsetBoundary(doc,track,3,-1),2); assert.equal(moveOnsetBoundary(doc,track,2,-1),0);
  assert.deepEqual(new Uint8Array(serializeMidiDocument(doc)),bytes);
+});
+test('staff movement preserves a chord selection, times and cross-track notes in one history entry',()=>{
+ const {doc,track,state,selection,commands}=setup(),[a,b]=doc.noteOrder.range(track,0,2),other=doc.notes.find(note=>note.track!==track);
+ selection.restoreSelection({ids:[a.id,b.id,other.id],primary:a.id,anchor:a.id,cursor:state.insertionCursor});
+ assert.equal(commands.transposeSelectedNotes(1),true);
+ assert.deepEqual([a.on.data[1],b.on.data[1],other.on.data[1]],[50,53,74]);assert.deepEqual([a.on.tick,a.off.tick,b.on.tick,b.off.tick],[0,96,0,96]);
+ assert.deepEqual([...selection.state.ids],[a.id,b.id,other.id]);state.midiHistory.undo();assert.deepEqual([a.on.data[1],b.on.data[1],other.on.data[1]],[48,52,72]);
+ state.midiHistory.redo();assert.deepEqual([a.on.data[1],b.on.data[1],other.on.data[1]],[50,53,74]);
+});
+test('staff movement ignores selected rests and rejects out-of-range groups atomically',()=>{
+ const {doc,track,state,selection,commands}=setup(),[a,b]=doc.noteOrder.range(track,0,2);
+ const rests=prepareRestChange(doc,[{track,tick:96,duration:'q'}]);state.midiHistory.trackChange(rests);
+ selection.selectRest(rests.rests[0]);selection.addIndexToSelection(0);commands.transposeSelectedNotes(1);
+ assert.equal(a.on.data[1],50);assert.equal(rests.rests[0].tick,96);assert.ok(selection.state.ids.has(rests.rests[0].id));
+ state.midiHistory.undo();a.on.data[1]=a.off.data[1]=127;
+ selection.restoreSelection({ids:[a.id,b.id],primary:a.id,anchor:a.id,cursor:state.insertionCursor});
+ assert.throws(()=>commands.transposeSelectedNotes(1),/pitch range/);assert.deepEqual([a.on.data[1],b.on.data[1]],[127,52]);
 });
 test('forward and backward deletion remove onset groups without ripple and undo restores them',()=>{
  const {doc,track,state,commands}=setup(), other=doc.chunks[1].raw.slice();
@@ -62,6 +81,27 @@ test('structural shortcuts remove selected chord tones and separate notes withou
   assert.equal(a.on.deleted,true);assert.equal(c.on.deleted,true);assert.equal(b.on.deleted,false);assert.deepEqual([b.on.tick,b.off.tick],[0,96]);
   state.midiHistory.undo();assert.equal(a.on.deleted,false);assert.equal(c.on.deleted,false);state.midiHistory.redo();assert.equal(a.on.deleted,true);assert.equal(b.on.deleted,false);
  }
+});
+test('both structural shortcuts remove unequal nonconsecutive rests from original time in one transaction',()=>{
+ for(const backward of [false,true]){
+  const {doc,track,state,selection,commands}=setup(),history=state.midiHistory,afterGap=doc.noteOrder.range(track,2,1)[0];
+  const rests=prepareRestChange(doc,[{track,tick:96,duration:'8'},{track,tick:288,duration:'h'}]);history.trackChange(rests);
+  const appended=prepareSequentialInsert(doc,track,{tick:480,duration:96,pitch:60});history.trackChange(appended);
+  history.setLyric(track,null,192,'middle');history.setLyric(track,null,480,'last');
+  selection.selectRest(rests.rests[0]);selection.selectRest(rests.rests[1],true);assert.equal(selection.state.ids.size,2);
+  assert.equal(commands.deleteAtCursor(),false);assert.equal(commands.rippleDelete(backward),true);
+  assert.deepEqual([afterGap.on.tick,appended.note.on.tick],[144,240]);assert.deepEqual(lyricsForTrack(track).map(l=>[l.tick,l.text]),[[144,'middle'],[240,'last']]);
+  assert.equal(rests.rests.every(r=>r.deleted),true);history.undo();assert.deepEqual([afterGap.on.tick,appended.note.on.tick],[192,480]);assert.equal(rests.rests.every(r=>!r.deleted),true);
+  history.redo();assert.deepEqual([afterGap.on.tick,appended.note.on.tick],[144,240]);
+ }
+});
+test('separate inferred rests including a whole silent measure close their original intervals',()=>{
+ const {doc,track,state,selection,commands}=setup(),history=state.midiHistory,afterGap=doc.noteOrder.range(track,2,1)[0];
+ history.extendTrackEnd(track,768);const last=prepareSequentialInsert(doc,track,{tick:768,duration:96,pitch:60});history.trackChange(last);
+ const events=orderedMusicalEvents(doc,track),first=events.find(e=>e.tick===96&&e.rest?.inferred)?.rest,measure=events.find(e=>e.tick===384&&e.rest?.inferred)?.rest;
+ assert.equal(first?.ticks,96);assert.equal(measure?.ticks,384);selection.selectRest(first);selection.selectRest(measure,true);assert.equal(selection.state.ids.size,2);
+ assert.equal(commands.rippleDelete(false),true);assert.deepEqual([afterGap.on.tick,last.note.on.tick],[96,288]);
+ history.undo();assert.deepEqual([afterGap.on.tick,last.note.on.tick],[192,768]);history.redo();assert.deepEqual([afterGap.on.tick,last.note.on.tick],[96,288]);
 });
 test('appending at the track end can extend it and history restores the original end',()=>{
  const doc=fixture(),track=doc.tracks[0],h=createMidiHistory(doc),note=doc.noteOrder.range(track,2,1)[0],end=track.endEvent.tick;

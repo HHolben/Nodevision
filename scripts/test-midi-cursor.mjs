@@ -14,6 +14,20 @@ await fs.mkdir(path.join(temp,'Notebook'),{recursive:true});
 for(const n of [100,1000,10000,50000])await fs.writeFile(path.join(temp,'Notebook',`midi-${n}.mid`),fixture(n));
 await fs.writeFile(path.join(temp,'Notebook','cursor-empty.mid'),Buffer.from([77,84,104,100,0,0,0,6,0,0,0,1,0,96,77,84,114,107,0,0,0,4,0,255,47,0]));
 await fs.writeFile(path.join(temp,'Notebook','cursor-multi.mid'),Buffer.from([77,84,104,100,0,0,0,6,0,1,0,2,0,96,...track([0,144,60,90,96,128,60,0,0,144,62,90,96,128,62,0,0,255,47,0]),...track([0,145,72,90,96,129,72,0,0,145,74,90,96,129,74,0,0,255,47,0])]));
+if(process.env.NODEVISION_MIDI_BROWSER_TEST==='./midi-lyric-sync-browser.mjs'){
+ const dir='../ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/';
+ const {parseMidiDocument,serializeMidiDocument}=await import(dir+'MidiDocument.mjs'),{createMidiHistory}=await import(dir+'MidiHistory.mjs'),{prepareRestChange}=await import(dir+'MidiRests.mjs'),{prepareSequentialInsert}=await import(dir+'MidiSequentialInsert.mjs'),{lyricsForTrack}=await import(dir+'MidiLyrics.mjs');
+ const doc=parseMidiDocument(await fs.readFile(path.join(temp,'Notebook','cursor-multi.mid'))),first=doc.tracks[0],history=createMidiHistory(doc),second=doc.notes.find(n=>n.track===first&&n.on.tick===96);
+ second.on.tick=192;second.off.tick=288;first.endEvent.tick=288;first.modified=doc.modified=true;
+ history.trackChange(prepareRestChange(doc,[{track:first,tick:96,duration:'q'},{track:first,tick:288,duration:'h'}]));
+ history.trackChange(prepareSequentialInsert(doc,first,{tick:480,duration:96,pitch:64}));
+ history.setVerses(first,[{id:'1',name:'Verse 1',visible:true},{id:'hidden',name:'Hidden verse',visible:false}]);
+ history.setLyric(first,null,192,'middle');history.setLyric(first,null,480,'last');history.setLyric(first,null,480,'hidden',null,'hidden');
+ history.setMelisma(first,lyricsForTrack(first).find(l=>l.text==='middle').event,576);history.setLyric(doc.tracks[1],null,0,'other track');
+ first.events.push({id:doc.nextId++,tick:0,order:first.nextOrder++,data:[255,89,2,1,0]});
+ await fs.writeFile(path.join(temp,'Notebook','cursor-sync.mid'),Buffer.from(serializeMidiDocument(doc)));
+ await fs.writeFile(path.join(temp,'Notebook','sync-score.html'),'<!doctype html><html><head><title>MIDI sync regression</title></head><body><p>Published score</p></body></html>');
+}
 for(const [name,division] of [['cursor-odd.mid',97],['cursor-smpte.mid',0xe728]]){const bytes=await fs.readFile(path.join(temp,'Notebook','cursor-empty.mid'));bytes.writeUInt16BE(division,12);await fs.writeFile(path.join(temp,'Notebook',name),bytes);}
 const {default:createApp}=await import('../ApplicationSystem/server.mjs');
 const app=await createApp({runtimeRoot:temp,applicationSystemRoot:path.join(repo,'ApplicationSystem'),nodeModulesDir:path.join(repo,'ApplicationSystem/node_modules'),host:'127.0.0.1',port:0});

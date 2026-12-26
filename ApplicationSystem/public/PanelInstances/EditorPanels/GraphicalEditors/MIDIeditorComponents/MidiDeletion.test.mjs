@@ -9,7 +9,9 @@ import {prepareRestChange,liveRests} from './MidiRests.mjs';
 import {prepareSlurChange,slursForTrack} from './MidiSlurs.mjs';
 import {lyricsForTrack} from './MidiLyrics.mjs';
 import {melismaForLyric} from './MidiMelisma.mjs';
+import {versesForTrack} from './MidiVerses.mjs';
 import {prepareSequentialInsert} from './MidiSequentialInsert.mjs';
+import {editMidiRange} from './MidiRangeEdits.mjs';
 const chunk=a=>[77,84,114,107,0,0,0,a.length,...a];
 const fixture=()=>parseMidiDocument(Uint8Array.from([77,84,104,100,0,0,0,6,0,1,0,2,0,96,...chunk([0,144,60,90,0,144,64,90,96,128,60,0,0,128,64,0,96,144,67,80,96,128,67,0,0,255,47,0]),...chunk([0,145,72,90,96,129,72,0,0,255,47,0])]).buffer);
 test('erase preserves other chord tones and creates explicit rests only for uncovered time',()=>{
@@ -60,4 +62,29 @@ test('combined ripple deletion removes selected lyrics and shifts later melismas
  assert.deepEqual(lyricsForTrack(track).map(l=>[l.tick,l.text]),[[96,'two']]);assert.equal(melismaForLyric(track,later).end,192);
  history.undo();assert.deepEqual(lyricsForTrack(track).map(l=>l.tick),[0,192]);assert.equal(melismaForLyric(track,later).end,288);
  history.redo();assert.equal(later.tick,96);
+});
+test('notes-only deletion moves surviving lyrics and hidden verses with their notes',()=>{
+ const doc=fixture(),track=doc.tracks[0],history=createMidiHistory(doc),other=doc.tracks[1],last=doc.notes.find(n=>n.track===track&&n.on.tick===192);
+ history.trackChange(prepareRestChange(doc,[{track,tick:96,duration:'q'}]));const rest=liveRests(doc,track)[0];
+ history.setVerses(track,[{id:'1',name:'First',visible:true},{id:'hidden',name:'Hidden',visible:false}]);
+ history.setLyric(track,null,192,'snow',null,'1');history.setLyric(track,null,192,'hiver',null,'hidden');
+ const hidden=lyricsForTrack(track).find(l=>l.verseId==='hidden').event;history.setMelisma(track,hidden,288);
+ history.setLyric(other,null,0,'other');
+ history.trackChange(prepareRippleDelete(doc,track,96,192,{notes:new Set(),rests:new Set([rest]),mode:'notes'}));
+ assert.equal(last.on.tick,96);assert.deepEqual(lyricsForTrack(track).map(l=>[l.tick,l.verseId,l.text]),[[96,'1','snow'],[96,'hidden','hiver']]);
+ assert.equal(melismaForLyric(track,hidden).end,192);assert.equal(lyricsForTrack(other)[0].tick,0);
+ let reopened=parseMidiDocument(serializeMidiDocument(doc));assert.deepEqual(lyricsForTrack(reopened.tracks[0]).map(l=>[l.tick,l.verseId,l.text]),[[96,'1','snow'],[96,'hidden','hiver']]);assert.equal(versesForTrack(reopened.tracks[0])[1].visible,false);
+ history.undo();assert.equal(last.on.tick,192);assert.equal(hidden.tick,192);assert.equal(melismaForLyric(track,hidden).end,288);
+ history.redo();assert.equal(hidden.tick,96);reopened=parseMidiDocument(serializeMidiDocument(doc));assert.equal(lyricsForTrack(reopened.tracks[0])[1].tick,96);
+});
+test('multi-track range deletion moves each track’s surviving lyrics atomically',()=>{
+ const doc=fixture(),[first,second]=doc.tracks,history=createMidiHistory(doc);history.extendTrackEnd(second,192);
+ history.trackChange(prepareRestChange(doc,[{track:first,tick:96,duration:'q'},{track:second,tick:96,duration:'q'}]));
+ const next=prepareSequentialInsert(doc,second,{tick:192,duration:96,pitch:74});history.trackChange(next);
+ history.setLyric(first,null,192,'one');history.setLyric(second,null,192,'two');
+ const state={midiDocument:doc,midiHistory:history,scoreTrack:first,midiRange:{tracks:[first,second],start:96,end:192},trackVisibility:{isVisible:()=>true},playbackState:{status:'stopped'},combinedLyricMode:'notes'};
+ const noop=()=>{},actions={selectionSnapshot:()=>({ids:[],cursor:{tick:96}}),cursorSnapshotAt:()=>({tick:96}),rebuildScoreView:noop,restoreSelection:noop,renderSheetMusic:noop,syncMidiDirty:noop,syncMIDIToolbarState:noop,reportMidiEditError:error=>{throw error;}};
+ assert.equal(editMidiRange(state,actions,true),true);assert.deepEqual([lyricsForTrack(first)[0].tick,lyricsForTrack(second)[0].tick,next.note.on.tick],[96,96,96]);
+ history.undo();assert.deepEqual([lyricsForTrack(first)[0].tick,lyricsForTrack(second)[0].tick,next.note.on.tick],[192,192,192]);
+ history.redo();assert.deepEqual([lyricsForTrack(first)[0].tick,lyricsForTrack(second)[0].tick,next.note.on.tick],[96,96,96]);
 });

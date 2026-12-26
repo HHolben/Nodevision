@@ -42,13 +42,16 @@ export function prepareRippleDelete(doc, track, start, end, {notes=null,rests=nu
   }
   for(const rest of allRests)set(rest.event,removedRestSet.has(rest)?rest.tick:shift(rest.tick),removedRestSet.has(rest));
   const associations=lyricVerseAssociations(track),extensions=melismasForTrack(track);
+  const survivingOnsets=new Set(allNotes.filter(note=>!removedSet.has(note)).map(note=>note.on.tick));
   for(const [lyric,association] of associations) {
     const eligible=mode==='all'||mode==='active'&&association.id===activeVerse;
-    const deleting=eligible && ranges.some(([a,b])=>lyric.tick>=a && lyric.tick<b);
-    const lyricTick=eligible?shift(lyric.tick):lyric.tick,extension=extensions.get(lyric);
+    const associated=survivingOnsets.has(lyric.tick);
+    const deleting=eligible && !associated && ranges.some(([a,b])=>lyric.tick>=a && lyric.tick<b);
+    const moving=eligible || associated;
+    const lyricTick=moving?shift(lyric.tick):lyric.tick,extension=extensions.get(lyric);
     set(lyric,lyricTick,deleting);if(association.marker)set(association.marker,lyricTick,deleting);
     if(extension) {
-      const targetEnd=eligible?shift(extension.end):extension.end;
+      const targetEnd=moving?shift(extension.end):extension.end;
       const removeMarker=deleting||targetEnd<=lyricTick;
       set(extension.marker,lyricTick,removeMarker,removeMarker?extension.marker.data:melismaMarkerData(targetEnd));
     }
@@ -68,8 +71,8 @@ export function prepareRippleDelete(doc, track, start, end, {notes=null,rests=nu
   for(const [lyric,extension] of extensions) {
     const marker=updates.get(extension.marker), owner=updates.get(lyric);
     if(marker && !marker.deleted && owner && !owner.deleted) {
-      const eligible=mode==='all'||mode==='active'&&associations.get(lyric).id===activeVerse;
-      ending=Math.max(ending,eligible?shift(extension.end):extension.end);
+      const moving=mode==='all'||mode==='active'&&associations.get(lyric).id===activeVerse||survivingOnsets.has(lyric.tick);
+      ending=Math.max(ending,moving?shift(extension.end):extension.end);
     }
   }
   set(track.endEvent,ending);

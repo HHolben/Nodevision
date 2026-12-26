@@ -14,6 +14,9 @@ import { createLinuxUsbTmcDiscovery } from './LinuxUsbTmcDiscovery.mjs';
 import { createTekUsbTmcService } from './TekUsbTmcSession.mjs';
 import { readTekDpo2004bWaveform } from './TekDpo2000bReader.mjs';
 import { createLinuxUsbTmcEndpointOpener } from './LinuxUsbTmcDescriptorOperations.mjs';
+import { createSimulatedTekAfg3102Transport } from './SimulatedTekAfg3102Transport.mjs';
+import { createTekAfg3102OutputAdapter } from './TekAfg3102OutputAdapter.mjs';
+import { encodeAfg3102Waveform } from '../public/Instrumentation/TekAfg3102Waveform.mjs';
 
 async function fixture(options = {}) {
   const dir = await mkdtemp('/tmp/nv-usbtmc-fd-'), server = createServer();
@@ -61,6 +64,41 @@ test('AFG inspection whitelist reaches the worker but cannot set or enable outpu
     for (const command of ['OUTP1:STAT ON', 'SOUR2:FREQ 1000', 'TRACE:DATA EMEMORY,#14']) await assert.rejects(f.backend.write(new TextEncoder().encode(`${command}\n`)), /Unauthorized/);
     assert.equal(seen.length, 7); await transport.dispose();
   } finally { await f.dispose(); }
+});
+
+test('typed AFG adapter uses the restricted Python worker and simulated byte-stream instrument', async () => {
+  const f = await fixture({ allowAfgOutput:true }), sim = createSimulatedTekAfg3102Transport(), instrument = sim.open();
+  const prefix=Buffer.from('TRACE:DATA EMEMORY,'); let incoming=Buffer.alloc(0), processing=Promise.resolve();
+  const consume = () => {
+    for (;;) {
+      if (!incoming.length) return;
+      const partial = Math.min(incoming.length,prefix.length);
+      if (incoming.subarray(0,partial).equals(prefix.subarray(0,partial))) {
+        if (incoming.length < prefix.length+2) return;
+        const digits=incoming[prefix.length+1]-48, head=prefix.length+2+digits;
+        if (incoming.length<head) return;
+        const total=head+Number(incoming.subarray(prefix.length+2,head).toString())+1;
+        if (incoming.length<total) return;
+        const message=incoming.subarray(0,total); incoming=incoming.subarray(total);
+        processing=processing.then(()=>instrument.write(message));
+      } else {
+        const end=incoming.indexOf(10); if(end<0)return;
+        const message=incoming.subarray(0,end+1); incoming=incoming.subarray(end+1);
+        processing=processing.then(async()=>{await instrument.write(message);if(message.includes(63)){const parts=[];for(;;){const part=await instrument.read({maxBytes:65536});if(!part.length)break;parts.push(part);}f.peer.write(Buffer.concat(parts));}});
+      }
+    }
+  };
+  f.peer.on('data',chunk=>{incoming=Buffer.concat([incoming,chunk]);consume();});
+  const adapter=createTekAfg3102OutputAdapter({ channel:f.backend, identity:{manufacturer:'TEKTRONIX',model:'AFG3102',serialNumber:'SIMULATED',firmware:'SCPI:99.0 FV:2.0'}, authorize:()=>true });
+  try {
+    const proposal=adapter.prepare({ channel:'CH1', block:encodeAfg3102Waveform(new Float64Array([-1,0,1,.5])), load:'50', amplitude:2, offset:0, frequency:1000 });
+    await assert.rejects(f.backend.write(new TextEncoder().encode('*RST\n')),/Unauthorized/);
+    await adapter.upload(proposal); await adapter.configure(proposal); await adapter.enable(proposal);
+    assert.equal(sim.snapshot().channels[0].enabled,true); await adapter.disable('CH1'); assert.equal(sim.snapshot().channels[0].enabled,false);
+    const large=adapter.prepare({channel:'CH2',block:encodeAfg3102Waveform(Float64Array.from({length:131072},(_,i)=>Math.sin(i/50))),load:'50',amplitude:2,offset:0,frequency:1000});
+    await adapter.upload(large);assert.equal(sim.snapshot().waveform.length,262144);
+    assert.ok(sim.commands.includes('TRACE:DATA EMEMORY,<binary>'));
+  } finally { await adapter.close(); await instrument.close(); await f.dispose(); }
 });
 
 test('blocked OS descriptor read is cancelled by terminating its worker', async () => {

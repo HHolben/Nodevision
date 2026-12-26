@@ -1,57 +1,61 @@
-# INST-022-P2 — Tektronix AFG3102 progress and remaining work
+# INST-022-P2/P3 — Tektronix AFG3102 status and qualification
 
-**Status: incomplete.** Discovery, isolated identification and separately authorized read-only configuration inspection are implemented and exercised with synthetic instruments. The actual model and firmware have not been confirmed. There is no physical AFG waveform upload, configuration, activation or shutdown implementation. Do not use the software for physical output acceptance yet. The existing generic virtual AWG remains a simulation and is not an AFG3102 simulator. No physical generator was accessed or energized during development.
+P3 adds a model-specific simulator, protected output service and output adapter. The simulated workflows have been exercised without a physical instrument. **Physical AFG output is not qualified or approved for acceptance yet:** the original model, firmware, serial matching, worker behavior and electrical waveform have not been verified on the instrument. The source-revision lease is cooperative and needs a stronger independent authority before the physical safety boundary can be considered complete. No physical output was authorized or generated during this development. The work is uncommitted; it cannot reach Fedora by `git pull` until included in an authorized update.
 
-## Manufacturer references and model boundaries
+## Manufacturer references and constraints
 
-- [AFG3000 Series programmer manual, 071-1639-04](https://download.tek.com/manual/071163904WEB_0.pdf): identifies the original AFG3102 in its model list and specifies `*IDN?` (p. 2-24), `OUTPUT:IMPEDANCE?` and `OUTPUT:STATE?` (pp. 2-33–34), source waveform, frequency, voltage and offset (pp. 2-54, 2-61, 2-87–91), edit-memory transfer and readback (p. 2-104), and a big-endian transfer example (pp. 4-3–4). The identification response contains manufacturer, model, serial and firmware. The example uses codes 0 through 16382; whether code 16383 should be accepted requires further verification.
-- [Original AFG3000 series data sheet](https://download.tek.com/datasheet/AFG3000_Series_Arbitrary-Function_Generators_Datasheet_76W-18656-5.pdf), pp. 2–3: AFG3102 has two channels, 14-bit arbitrary waveform resolution, and 2–131,072 points. For lengths through 16,384 it lists a 1 GS/s internal DAC rate; longer lengths use 250 MS/s. Arbitrary waveform repetition range is 1 mHz–50 MHz continuous and 1 mHz–25 MHz burst. This internal DAC rate is not proof that an arbitrary source's sample clock can be set to `N × repetition frequency` or that samples are output exactly once per cycle. Electrical fidelity and timing require further analysis.
-- The data sheet gives 20 mVpp–10 Vpp into 50 Ω and 40 mVpp–20 Vpp open circuit for this model, with additional configuration restrictions. The impedance setting is 1 Ω–10 kΩ or high impedance; the documented high-impedance readback is `9.9E+37`. Amplitude/offset interactions, frequency-dependent limits, concurrent channel settings, output limit and protection settings must be verified before any write implementation. Do not use the profile alone as an electrical validator.
-- [Later AFG3000 programmer manual](https://download.tek.com/manual/AFG3000-Series-Arbitrary-Function-Generator-Programmer-EN.pdf), Appendix B: original dual-channel AFG3000 instruments use shared edit memory; later C firmware may have separate edit memories. AFG3102B/AFG3102C and other models are not assumed compatible. Only an exact Tektronix AFG3102 identity displays the original model profile.
-- The original manual documents `TRACE:DATA EMEMORY,<block>` and `TRACE:DATA? EMEMORY` for temporary edit memory, `TRACE:COPY` for persistent user memory, `SOURCE:FUNCTION EMEMORY` for selection, `*OPC?` for completion, `SYSTEM:ERROR:NEXT?` for error/event retrieval and `OUTPUTn:STATE ON/OFF/?` for output control. These commands are **not implemented as physical output operations**. Reading the error/event queue itself changes queue state; diagnostics must account for that rather than silently consuming prior errors.
+The [AFG3000 programmer manual, 071-1639-04](https://download.tek.com/manual/071163904WEB_0.pdf) lists the original AFG3102 and documents identification, output state, configuration, edit-memory binary transfer and readback. Its cover states firmware 3.0.0 and above; check the actual generator firmware before relying on its commands. The [original AFG3000 data sheet](https://download.tek.com/datasheet/AFG3000_Series_Arbitrary-Function_Generators_Datasheet_76W-18656-5.pdf) lists two channels and 2–131,072 arbitrary-waveform points. The documented example uses codes 0–16382; acceptance of 16383 needs separate verification. The data sheet's internal DAC rates do not establish that an arbitrary input sample clock can be reproduced exactly. Electrical voltage, interpolation and timing displayed in Nodevision are predictions, not measurements.
 
-## Implemented architecture
+The adapter uses edit memory and does not write persistent waveform memories. It restricts the load to 50 Ω or high impedance, applies conservative voltage limits, refuses configurations with active modulation, sweep, burst, inversion, signal combination or concurrent settings, and rejects changed settings or waveform readback. It currently supports continuous output only. The other channel is not deliberately modified; because edit memory is shared, both outputs must be off before upload or configuration.
 
-The ordinary Play Signal toolbar combines browser audio devices, unidentified USBTMC candidates and the existing virtual output. USB inventory uses the existing Linux sysfs discovery; it does not open an instrument. Selecting a USB candidate hides speaker playback and does not send a command. **Identify instrument** creates the existing independent single-use review and performs only `*IDN?` after approval. A recognized AFG3102 offers **Inspect configuration**, which requires a separate isolated approval, re-identifies the instrument, and issues a fixed set of read-only queries for both channels. The instrument identity is checked against the prior result before presentation. Device selection generation, ownership, timeout, cancellation, bounded replies and descriptor cleanup use the existing USB identification infrastructure. The native worker and JavaScript backend have matching fixed query allowlists and do not admit AFG writes. Inspection reports existing ON state and never changes it. The user must not infer the output is off merely because communication is lost.
+## Beginning versus end
 
-A model profile and big-endian definite-block encoder/decoder exist as isolated components. The codec uses the manual's example range and has not been qualified against a physical instrument. A read-only model-specific inspection component is exercised through an injected bounded transport. Its associated protocol double supports read-only inspection, disconnection, malformed replies and timeout; it is **not** the requested complete AFG3102 upload/output simulator and is not exposed as a Play Signal output. Existing generic virtual output has explicit simulated upload/enable and a predicted waveform preview. Its optional downsampling now uses a windowed-sinc low-pass filter; upsampling remains linear. This does not implement AFG3102-specific conversion, calibrated oscilloscope source handling or the complete electrical-fidelity workflow.
-
-The existing USBTMC discovery reports driver binding and access diagnostics. USB bus visibility, a bound USBTMC driver, `/dev/usbtmc*` permissions and successful instrument communication are separate requirements. On Fedora, use the ordinary `node start-servers.js`; no instrument is required to start. If no candidate appears, inspect USB connection and USBTMC driver binding; if access is denied, correct OS device permissions rather than running the application as root. If the isolated review cannot start, check Python 3 and local browser pop-up access. Changes in this working tree are uncommitted and cannot be obtained through `git pull` until included in an authorized update.
-
-## Verification so far
-
-- The normal-startup disposable Brave test `scripts/inst-022-p2-usb-identification-browser.mjs` uses the real toolbar, protected review windows, session implementation, framed exchanges and a synthetic USBTMC byte-stream endpoint. It verifies no opening during discovery/selection, separate approvals, exact AFG3102 recognition, both-channel configuration results, and only query commands. This exercises synthetic replies, not physical compatibility.
-- Node tests cover exact model matching, malformed/other identity, binary block bytes and partial blocks, synthetic read-only inspection, timeout/disconnection, isolated authorization, and native-worker query allowlisting. The latter uses disposable local sockets and confirms AFG writes and output enable commands are rejected.
-- `scripts/inst-022-audio-browser.mjs` passed the existing speaker and generic simulated-output workflow with muted audio. The explicit downsampling test verifies rejection of above-Nyquist content and preservation of source samples. The existing synthetic DPO2004B browser workflow passed after these changes.
-- The fake-microphone stereo and stereo-to-mono Brave journeys both passed acquisition, release, Apply, Save, reopen and muted playback. Further complete model-specific waveform, authorization, lifecycle, fault-injection, browser and deployment qualification remains outstanding. Synthetic results do not establish behavior on Fedora hardware.
-
-## Remaining implementation
-
-Implement and qualify a dedicated protected physical control service with identity and connection-generation binding; independent approvals for upload, electrical settings and activation; verification of both channels and shared edit-memory effects; sample digest and document revision binding; instrument error and completion handling; verified, always-available shutdown and unknown-state reporting. Implement a transport-boundary AFG3102 simulator with documented state, binary uploads, failures, replacement and shutdown faults. Complete model-specific conversion, calibrated sources, review, voltage/time preview, diagnostic export, and the requested end-to-end qualification. Physical writes must remain unavailable until the boundary and tests are complete.
-
-## Future physical acceptance
-
-After these changes are included in an authorized update, discovery and identification can be exercised independently: connect the generator, start Nodevision normally, open a WAV and **View → Play Signal**, refresh outputs, select the USB candidate, click **Identify instrument**, and approve the isolated review. Record the actual model and firmware; no output is enabled by this operation. If it identifies as the original AFG3102, **Inspect configuration** performs a separately approved read-only inspection and displays both output states and settings. If a channel is already ON, the inspection reports it and does not disable it.
-
-Waveform upload with output disabled, independently reviewed electrical output, and eventual DPO2004B measurement are **not ready for physical acceptance**. Perform those later only after the corresponding implementation, safeguards and synthetic qualification are completed and independently reviewed.
-
-## Readiness matrix
-
-| Requirement | Implemented | Simulation verified | Physically verified |
+| Requirement | Beginning | End | Verification and limits |
 |---|---|---|---|
-| USB generator candidate discovery | Yes, generic USBTMC candidate | Yes, browser | No |
-| AFG3102 identification | Yes, isolated review | Yes, browser | No |
-| Model-specific adapter | Read-only inspection only | Partial | No |
-| Configuration inspection | Yes, read-only subset | Yes, browser | No |
-| CH1 / CH2 selection for output | No | No | No |
-| Waveform conversion / resampling | Generic virtual conversion only; downsampling filtered | Partial, unit | No |
-| Voltage / timing calibration | Not integrated with AFG | No | No |
-| Electrical waveform preview | Generic virtual output only | Yes, browser | No |
-| Binary waveform upload / verification | Codec only, no transfer | Codec unit tests only | No |
-| Protected output authorization | No | No | No |
-| Output activation / confirmed shutdown | Generic virtual output only | Yes, generic virtual browser | No |
-| Diagnostic export | No | No | No |
-| Speaker playback preservation | Yes | Yes, muted browser | No |
-| Microphone preservation | Existing implementation | Yes, stereo and stereo-to-mono fake-microphone browser journeys | Previously demonstrated separately, not reverified here |
-| Oscilloscope preservation | Existing implementation | Yes, simulated browser | Previous identification only; acquisition not physically verified |
-| Fedora deployment readiness | Ordinary startup source integration, unpublished | Partial | No |
+| Physical discovery | Implemented | Retained | Synthetic browser discovery; AFG hardware not tested |
+| Identification | Implemented | Retained and bound to review | Simulated identification and exact-model checks |
+| Read-only inspection | Implemented | Retained | Simulated browser inspects both channels |
+| Model-specific simulator | Missing | Stateful byte-stream simulator | Component and browser workflows; not proof of physical behavior |
+| Protected output service | Missing | Implemented, further safety work needed | Separate upload, configuration and enable reviews; revision lease is workspace-reported |
+| Production write adapter | Missing | Implemented for original AFG3102 | Simulated transport and restricted Python worker; hardware unverified |
+| CH1 and CH2 selection | Missing | Implemented | Both channels tested on simulator |
+| Waveform conversion | Partial | Explicit resampling, calibrated source and bounded binary codec | Unit and browser tests; no silent clipping; physical reconstruction unmeasured |
+| Electrical preview | Partial | Source/predicted overlay with voltage, timing and error estimates | Browser tests; estimates are not physical measurements |
+| Binary waveform upload | Missing | Implemented for edit memory | Simulator and Python-worker socket test |
+| Upload verification | Missing | Byte-for-byte readback | Simulator, malformed and interrupted transfer tests |
+| Configuration readback | Missing | Implemented | Simulator, including mismatch and changed mode |
+| Output activation | Missing | Separately reviewed | Both simulated channels; no physical activation |
+| Confirmed shutdown | Missing | Disable and readback, with unknown-state reporting | Simulated success and failure; real disconnect/worker failure unverified |
+| Failure recovery | Missing | Cancellation, expiry and retry paths | Synthetic failure, disconnect, failed shutdown and retry tests; further lifecycle review needed |
+| Diagnostic export | Missing | Copy/export of bounded diagnostics | Partial: does not yet cover every requested instrument error, expected/actual response or memory detail |
+| End-to-end browser campaign | Partial | Simulated upload, activation, shutdown and calibrated scope pipeline | Browser cases passed; full requested waveform/failure and microphone campaign not yet complete |
+| Oscilloscope-to-generator pipeline | Missing | Released calibrated in-memory CH1 source | Synthetic scope acquisition through simulator; voltages and nominal interval independently compared |
+| Fedora deployment readiness | Partial | Ordinary source startup and release dependency fixes | Local startup exercised; Fedora deployment and physical access remain unverified |
+
+## Operation and boundaries
+
+Select **View → Play Signal**, choose the simulated AFG3102, select a WAV channel or a released calibrated scope source, choose a region and the electrical settings, then preview. Changing the number of samples requires explicitly allowing resampling; oversized sources need a supported output sample count and resampling approval. Frequency and period update one another. The graph distinguishes source/prediction and, after simulated activation, the waveform decoded from simulator memory. Sample interval and output voltages are nominal estimates.
+
+The physical service is connected to ordinary Nodevision startup but needs the outstanding safety review and physical qualification above. It requires a fresh identification, exact model, connection generation, matching USB and instrument serial, and separate isolated user actions to upload, configure and enable. The review binds the converted binary block, digest, channel and requested settings. No unrestricted SCPI endpoint is exposed to authored notebooks. On cancellation, source changes, lease expiry or shutdown, it tries to disable and read back the selected output. If communication prevents confirmation, it reports **Output state unknown — verify and disable the physical instrument manually**. Never infer that a disconnected instrument stopped outputting. The document and revision are reported by the workspace, and their lease is not an independent attestation of the current in-memory editor state.
+
+## Verification record
+
+- `scripts/inst-022-p3-afg-browser.mjs`: simulated CH1/CH2 isolated upload, configuration, enable, decoded output and shutdown.
+- `scripts/inst-022-p3-physical-review-browser.mjs`: real protected review service and UI over a simulated device, no physical device.
+- `scripts/inst-022-p3-scope-to-afg-browser.mjs`: simulated DPO2004B acquisition and release, conversion of 10,000 calibrated samples, independent simulated-memory voltage check and shutdown.
+- `LinuxUsbTmcFdBackend.test.mjs`: restricted real Python worker connected to a disposable socket simulator; rejects unrelated commands and uploads/reads back 131,072 points.
+- AFG adapter/session tests: known waveform families, both channels, invalid proposals, denied authorization, altered identity/configuration, interrupted upload, malformed readback, disconnect, lease expiry, failed shutdown and retry.
+- `scripts/inst-022-audio-browser.mjs`, `scripts/inst-022-p2-usb-identification-browser.mjs` and `scripts/inst-021-p3d-browser-waveform.mjs`: muted speaker/generic output, identification/inspection and simulated scope regressions.
+- `scripts/inst-021-p2b-single-tab.mjs`: generated mono and stereo audio through release, Apply and Save; stereo also reopens. `scripts/test-protected-microphone-ui.mjs` with `NODEVISION_UI_TEST_MIXDOWN=1 NODEVISION_UI_TEST_SPECTRAL_DIAGNOSTICS=1` compares generated stereo input against exported mono output, applies, saves and reopens with playback muted. Fake input exhibited discontinuities; the comparison uses actual input spectra rather than assuming equal long-window input amplitudes.
+- `SignalOutputConversion.test.mjs`: a 262,144-sample source requires explicit filtered resampling to fit 131,072 points; the source stays unchanged.
+
+Tests use simulated instruments and generated audio. The AFG model's actual output, frequency, phase, DAC interpolation, scaling, behavior under disconnection and OS-specific USBTMC access are not verified by these tests. The simulator's modeled command subset and successful transfers do not prove compatibility with a particular firmware.
+
+## When the instrument is available
+
+1. Once the change has been independently reviewed, committed and included in the Fedora update with authorization, connect the generator by USB and start Nodevision normally with `node start-servers.js`.
+2. Open a WAV, choose **View → Play Signal**, refresh outputs and select the USBTMC candidate. Choose **Identify instrument** and approve the isolated review. Confirm the actual model and firmware, then use the separately reviewed read-only inspection. These steps do not enable output.
+3. If the device does not appear, check USB bus visibility and USBTMC driver binding separately from `/dev/usbtmc*` permissions. If access is denied, correct the OS permissions; do not run Nodevision as root. Check Python 3 and local browser pop-up access if the review cannot open. Matching USB and instrument serials are currently required.
+4. Stop at identification/inspection until the source-revision boundary and physical-output qualification have been reviewed. Record the model, firmware and sanitized diagnostics for the next stage. After that review, physical output testing needs an explicitly authorized, appropriately loaded setup, separate approvals, independent measurement, and a manual shutdown plan.
+
+Practical status: the simulated AFG can be selected, uploaded to, operated on either channel, inspected as decoded simulator output and disabled with simulated readback. The original-model production adapter exists but is not physically qualified. The remaining physical work includes verifying communication, actual electrical output and shutdown against the particular instrument; the source-revision authority and portions of the software qualification are still unfinished independently of hardware.

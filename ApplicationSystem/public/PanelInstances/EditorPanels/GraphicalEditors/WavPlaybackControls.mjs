@@ -14,7 +14,7 @@ import { confirmWorkspace } from '../../../ui/modals/WorkspaceDialog.mjs';
 
 let activePlayback;
 
-export function createWavPlaybackControls({ panel, audio, preview, snapshot, valid, close }) {
+export function createWavPlaybackControls({ panel, audio, preview, snapshot, valid, scopeSource = () => null, close }) {
   const outputs = createBrowserAudioOutputs(), usb = createBrowserUsbRecordingDiscovery(), box = document.createElement('fieldset');
   box.dataset.wavPlayback = 'controls'; box.hidden = true;
   const legend = document.createElement('legend'); legend.textContent = 'Play Signal'; box.append(legend);
@@ -57,7 +57,7 @@ export function createWavPlaybackControls({ panel, audio, preview, snapshot, val
   let disposed = false, timer, active = false, range, revision, generation = 0, objectUrl, originalSource, paused = false;
   audio.volume = .25;
   const show = text => { if (!disposed) status.textContent = text; };
-  const afgSimulation = createWavAfgSimulationControls({ panel, box, snapshot, valid, selectedRange, channels, show });
+  const afgSimulation = createWavAfgSimulationControls({ panel, box, snapshot, valid, selectedRange, scopeSource, scopeRange: source => resolveSignalPlaybackRegion({mode:region.value,duration:source.count/source.sampleRate,selection:null,start:start.value,end:end.value}), channels, show });
   const sync = () => { pause.disabled = !active; pause.textContent = paused ? 'Resume' : 'Pause'; stop.disabled = !active; disable.disabled = !generator?.enabled; enable.disabled = !proposal || proposalGeneration !== generation || !generator || !['configured','disabled'].includes(generator.state) || generator.enabled; upload.disabled = !proposal || Boolean(generator?.enabled); for (const control of [device, channels, region, start, end, rate, amplitude, offset, resample, previewButton]) control.disabled = Boolean(generator?.enabled); };
   const cleanupSource = () => {
     if (!objectUrl) return;
@@ -132,12 +132,13 @@ export function createWavPlaybackControls({ panel, audio, preview, snapshot, val
   identify.addEventListener('click', event => {
     const item = usb.catalog.list().find(entry => entry.id === device.value);
     if (!event.isTrusted || !item || identification) return;
-    const controller = new AbortController(); identification = controller; identified = null; identify.disabled = true; inspect.hidden = true; instrumentInfo.textContent = '';
+    const controller = new AbortController(); identification = controller; identified = null; afgSimulation.setVisible(false); identify.disabled = true; inspect.hidden = true; instrumentInfo.textContent = '';
     // identify opens the independent review synchronously in the click handler.
     void usb.identify(item.id, item.instanceId, { signal: controller.signal, onStatus: show }).then(result => {
       if (disposed || controller.signal.aborted || device.value !== item.id) return;
       instrumentInfo.textContent = `${result.manufacturer} ${result.model} · serial ${result.serialNumber} · firmware ${result.firmware} · ${result.connection} · ${result.communicationStatus} ${result.adapterCompatibility}${classifyAfg3102Identity(result) ? ' Documented characteristics: CH1 and CH2; 2–131,072 points; 14-bit; shared edit memory.' : ''}`;
       identified = result; inspect.hidden = !classifyAfg3102Identity(result);
+      if(classifyAfg3102Identity(result) && /^[a-f0-9]{48}$/.test(result.reviewSessionId || '')) { if(channels.value==='all')channels.value='0'; afgSimulation.setVisible(true,{id:item.id,instanceId:item.instanceId,identificationId:result.reviewSessionId}); }
       show('Identification complete.');
     }).catch(error => { if (!disposed && !controller.signal.aborted) show(error.message); }).finally(() => { if (identification === controller) { identification = null; identify.disabled = false; } });
   });
@@ -148,7 +149,7 @@ export function createWavPlaybackControls({ panel, audio, preview, snapshot, val
     void usb.inspectAfg(item.id, item.instanceId, { signal:controller.signal, onStatus:show }).then(result => {
       if (disposed || controller.signal.aborted || device.value !== item.id) return;
       if (!result?.identity || !['manufacturer','model','serialNumber','firmware'].every(key => result.identity[key] === previous[key]) || !Array.isArray(result.channels) || result.channels.length !== 2) throw Error('Instrument identity changed; refresh and identify the device again.');
-      instrumentInfo.textContent = `${previous.manufacturer} ${previous.model} · serial ${previous.serialNumber} · firmware ${previous.firmware}. ` + result.channels.map(ch => `${ch.channel}: output ${ch.enabled ? 'ON' : 'OFF'}, ${ch.shape}, ${ch.frequencyHz} Hz, ${ch.amplitude} ${ch.amplitudeUnit}, offset ${ch.offsetV} V, load ${ch.load === 9.9e37 ? 'high impedance' : `${ch.load} Ω`}`).join(' · ') + '. Read-only inspection; physical output configuration is not available.';
+      instrumentInfo.textContent = `${previous.manufacturer} ${previous.model} · serial ${previous.serialNumber} · firmware ${previous.firmware}. ` + result.channels.map(ch => `${ch.channel}: output ${ch.enabled ? 'ON' : 'OFF'}, ${ch.shape}, ${ch.frequencyHz} Hz, ${ch.amplitude} ${ch.amplitudeUnit}, offset ${ch.offsetV} V, load ${ch.load === 9.9e37 ? 'high impedance' : `${ch.load} Ω`}`).join(' · ') + '. Inspection did not change settings.';
       show('Configuration inspected; no settings changed.');
     }).catch(error => { if (!disposed && !controller.signal.aborted) show(error.message); }).finally(() => { if (identification === controller) { identification = null; identify.disabled = false; inspect.disabled = false; } });
   });
@@ -214,7 +215,7 @@ export function createWavPlaybackControls({ panel, audio, preview, snapshot, val
   return Object.freeze({
     prepare() { const info = snapshot(); channels.replaceChildren(new Option('All channels', 'all')); for (let i = 0; i < info.format.channels; i++) channels.add(new Option(`Channel ${i + 1}`, String(i))); end.value = String(info.format.frames / info.format.sampleRate); authorize.disabled = !outputs.authorizationSupported; void refreshOutputs().catch(error => show(error.message)); },
     mount(host) { box.hidden = false; host.append(box); return () => { afgSimulation.setVisible(false); stopPlayback(); let keepVisible = false; if (generator?.enabled) { try { generator.disable(); show('Simulated output disabled because playback controls were closed.'); } catch (error) { keepVisible = true; show(error.message); } clearInterval(generatorTimer); generatorTimer = undefined; } generation++; clearProposal(); if (!disposed) { box.hidden = !keepVisible; panel.append(box); } }; },
-    stop: stopPlayback,
+    stop() { afgSimulation.invalidate(); stopPlayback(); },
     dispose() { if (disposed) return; identification?.abort(); afgSimulation.dispose(); stopPlayback(); clearInterval(generatorTimer); generator?.dispose(); graphViewport?.dispose(); graph.remove(); disposed = true; unsubscribe(); waveform?.removeEventListener('nv-waveform-selection-changed', selectionChanged); navigator.mediaDevices?.removeEventListener?.('devicechange', deviceChanged); outputs.dispose(); usb.dispose(); box.remove(); }
   });
 }

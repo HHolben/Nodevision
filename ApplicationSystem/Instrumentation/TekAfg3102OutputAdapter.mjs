@@ -1,6 +1,6 @@
 // Typed AFG3102 protocol operations over an already authorized channel.
 // This module opens no device and grants no approval. It must not be exposed
-// directly to workspace code. Physical transport is not wired to this module.
+// directly to workspace code. The physical service supplies an authorized channel.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createFramedInstrumentExchange } from './FramedInstrumentExchange.mjs';
 import { inspectAfg3102 } from '../public/Instrumentation/TekAfg3102Inspection.mjs';
@@ -20,7 +20,7 @@ export function validateAfg3102Proposal(input) {
 export function createTekAfg3102OutputAdapter({ channel, identity, authorize = () => false, timeoutMs = 10000 } = {}) {
   if (!channel || !['write','read','close'].every(k => typeof channel[k] === 'function') || !identity || !['manufacturer','model','serialNumber','firmware'].every(k => typeof identity[k] === 'string' && identity[k]) || typeof authorize !== 'function' || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60000) throw TypeError('Authorized channel and verified identity required.');
   const expectedIdentity = Object.freeze({ ...identity }), framed = createFramedInstrumentExchange(channel);
-  let busy = false, closed = false, lastConfirmedOutput = 'unknown', fault = null, configuredDigest = null, configuredProposal = null; const proposals = new WeakSet();
+  let busy = false, closed = false, cleanupError = null, lastConfirmedOutput = 'unknown', fault = null, configuredDigest = null, configuredProposal = null; const proposals = new WeakSet();
   const check = () => { if (closed || authorize() !== true) throw Error('AFG3102 authorization or connection is no longer valid.'); };
   async function operation(name, action, externalSignal) {
     if (busy) throw Error('AFG3102 operation already in progress.'); check(); busy = true; const controller = new AbortController();
@@ -31,7 +31,7 @@ export function createTekAfg3102OutputAdapter({ channel, identity, authorize = (
     } catch (error) {
       fault = { operation:name, message:String(error?.message || error).slice(0,512), lastConfirmedOutput };
       if (name === 'enable' || name === 'disable') lastConfirmedOutput = 'unknown';
-      if (controller.signal.aborted) { closed = true; try { await channel.close(); } catch { /* State remains unknown. */ } }
+      if (controller.signal.aborted) { closed = true; try { await channel.close(); } catch (error) { cleanupError = error; } }
       throw error;
     } finally { clearTimeout(timer); externalSignal?.removeEventListener('abort', abort); busy = false; }
   }
@@ -44,11 +44,30 @@ export function createTekAfg3102OutputAdapter({ channel, identity, authorize = (
     return result;
   }
   async function bothOff(signal) { const state = await inspect(signal); if (state.channels.some(c => c.enabled)) throw Error('Both outputs must be confirmed disabled before shared-memory changes.'); return state; }
+  async function continuousUnmodified(n, signal) {
+    const checks = [
+      [`SOUR${n}:FREQ:MODE?`, value => ['CW','FIX','FIXED'].includes(value)],
+      [`SOUR${n}:COMB:FEED?`, value => value === '""'],
+      [`OUTP${n}:POL?`, value => ['NORM','NORMAL'].includes(value)],
+      ...['BURST','AM','FM','PM','FSK','PWM'].map(mode => [`SOUR${n}:${mode}:STAT?`, value => value === '0'])
+    ];
+    for (const [command, accept] of checks) if (!accept((await textQuery(command,signal)).toUpperCase())) throw Error(`Unsupported or changed output mode (${command}). Restore continuous, unmodulated normal output before proceeding.`);
+  }
   async function readBlock(signal) {
     const bytes = await query('TRACE:DATA? EMEMORY', signal, maxBlock);
-    const end = bytes.at(-2) === 13 && bytes.at(-1) === 10 ? bytes.length - 2 : bytes.at(-1) === 10 ? bytes.length - 1 : -1;
-    if (end < 0) throw Error('Waveform readback has no terminator.');
-    const result = bytes.slice(0,end); decodeAfg3102Waveform(result); return result;
+    let start = 0;
+    if (bytes[0] !== 35) {
+      const space = bytes.indexOf(32), header = space >= 0 && space < 32 ? dec.decode(bytes.subarray(0,space)).toUpperCase() : '';
+      if (!/^:?(?:TRACE|TRAC|DATA):DATA$/.test(header)) throw Error('Unexpected waveform response header.');
+      start = space + 1;
+    }
+    const digits = bytes[start+1] - 48;
+    if (bytes[start] !== 35 || digits < 1 || digits > 9) throw Error('Malformed waveform block header.');
+    const lengthText=dec.decode(bytes.subarray(start+2,start+2+digits));
+    if (!new RegExp(`^[0-9]{${digits}}$`).test(lengthText)) throw Error('Malformed waveform block length.');
+    const end=start+2+digits+Number(lengthText);
+    if (!(bytes.length === end+1 && bytes[end] === 10 || bytes.length === end+2 && bytes[end] === 13 && bytes[end+1] === 10)) throw Error('Waveform readback has an invalid terminator.');
+    const result = bytes.slice(start,end); decodeAfg3102Waveform(result); return result;
   }
   function assertBlock(proposal) { if (!proposal || !proposals.has(proposal) || digest(proposal.block) !== proposal.digest) throw Error('Converted waveform changed; review it again.'); }
   function matches(actual, p) { return actual.shape.toUpperCase().startsWith('EMEM') && actual.amplitudeUnit === 'VPP' && equalNumber(actual.amplitude,p.amplitude) && equalNumber(actual.offsetV,p.offset) && equalNumber(actual.frequencyHz,p.frequency) && (p.load === '50' ? equalNumber(actual.load,50) : actual.load === 9.9e37); }
@@ -69,12 +88,14 @@ export function createTekAfg3102OutputAdapter({ channel, identity, authorize = (
       if (!same(await readBlock(signal),proposal.block)) throw Error('Edit memory changed before configuration.');
       const target = before.channels[proposal.channel === 'CH1' ? 0 : 1], n = proposal.channel.slice(2);
       if (target.amplitudeUnit !== 'VPP') throw Error('Set the instrument amplitude units to VPP before configuration.');
+      await continuousUnmodified(n, signal);
       // Refuse cross-channel concurrent changes rather than modifying them.
       for (const command of [`SOUR${n}:FREQ:CONC?`, `SOUR${n}:VOLT:CONC?`]) if (await textQuery(command,signal) !== '0') throw Error('Concurrent channel settings must be disabled before configuration.');
       const settings = [`OUTP${n}:IMP ${proposal.load === '50' ? '50' : 'INFINITY'}`, `SOUR${n}:FUNC EMEMORY`, `SOUR${n}:VOLT ${proposal.amplitude}`, `SOUR${n}:VOLT:OFFS ${proposal.offset}`, `SOUR${n}:FREQ ${proposal.frequency}`];
       for (const command of settings) { await bothOff(signal); await write(command, signal); }
       if (await textQuery('*OPC?',signal) !== '1') throw Error('Configuration completion was not confirmed.');
       const after = await bothOff(signal), actual = after.channels[proposal.channel === 'CH1' ? 0 : 1];
+      await continuousUnmodified(n, signal);
       if (!matches(actual,proposal) || !same(await readBlock(signal),proposal.block)) throw Error('Instrument configuration or waveform readback differs from the proposal.');
       assertBlock(proposal); configuredDigest = proposal.digest; configuredProposal = proposal; return actual;
     }, options?.signal); },
@@ -82,6 +103,7 @@ export function createTekAfg3102OutputAdapter({ channel, identity, authorize = (
       assertBlock(proposal); if (configuredProposal !== proposal || configuredDigest !== proposal.digest) throw Error('This approved waveform and configuration have not been configured.');
       const state = await inspect(signal), actual = state.channels[proposal.channel === 'CH1' ? 0 : 1];
       if (actual.enabled || !matches(actual,proposal) || !same(await readBlock(signal),proposal.block)) throw Error('Instrument state differs from the approved output.');
+      await continuousUnmodified(proposal.channel.slice(2), signal);
       await write(`OUTP${proposal.channel.slice(2)}:STAT ON`,signal);
       const next = await inspect(signal); if (!next.channels[proposal.channel === 'CH1' ? 0 : 1].enabled) throw Error('Output activation was not confirmed.');
       lastConfirmedOutput = 'enabled'; return { output:'enabled' };
@@ -91,6 +113,6 @@ export function createTekAfg3102OutputAdapter({ channel, identity, authorize = (
       const next = await inspect(signal); if (next.channels[which === 'CH1' ? 0 : 1].enabled) throw Error('Output shutdown was not confirmed.');
       lastConfirmedOutput = 'disabled'; return { output:'disabled' };
     }, options?.signal); },
-    async close() { if (closed) return; closed = true; lastConfirmedOutput = 'unknown'; await channel.close(); }
+    async close() { if (closed) { if (cleanupError) throw cleanupError; return; } closed = true; lastConfirmedOutput = 'unknown'; try { await channel.close(); } catch (error) { cleanupError = error; throw error; } }
   });
 }

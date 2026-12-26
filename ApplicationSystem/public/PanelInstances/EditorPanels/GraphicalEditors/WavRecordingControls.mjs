@@ -3,7 +3,7 @@
 import { createLiveRecordingPreview } from '/PanelInstances/Common/Waveform/Wav/LiveRecordingPreview.mjs';
 import { identificationCancelledMessage } from '/DeviceManagement/BrowserUsbIdentification.mjs';
 import { wavInstrumentStatus } from './WavInstrumentStatus.mjs';
-import { mountScopePreview } from './WavScopePreview.mjs';
+import { mountScopePreview, createScopeOutputSource } from './WavScopePreview.mjs';
 import { validateTekDpo2000bPreamble } from '/Instrumentation/TekDpo2000bWaveform.mjs';
 import { instrumentDiagnostics } from './WavInstrumentDiagnostics.mjs';
 
@@ -79,7 +79,7 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   const attachInput = document.createElement('input'); attachInput.type = 'file'; attachInput.accept = 'application/json,.json'; attachInput.dataset.wavAction = 'import-manifest-attach'; attachInput.addEventListener('change', event => actions.attachManifest(event)); attachLabel.appendChild(attachInput); imports.appendChild(attachLabel);
   const manifestStatus = document.createElement('div'); manifestStatus.dataset.wavRecording = 'manifest-status'; imports.appendChild(manifestStatus);
   panel.appendChild(box);
-  let state = 'idle', lastSource, lastDocumentStatus = '', refreshing = false, disposed = false, pendingCandidate, identificationController, identifiedInstrument, scopeController, scopeInspection, disposeScopePreview, lastDiagnostics;
+  let state = 'idle', lastSource, lastDocumentStatus = '', refreshing = false, disposed = false, pendingCandidate, identificationController, identifiedInstrument, scopeController, scopeInspection, disposeScopePreview, lastDiagnostics, scopeOutputSource;
   function showDiagnostics(operation, message, details, identity = identifiedInstrument) {
     lastDiagnostics = instrumentDiagnostics({ operation, message, diagnostics: details, identity });
     diagnosticReport.textContent = JSON.stringify(lastDiagnostics, null, 2);
@@ -91,7 +91,7 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
     const link = document.createElement('a'); link.href = url; link.download = 'nodevision-instrument-diagnostics.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
-  function clearScope() { scopeController?.abort(); scopeInspection = null; scopeDetails.textContent = ''; disposeScopePreview?.(); disposeScopePreview = null; }
+  function clearScope() { scopeController?.abort(); scopeInspection = null; scopeOutputSource = null; scopeDetails.textContent = ''; disposeScopePreview?.(); disposeScopePreview = null; }
   function identificationText(result) {
     const display = value => typeof value === 'string' && value.trim() ? value : 'Not reported';
     return [['Manufacturer', result.manufacturer], ['Model', result.model], ['Serial number', result.serialNumber], ['Firmware', result.firmware], ['Connection', result.connection], ['Communication status', result.communicationStatus], ['Adapter compatibility', result.adapterCompatibility]].map(([label, value]) => `${label}: ${display(value)}`).join(' · ');
@@ -158,7 +158,8 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
         const original = scopeInspection.result;
         for (const key of ['recordLength','dataStart','dataStop','acquisitionState','acquisitionCount','channel','points','bytesPerPoint','encoding','format','byteOrder','pointFormat','pointOffset','pointOrder','xIncrement','xZero','xUnit','yMultiplier','yOffset','yZero','yUnit']) if (result.metadata?.[key] !== original.metadata[key]) throw Error('Waveform metadata changed. Inspect it again.');
         for (const key of ['manufacturer','model','serialNumber','firmware']) if (result.identity?.[key] !== original.identity[key]) throw Error('Instrument identity changed. Inspect it again.');
-        disposeScopePreview?.(); disposeScopePreview = mountScopePreview(panel, result, original.inspectionId, owner);
+        const outputSource = createScopeOutputSource(result, original.inspectionId, owner);
+        disposeScopePreview?.(); disposeScopePreview = mountScopePreview(panel, result, original.inspectionId, owner); scopeOutputSource = outputSource;
         scopeInspection = null;
         scopeDetails.textContent = 'Released CH1 waveform is shown in the WAV editor. The calibrated preview does not alter the WAV file. Inspect again to acquire another waveform.';
       }
@@ -255,6 +256,7 @@ export function createWavRecordingControls(panel, recordButton, actions, selecti
   const unsubscribe = selection.subscribe(event => { if (event?.type === 'selected' || event?.type === 'invalidated') pendingCandidate = null; if (identificationController && (!pendingCandidate || !selection.sources().some(item => item.id === pendingCandidate.id && item.instanceId === pendingCandidate.instanceId))) identificationController.abort(); const selected = selection.snapshot(), profile = environment.resolve(selected.source, selected.instanceId); if (!selected.locked && selected.source && !selected.channels.length && profile?.defaultChannels) { selection.selectChannels(profile.defaultChannels); return; } syncSelection(); }); syncSelection();
   recordButton.addEventListener('click', () => actions.openToolbar());
   return { box, fields, info, buttons, setStatus(text) { info.textContent = text; }, setManifestStatus(text) { manifestStatus.textContent = text; },
+    scopeOutputSource() { return !disposed && scopeOutputSource?.valid() ? scopeOutputSource : null; },
     startPreview(settings) { liveToken = live.start({ channels: settings.channels, sampleRate: settings.sampleRate, maxFrames: Math.round(settings.sampleRate * settings.duration),
       ...((settings.unit === 'V' || settings.source === 'scope') ? { unitsPerFullScale: settings.unitsPerFullScale } : {}) }); },
     appendSamples(batch) { live.append(batch, liveToken); }, clearPreview() { live.clear(); liveToken = undefined; },

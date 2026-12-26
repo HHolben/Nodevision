@@ -10,6 +10,7 @@ import { orderedMusicalEvents, resolveRest } from './MidiInferredRests.mjs';
 import { planMidiErase } from './MidiErase.mjs';
 import { prepareRippleDelete } from './MidiRippleDelete.mjs';
 import { prepareDurationRipple } from './MidiDurationRipple.mjs';
+import { diatonicStaffPitch, midiKeyChanges } from './MidiKeySignatures.mjs';
 import { editMidiRange } from './MidiRangeEdits.mjs';
 import { splitCustomDuration } from './MidiTempo.mjs';
 
@@ -116,16 +117,18 @@ export function createMidiEditorCommands(context, actions) {
   }
   function backspaceNote() { return deleteAtCursor(true); }
 
-  function transposeSelectedNotes(octaves) {
+  function transposeSelectedNotes(direction) {
     const notes=[...selection.state.ids].map(id=>context.midiDocument?.noteOrder.byId(id)).filter(Boolean);
     if (!notes.length) return false;
     try {
       if (notes.some(note=>!context.trackVisibility.isVisible(note.track))) throw Error('Show the selected tracks before moving notes.');
-      if (notes.some(note=>note.on.data[1]+octaves<0 || note.on.data[1]+octaves>127)) throw Error('The selected notes cannot move beyond the MIDI pitch range.');
+      const keys=midiKeyChanges(context.midiDocument),changes=notes.map(note=>({note,pitch:diatonicStaffPitch(keys,note.on.data[1],note.on.tick,direction)}));
+      if (changes.some(change=>change.pitch<0 || change.pitch>127)) throw Error('The selected notes cannot move beyond the MIDI pitch range.');
       const before=selectionSnapshot();
       if (context.playbackState.status!=='stopped') stopPlayback({resetIndex:false,rerender:false});
-      context.midiHistory.edit(notes.map(note=>({note,pitch:note.on.data[1]+octaves})),before,before);
+      context.midiHistory.edit(changes,before,before);
       rebuildScoreView();restoreSelection(before);renderSheetMusic();syncMidiDirty();syncMIDIToolbarState();
+      const primary=changes.find(change=>change.note.id===before.primary) || changes[0];actions.previewNoteEntry?.({midi:primary.pitch});
     } catch (error) { reportMidiEditError(error); }
     return true;
   }

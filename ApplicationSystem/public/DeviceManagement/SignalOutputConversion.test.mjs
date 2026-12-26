@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { prepareSignalOutput } from './SignalOutputConversion.mjs';
 import { createSimulatedArbitraryOutput, simulatedArbitraryCapabilities as capabilities } from './SimulatedArbitraryOutput.mjs';
 import { validateOutputCapabilities, instrumentOutputOperations } from './SignalOutputDeviceContract.mjs';
+import { encodeAfg3102Waveform, decodeAfg3102Waveform } from '../Instrumentation/TekAfg3102Waveform.mjs';
 
 test('reviewed conversion retains source and reports voltage, timing, quantization and explicit resampling', () => {
   assert.ok(instrumentOutputOperations.includes('upload') && instrumentOutputOperations.includes('disable-output'));
@@ -27,6 +28,18 @@ test('downsampling attenuates content above the new Nyquist frequency without ch
   const rms = Math.sqrt(interior.reduce((sum, value) => sum + value * value, 0) / interior.length);
   assert.ok(rms < .01, `alias RMS ${rms}`);
   assert.deepEqual(source, copy);
+});
+
+test('a source larger than AFG3102 edit memory requires and supports explicit filtered conversion', () => {
+  const source=Float64Array.from({length:262144},(_,i)=>.3*Math.sin(2*Math.PI*i/512)), original=source.slice();
+  const afg={minSampleRate:.001,maxSampleRate:1e9,minVoltage:-10,maxVoltage:10,maxVpp:20,maxSamples:131072,bits:14};
+  assert.throws(()=>prepareSignalOutput({samples:source,sourceRate:48000,vpp:2,capabilities:afg}),/memory/);
+  assert.throws(()=>prepareSignalOutput({samples:source,sourceRate:48000,sampleRate:24000,vpp:2,capabilities:afg}),/explicit resampling/);
+  const result=prepareSignalOutput({samples:source,sourceRate:48000,sampleRate:24000,vpp:2,allowResample:true,capabilities:afg});
+  const decoded=decodeAfg3102Waveform(encodeAfg3102Waveform(result.values));
+  assert.equal(decoded.length,131072);assert.equal(result.duration,source.length/48000);
+  for(let i=0;i<decoded.length;i+=997)assert.ok(Math.abs(decoded[i]-result.values[i])<=1/16382+1e-12);
+  assert.deepEqual(source,original);
 });
 
 test('simulated DMS output uploads disabled and requires separate enable; shutdown is verified', () => {

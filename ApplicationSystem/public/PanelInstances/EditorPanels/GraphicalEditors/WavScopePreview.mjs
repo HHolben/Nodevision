@@ -1,6 +1,6 @@
 // Calibrated oscilloscope samples remain measurement data; this view never
 // converts them into PCM or alters the owning WAV document.
-import { createChannel } from '../../Common/Waveform/Channel.mjs';
+import { createChannel, channelPhysical } from '../../Common/Waveform/Channel.mjs';
 import { createWaveformViewport } from '../../Common/Waveform/Viewport/Viewport.mjs';
 import { validateTekDpo2000bPreamble } from '../../../Instrumentation/TekDpo2000bWaveform.mjs';
 
@@ -23,4 +23,12 @@ export function mountScopePreview(host, result, inspectionId, owner) {
   section.append(heading, summary, canvas); host.append(section);
   const viewport = createWaveformViewport({ canvas, host: section, channel });
   return () => { viewport.dispose(); section.remove(); };
+}
+
+// Preserve a released measurement as a separately identified source. This is
+// not calibration inferred from an ordinary WAV or an imported manifest.
+export function createScopeOutputSource(result, inspectionId, owner) {
+  const channel = scopePreviewChannel(result, inspectionId, owner);
+  const samples = Float64Array.from({length:channel.count}, (_, index) => channelPhysical(channel,index));
+  return Object.freeze({ count:samples.length, copySamples:()=>samples.slice(), sampleRate:1/channel.timing.interval, origin:channel.timing.origin, name:'Released calibrated oscilloscope CH1', valid:()=>owner.valid() });
 }

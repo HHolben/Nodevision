@@ -42,3 +42,13 @@ test('disconnection during active output never reports confirmed shutdown', asyn
     assert.equal(result.shutdownConfirmed,false); assert.equal(f.sim.snapshot().channels[0].enabled,true);
   } finally { await f.sessions.dispose(); }
 });
+
+test('concurrent cancellation shares one cleanup and does not re-enable output', async () => {
+  const f=fixture(); try {
+    const s=await f.sessions.create('owner',f.input); for(const action of ['upload','configure','enable']) await f.companion({action});
+    const [first,second] = await Promise.all([f.sessions.cancel(s.id,'owner'),f.sessions.cancel(s.id,'owner')]);
+    assert.equal(first.shutdownConfirmed,true); assert.equal(second.shutdownConfirmed,true);
+    assert.equal(f.sim.snapshot().channels[0].enabled,false);
+    assert.equal(f.sim.commands.filter(c=>c === 'OUTP1:STAT OFF').length,1);
+  } finally { await f.sessions.dispose(); }
+});

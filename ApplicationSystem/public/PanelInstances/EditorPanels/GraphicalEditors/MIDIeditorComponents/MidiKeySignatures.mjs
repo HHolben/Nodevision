@@ -27,6 +27,16 @@ export function keyAtTick(changes, tick) {
   while (low < high) { const mid = (low + high) >>> 1; if (changes[mid].tick <= tick) low = mid + 1; else high = mid; }
   return changes[Math.max(0, low - 1)];
 }
+// MIDI does not encode spelling. Use the same sharp/flat convention as the
+// score renderer for the source, then spell the adjacent letter in the key.
+export function diatonicStaffPitch(changes, midi, tick, direction) {
+  if (!Number.isInteger(midi) || midi<0 || midi>127 || ![1,-1].includes(direction)) throw Error('Invalid staff movement.');
+  const key=keyAtTick(changes,tick), name=(key.sf<0 ? flatNames : sharpNames)[midi%12];
+  const letters='cdefgab', naturals=[0,2,4,5,7,9,11], source=letters.indexOf(name[0]), next=source+direction;
+  const letterIndex=(next+7)%7, octave=Math.floor(midi/12)+(next<0?-1:next>=7?1:0);
+  const letter=letters[letterIndex], alteration=key.sf>0&&sharps.slice(0,key.sf).includes(letter)?1:key.sf<0&&flats.slice(0,-key.sf).includes(letter)?-1:0;
+  return octave*12+naturals[letterIndex]+alteration;
+}
 export function createAccidentalPlanner(doc) {
   const changes = midiKeyChanges(doc), boundary = createMeasureBoundary(doc), current = new Map();
   let measure = null, key = null;

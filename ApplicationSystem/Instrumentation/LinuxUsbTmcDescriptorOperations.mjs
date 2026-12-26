@@ -1,11 +1,11 @@
 // Nodevision/ApplicationSystem/Instrumentation/LinuxUsbTmcDescriptorOperations.mjs
-// Provide gated Linux descriptor operations to the trusted opener; no production caller enables them.
+// Provide gated Linux descriptor operations to the trusted opener.
 import { constants } from 'node:fs';
 import { open, readFile } from 'node:fs/promises';
 import { createLinuxUsbTmcFdBackend } from './LinuxUsbTmcFdBackend.mjs';
 import { createTrustedUsbTmcOpener } from './TrustedUsbTmcOpener.mjs';
 
-export function createLinuxUsbTmcDescriptorOperations({ deploymentAccepted = () => false, openFile = open, readInfo = readFile, createBackend = createLinuxUsbTmcFdBackend, simulatedDescriptor = false, allowTransferSetup = false } = {}) {
+export function createLinuxUsbTmcDescriptorOperations({ deploymentAccepted = () => false, openFile = open, readInfo = readFile, createBackend = createLinuxUsbTmcFdBackend, simulatedDescriptor = false, allowTransferSetup = false, allowAfgOutput = false } = {}) {
   if (typeof deploymentAccepted !== 'function' || typeof openFile !== 'function' || typeof readInfo !== 'function' || typeof createBackend !== 'function' || typeof simulatedDescriptor !== 'boolean') throw TypeError('Invalid Linux USBTMC descriptor dependencies.');
   const check = signal => { if (signal?.aborted || deploymentAccepted() !== true) throw Error('Physical USBTMC deployment is not accepted.'); };
   return Object.freeze({
@@ -29,7 +29,7 @@ export function createLinuxUsbTmcDescriptorOperations({ deploymentAccepted = () 
       }
     },
     async statDescriptor(file) { if (!file || typeof file.stat !== 'function') throw TypeError('Descriptor stat unavailable.'); return file.stat(); },
-    createBackend(options) { return createBackend({ ...options, requireUsbTmc: !simulatedDescriptor, allowTransferSetup }); }
+    createBackend(options) { return createBackend({ ...options, requireUsbTmc: !simulatedDescriptor, allowTransferSetup, allowAfgOutput }); }
   });
 }
 

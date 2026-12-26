@@ -5,6 +5,7 @@ import { createUsbTmcDiscoveryProvider } from './native/UsbTmcDiscoveryProvider.
 import { createUsbIdentificationSessions } from './UsbIdentificationSessions.mjs';
 import { createUsbWaveformSessions } from './UsbWaveformSessions.mjs';
 import { createSimulatedAfgOutputSessions } from './SimulatedAfgOutputSessions.mjs';
+import { createUsbAfgOutputSessions } from './UsbAfgOutputSessions.mjs';
 
 export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.platform, discovery, identificationOptions = {}, waveformOptions = {} } = {}) {
   const backend = platform === 'linux' ? (discovery || createLinuxUsbTmcDiscovery()) : null;
@@ -14,6 +15,7 @@ export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.pl
   const afgInspection = backend ? createUsbIdentificationSessions({ timeoutMs:30000, ...identificationOptions, activeDevices, discovery: backend, operation:'afg-inspection' }) : null;
   const waveform = backend ? createUsbWaveformSessions({ ...waveformOptions, activeDevices, discovery: backend }) : null;
   const afgSimulation = createSimulatedAfgOutputSessions();
+  const afgOutput = backend ? createUsbAfgOutputSessions({ discovery:backend, identification, activeDevices }) : null;
   let pending = null;
   async function inventory() {
     if (!provider) throw Error('USB discovery is available on Linux only.');
@@ -85,6 +87,20 @@ export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.pl
     try { res.json({ ok:true, ...await afgSimulation.cancel(req.params.id,req.cookies.nodevision_session) }); }
     catch { res.status(404).json({ error:'Simulated output session unavailable.' }); }
   });
+  const outputBase = '/api/instrumentation/usb-afg-output';
+  app.post(outputBase, guard, async (req, res) => {
+    try { if(!afgOutput || !req.is('application/json'))throw Error('Physical AFG output service unavailable.');res.json(await afgOutput.create(req.cookies.nodevision_session,req.body)); }
+    catch(error){res.status(409).json({error:String(error?.message || 'AFG output proposal unavailable.').slice(0,300)});}
+  });
+  app.get(`${outputBase}/:id`,guard,(req,res)=>{
+    try{res.json(afgOutput.status(req.params.id,req.cookies.nodevision_session));}catch{res.status(404).json({error:'AFG output session unavailable.'});}
+  });
+  app.post(`${outputBase}/:id/heartbeat`,guard,(req,res)=>{
+    try{if(!req.is('application/json'))throw Error('Invalid request.');res.json(afgOutput.heartbeat(req.params.id,req.cookies.nodevision_session,req.body));}catch{res.status(409).json({error:'The source document connection expired; output shutdown was requested.'});}
+  });
+  app.post(`${outputBase}/:id/cancel`,guard,async(req,res)=>{
+    try{res.json({ok:true,...await afgOutput.cancel(req.params.id,req.cookies.nodevision_session)});}catch{res.status(404).json({error:'AFG output session unavailable.'});}
+  });
   const waveformBase = '/api/instrumentation/usb-waveform';
   app.post(waveformBase, guard, async (req, res) => {
     try { if (!waveform || !req.is('application/json')) throw Error('Invalid request.'); res.json(await waveform.create(req.cookies.nodevision_session, req.body)); }
@@ -98,5 +114,5 @@ export function registerWorkspaceUsbDiscoveryRoutes(app, { platform = process.pl
     try { waveform.cancel(req.params.id, req.cookies.nodevision_session); res.json({ ok: true }); }
     catch { res.status(404).json({ error: 'Waveform session unavailable.' }); }
   });
-  return Object.freeze({ async dispose() { await Promise.all([identification?.dispose(), afgInspection?.dispose(), waveform?.dispose(), afgSimulation.dispose()]); provider?.dispose(); } });
+  return Object.freeze({ async dispose() { await afgOutput?.dispose(); await Promise.all([identification?.dispose(), afgInspection?.dispose(), waveform?.dispose(), afgSimulation.dispose()]); provider?.dispose(); } });
 }

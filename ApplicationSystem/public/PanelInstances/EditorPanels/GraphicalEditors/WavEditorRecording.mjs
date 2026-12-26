@@ -121,6 +121,7 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
     },
     async stop() { try { await controller.stop(); } catch (error) { reportError(error); } },
     async apply() { const current = controller, owner = doc, revision = doc?.revision, selection = recordingSelection.snapshot(); try {
+      stopPlayback();
       const verification = current?.verifyAuthorization?.();
       if (verification) {
         controls.setState('verifying'); controls.setStatus('Verifying acquisition authorization…'); await verification;
@@ -134,9 +135,9 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
       sync(); try { preview(); } catch (error) { throw new Error(`Recording applied, but preview could not be updated: ${error.message}`); }
     } catch (error) { reportError(error); } finally { if (!disposed && current === controller) controls.setState(controller.state); } },
     async cancel() { try { await controller.cancel(); scopeMetadata = scopeOptions = null; controls.clearPreview(); sync(); } catch (error) { reportError(error); } },
-    undo() { try { if (doc.undo()) preview(); sync(); } catch (error) { reportError(error); } },
-    redo() { try { if (doc.redo()) preview(); sync(); } catch (error) { reportError(error); } },
-    async import(event, fields) { try { const owner = doc, changed = await importReleasedWav({ event, fields, getDocument: () => doc, canImport, onCommitted: importedManifest.set }); if (changed && !disposed && doc === owner) { sync(); try { preview(); } catch (error) { throw new Error(`WAV imported, but preview could not be updated: ${error.message}`); } controls.setStatus(`Released WAV imported as an undoable edit.${changed.sourceManifest ? ' Export the destination manifest before further edits or closing.' : ''}`); } } catch (error) { reportError(error); } },
+    undo() { try { stopPlayback(); if (doc.undo()) preview(); sync(); } catch (error) { reportError(error); } },
+    redo() { try { stopPlayback(); if (doc.redo()) preview(); sync(); } catch (error) { reportError(error); } },
+    async import(event, fields) { try { stopPlayback(); const owner = doc, changed = await importReleasedWav({ event, fields, getDocument: () => doc, canImport, onCommitted: importedManifest.set }); if (changed && !disposed && doc === owner) { sync(); try { preview(); } catch (error) { throw new Error(`WAV imported, but preview could not be updated: ${error.message}`); } controls.setStatus(`Released WAV imported as an undoable edit.${changed.sourceManifest ? ' Export the destination manifest before further edits or closing.' : ''}`); } } catch (error) { reportError(error); } },
     async attachManifest(event) { try { if (await importedManifest.attach(event)) { sync(); controls.setStatus(`Matching ${importedManifest.kind(doc) === 'scope' ? 'scope' : importedManifest.kind(doc) === 'acquisition' ? 'microphone' : 'imported'} acquisition manifest attached to this revision; its contents are not authenticated.`); } } catch (error) { reportError(error); } },
     async exportManifest(event) { try { if (await importedManifest.export(event)) controls.setStatus(`${importedManifest.kind(doc) === 'scope' ? 'Scope' : importedManifest.kind(doc) === 'acquisition' ? 'Microphone' : 'Imported'} acquisition manifest exported for this WAV.`); } catch (error) { reportError(error); } }
   };
@@ -218,6 +219,7 @@ export function createWavEditorRecording({ filePath, panel, recordButton, hint, 
   const api = { filePath, isDirty: dirty, isSaving: () => Boolean(doc?.isSaving || replacementSaving), canSave: () => Boolean(doc), save, saveReplacement, reload,
     playbackSnapshot() { if (disposed || replacement.hasSelection() || !ownerActive() || (doc && controller?.state !== 'idle') || (!doc && !playbackSource)) throw Error('The WAV editor is not ready for playback. Finish recording or replacement first.'); return doc ? { id:filePath, bytes: doc.snapshot(), format: doc.format, revision: doc.revision, measurement:importedManifest.kind(doc) === 'scope' } : { id:filePath, ...playbackSource, bytes:playbackSource.bytes.slice(0), measurement:false }; },
     playbackValid(revision) { return !disposed && (doc ? doc.revision === revision && controller?.state === 'idle' : playbackSource?.revision === revision) && !replacement.hasSelection() && ownerActive(); },
+    playbackScopeSource() { return controls.scopeOutputSource(); },
     editorCell() { return panel.closest('.panel-cell'); },
     openToolbar() { if (disposed) return; controls.prepareOpen(); if (activeWavRecording() !== api || !document.querySelector('#sub-toolbar')) { controls.show(); return; } window.dispatchEvent(new CustomEvent('nv-show-subtoolbar', { detail: { heading: 'Record Signal', force: true, toggle: false } })); },
     mountToolbar(host) { return controls.mount(host); },

@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 
 export async function startUsbIdentificationOrigin({ companion, lifetimeMs = 120000, purpose = 'identification' } = {}) {
   if (typeof companion !== 'function') throw TypeError('Identification companion is required.');
-  if (!['identification', 'waveform', 'afg-inspection', 'afg-simulation'].includes(purpose)) throw TypeError('Unsupported instrument review purpose.');
+  if (!['identification', 'waveform', 'afg-inspection', 'afg-simulation', 'afg-output'].includes(purpose)) throw TypeError('Unsupported instrument review purpose.');
   const assets = new Map();
   for (const [name, type] of [['index.html', 'text/html; charset=utf-8'], ['app.js', 'text/javascript; charset=utf-8'], ['style.css', 'text/css; charset=utf-8']]) assets.set(name, { type, body: await readFile(new URL(`./usb-${purpose}/${name}`, import.meta.url)) });
   const hostName = `nodevision-instrument-${randomBytes(16).toString('hex')}.localhost`, launch = `/launch/${randomBytes(32).toString('hex')}`, base = `/session/${randomBytes(32).toString('hex')}/`, deadline = Date.now() + lifetimeMs;

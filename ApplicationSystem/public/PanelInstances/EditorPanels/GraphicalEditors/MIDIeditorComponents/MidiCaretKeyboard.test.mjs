@@ -22,8 +22,9 @@ test('caret shortcuts respect focus and replace the old listener', () => {
   e=event('Delete');e.shiftKey=true;listener(e);assert.equal(e.prevented,true);
   e=event('Backspace');e.shiftKey=true;listener(e);assert.deepEqual(ripples,[false,true]);
   e=event('ArrowRight'); listener(e); assert.equal(e.prevented,true); assert.equal(moves,1);
-  e=event('ArrowUp');listener(e);assert.equal(e.prevented,true);e=event('ArrowDown');listener(e);assert.equal(e.prevented,true);assert.deepEqual(transposes,[12,-12]);
-  e=event('ArrowUp');e.shiftKey=true;listener(e);assert.equal(e.prevented,undefined);assert.deepEqual(transposes,[12,-12]);
+  e=event('ArrowUp');listener(e);assert.equal(e.prevented,true);e=event('ArrowDown');listener(e);assert.equal(e.prevented,true);assert.deepEqual(transposes,[1,-1]);
+  e=event('ArrowUp');e.shiftKey=true;listener(e);assert.equal(e.prevented,undefined);assert.deepEqual(transposes,[1,-1]);
+  const button=new Element();button.closest=selector=>selector.includes('button')?button:null;e=event('ArrowUp',button);listener(e);assert.equal(e.prevented,undefined);
   e=event('Home'); listener(e); assert.equal(e.prevented,true); assert.deepEqual(jumps[0],[false,false]);
   e=event('End'); e.ctrlKey=true; listener(e); assert.equal(e.prevented,true); assert.deepEqual(jumps[1],[true,true]);
   const input=new Element(); input.closest=()=>input; e=event('Backspace',input); listener(e); assert.equal(e.prevented,undefined); assert.equal(back,1);

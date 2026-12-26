@@ -34,6 +34,10 @@ test('only isolated approval performs exactly one fixed query, identity is sessi
     assert.deepEqual(await f.companion({ action: 'approve' }), { ok: true });
     assert.equal(f.opens, 1); assert.deepEqual(f.writes, ['*IDN?\n']); assert.equal(f.closes, 1);
     const state = f.sessions.status(session.id, 'owner'); assert.equal(state.state, 'completed'); assert.equal(state.result.model, 'DPO2004B');
+    const binding = await f.sessions.binding(session.id, 'owner', `usbtmc-${b}`, `usbtmc-discovery:${b}`);
+    assert.equal(binding.endpoint, f.endpoints.get(b)); assert.equal(binding.identity.model, 'DPO2004B');
+    await assert.rejects(f.sessions.binding(session.id, 'owner', `usbtmc-${a}`, `usbtmc-discovery:${a}`), /stale|match/);
+    await assert.rejects(f.sessions.binding(session.id, 'intruder', `usbtmc-${b}`, `usbtmc-discovery:${b}`));
     await assert.rejects(f.companion({ action: 'approve' })); await f.companion({ action: 'cancel' }); f.sessions.cancel(session.id, 'owner'); assert.equal(f.sessions.status(session.id, 'owner').result.model, 'DPO2004B');
   } finally { await f.sessions.dispose(); }
 });

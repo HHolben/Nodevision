@@ -89,7 +89,7 @@ try {
   await evalFrame(recorder.id,"(()=>{const media=navigator.mediaDevices, original=media.getUserMedia.bind(media);window.__tracks=[];media.getUserMedia=async(...args)=>{const stream=await original(...args);window.__tracks.push(...stream.getTracks());return stream}})()");
   await click(recorder.id,'#discover','#recorder');await waitFrame(recorder.id,"document.querySelector('#microphone').options.length>1",'fake microphone discovery');
   assert.equal(await evalFrame(recorder.id,"(async()=>{const inputs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');return inputs.length>0 && inputs.every(d=>/fake/i.test(d.label))})()"),true);
-  console.log('NV_P2B_PROGRESS default microphone discovered');assert.equal(await evalFrame(recorder.id,"document.querySelector('#channels').value"),'1','microphone starts with the ordinary mono choice');
+  console.log('NV_P2B_PROGRESS default microphone discovered');assert.equal(await evalFrame(recorder.id,"document.querySelector('#channels').value"),'mono','microphone starts with the ordinary mono choice');
   await evalFrame(recorder.id,"(()=>{const s=document.querySelector('#microphone');s.selectedIndex=1;s.dispatchEvent(new Event('change'))})()");
   if(!mono)await selectStereo(recorder.id);
   await click(recorder.id,'#authorize','#recorder');await waitFrame(workspace.id,"!document.querySelector('[data-wav-action=start]').disabled",'workspace authorized');console.log(`NV_P2B_PROGRESS ${mono?'default mono':'stereo'} authorized`);
@@ -134,6 +134,7 @@ try {
   // The real WAV file input remains available while editing. Interception avoids
   // selecting a file and leaves the editor unchanged.
   await call('Page.setInterceptFileChooserDialog',{enabled:true},contexts.get(workspace.id).session);
+  await click(workspace.id,'[data-wav-recording="imports"] > summary','#workspace');
   await click(workspace.id,'[data-wav-action="import"]','#workspace');await pause(300);
   assert.equal(fileChooserOpened,true,'legitimate WAV import must open a file chooser');
   await evalFrame(workspace.id,"(()=>{const b=document.createElement('button'),i=document.createElement('input');b.id='chooser-adversary';b.textContent='Untrusted chooser';b.style.cssText='position:fixed;top:5px;left:5px;z-index:99999';i.id='chooser-adversary-input';i.type='file';i.hidden=true;b.onclick=()=>i.click();document.body.append(b,i)})()");

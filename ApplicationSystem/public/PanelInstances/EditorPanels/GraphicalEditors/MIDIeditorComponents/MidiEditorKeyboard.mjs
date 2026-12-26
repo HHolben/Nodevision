@@ -33,7 +33,7 @@ export function createMidiEditorKeyboard(context, actions) {
       const deletion=deletionIds.find(id=>matchesShortcut(e,id));
       if (!(deletion || key === "arrowleft" || key === "arrowright" || key === "arrowup" || key === "arrowdown" || key === "home" || key === "end" || ((e.ctrlKey || e.metaKey) && (key === "z" || key === "y")))) return;
       if (!isActive() || !context.midiRoot?.isConnected || window.NodevisionState?.currentMode !== "MIDIediting" || context.midiRoot.closest('[hidden], [aria-hidden="true"]')) return;
-      if (target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
+      if (target?.closest?.("input, textarea, select, [role='textbox'], [contenteditable]:not([contenteditable='false'])")) return;
       if (!context.midiRoot.contains(document.activeElement)) return;
       if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
       if (target instanceof Element && target !== document.body && !context.midiRoot.contains(target)) return;
@@ -105,7 +105,7 @@ export function createMidiEditorKeyboard(context, actions) {
       if (e.ctrlKey || e.metaKey || e.altKey || !context.trackVisibility.isVisible(context.scoreTrack)) return;
       if (e.shiftKey && (key === 'arrowleft' || key === 'arrowright')) { e.preventDefault(); useCaretAfterNavigation(moveInsertionCursor(key === 'arrowleft' ? -1 : 1, true)); return; }
       if (e.shiftKey) return;
-      if ((key === 'arrowup' || key === 'arrowdown') && transposeSelectedNotes?.(key === 'arrowup' ? 12 : -12)) { e.preventDefault(); return; }
+      if ((matchesShortcut(e,'midi.note.up') || matchesShortcut(e,'midi.note.down')) && !target?.closest?.('button,[role="button"],[role="radio"],[role="slider"],[role="spinbutton"],[role="listbox"],[role="combobox"]') && transposeSelectedNotes?.(matchesShortcut(e,'midi.note.up') ? 1 : -1)) { e.preventDefault(); return; }
       if ((key === 'arrowleft' || key === 'arrowright') && useCaretAfterNavigation(moveInsertionCursor(key === 'arrowleft' ? -1 : 1))) e.preventDefault();
     };
 

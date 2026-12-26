@@ -8,7 +8,7 @@ function responseLength(bytes, limit) {
     // HEADER ON with VERBOSE OFF can abbreviate CURVe to CURV. Match
     // incrementally so a newline inside binary samples is never treated as
     // a response terminator merely because the prefix arrived in pieces.
-    const prefixes = [':CURVE ', ':CURV ', 'CURVE ', 'CURV '];
+    const prefixes = [':CURVE ', ':CURV ', 'CURVE ', 'CURV ', ':TRACE:DATA ', ':TRAC:DATA ', 'TRACE:DATA ', 'TRAC:DATA ', ':DATA:DATA ', 'DATA:DATA '];
     const matching = prefixes.filter(prefix => {
       for (let i = 0; i < Math.min(prefix.length, bytes.length); i++) if (String.fromCharCode(bytes[i]).toUpperCase() !== prefix[i]) return false;
       return true;

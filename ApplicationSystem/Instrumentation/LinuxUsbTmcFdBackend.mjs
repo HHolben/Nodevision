@@ -3,10 +3,12 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isTekReadOnlyQuery, isTekTransferSetup } from './TekReadOnlyQueries.mjs';
+import { isAfg3102WorkerCommand } from './TekAfg3102WorkerProtocol.mjs';
+import { decodeAfg3102Waveform } from '../public/Instrumentation/TekAfg3102Waveform.mjs';
 
-export function createLinuxUsbTmcFdBackend({ fd, spawnWorker = spawn, startupTimeoutMs = 5000, requireUsbTmc = false, allowTransferSetup = false } = {}) {
-  if (!Number.isSafeInteger(fd) || fd < 3 || typeof spawnWorker !== 'function' || !Number.isSafeInteger(startupTimeoutMs) || startupTimeoutMs < 1 || startupTimeoutMs > 60000 || typeof requireUsbTmc !== 'boolean' || typeof allowTransferSetup !== 'boolean') throw TypeError('A trusted, already-open descriptor is required.');
-  const worker = spawnWorker('/usr/bin/python3', ['-I', fileURLToPath(new URL('./LinuxUsbTmcFdWorker.py', import.meta.url)), ...(requireUsbTmc ? ['--usbtmc'] : []), ...(allowTransferSetup ? ['--transfer-setup'] : [])],
+export function createLinuxUsbTmcFdBackend({ fd, spawnWorker = spawn, startupTimeoutMs = 5000, requireUsbTmc = false, allowTransferSetup = false, allowAfgOutput = false } = {}) {
+  if (!Number.isSafeInteger(fd) || fd < 3 || typeof spawnWorker !== 'function' || !Number.isSafeInteger(startupTimeoutMs) || startupTimeoutMs < 1 || startupTimeoutMs > 60000 || typeof requireUsbTmc !== 'boolean' || typeof allowTransferSetup !== 'boolean' || typeof allowAfgOutput !== 'boolean' || allowTransferSetup && allowAfgOutput) throw TypeError('A trusted, already-open descriptor is required.');
+  const worker = spawnWorker('/usr/bin/python3', ['-I', fileURLToPath(new URL('./LinuxUsbTmcFdWorker.py', import.meta.url)), ...(requireUsbTmc ? ['--usbtmc'] : []), ...(allowTransferSetup ? ['--transfer-setup'] : []), ...(allowAfgOutput ? ['--afg-output'] : [])],
     { stdio: ['pipe', 'pipe', 'ignore', fd], env: { PATH: '/usr/bin:/bin', LANG: 'C' } });
   let pending, buffer = '', exited = false, failed = false, closePromise, readyState = 'pending', readyResolve, readyReject;
   const ready = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; }); ready.catch(() => {});
@@ -59,10 +61,20 @@ export function createLinuxUsbTmcFdBackend({ fd, spawnWorker = spawn, startupTim
   }
   return Object.freeze({
     async write(bytes, { signal } = {}) {
-      if (!(bytes instanceof Uint8Array) || bytes.length < 2 || bytes.length > 129) throw TypeError('Invalid USBTMC query.');
+      if (!(bytes instanceof Uint8Array) || bytes.length < 2) throw TypeError('Invalid USBTMC query.');
+      const prefix = new TextEncoder().encode('TRACE:DATA EMEMORY,');
+      if (allowAfgOutput && bytes.length >= prefix.length && prefix.every((value,index) => bytes[index] === value)) {
+        if (bytes.at(-1) !== 10 || bytes.length > 262180) throw Error('Invalid AFG3102 waveform transfer.');
+        const block = bytes.slice(prefix.length,-1); decodeAfg3102Waveform(block);
+        const response = await exchange({ afg_waveform:Buffer.from(block).toString('base64') },signal);
+        if (!response || Object.keys(response).length !== 1 || response.ok !== true) throw Error('Invalid AFG3102 waveform write response.');
+        return;
+      }
+      if (bytes.length > 129) throw TypeError('Invalid USBTMC query.');
       const value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      if (!value.endsWith('\n') || !(isTekReadOnlyQuery(value.slice(0, -1)) || allowTransferSetup && isTekTransferSetup(value.slice(0, -1)))) throw Error('Unauthorized USBTMC query.');
-      const response = await exchange({ query: value.slice(0, -1) }, signal);
+      const command = value.slice(0,-1);
+      if (!value.endsWith('\n') || !(allowAfgOutput ? isAfg3102WorkerCommand(command) : isTekReadOnlyQuery(command) || allowTransferSetup && isTekTransferSetup(command))) throw Error('Unauthorized USBTMC query.');
+      const response = await exchange(allowAfgOutput ? { afg_command:command } : { query:command }, signal);
       if (!response || Object.keys(response).length !== 1 || response.ok !== true) throw Error('Invalid USBTMC write response.');
     },
     async read({ signal, maxBytes } = {}) {

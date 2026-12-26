@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scopePreviewChannel } from './WavScopePreview.mjs';
+import { scopePreviewChannel, createScopeOutputSource } from './WavScopePreview.mjs';
 import { channelPhysical } from '../../Common/Waveform/Channel.mjs';
 import { timeAt } from '../../Common/Waveform/Timing.mjs';
 
@@ -13,6 +13,12 @@ test('scope preview preserves voltage, sample count, ordering and sub-audio timi
   assert.equal(channel.count, 3); assert.equal(channel.calibration.unit, 'V');
   assert.deepEqual([0,1,2].map(index => channelPhysical(channel, index)), [-0.85,0.4,2.9]);
   assert.equal(timeAt(channel.timing, 0), -8e-9); assert.equal(timeAt(channel.timing, 2), 0);
+});
+test('released scope output source preserves voltage and timing in an isolated snapshot', () => {
+  let current=true; const source=createScopeOutputSource(result,inspectionId,{...owner,valid:()=>current});
+  assert.ok(Math.abs(source.sampleRate-250000000)<1e-6);assert.equal(source.origin,-8e-9);assert.equal(source.count,3);
+  const copy=source.copySamples();assert.deepEqual([...copy],[-.85,.4,2.9]);copy[0]=100;assert.equal(source.copySamples()[0],-.85);
+  current=false;assert.equal(source.valid(),false);
 });
 test('scope preview rejects mismatched inspection, malformed metadata and incomplete/nonfinite samples', () => {
   assert.throws(() => scopePreviewChannel(result, 'other', owner));

@@ -23,7 +23,8 @@
  for(let i=0;i<250;i++){const widgets=[...view.querySelectorAll('[data-nv-midi-score]')];if(widgets.length===2&&widgets.every(w=>w.shadowRoot?.querySelector('svg')))break;await pause(40);}
  const viewed=[...view.querySelectorAll('[data-nv-midi-score]')];
  check(viewed.length===2&&viewed.every(w=>w.shadowRoot?.querySelector('svg')),'published scores render in the sandboxed HTML File View');
- check(frame.getAttribute('sandbox')==='allow-scripts','published File View remains opaque and script sandboxed');
+ const sandbox=frame.getAttribute('sandbox');
+ check(sandbox==='allow-scripts'&&!frame.__nvPassiveHtml || sandbox==='allow-same-origin'&&frame.__nvPassiveHtml,'published File View uses an opaque executable frame or a script-disabled passive frame');
  view._dispose();view.remove();
  return {checks};
 })()

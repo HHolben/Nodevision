@@ -9,6 +9,7 @@
  for(const pitch of [60,62,64]){const el=panel.querySelector(`[data-midi="${pitch}"]`);el.dispatchEvent(new PointerEvent('pointerdown',{pointerId:1,button:0,bubbles:true}));el.dispatchEvent(new PointerEvent('pointerup',{pointerId:1,button:0,bubbles:true}));}
  const host=root.querySelector('#vf-renderer'),key=(target,k)=>target.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
  root.focus();key(root,'Home');window.NodevisionState.activeActionHandler('midiInsertLyrics');
+ check(window.NodevisionMIDITools.getMouseTool()==='midi-lyrics','Insert Lyrics activates the contextual Lyrics tool');
  let input=host.querySelector('[data-midi-lyric-editor]');check(!!input,'existing lyric entry opens');input.value='Winter';key(input,'Enter');
  const {parseMidiDocument}=await import('/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiDocument.mjs');
  const {lyricsForTrack}=await import('/PanelInstances/EditorPanels/GraphicalEditors/MIDIeditorComponents/MidiLyrics.mjs');

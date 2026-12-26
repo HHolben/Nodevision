@@ -43,7 +43,7 @@ export function createBrowserUsbIdentifier({ fetchRequest = globalThis.fetch, op
         if (body.state === 'completed') {
           terminal = true;
           if (!body.result || typeof body.result !== 'object' || Array.isArray(body.result)) throw Error('Invalid identification result.');
-          return body.result;
+          return Object.freeze({ ...body.result, reviewSessionId:id });
         }
         if (body.state === 'cancelled') { terminal = true; throw Error(identificationCancelledMessage); }
         if (body.state === 'failed') { terminal = true; throw Error(typeof body.error === 'string' && body.error.length <= 512 ? body.error : 'Identification failed.'); }

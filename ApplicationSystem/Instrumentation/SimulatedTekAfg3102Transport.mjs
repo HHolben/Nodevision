@@ -18,7 +18,7 @@ const defaultChannel = () => ({ enabled:false, shape:'SIN', frequency:1000, ampl
 export function createSimulatedTekAfg3102Transport({ identity = 'TEKTRONIX,AFG3102,SIMULATED,SCPI:99.0 FV:2.0' } = {}) {
   if (typeof identity !== 'string' || !/^[\x20-\x7e]{1,256}$/.test(identity)) throw TypeError('Invalid simulated identity.');
   let connected = true, generation = 0, owned = false, waveform = new Uint8Array([0x1f,0xff,0x1f,0xff]), errors = [];
-  const channels = [defaultChannel(), defaultChannel()], commands = [], faults = new Map();
+  const channels = [defaultChannel(), defaultChannel()], commands = [], faults = new Map(), replies = new Map();
   const addError = (number, description) => { if (errors.length < 64) errors.push(`${number},"${description}"`); };
   const emit = text => enc.encode(`${text}\n`);
   function handle(bytes) {
@@ -30,12 +30,17 @@ export function createSimulatedTekAfg3102Transport({ identity = 'TEKTRONIX,AFG31
     }
     if (bytes.at(-1) !== 10 || bytes.length > 160) throw Error('Invalid simulated instrument request.');
     const command = dec.decode(bytes.subarray(0, -1)).toUpperCase(); commands.push(command);
+    if (replies.has(command)) return emit(replies.get(command));
     if (command === '*IDN?') return emit(identity);
     if (command === '*OPC?') return emit('1');
     if (command === 'SYST:ERR?') return emit(errors.shift() || '0,"No error"');
     if (command === 'TRACE:DATA? EMEMORY') return concat(block(waveform), new Uint8Array([10]));
     if (command === 'TRACE:POIN? EMEMORY') return emit(String(waveform.length / 2));
     if (/^SOUR[12]:(?:FREQ|VOLT):CONC\?$/.test(command)) return emit('0');
+    if (/^SOUR[12]:(?:BURST|AM|FM|PM|FSK|PWM):STAT\?$/.test(command)) return emit('0');
+    if (/^SOUR[12]:FREQ:MODE\?$/.test(command)) return emit('CW');
+    if (/^SOUR[12]:COMB:FEED\?$/.test(command)) return emit('""');
+    if (/^OUTP[12]:POL\?$/.test(command)) return emit('NORM');
     let m = /^(OUTP|SOUR)([12]):(STAT|IMP|FUNC|FREQ|VOLT|VOLT:UNIT|VOLT:OFFS)(\?)?(?: (.+))?$/.exec(command);
     if (!m) { addError(-113, 'Undefined header'); throw Error(`Unsupported simulated command: ${command}`); }
     const [, root, index, field, query, raw] = m, c = channels[Number(index) - 1];
@@ -62,6 +67,7 @@ export function createSimulatedTekAfg3102Transport({ identity = 'TEKTRONIX,AFG31
     get commands() { return [...commands]; },
     snapshot() { return { identity, connected, generation, channels:channels.map(c => ({ ...c })), waveform:waveform.slice(), errors:[...errors] }; },
     setFault(command, fault) { if (fault == null) faults.delete(command); else faults.set(command, fault); },
+    setReply(command, value) { if (value == null) replies.delete(command); else if (typeof command === 'string' && command.endsWith('?') && typeof value === 'string' && /^[\x20-\x7e]{1,128}$/.test(value)) replies.set(command,value); else throw Error('Invalid simulated response override.'); },
     disconnect() { connected = false; generation++; },
     reconnect() { connected = true; generation++; },
     replace(newIdentity) { if (typeof newIdentity !== 'string' || !/^[\x20-\x7e]{1,256}$/.test(newIdentity)) throw Error('Invalid identity.'); identity = newIdentity; generation++; },

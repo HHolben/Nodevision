@@ -218,10 +218,6 @@ export async function setupPanel(panel, instanceVars = {}) {
       return;
     }
     if (event.shiftKey) return;
-    if (panel.contains(focus) && (command==='arrowup' || command==='arrowdown')) {
-      if (tools.transposeSelectedOctave?.(command==='arrowup' ? 1 : -1)) event.preventDefault();
-      return;
-    }
     if (panel.contains(focus) && !event.shiftKey && (command === 'backspace' || command === 'delete')) {
       const handled = command === 'backspace' ? tools.backspace?.() : tools.deleteSelected?.();
       if (handled) event.preventDefault();

@@ -109,7 +109,7 @@ function createMidiEditorInstance() {
     selectionSnapshot, cursorSnapshotAt, reportMidiEditError, updateStructureView,
     restoreSelection, refreshNoteHighlights, scrollNoteIntoView, syncMidiDirty,
     syncMIDIToolbarState, getSelectedIndices, stopPlayback, incrementalBatchIsPractical,
-    rebuildScoreView, renderSheetMusic, restoreViewportAnchor, updateDurationSystems, scrollCaretIntoView,
+    rebuildScoreView, renderSheetMusic, restoreViewportAnchor, updateDurationSystems, scrollCaretIntoView, previewNoteEntry,
   });
   const slurSelection=createMidiSlurCommand(editorState,{selection,selectionSnapshot,renderSheetMusic,syncMidiDirty,syncMIDIToolbarState,reportMidiEditError});
 
@@ -129,7 +129,7 @@ function createMidiEditorInstance() {
         value='systems';if(editorState.statusDiv)editorState.statusDiv.textContent='Using systems view to show tied and tuplet note durations accurately.';
       }
       editorState.scorePresentation = value; renderSheetMusic();
-    }, openLyrics:lyricEditor.open });
+    }, openLyrics:()=>{if(window.NodevisionMIDITools?.setMouseTool('midi-lyrics'))lyricEditor.open();} });
 
   function selectionDuration() {
     const events = [...selection.state.ids].map(id => editorState.midiDocument?.noteOrder.byId(id) || resolveRest(editorState.midiDocument,id)).filter(Boolean);

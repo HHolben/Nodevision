@@ -55,3 +55,47 @@ test('denied authorization or replaced identity stops communication', async () =
   const other=fixture(); try { other.sim.replace('TEKTRONIX,AFG3102,REPLACED,FV:2'); await assert.rejects(other.adapter.inspect(),/replaced/); }
   finally { await other.adapter.close(); }
 });
+
+test('changed burst, modulation, sweep, polarity or combined input prevents activation', async () => {
+  for (const [command, value] of [['SOUR1:BURST:STAT?','1'],['SOUR1:AM:STAT?','1'],['SOUR1:FREQ:MODE?','SWE'],['OUTP1:POL?','INV'],['SOUR1:COMB:FEED?','"NOIS"']]) {
+    const f=fixture(); try {
+      const p=f.proposal('CH1'); await f.adapter.upload(p); await f.adapter.configure(p);
+      f.sim.setReply(command,value); await assert.rejects(f.adapter.enable(p),/output mode/);
+      assert.equal(f.sim.snapshot().channels[0].enabled,false);
+    } finally { await f.adapter.close(); }
+  }
+});
+
+test('binary readback preserves a payload ending in carriage return before the newline terminator', async () => {
+  const f=fixture(); try {
+    const block=encodeAfg3102Waveform(new Float64Array([0,13/8191-1])); assert.equal(block.at(-1),13);
+    const p=f.adapter.prepare({channel:'CH1',block,load:'50',amplitude:1,offset:0,frequency:1000});
+    await f.adapter.upload(p); await f.adapter.configure(p);
+  } finally { await f.adapter.close(); }
+});
+
+test('a timed-out worker with failed cleanup cannot later report a successful close', async () => {
+  const channel={write:async()=>{},read:()=>new Promise(()=>{}),close:async()=>{throw Error('worker termination unconfirmed');}};
+  const adapter=createTekAfg3102OutputAdapter({channel,identity,authorize:()=>true,timeoutMs:10});
+  await assert.rejects(adapter.inspect(),/timed out/);
+  await assert.rejects(adapter.close(),/termination unconfirmed/);
+});
+
+test('independent byte decoding verifies reference waveform families on both simulated channels', async () => {
+  const waveforms = {
+    sine:i=>Math.sin(2*Math.PI*i/64), square:i=>i<32?1:-1,
+    triangle:i=>1-4*Math.abs(i/64-.5), sawtooth:i=>2*i/63-1,
+    dc:()=>.25, asymmetric:i=>i<16?-.7:i<49?.3:.9,
+    microphone:i=>.35*Math.sin(2*Math.PI*i/17)+.2*Math.sin(2*Math.PI*i/9)
+  };
+  const f=fixture();try{
+    for(const [name,source] of Object.entries(waveforms))for(const which of ['CH1','CH2']){
+      const samples=Float64Array.from({length:64},(_,i)=>source(i));
+      const proposal=f.adapter.prepare({channel:which,block:encodeAfg3102Waveform(samples),load:'50',amplitude:2,offset:0,frequency:750});
+      await f.adapter.upload(proposal);await f.adapter.configure(proposal);await f.adapter.enable(proposal);
+      const raw=f.sim.snapshot().waveform;
+      for(let i=0;i<samples.length;i++){const code=raw[2*i]*256+raw[2*i+1],decoded=code/8191-1;assert.ok(Math.abs(decoded-samples[i])<=1/16382+1e-12,`${name}, ${which}, sample ${i}`);}
+      await f.adapter.disable(which);
+    }
+  }finally{await f.adapter.close();}
+});

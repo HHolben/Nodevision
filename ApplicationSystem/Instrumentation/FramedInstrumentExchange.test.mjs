@@ -28,6 +28,16 @@ test('abbreviated and full waveform headers survive fragmented reads and embedde
     await t.instance.dispose();
   }
 });
+test('AFG edit-memory response headers preserve binary newlines during fragmented reads', async () => {
+  for (const prefix of [':TRACE:DATA ',':TRAC:DATA ',':DATA:DATA ','TRACE:DATA ']) {
+    const bytes = new Uint8Array([...encoder.encode(prefix + '#14'),0,10,2,3,10]);
+    // Use one-byte fragments so the header cannot be mistaken for a text reply.
+    const chunks = [...bytes].map(value=>new Uint8Array([value]));
+    const framed = createFramedInstrumentExchange({ write:async()=>{}, read:async()=>chunks.shift() || new Uint8Array(), close:async()=>{} });
+    const result=await framed.exchange('TRACE:DATA? EMEMORY',{signal:new AbortController().signal,maxBytes:100});
+    assert.deepEqual([...result.slice(-5)],[0,10,2,3,10],prefix);
+  }
+});
 test('oversize, malformed, truncated and unexpected trailing data close the transport', async () => {
   for (const chunks of [[encoder.encode('#3999')], [encoder.encode('#1x')], [encoder.encode('#14x')], [encoder.encode('OK\nEXTRA')], [encoder.encode('#11xZ')]]) {
     const t = transport(chunks); await assert.rejects(t.instance.request('CURVE?')); assert.equal(t.closed, 1);

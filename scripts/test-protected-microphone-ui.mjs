@@ -193,7 +193,10 @@ try {
     const expected = [0, 1].map(f => 16384 * Math.hypot(inputTones.total[0][f][0] + inputTones.total[1][f][0], inputTones.total[0][f][1] + inputTones.total[1][f][1]));
     check(expected.every((value, i) => Math.abs(value - tones[0][i]) < 20000), `mono PCM spectra match equal averaging of worklet input: ${JSON.stringify({ expected, actual: tones[0] })}`);
   }
-  check(mixTest ? tones[0][0] > 100000 && tones[0][1] > 100000 && tones[0][0] / tones[0][1] > .7 && tones[0][0] / tones[0][1] < 1.3 : singleChannel ? tones[0][singleChannel === 'left' ? 0 : 1] > tones[0][singleChannel === 'left' ? 1 : 0] * 2 : tones[0][0] > tones[0][1] * 2 && tones[1][1] > tones[1][0] * 2, mixTest ? `independent PCM inspection confirms both fake tones in the mono average: ${JSON.stringify(tones)}; ${previewActivity}; input tones ${JSON.stringify(inputTones)}` : singleChannel ? 'independent PCM inspection confirms the selected stereo input channel' : 'independent PCM inspection confirms stereo channel order and signal frequencies');
+  // When worklet spectra are available, the exact input-to-output averaging
+  // check above is authoritative. Fake capture can contain discontinuities,
+  // making an equal-amplitude assumption about long-window tone bins invalid.
+  check(mixTest ? tones[0][0] > 100000 && tones[0][1] > 100000 && (inputTones && rate === 48000 || tones[0][0] / tones[0][1] > .7 && tones[0][0] / tones[0][1] < 1.3) : singleChannel ? tones[0][singleChannel === 'left' ? 0 : 1] > tones[0][singleChannel === 'left' ? 1 : 0] * 2 : tones[0][0] > tones[0][1] * 2 && tones[1][1] > tones[1][0] * 2, mixTest ? `independent PCM inspection confirms both fake tones in the mono average: ${JSON.stringify(tones)}; ${previewActivity}; input tones ${JSON.stringify(inputTones)}` : singleChannel ? 'independent PCM inspection confirms the selected stereo input channel' : 'independent PCM inspection confirms stereo channel order and signal frequencies');
   await call('DOM.enable', {}, session); const root = await call('DOM.getDocument', {}, session);
   const file = await call('DOM.querySelector', { nodeId: root.root.nodeId, selector: '#open' }, session);
   await call('DOM.setFileInputFiles', { nodeId: file.nodeId, files: [exported] }, session);

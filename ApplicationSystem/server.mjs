@@ -115,6 +115,7 @@ export default async function createApp(runtimeConfig = {}) {
   app.use('/api/instrumentation/browser-microphone', express.json({ limit: '16kb' }));
   app.use('/api/instrumentation/usb-identification', express.json({ limit: '2kb' }));
   app.use('/api/instrumentation/afg-simulation', express.json({ limit: '400kb' }));
+  app.use('/api/instrumentation/usb-afg-output', express.json({ limit: '400kb' }));
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ limit: '50mb', extended: true }));
   app.use(requestSizeError);

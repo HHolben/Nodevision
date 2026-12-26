@@ -16,8 +16,8 @@
  piano(60);panel.querySelector('[data-midi-composition-mode]').click();for(let i=0;i<100&&!panel.querySelector('[data-midi-rest-button]');i++)await pause(25);press(panel.querySelector('[data-midi-rest-button]'));panel.querySelector('[data-midi-composition-mode]').click();for(let i=0;i<100&&!panel.querySelector('[data-midi="62"]');i++)await pause(25);piano(62);piano(64);await frame();
  check(JSON.stringify(notes())===JSON.stringify([[60,0,96],[62,192,288],[64,288,384]])&&JSON.stringify(rests())==='[[96,96]]','prepared note, rest, and following notes');
  pick('[data-midi-note-tick="0"]');check(window.NodevisionState.midiSelectedType==='note','selected first note');
- check(key('ArrowUp')&&notes()[0][0]===72,'up arrow moves selected note one octave');check(panelKey('ArrowDown')&&notes()[0][0]===60,'down arrow moves selected note from the keyboard panel');
- key('z',{ctrlKey:true});check(notes()[0][0]===72,'octave change undo');key('y',{ctrlKey:true});check(notes()[0][0]===60,'octave change redo');
+ check(key('ArrowUp')&&notes()[0][0]===62,'up arrow moves selected note one staff position');check(!panelKey('ArrowDown')&&notes()[0][0]===62,'duration button retains its arrow key');check(key('ArrowDown')&&notes()[0][0]===60,'down arrow moves selected note one staff position');
+ key('z',{ctrlKey:true});check(notes()[0][0]===62,'staff movement undo');key('y',{ctrlKey:true});check(notes()[0][0]===60,'staff movement redo');
  panel.querySelector('[data-midi-duration="h"]').click();check(JSON.stringify(notes())===JSON.stringify([[60,0,192],[62,288,384],[64,384,480]])&&JSON.stringify(rests())==='[[192,96]]','half note moves rest and later notes forward');
  key('z',{ctrlKey:true});check(notes()[1][1]===192&&rests()[0][0]===96,'duration change undo');key('y',{ctrlKey:true});check(notes()[1][1]===288&&rests()[0][0]===192,'duration change redo');
  panel.querySelector('[data-midi-duration="8"]').click();check(JSON.stringify(notes())===JSON.stringify([[60,0,48],[62,144,240],[64,240,336]])&&JSON.stringify(rests())==='[[48,96]]','eighth note moves rest and later notes backward');

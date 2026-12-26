@@ -16,7 +16,7 @@ export function parseInstrumentIdentification(bytes) {
   const [manufacturer, model, serialNumber, firmware] = fields;
   const recognized = /^TEKTRONIX$/i.test(manufacturer) && /^DPO2004B$/i.test(model);
   const afg = classifyAfg3102Identity({ manufacturer, model });
-  return Object.freeze({ manufacturer, model, serialNumber, firmware, connection: 'USB / USBTMC', communicationStatus: 'Identification query succeeded.', adapterCompatibility: recognized ? 'DPO2004B identification matches the Tektronix adapter; USB identity, enrollment and waveform compatibility still require verification.' : afg ? 'AFG3102 identified. The model-specific physical output adapter is not yet available; no output can be configured or enabled.' : 'No compatible acquisition or output adapter confirmed for this instrument.' });
+  return Object.freeze({ manufacturer, model, serialNumber, firmware, connection: 'USB / USBTMC', communicationStatus: 'Identification query succeeded.', adapterCompatibility: recognized ? 'DPO2004B identification matches the Tektronix adapter; USB identity, enrollment and waveform compatibility still require verification.' : afg ? 'AFG3102 identified. Output operations require separate protected review; physical compatibility remains unverified.' : 'No compatible acquisition or output adapter confirmed for this instrument.' });
 }
 function diagnostic(error, item) {
   if (/not an identified Tektronix AFG3102/i.test(String(error?.message))) return 'The selected instrument did not identify as a Tektronix AFG3102; configuration inspection was not performed.';
@@ -97,6 +97,11 @@ export function createUsbIdentificationSessions({ discovery, startOrigin = start
       catch (error) { await close(item); throw error; }
     },
     status(id, credential) { const item = lookup(id, credential); return { state: item.state, ...(item.state === 'completed' ? { result: item.result } : {}), ...(item.state === 'failed' ? { error: item.error } : {}) }; },
+    async binding(id, credential, source, instanceId) {
+      const item = lookup(id, credential);
+      if (operation !== 'identification' || item.state !== 'completed' || Date.now() - item.created > lifetimeMs || source !== `usbtmc-${item.endpointId}` || instanceId !== `usbtmc-discovery:${item.endpointId}` || await discovery.resolve(item.endpointId) !== item.endpoint || item.closed || item.state !== 'completed') throw Error('Identification is stale or does not match the selected instrument.');
+      return Object.freeze({ endpoint:item.endpoint, endpointId:item.endpointId, identity:item.result });
+    },
     cancel(id, credential) { const item = lookup(id, credential); if (!['completed', 'failed'].includes(item.state)) { item.controller.abort(); item.state = 'cancelled'; item.result = null; } },
     async dispose() { if (disposed) return; disposed = true; clearInterval(timer); await Promise.all([...sessions.values()].map(close)); }
   });

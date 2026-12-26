@@ -15,12 +15,17 @@ export function createSimulatedAfgOutputSessions({ simulator = createSimulatedTe
   function lookup(id, credential) { const item = sessions.get(id); if (!item || item.credential !== credential || item.closed) throw Error('Simulated output session unavailable.'); return item; }
   function status(item) { return { state:item.state, error:item.error || '', digest:item.validated.digest, ...(item.output ? { output:item.output } : {}) }; }
   async function close(item) {
-    if (item.closed) return { shutdownConfirmed:!item.outputMayBeOn }; if (item.pending) await item.pending.catch(() => {});
-    if (item.outputMayBeOn && item.adapter) {
-      try { await item.adapter.disable(item.validated.channel); item.outputMayBeOn = false; item.state = 'disabled'; }
-      catch { item.state = 'failed'; item.error = 'Output state unknown — verify and disable the simulated instrument manually.'; }
-    }
-    item.closed = true; await item.adapter?.close().catch(() => {}); await item.origin?.close(); sessions.delete(item.id); if (owner === item) owner = null; return { shutdownConfirmed:!item.outputMayBeOn };
+    if (item.closePromise) return item.closePromise;
+    item.closing = true;
+    item.closePromise = (async () => {
+      if (item.pending) await item.pending.catch(() => {});
+      if (item.outputMayBeOn && item.adapter) {
+        try { await item.adapter.disable(item.validated.channel); item.outputMayBeOn = false; item.state = 'disabled'; }
+        catch { item.state = 'failed'; item.error = 'Output state unknown — verify and disable the simulated instrument manually.'; }
+      }
+      item.closed = true; await item.adapter?.close().catch(() => {}); await item.origin?.close(); sessions.delete(item.id); if (owner === item) owner = null; return { shutdownConfirmed:!item.outputMayBeOn };
+    })();
+    return item.closePromise;
   }
   const timer = setInterval(() => { for (const item of sessions.values()) if (Date.now() - item.created > lifetimeMs) void close(item); },1000); timer.unref?.();
   return Object.freeze({
@@ -31,7 +36,7 @@ export function createSimulatedAfgOutputSessions({ simulator = createSimulatedTe
       const item = { id:token(), credential, validated, documentId:input.documentId, documentRevision:input.documentRevision, state:'awaiting-upload', created:Date.now(), closed:false, pending:null };
       owner = item; sessions.set(item.id,item);
       const companion = async request => {
-        if (!request || Object.keys(request).length !== 1 || typeof request.action !== 'string' || item.closed) throw Error('Invalid simulated output request.');
+        if (!request || Object.keys(request).length !== 1 || typeof request.action !== 'string' || item.closed || item.closing) throw Error('Invalid simulated output request.');
         if (request.action === 'describe') return { simulated:true, documentId:item.documentId, documentRevision:item.documentRevision, channel:validated.channel, samples:decodeAfg3102Waveform(validated.block).length, digest:validated.digest, amplitude:validated.amplitude, offset:validated.offset, frequency:validated.frequency, load:validated.load, ...status(item) };
         if (request.action === 'status') return status(item);
         if (request.action === 'cancel') { await close(item); return { ok:true }; }
@@ -60,7 +65,7 @@ export function createSimulatedAfgOutputSessions({ simulator = createSimulatedTe
         catch (error) { item.error = String(error?.message || error).slice(0,512); if (item.outputMayBeOn) item.error += ' Output state unknown — verify and disable the simulated instrument manually.'; item.state = 'failed'; return { ok:false, ...status(item) }; }
         finally { item.pending = null; }
       };
-      try { item.origin = await startOrigin({ companion, purpose:'afg-simulation', lifetimeMs }); return { id:item.id, launchUrl:item.origin.launchUrl, digest:validated.digest }; }
+      try { const origin = await startOrigin({ companion, purpose:'afg-simulation', lifetimeMs }); if(disposed || item.closed || item.closing){await origin.close();await close(item);throw Error('Simulated output session unavailable.');}item.origin=origin;return { id:item.id, launchUrl:origin.launchUrl, digest:validated.digest }; }
       catch (error) { await close(item); throw error; }
     },
     status(id, credential) { return status(lookup(id,credential)); },

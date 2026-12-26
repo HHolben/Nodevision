@@ -93,7 +93,7 @@ export async function renderEditor(filePath, container, { usbDiscovery, nativeRe
   let playback;
   const wavRecording = ext === 'wav' ? createWavEditorRecording({ filePath, panel, recordButton: recordBtn, hint: recordHint, status, audio, updateWaveform, replacement, recordingSelection, recordingEnvironment, activateSave: () => { window.saveWYSIWYGFile = saveSoundFile; }, stopPlayback: () => playback?.stop() }) : null;
   if (wavRecording) {
-    playback = createWavPlaybackControls({ panel, audio, preview: wavPreview, snapshot: () => wavRecording.playbackSnapshot(), valid: revision => wavRecording.playbackValid(revision), close: async () => { const toolbar = await import('/panels/createToolbar.mjs'); toolbar.hideToolbarSubToolbar('Play Signal'); } });
+    playback = createWavPlaybackControls({ panel, audio, preview: wavPreview, snapshot: () => wavRecording.playbackSnapshot(), valid: revision => wavRecording.playbackValid(revision), scopeSource: () => wavRecording.playbackScopeSource(), close: async () => { const toolbar = await import('/panels/createToolbar.mjs'); toolbar.hideToolbarSubToolbar('Play Signal'); } });
     wavRecording.openPlaybackToolbar = () => { try { playback.prepare(); window.dispatchEvent(new CustomEvent('nv-show-subtoolbar', { detail: { heading: 'Play Signal', force: true, toggle: false } })); } catch (error) { status.textContent = error.message; } };
     wavRecording.mountPlaybackToolbar = host => playback.mount(host);
   }

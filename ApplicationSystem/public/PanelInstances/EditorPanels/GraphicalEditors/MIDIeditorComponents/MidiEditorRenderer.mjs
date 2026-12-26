@@ -117,7 +117,8 @@ export function createMidiEditorRenderer(editorState, actions) {
       eraseBackward: () => midiCommandsActive() && deleteAtCursor(true),
       removeTimeForward: () => midiCommandsActive() && rippleDelete(false),
       removeTimeBackward: () => midiCommandsActive() && rippleDelete(true),
-      transposeSelectedOctave: direction => midiCommandsActive() && transposeSelectedNotes(direction>0 ? 12 : -12),
+      moveSelectedNotesUp: () => midiCommandsActive() && transposeSelectedNotes(1),
+      moveSelectedNotesDown: () => midiCommandsActive() && transposeSelectedNotes(-1),
       getMouseTool: () => editorState.midiMouseTool,
       setMouseTool: tool => {
         if(!midiCommandsActive()||!['midi-compose','midi-range','midi-lyrics'].includes(tool))return false;
