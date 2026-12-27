@@ -218,3 +218,9 @@ for (const attr of ['is', 'onclick', 'formaction']) assert.equal(iotButton.getAt
 assert.equal(htmlEmbeddedPlaceholderKind(iotRoot.childNodes[1]), 'script');
 assert.equal(iotRoot.childNodes[2].getAttribute('data-nv-iot-true'), 'YES');
 iotProjection.dispose(); iotParsed.dispose();
+const numericParsed=createConfinedHtmlCanonical('<html><body><input type="range" min="50" max="2000" step="50" value="500" data-nv-iot-widget="slider" onchange="evil()" formaction="/attack"><input type="text" data-nv-iot-widget="bad"></body></html>');
+const numericRoot=document.createElement('div');numericRoot.ownerDocument=document;
+const numericProjection=createHtmlControlledProjection({head:document.createElement('div'),body:numericRoot,hidden:document.createElement('div'),iotControls:true});
+numericProjection.load('',numericParsed);const numeric=numericRoot.childNodes[0];
+assert.equal(numeric.localName,'input');assert.equal(numeric.disabled,true);assert.equal(numeric.getAttribute('type'),'range');assert.equal(numeric.getAttribute('min'),'50');assert.equal(numeric.getAttribute('onchange'),null);assert.equal(numeric.getAttribute('formaction'),null);
+assert.equal(htmlEmbeddedPlaceholderKind(numericRoot.childNodes[1]),'input');numericProjection.dispose();numericParsed.dispose();

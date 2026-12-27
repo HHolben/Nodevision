@@ -551,6 +551,15 @@ export async function setupPanel(panel, instanceVars = {}) {
     gap: "10px",
   });
 
+  if (window.NodevisionState?.currentMode === 'IoTFirmwareEditing' && window.NodevisionIoTContext?.properties?.attachHost) {
+    const bound=window.NodevisionIoTContext;
+    attachExternalPropertiesPanel(panel, bound.properties, instanceVars);
+    const prior=panel.__nvCleanupPropertiesPanel;
+    const changed=()=>{if(panel.isConnected && window.NodevisionIoTContext!==bound) setupPanel(panel,instanceVars);};
+    window.addEventListener('nv-arduino-context-changed',changed);
+    return installPropertiesPanelCleanup(panel,()=>{window.removeEventListener('nv-arduino-context-changed',changed);prior?.();});
+  }
+
   if (shouldUseKMLProperties(instanceVars)) {
     if (window.KMLPropertiesContext?.attachHost) {
       return attachExternalPropertiesPanel(panel, window.KMLPropertiesContext, instanceVars);

@@ -3,6 +3,7 @@ import { recognizeArduinoWebpages, writeArduinoWebpage, inspectArduinoWebControl
 import { createConfinedHtmlCanonical } from './HTMLeditorComponents/HtmlConfinedCanonical.mjs';
 import { iotWebBindingDiagnostics } from './IoTWebBindings.mjs';
 import { generateIoTWebController, generateIoTWebScript } from './IoTWebGenerate.mjs';
+import { analyzeArduinoProceduralReferences } from './ArduinoProceduralReferences.mjs';
 
 const REGION = /^\/\/ @nodevision-iot-generated-v1 begin ([a-f0-9]{64})\r?\n([\s\S]*?)^\/\/ @nodevision-iot-generated-v1 end(?:\r?\n|$)/gm;
 const HOOK = /\n[ \t]*\/\/ @nv-fw-hook begin\n[ \t]*nv_fw_begin\(\);\n[ \t]*\/\/ @nv-fw-hook end\n/g;
@@ -26,7 +27,7 @@ function deploymentPage(source, model) {
   const problems = iotWebBindingDiagnostics(source, model);
   if (problems.length) throw Error(problems.join(' '));
   const resources = recognizeArduinoWebpages(source).resources;
-  const widgets = model.widgets.filter(widget => ['button','display'].includes(widget.type));
+  const widgets = model.widgets.filter(widget => ['button','display','numberInput','slider'].includes(widget.type));
   const matches = resources.filter(page => page.editable && page.routes.length && widgets.every(widget => widgetIds(page.html).includes(widget.id)));
   if (matches.length !== 1) throw Error('All bound webpage controls must belong to one recognized, served HTML resource.');
   const page = matches[0], servers = new Set(page.routes.map(route => route.server));
@@ -57,13 +58,13 @@ async function removePrevious(source, digest) {
 
 export async function inspectIoTWebGeneration(source, model, digest) {
   const clean = await removePrevious(source, digest), { server } = deploymentPage(clean, model);
-  return inspectArduinoWebController(clean, model, server);
+  return inspectArduinoWebController(clean, model, server, analyzeArduinoProceduralReferences(clean,model));
 }
 
 export async function prepareIoTWebGeneration(source, model, { username, password }, digest) {
   let clean = await removePrevious(source, digest);
   const { page, server } = deploymentPage(clean, model);
-  const inspection = inspectArduinoWebController(clean, model, server);
+  const inspection = inspectArduinoWebController(clean, model, server, analyzeArduinoProceduralReferences(clean,model));
   if (inspection.conflicts.length) throw Error(`GPIO ${inspection.conflicts.map(item => item.pin).join(', ')} has handwritten digitalWrite calls. Remove them explicitly in the Logic Editor before generation.`);
   const matches = [...page.html.matchAll(SCRIPT)];
   if (matches.length > 1 || (page.html.match(/nv-fw-script/g) || []).length !== (matches.length ? 2 : 0)) throw Error('The generated webpage script is malformed or duplicated.');
@@ -74,10 +75,11 @@ export async function prepareIoTWebGeneration(source, model, { username, passwor
   if (html === page.html && !matches.length) throw Error('The webpage needs an explicit closing body tag.');
   clean = writeArduinoWebpage(clean, page.name, html);
   // Reinspect after changing a literal because its offsets can change.
-  const updated = inspectArduinoWebController(clean, model, server);
+  const updated = inspectArduinoWebController(clean, model, server, analyzeArduinoProceduralReferences(clean,model));
   const code = generateIoTWebController(model, { server, username, password, configured:updated.configured });
   const codeHash = await hash(digest, code);
   const region = `// @nodevision-iot-generated-v1 begin ${codeHash}\n${code}// @nodevision-iot-generated-v1 end\n`;
   const hook = '\n  // @nv-fw-hook begin\n  nv_fw_begin();\n  // @nv-fw-hook end\n';
-  return clean.slice(0, updated.setup.start) + region + clean.slice(updated.setup.start, updated.setup.close) + hook + clean.slice(updated.setup.close);
+  const declarationsAt=Math.min(updated.setup.start,updated.loop.start);
+  return clean.slice(0, declarationsAt) + region + clean.slice(declarationsAt, updated.setup.close) + hook + clean.slice(updated.setup.close);
 }

@@ -1,0 +1,155 @@
+#include <WebServer.h>
+#include <WiFi.h>
+
+WebServer server(80);
+const char devicePage[] = R"NV_PAGE(<!doctype html><html><head><meta charset="utf-8"><title>LED Controller</title></head><body><h1>LED Controller</h1>
+<h1>LED controls</h1><p>LED Status: <span id="ledStatus" data-nv-iot-widget="icb366b7c1c464b34a524117aa2a92253" style="font-weight: bold" data-nv-iot-true="ON" data-nv-iot-false="OFF" data-nv-iot-interval="500">OFF</span></p><p>LED mirror: <span id="ledMirror" data-nv-iot-widget="i1931cbba9780488a9fd4fb0c1d789c93" data-nv-iot-true="ON" data-nv-iot-false="OFF" data-nv-iot-interval="60000">OFF</span></p><button id="toggleButton" data-nv-iot-widget="i5ab2fc54130d4a61bf9fdf8236526eed">Toggle LED</button><!-- nv-fw-script begin 5a1cf7aa7ca51593a9a73abfaeb81b69b6234f48a734ce0d0c099538fdcab630 -->
+<script data-nv-runtime="1">
+(() => {
+  const displays = [{"id":"icb366b7c1c464b34a524117aa2a92253","variable":"i85729af2ba7a4dfd828c2d73507337bf"},{"id":"i1931cbba9780488a9fd4fb0c1d789c93","variable":"i85729af2ba7a4dfd828c2d73507337bf"}], buttons = ["i5ab2fc54130d4a61bf9fdf8236526eed"];
+  const node = id => document.querySelector('[data-nv-iot-widget="' + id + '"]');
+  let pending = false, authorization = null, epoch = 0, sequence = 0; const versions = new Map();
+  const message = document.createElement('p'); message.setAttribute('role', 'status'); document.body.append(message);
+  const form = document.createElement('form'), user = document.createElement('input'), pass = document.createElement('input'), signIn = document.createElement('button');
+  user.placeholder = 'Username'; user.autocomplete = 'username'; user.setAttribute('aria-label', 'Username');
+  pass.type = 'password'; pass.placeholder = 'Password'; pass.autocomplete = 'current-password'; pass.setAttribute('aria-label', 'Password');
+  signIn.type = 'submit'; signIn.textContent = 'Sign in'; form.append(user, pass, signIn); document.body.append(form);
+  function unavailable(text, targets = displays) { for (const item of targets) { const el = node(item.id); if (el) el.textContent = 'Unavailable'; } message.textContent = text; }
+  function enableButtons(enabled) { for (const id of buttons) { const el = node(id); if (el) el.disabled = !enabled; } }
+  async function request(path, options = {}) {
+    const response = await fetch(path, {...options, cache:'no-store', credentials:'same-origin', headers:{...(options.headers || {}), Authorization:authorization}});
+    if (response.status === 403) { authorization = null; form.hidden = false; enableButtons(false); throw Error('Sign in failed'); }
+    if (!response.ok) throw Error('Device request failed'); return response;
+  }
+  async function refresh(targets = displays) {
+    if (!authorization) { unavailable('Sign in to load device state.', targets); return; }
+    const currentEpoch = epoch, currentSequence = ++sequence; for (const item of targets) versions.set(item.id, currentSequence);
+    try {
+      const response = await request('/__nodevision/state'); const state = await response.json();
+      if (currentEpoch !== epoch) return;
+      for (const item of targets) { if (versions.get(item.id) !== currentSequence) continue; const el = node(item.id); if (el && typeof state[item.variable] === 'boolean') el.textContent = state[item.variable] ? (el.getAttribute('data-nv-iot-true') ?? 'ON') : (el.getAttribute('data-nv-iot-false') ?? 'OFF'); else throw Error('Missing state'); }
+      form.hidden = true; enableButtons(!pending); message.textContent = '';
+    } catch (_) { if (currentEpoch === epoch) unavailable('Device connection or sign-in failed.', targets.filter(item => versions.get(item.id) === currentSequence)); }
+  }
+  form.addEventListener('submit', async event => { event.preventDefault(); try { authorization = 'Basic ' + btoa(user.value + ':' + pass.value); } catch (_) { unavailable('Credentials must be ASCII.'); return; } pass.value = ''; await refresh(); });
+  for (const id of buttons) { const el = node(id); if (!el) continue; el.type = 'button'; el.addEventListener('click', async () => {
+    if (pending || !authorization) return; pending = true; ++epoch; enableButtons(false);
+    try { await request('/__nodevision/action', {method:'POST', headers:{'X-Nodevision-Action':'1'}, body:new URLSearchParams({action:id})}); await refresh(); }
+    catch (_) { await refresh(); message.textContent = 'Action failed.'; }
+    finally { pending = false; enableButtons(Boolean(authorization)); }
+  }); }
+  enableButtons(false); refresh();
+  for (const item of displays) { const el = node(item.id); const value = Number(el?.getAttribute('data-nv-iot-interval') || 1000); setInterval(() => refresh([item]), Number.isInteger(value) && value >= 100 && value <= 600000 ? value : 1000); }
+})();
+</script>
+<!-- nv-fw-script end -->
+</body></html>)NV_PAGE";
+
+// @nodevision-iot-generated-v1 begin fe65cd22279389aaa6e5286c3cbde0afc287a0fdff35b3e93cb6e519b4df0acc
+// Generated by Nodevision from the validated Boolean graph.
+// HTTP Basic credentials are plaintext in this sketch and on an unencrypted network.
+static const char nv_fw_username[] = "wokwi";
+static const char nv_fw_password[] = "simulation-only";
+bool ledState = false;
+static uint16_t nv_fw_queue[4096];
+
+static bool nv_fw_dispatch(const String &action) {
+  unsigned head = 0, tail = 0;
+  if (action == "i5ab2fc54130d4a61bf9fdf8236526eed") {
+      if (tail >= 4096) return false; nv_fw_queue[tail++] = 0;
+  }
+  else return false;
+  unsigned steps = 0;
+  while (head < tail) {
+    if (++steps > 4096) return false;
+    switch (nv_fw_queue[head++]) {
+    case 0: {
+      if (tail >= 4096) return false; nv_fw_queue[tail++] = 1;
+      break;
+    }
+    case 1: {
+      bool next = !ledState;
+      if (ledState != next) {
+        ledState = next;
+      if (tail >= 4096) return false; nv_fw_queue[tail++] = 2;
+      }
+      break;
+    }
+    case 2: {
+      if (tail >= 4096) return false; nv_fw_queue[tail++] = 3;
+      break;
+    }
+    case 3: {
+      digitalWrite(5, ledState ? HIGH : LOW);
+      break;
+    }
+    case 4: {
+      break;
+    }
+    default: return false;
+    }
+  }
+  return true;
+}
+
+static bool nv_fw_authorized() {
+  if (server.authenticate(nv_fw_username, nv_fw_password)) return true;
+  server.send(403, "text/plain", "Forbidden");
+  return false;
+}
+
+static void nv_fw_state() {
+  if (!nv_fw_authorized()) return;
+  if (server.args() != 0) { server.send(400, "text/plain", "Invalid request"); return; }
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", String("{") + "\"i85729af2ba7a4dfd828c2d73507337bf\":" + String(ledState ? "true" : "false") + "}");
+}
+
+static void nv_fw_action() {
+  if (!nv_fw_authorized()) return;
+  if (server.header("X-Nodevision-Action") != "1" || server.args() != 1 || !server.hasArg("action")) { server.send(400, "text/plain", "Invalid request"); return; }
+  const String action = server.arg("action");
+  if (!(action == "i5ab2fc54130d4a61bf9fdf8236526eed")) { server.send(404, "text/plain", "Unknown action"); return; }
+  if (!nv_fw_dispatch(action)) { server.send(500, "text/plain", "Event limit exceeded"); return; }
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
+static void nv_fw_begin() {
+  static const char *headers[] = { "X-Nodevision-Action" };
+  server.collectHeaders(headers, 1);
+  server.on("/__nodevision/state", HTTP_GET, nv_fw_state);
+  server.on("/__nodevision/action", HTTP_POST, nv_fw_action);
+  digitalWrite(5, LOW);
+}
+// @nodevision-iot-generated-v1 end
+void setup() {
+    Serial.begin(9600);
+
+    pinMode(5, OUTPUT);
+
+    Serial.print("Connecting to WiFi");
+    WiFi.begin("Wokwi-GUEST", "", 6);
+
+    while (WiFi.status() != WL_CONNECTED) {
+        delay(100);
+        Serial.print(".");
+    }
+
+    Serial.println(" Connected!");
+
+  server.on("/", []() { server.send(200, "text/html", devicePage); });
+  server.begin();
+
+  // @nv-fw-hook begin
+  nv_fw_begin();
+  // @nv-fw-hook end
+}
+
+void loop() {
+    
+    delay(100);
+
+  server.handleClient();
+}
+// @nodevision-iot-v2 eyJ2ZXJzaW9uIjoyLCJib2FyZCI6ImVzcDMyLWRldi1tb2R1bGUiLCJwaW5zIjpbeyJuYW1lIjoiTEVEIiwiZ3BpbyI6NSwiZGlyZWN0aW9uIjoib3V0cHV0In1dLCJ2YXJpYWJsZXMiOlt7ImlkIjoiaTg1NzI5YWYyYmE3YTRkZmQ4MjhjMmQ3MzUwNzMzN2JmIiwibmFtZSI6ImxlZFN0YXRlIiwiaW5pdGlhbCI6ZmFsc2UsImFjY2VzcyI6InJlYWQifV0sIndpZGdldHMiOlt7ImlkIjoiaWNiMzY2YjdjMWM0NjRiMzRhNTI0MTE3YWEyYTkyMjUzIiwidHlwZSI6ImRpc3BsYXkiLCJsYWJlbCI6IkxFRCBTdGF0dXMiLCJ2YXJpYWJsZSI6Imk4NTcyOWFmMmJhN2E0ZGZkODI4YzJkNzM1MDczMzdiZiJ9LHsiaWQiOiJpMTkzMWNiYmE5NzgwNDg4YTlmZDRmYjBjMWQ3ODljOTMiLCJ0eXBlIjoiZGlzcGxheSIsImxhYmVsIjoiTEVEIG1pcnJvciIsInZhcmlhYmxlIjoiaTg1NzI5YWYyYmE3YTRkZmQ4MjhjMmQ3MzUwNzMzN2JmIn0seyJpZCI6Imk1YWIyZmM1NDEzMGQ0YTYxYmY5ZmRmODIzNjUyNmVlZCIsInR5cGUiOiJidXR0b24iLCJsYWJlbCI6IlRvZ2dsZSBMRUQiLCJ2YXJpYWJsZSI6bnVsbH1dLCJibG9ja3MiOlt7ImlkIjoiYjAyOTU2ZDg2YWI2ZDQ2YmFhYmUxOTc2ZmEyNmFmYWY1IiwidHlwZSI6ImJ1dHRvbkNsaWNrZWQiLCJ4IjoxNzQsInkiOjcwLCJ2YXJpYWJsZSI6bnVsbCwicGluIjoiaTVhYjJmYzU0MTMwZDRhNjFiZjlmZGY4MjM2NTI2ZWVkIn0seyJpZCI6ImI0MTkwMzk1NWU5OGM0YWM0OTExYmM3N2JjZGQ2YjBiMiIsInR5cGUiOiJ0b2dnbGVCb29sZWFuIiwieCI6MjExLCJ5Ijo5NiwidmFyaWFibGUiOiJpODU3MjlhZjJiYTdhNGRmZDgyOGMyZDczNTA3MzM3YmYiLCJwaW4iOm51bGx9LHsiaWQiOiJiZjNiODM3NTQ2YzY4NGUxMjhmOWNiMGExY2UyYzk3NDciLCJ0eXBlIjoidmFyaWFibGVDaGFuZ2VkIiwieCI6MTc0LCJ5IjozMDAsInZhcmlhYmxlIjoiaTg1NzI5YWYyYmE3YTRkZmQ4MjhjMmQ3MzUwNzMzN2JmIiwicGluIjpudWxsfSx7ImlkIjoiYjE2NzdmMmJhMWM2NzRjM2I4MDk4Mzc3ZTdkNDdjNjNkIiwidHlwZSI6ImRpZ2l0YWxXcml0ZSIsIngiOjIxMSwieSI6MzI2LCJ2YXJpYWJsZSI6bnVsbCwicGluIjoiTEVEIn0seyJpZCI6ImJkNzkzYzY4MjEwNjM0NjM2YTBkYzAwZDlmYTVmZGNmOCIsInR5cGUiOiJyZWFkVmFyaWFibGUiLCJ4Ijo0MjAsInkiOjM1MiwidmFyaWFibGUiOiJpODU3MjlhZjJiYTdhNGRmZDgyOGMyZDczNTA3MzM3YmYiLCJwaW4iOm51bGx9XSwiY29ubmVjdGlvbnMiOlt7ImZyb20iOiJiMDI5NTZkODZhYjZkNDZiYWFiZTE5NzZmYTI2YWZhZjUiLCJmcm9tUG9ydCI6ImV4ZWMiLCJ0byI6ImI0MTkwMzk1NWU5OGM0YWM0OTExYmM3N2JjZGQ2YjBiMiIsInRvUG9ydCI6ImV4ZWMifSx7ImZyb20iOiJiZjNiODM3NTQ2YzY4NGUxMjhmOWNiMGExY2UyYzk3NDciLCJmcm9tUG9ydCI6ImV4ZWMiLCJ0byI6ImIxNjc3ZjJiYTFjNjc0YzNiODA5ODM3N2U3ZDQ3YzYzZCIsInRvUG9ydCI6ImV4ZWMifSx7ImZyb20iOiJiZDc5M2M2ODIxMDYzNDYzNmEwZGMwMGQ5ZmE1ZmRjZjgiLCJmcm9tUG9ydCI6InZhbHVlIiwidG8iOiJiMTY3N2YyYmExYzY3NGMzYjgwOTgzNzdlN2Q0N2M2M2QiLCJ0b1BvcnQiOiJ2YWx1ZSJ9XX0=

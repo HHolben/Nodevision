@@ -93,6 +93,11 @@ export async function createArduinoDocumentSession({ filePath, host, textarea, b
   const getContent = () => model.snapshot().text, save = target => performSave(target), saveCopy = target => performSave(target, true);
   const session = {
     filePath, save, saveCopy, isActive, isDirty:() => model.snapshot().dirty, isSaving:() => doc.saving, getContent,
+    replaceFromInspector(next) {
+      if (disposed || !ownsHost()) throw Error('The Arduino document is no longer open.');
+      if (doc.format.error) throw Error(doc.format.error);
+      return model.change(next, observed, null);
+    },
     formatError:() => doc.format.error, ownerCount:() => doc.owners.size,
     setLogic(logic) { doc.logics.set(token, logic); },
     getLogic() { return doc.logics.get(token) || [...doc.logics.values()].at(-1) || null; },

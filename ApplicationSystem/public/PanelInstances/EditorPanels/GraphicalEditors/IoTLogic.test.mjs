@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { connectionProblem, createIoTSimulator, logicDiagnostics, upgradeIoTDocument, validateLogicShape } from './IoTLogic.mjs';
+import { connectionProblem, createIoTSimulator, logicDiagnostics, upgradeIoTDocument, upgradeIoTTypedDocument, validateLogicShape } from './IoTLogic.mjs';
 import { readIoTDocument, writeIoTDocument } from './IoTDocument.mjs';
+import { recognizeArduinoProcedures } from './ArduinoProcedural.mjs';
+import { evaluateArduinoExpression, parseArduinoExpression } from './ArduinoExpressions.mjs';
+import { reconcileArduinoVariableEdits } from './ArduinoVariableEdits.mjs';
 
 const graph = () => ({ version:2, board:'esp32-dev-module', pins:[{ name:'statusLED', gpio:18, direction:'output' }],
   variables:[{ id:'v1', name:'ledEnabled', initial:false, access:'readwrite' }],
@@ -16,6 +19,39 @@ test('version 2 persists an incomplete or complete graph and preserves source', 
   const incomplete = graph(); incomplete.connections = []; assert.ok(logicDiagnostics(incomplete).length);
   assert.deepEqual(readIoTDocument(writeIoTDocument(source, incomplete)).model, incomplete);
   assert.equal(upgradeIoTDocument({ version:1, board:null, pins:[] }).version, 2);
+});
+
+test('typed metadata upgrades explicitly and preserves legacy Boolean IDs', () => {
+  const original=graph(), legacy=writeIoTDocument('// source\n',original);
+  assert.equal(writeIoTDocument(legacy,original),legacy);
+  const typed=upgradeIoTTypedDocument(original); typed.variables.push({id:'counter',name:'previousMillis',type:'uint32',initial:4294967295,access:'private'});
+  const source=writeIoTDocument(legacy,typed);assert.match(source,/@nodevision-iot-v3/);
+  assert.deepEqual(readIoTDocument(source).model,typed);assert.equal(typed.variables[0].id,original.variables[0].id);
+  const invalid=structuredClone(typed);invalid.variables[1].initial=4294967296;assert.throws(()=>validateLogicShape(invalid));
+  invalid.variables[1].initial=0;invalid.variables[1].access='readwrite';assert.doesNotThrow(()=>validateLogicShape(invalid));
+  const mismatch=structuredClone(typed);mismatch.blocks[0].variable='counter';assert.match(logicDiagnostics(mismatch).join(' '),/Boolean/);
+  const display=structuredClone(typed);display.variables[1].access='read';display.widgets.push({id:'numDisplay',type:'display',label:'Elapsed',variable:'counter'});assert.doesNotThrow(()=>validateLogicShape(display));assert.deepEqual(logicDiagnostics(display),[]);
+});
+
+test('numeric controls require explicit write access and enforce range and step', () => {
+  const model=upgradeIoTTypedDocument(graph());
+  model.variables.push({id:'interval',name:'blinkInterval',type:'uint32',initial:500,access:'readwrite'});
+  model.widgets.push({id:'slider',type:'slider',label:'Interval',variable:'interval',min:50,max:2000,step:50,units:'ms'});
+  const readOnly=structuredClone(model);readOnly.variables[1].access='read';assert.match(logicDiagnostics(readOnly).join(' '),/writable/);
+  const sim=createIoTSimulator(model);sim.start();sim.setNumeric('slider',250);assert.equal(sim.snapshot().values.interval,250);
+  for(const invalid of [-1,0,51,2001,1.5,NaN,4294967296]) assert.throws(()=>sim.setNumeric('slider',invalid),/range and step/);
+  assert.throws(()=>sim.setNumeric('unknown',500),/range and step/);sim.stop();assert.equal(sim.snapshot().values.interval,500);sim.dispose();
+});
+
+test('variable renames patch only recognized references and refuse unsupported uses or deletion', () => {
+  const model=upgradeIoTTypedDocument(graph());model.variables.push({id:'counter',name:'previousMillis',type:'uint32',initial:0,access:'private'});
+  const source=writeIoTDocument('void setup(){}\nvoid loop(){ if (ledEnabled) { previousMillis = millis(); } }\n',model);
+  const renamed=structuredClone(model);renamed.variables[1].name='lastTick';
+  const output=reconcileArduinoVariableEdits(source,model,renamed);
+  assert.match(output,/lastTick = millis\(\);/);assert.equal(readIoTDocument(output).model.variables[1].id,'counter');
+  const removed=structuredClone(model);removed.variables.pop();assert.throws(()=>reconcileArduinoVariableEdits(source,model,removed),/Remove procedural references/);
+  const opaque=source.replace('if (ledEnabled)', 'sensor(previousMillis); if (ledEnabled)');
+  assert.throws(()=>reconcileArduinoVariableEdits(opaque,model,renamed),/unsupported source/);
 });
 
 test('typed connection validation rejects incompatible and duplicate ports', () => {
@@ -88,4 +124,58 @@ test('feedback through variable change is stopped by the event limit', () => {
   model.blocks.push({ id:'toggle', type:'toggleBoolean', x:0, y:0, variable:'v1', pin:null });
   model.connections = [{ from:'b1', fromPort:'exec', to:'toggle', toPort:'exec' }, { from:'b1', fromPort:'value', to:'b2', toPort:'value' }, { from:'toggle', fromPort:'exec', to:'b2', toPort:'exec' }];
   const sim = createIoTSimulator(model); sim.start(); assert.throws(() => sim.set('v1', true), /event limit/); assert.equal(sim.snapshot().state, 'stopped'); sim.dispose();
+});
+
+test('webpage requests wait for the shared procedural runtime to service them', () => {
+  const model=graph();
+  model.widgets=[{id:'button1',type:'button',label:'Toggle',variable:null}];
+  model.blocks.push({id:'click',type:'buttonClicked',x:0,y:0,variable:null,pin:'button1'},{id:'toggle',type:'toggleBoolean',x:0,y:0,variable:'v1',pin:null});
+  model.connections.push({from:'click',fromPort:'exec',to:'toggle',toPort:'exec'});
+  const source='WebServer server(80); void setup(){ pinMode(18, OUTPUT); server.begin(); } void loop(){ delay(500); server.handleClient(); }';
+  const sim=createIoTSimulator(model,()=>{},{procedures:recognizeArduinoProcedures(source),autoSchedule:false});
+  sim.start(); sim.click('button1'); assert.equal(sim.snapshot().pendingRequests,1);
+  sim.advance(499); assert.equal(sim.snapshot().values.v1,false); assert.equal(sim.snapshot().pendingRequests,1);
+  sim.advance(1); assert.equal(sim.snapshot().values.v1,true); assert.equal(sim.snapshot().pins.statusLED,true);
+  assert.equal(sim.snapshot().procedural.gpio[18],true); assert.equal(sim.snapshot().pendingRequests,0);
+  sim.click('button1'); sim.advance(500); assert.equal(sim.snapshot().values.v1,false); assert.equal(sim.snapshot().pins.statusLED,false);
+  assert.equal(model.variables[0].initial,false); sim.dispose();
+});
+
+test('a blocking loop leaves webpage requests visibly pending', () => {
+  const model=graph(); model.widgets=[{id:'button1',type:'button',label:'Toggle',variable:null}];
+  model.blocks.push({id:'click',type:'buttonClicked',x:0,y:0,variable:null,pin:'button1'});
+  const source='WebServer server(80); void setup(){server.begin();} void loop(){while (true) {} server.handleClient();}';
+  const sim=createIoTSimulator(model,()=>{},{procedures:recognizeArduinoProcedures(source),autoSchedule:false});
+  sim.start(); sim.click('button1'); sim.advance(1000); assert.equal(sim.snapshot().pendingRequests,1); sim.dispose();
+});
+
+test('unsigned millis arithmetic follows ESP32 rollover and reports invalid division', () => {
+  const variables=[{id:'p',name:'previousMillis',type:'uint32'}];
+  const expression=parseArduinoExpression('(millis() - previousMillis) >= 32',0,variables);
+  const context={time:4294967312,variable:()=>4294967280,wifi:'WL_CONNECTED'};
+  assert.equal(evaluateArduinoExpression(expression,context),true);
+  assert.equal(evaluateArduinoExpression(parseArduinoExpression('millis() - previousMillis',0,variables),context),32);
+  assert.equal(evaluateArduinoExpression(parseArduinoExpression('4294967295UL * 4294967295UL'),context),1);
+  assert.throws(()=>evaluateArduinoExpression(parseArduinoExpression('7 / 0'),context),/Division by zero/);
+});
+
+test('procedural Boolean and unsigned globals share event state and nonblocking timing', () => {
+  const model=upgradeIoTTypedDocument(graph());model.pins=[{name:'statusLED',gpio:18,direction:'output'}];
+  model.variables=[{id:'v1',name:'blinkEnabled',type:'bool',initial:false,access:'read'},
+    {id:'led',name:'ledState',type:'bool',initial:false,access:'read'},
+    {id:'was',name:'wasEnabled',type:'bool',initial:false,access:'private'},
+    {id:'prev',name:'previousMillis',type:'uint32',initial:0,access:'private'},
+    {id:'interval',name:'blinkInterval',type:'uint32',initial:500,access:'private'}];
+  model.widgets=[{id:'button1',type:'button',label:'Toggle',variable:null},{id:'display',type:'display',label:'LED',variable:'led'}];
+  model.blocks=[{id:'click',type:'buttonClicked',x:0,y:0,variable:null,pin:'button1'},{id:'toggle',type:'toggleBoolean',x:0,y:0,variable:'v1',pin:null}];
+  model.connections=[{from:'click',fromPort:'exec',to:'toggle',toPort:'exec'}];
+  const source='WebServer server(80); void setup(){pinMode(18, OUTPUT); server.begin();} void loop(){server.handleClient(); if (blinkEnabled) { if (!wasEnabled) { previousMillis = millis(); wasEnabled = true; } if ((millis() - previousMillis) >= blinkInterval) { previousMillis = millis(); ledState = !ledState; digitalWrite(18, ledState); } } else { ledState = false; digitalWrite(18, LOW); previousMillis = millis(); wasEnabled = false; }}';
+  const procedures=recognizeArduinoProcedures(source,{variables:model.variables});assert.deepEqual(procedures.errors,[]);
+  assert.equal(procedures.functions.loop.statements[1].type,'if');
+  const sim=createIoTSimulator(model,()=>{},{procedures,autoSchedule:false});
+  sim.start();sim.advance(100);sim.click('button1');sim.advance(0);assert.equal(sim.snapshot().values.v1,true);assert.equal(sim.snapshot().pins.statusLED,false);
+  sim.advance(499);assert.equal(sim.snapshot().pins.statusLED,false);sim.advance(1);assert.equal(sim.snapshot().pins.statusLED,true);sim.advance(500);assert.equal(sim.snapshot().pins.statusLED,false);sim.advance(500);assert.equal(sim.snapshot().pins.statusLED,true);
+  sim.advance(150);sim.click('button1');sim.advance(0);assert.equal(sim.snapshot().pins.statusLED,false);assert.equal(sim.snapshot().values.led,false);
+  sim.advance(750);sim.advance(500);sim.click('button1');sim.advance(0);assert.equal(sim.snapshot().pins.statusLED,false);sim.advance(499);assert.equal(sim.snapshot().pins.statusLED,false);sim.advance(1);assert.equal(sim.snapshot().pins.statusLED,true);
+  sim.stop();assert.equal(sim.snapshot().values.v1,false);assert.equal(sim.snapshot().values.prev,0);sim.dispose();
 });

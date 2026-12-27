@@ -32,7 +32,8 @@ export async function setupPanel(panel, instanceVars = {}) {
     window.addEventListener("nv-waveform-layers-provider-changed", ready);
     window.addEventListener("nv-html-layers-provider-changed", ready);
     window.addEventListener("activePanelChanged", ready);
-    panel.__nvCleanupLayersPanel = () => { window.removeEventListener("nv-svg-layers-provider-changed", ready); window.removeEventListener("nv-svg-editor-context-ready", ready); window.removeEventListener("nv-midi-layers-provider-changed", ready); window.removeEventListener("nv-waveform-layers-provider-changed", ready); window.removeEventListener("nv-html-layers-provider-changed", ready); window.removeEventListener("activePanelChanged", ready); };
+    window.addEventListener("nv-arduino-context-changed", ready);
+    panel.__nvCleanupLayersPanel = () => { window.removeEventListener("nv-svg-layers-provider-changed", ready); window.removeEventListener("nv-svg-editor-context-ready", ready); window.removeEventListener("nv-midi-layers-provider-changed", ready); window.removeEventListener("nv-waveform-layers-provider-changed", ready); window.removeEventListener("nv-html-layers-provider-changed", ready); window.removeEventListener("activePanelChanged", ready); window.removeEventListener("nv-arduino-context-changed", ready); };
     return;
   }
 
@@ -42,7 +43,7 @@ export async function setupPanel(panel, instanceVars = {}) {
   const preferredContext = typeof instanceVars.preferredContext === "string"
     ? instanceVars.preferredContext.trim().toLowerCase()
     : "";
-  let activeProvider = providers.find(provider => provider.id === 'waveform') || providers.find(provider => provider.id === 'midi') || (getActiveSvgLayersContext() && providers.find(provider => provider.id === "svg")) || providers.find((provider) => provider.id === preferredProviderId)
+  let activeProvider = providers.find(provider => provider.id === 'arduino') || providers.find(provider => provider.id === 'waveform') || providers.find(provider => provider.id === 'midi') || (getActiveSvgLayersContext() && providers.find(provider => provider.id === "svg")) || providers.find((provider) => provider.id === preferredProviderId)
     || providers.find((provider) => provider.id === preferredContext)
     || providers[0];
   let teardown = null;
@@ -132,7 +133,8 @@ export async function setupPanel(panel, instanceVars = {}) {
   const boundMidiContext = window.MIDILayersContext;
   const boundWaveformContext = activeWaveformProvider();
   const boundHtmlContext = window.HTMLLayersContext;
-  const onProviderChanged = () => { if (panel.isConnected && (getActiveSvgLayersContext() !== boundSvgContext || window.MIDILayersContext !== boundMidiContext || activeWaveformProvider() !== boundWaveformContext || window.HTMLLayersContext !== boundHtmlContext)) setupPanel(panel, instanceVars); };
+  const boundArduinoContext = window.NodevisionIoTContext;
+  const onProviderChanged = () => { if (panel.isConnected && (getActiveSvgLayersContext() !== boundSvgContext || window.MIDILayersContext !== boundMidiContext || activeWaveformProvider() !== boundWaveformContext || window.HTMLLayersContext !== boundHtmlContext || window.NodevisionIoTContext !== boundArduinoContext)) setupPanel(panel, instanceVars); };
   const onActivation = () => queueMicrotask(onProviderChanged);
   window.addEventListener("activePanelChanged", onActivation);
   window.addEventListener("nv-svg-layers-provider-changed", onProviderChanged);
@@ -140,6 +142,7 @@ export async function setupPanel(panel, instanceVars = {}) {
   window.addEventListener("nv-midi-layers-provider-changed", onProviderChanged);
   window.addEventListener("nv-waveform-layers-provider-changed", onProviderChanged);
   window.addEventListener("nv-html-layers-provider-changed", onProviderChanged);
+  window.addEventListener("nv-arduino-context-changed", onProviderChanged);
   panel.__nvCleanupLayersPanel = () => {
     window.removeEventListener("activePanelChanged", onActivation);
     window.removeEventListener("nv-svg-layers-provider-changed", onProviderChanged);
@@ -147,6 +150,7 @@ export async function setupPanel(panel, instanceVars = {}) {
     window.removeEventListener("nv-midi-layers-provider-changed", onProviderChanged);
     window.removeEventListener("nv-waveform-layers-provider-changed", onProviderChanged);
     window.removeEventListener("nv-html-layers-provider-changed", onProviderChanged);
+    window.removeEventListener("nv-arduino-context-changed", onProviderChanged);
     if (typeof teardown === "function") teardown();
   };
 }

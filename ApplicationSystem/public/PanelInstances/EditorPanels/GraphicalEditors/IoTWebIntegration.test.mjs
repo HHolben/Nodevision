@@ -102,3 +102,39 @@ test('the standalone generator validates GPIO configuration before emitting C++'
   const invalid = model(); invalid.pins[0].gpio = '5); unsafe()';
   assert.throws(() => generateIoTWebController(invalid, { server:'server', ...credentials }), /Invalid pin/);
 });
+
+test('numeric firmware endpoint enforces authorization, exact arguments, bounds and step', t => {
+  if (spawnSync('g++',['--version']).error?.code==='ENOENT') return t.skip('g++ unavailable');
+  const typed={...model(),version:3,variables:model().variables.map(v=>({...v,type:'bool'})),widgets:model().widgets.slice()};
+  typed.variables.push({id:'interval',name:'blinkInterval',type:'uint32',initial:500,access:'readwrite'});
+  typed.widgets.push({id:'slider',type:'slider',label:'Interval',variable:'interval',min:50,max:2000,step:50,units:'ms'});
+  const code=generateIoTWebController(typed,{server:'server',...credentials});
+  const dir=mkdtempSync(join(tmpdir(),'nv-numeric-fw-'));
+  try {
+    const stub=`#include <string>\n#include <map>\n#include <cstdint>\n#include <cstdio>\n#define OUTPUT 1\n#define HIGH 1\n#define LOW 0\n#define HTTP_GET 0\n#define HTTP_POST 1\nstruct String:std::string { using std::string::string; String(const std::string&s):std::string(s){} String(unsigned long n):std::string(std::to_string(n)){} };\ninline String operator+(const String&a,const String&b){return String(static_cast<const std::string&>(a)+static_cast<const std::string&>(b));}\nvoid digitalWrite(int,int){} void pinMode(int,int){}\nstruct Server { bool auth=true, headerOk=true; int status=0; String reply; std::map<std::string,String> params; bool authenticate(const char*,const char*){return auth;} int args(){return params.size();} bool hasArg(const char*n){return params.count(n);} String arg(const char*n){return params.at(n);} String header(const char*){return headerOk?"1":"bad";} void sendHeader(const char*,const char*){} void send(int s,const char*,const String&r){status=s;reply=r;} void collectHeaders(const char**,int){} template<class F> void on(const char*,int,F){} } server;\n`;
+    const main=`\nint main(){server.params={{"control","slider"},{"value","500"}};server.auth=false;nv_fw_value();if(server.status!=403||blinkInterval!=500)return 1;server.auth=true;server.headerOk=false;nv_fw_value();if(server.status!=400)return 2;server.headerOk=true;for(auto s:{"-1","51","2001","4294967296","abc",""}){server.params["value"]=s;nv_fw_value();if(server.status!=400||blinkInterval!=500)return 3;}server.params["value"]="250";nv_fw_value();if(server.status!=200||blinkInterval!=250)return 4;server.params["control"]="unknown";nv_fw_value();if(server.status!=404||blinkInterval!=250)return 5;server.params.clear();nv_fw_state();if(server.status!=200||server.reply.find("\\\"interval\\\":250")==String::npos)return 6;return 0;}\n`;
+    writeFileSync(join(dir,'test.cpp'),stub+code+main);
+    const build=spawnSync('g++',['-std=c++17',join(dir,'test.cpp'),'-o',join(dir,'test')],{encoding:'utf8'});
+    assert.equal(build.status,0,build.stderr);assert.equal(spawnSync(join(dir,'test')).status,0);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('typed procedural variables and conditional GPIO writes integrate without allowing ambiguous conflicts', async () => {
+  const typed={...model(),version:3,
+    variables:[{id:'enabled',name:'blinkEnabled',type:'bool',initial:false,access:'read'},
+      {id:'led',name:'ledState',type:'bool',initial:false,access:'read'},
+      {id:'prev',name:'previousMillis',type:'uint32',initial:0,access:'private'},
+      {id:'interval',name:'blinkInterval',type:'uint32',initial:500,access:'private'}],
+    widgets:[{id:'button1',type:'button',label:'Toggle LED',variable:null},{id:'display1',type:'display',label:'LED Status',variable:'led'},{id:'display2',type:'display',label:'Enabled',variable:'enabled'}],
+    blocks:[{id:'event',type:'buttonClicked',x:0,y:0,variable:null,pin:'button1'},{id:'toggle',type:'toggleBoolean',x:0,y:0,variable:'enabled',pin:null}],
+    connections:[{from:'event',fromPort:'exec',to:'toggle',toPort:'exec'}]};
+  const condition='if (blinkEnabled) { if ((millis() - previousMillis) >= blinkInterval) { previousMillis = millis(); ledState = !ledState; digitalWrite(5, ledState); } } else { ledState = false; digitalWrite(5, LOW); previousMillis = millis(); }';
+  let source=fixture().replace('digitalWrite(5, HIGH);',condition);const lastDelay=source.lastIndexOf('delay(100);');source=source.slice(0,lastDelay)+source.slice(lastDelay+'delay(100);'.length);
+  source=writeIoTDocument(source,typed);
+  const generated=await prepareIoTWebGeneration(source,typed,credentials,digest);
+  assert.match(generated,/unsigned long previousMillis = 0UL;/);assert.match(generated,/unsigned long blinkInterval = 500UL;/);
+  assert.ok(generated.includes(condition));assert.equal(await prepareIoTWebGeneration(generated,typed,credentials,digest),generated);
+  await assert.rejects(()=>prepareIoTWebGeneration(source.replace('server.handleClient();','Serial.print(blinkEnabled); server.handleClient();'),typed,credentials,digest),/conflicts with handwritten source/);
+  const changed=structuredClone(typed);changed.blocks.push({id:'change',type:'variableChanged',x:0,y:0,variable:'led',pin:null});
+  await assert.rejects(()=>prepareIoTWebGeneration(writeIoTDocument(source,changed),changed,credentials,digest),/Variable Changed event/);
+});

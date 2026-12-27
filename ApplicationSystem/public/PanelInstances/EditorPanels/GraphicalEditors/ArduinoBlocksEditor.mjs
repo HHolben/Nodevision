@@ -12,9 +12,9 @@ import {
 
 const METADATA_TOKEN = "@nodevision-arduino-blocks";
 const BLOCKLY_SCRIPT_URLS = [
-  "https://unpkg.com/blockly/blockly_compressed.js",
-  "https://unpkg.com/blockly/blocks_compressed.js",
-  "https://unpkg.com/blockly/msg/en.js",
+  "/vendor/blockly/blockly_compressed.js",
+  "/vendor/blockly/blocks_compressed.js",
+  "/vendor/blockly/msg/en.js",
 ];
 
 const CATEGORY_ACTIONS = {
@@ -180,7 +180,7 @@ function loadScript(src) {
   });
 }
 
-async function loadBlockly() {
+export async function loadBlockly() {
   if (hasLoadedBlocklyCore()) return window.Blockly;
   if (!blocklyLoadPromise) {
     removeStaleBlocklyScripts();

@@ -47,6 +47,8 @@ function lex(source) {
   if (/\\\r?\n/.test(source)) warnings.push('C++ line splicing is not analyzed; resource editing is disabled.');
   return { tokens, warnings, conditional, comments, directives };
 }
+// Shared non-executing tokenization for source-backed Arduino projections.
+export const lexArduinoSource = lex;
 const val = (tokens, i) => ['id', 'punct'].includes(tokens[i]?.type) ? tokens[i].value : undefined;
 function closing(tokens, start) {
   const pairs = { '(':')', '[':']', '{':'}' }, stack = [];
@@ -226,7 +228,7 @@ export function insertArduinoWebpage(source, { name = 'devicePage', route = '/',
   if (!wifi.length && network === 'existing') throw Error('No existing WiFi.begin call was recognized. Configure networking first or explicitly select Wokwi development networking.');
   if (wifi.length && network === 'wokwi') throw Error('Wi-Fi initialization already exists; choose the existing network configuration.');
   const setup = functions.get('setup'), loop = functions.get('loop');
-  if (existing && existing.start > setup.start) throw Error('The existing web server is declared after setup; integrate the page manually.');
+  if (existing && existing.start > Math.min(setup.start,loop.start)) throw Error('The existing web server is declared after an Arduino entry point; integrate the page manually.');
   if (t.some(token => token.type === 'id' && token.value === 'return' && token.start >= setup.open && token.start < setup.close)) throw Error('A return in setup may bypass server initialization; integrate the page manually.');
   function topLevelIn(fn, index) {
     const position = t[index].start;
@@ -263,7 +265,7 @@ export function insertArduinoWebpage(source, { name = 'devicePage', route = '/',
   const setupText = `${nl}${!wifi.length ? `  WiFi.begin("Wokwi-GUEST", "", 6);${nl}` : ''}  ${server}.on("${route}", []() { ${server}.send(200, "text/html", ${name}); });${nl}${beginExists ? '' : `  ${server}.begin();${nl}`}`;
   const loopText = handleExists ? '' : `${nl}  ${server}.handleClient();${nl}`;
   const registrationAt = beginExists ? t[calls(server, 'begin')[0]].start : setup.close;
-  const edits = [{ at:0, text:headers, order:1 }, { at:setup.start, text:globals, order:0 }, { at:registrationAt, text:setupText, order:0 }, { at:loop.close, text:loopText, order:0 }].sort((a, b) => b.at - a.at || a.order - b.order);
+  const edits = [{ at:0, text:headers, order:1 }, { at:Math.min(setup.start,loop.start), text:globals, order:0 }, { at:registrationAt, text:setupText, order:0 }, { at:loop.close, text:loopText, order:0 }].sort((a, b) => b.at - a.at || a.order - b.order);
   let result = source;
   for (const edit of edits) result = result.slice(0, edit.at) + edit.text + result.slice(edit.at);
   return result;
@@ -271,7 +273,7 @@ export function insertArduinoWebpage(source, { name = 'devicePage', route = '/',
 
 // Identify only direct, literal GPIO calls and simple setup/server integration.
 // Ambiguous calls are rejected rather than guessed at or silently rewritten.
-export function inspectArduinoWebController(source, model, server) {
+export function inspectArduinoWebController(source, model, server, procedural = {references:[],writes:[]}) {
   const parsed = lex(source), t = parsed.tokens;
   if (parsed.conditional || parsed.warnings.length || parsed.directives.some(line => /^\s*#\s*(?!include\b|pragma\b)\w+/.test(line))) throw Error('Conditional compilation, macros or malformed source prevent safe firmware integration.');
   const functions = new Map(); let depth = 0;
@@ -289,10 +291,11 @@ export function inspectArduinoWebController(source, model, server) {
   const setup = functions.get('setup'), loop = functions.get('loop');
   if (t.some(token => token.type === 'id' && token.value === 'return' && token.start >= setup.open && token.start < setup.close)) throw Error('A return in setup may bypass the generated controller.');
   const declarations = t.filter((token, i) => token.type === 'id' && token.value === 'WebServer' && val(t, i + 1) === server);
-  if (declarations.length !== 1 || declarations[0].start > setup.start) throw Error('A single compatible WebServer declaration before setup is required.');
+  if (declarations.length !== 1 || declarations[0].start > Math.min(setup.start,loop.start)) throw Error('A single compatible WebServer declaration before the Arduino entry points is required.');
   if (t.some(token => token.type === 'id' && token.value.startsWith('nv_fw_'))) throw Error('The sketch already uses a reserved nv_fw_ identifier.');
-  for (const variable of model.variables) if (t.some(token => token.type === 'id' && token.value === variable.name)) throw Error(`The firmware variable ${variable.name} conflicts with handwritten source.`);
+  for (const variable of model.variables) if (t.some(token => token.type === 'id' && token.value === variable.name && !procedural.references.some(ref=>ref.id===variable.id && ref.start===token.start && ref.end===token.end))) throw Error(`The firmware variable ${variable.name} conflicts with handwritten source.`);
   const outputPins = new Set(model.pins.filter(pin => pin.direction === 'output').map(pin => pin.gpio));
+  const graphOutputPins = new Set(model.blocks.filter(block=>block.type==='digitalWrite').map(block=>model.pins.find(pin=>pin.name===block.pin)?.gpio));
   const conflicts = [], configured = new Set(), serverCalls = { begin:[], handleClient:[] };
   const directIn = (fn, index) => {
     const position = t[index].start;
@@ -331,12 +334,14 @@ export function inspectArduinoWebController(source, model, server) {
       configured.add(pin);
     } else {
       const simple = ['HIGH','LOW'].includes(value) && val(t, end + 1) === ';' && ['{','}',';'].includes(val(t, i - 1));
-      conflicts.push({ pin, start:t[i].start, end:t[end + 1]?.end || t[end]?.end, text:source.slice(t[i].start, t[end + 1]?.end || t[end]?.end), removable:simple });
+      const finish=t[end + 1]?.end || t[end]?.end;
+      const supported=!graphOutputPins.has(pin) && procedural.writes.some(write=>write.pin===pin && write.start===t[i].start && write.end===finish);
+      if (!supported) conflicts.push({ pin, start:t[i].start, end:finish, text:source.slice(t[i].start,finish), removable:simple });
     }
   }
   for (const [method, fn] of [['begin', setup], ['handleClient', loop]]) {
     const calls = serverCalls[method];
     if (calls.length !== 1 || !directIn(fn, calls[0]) || val(t, calls[0] + 4) !== ')' || val(t, calls[0] + 5) !== ';') throw Error(`A single unconditional ${server}.${method}() call is required in ${method === 'begin' ? 'setup' : 'loop'}.`);
   }
-  return { setup, conflicts, configured:[...configured] };
+  return { setup, loop, conflicts, configured:[...configured] };
 }

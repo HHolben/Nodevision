@@ -1,6 +1,8 @@
 [
   {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Run IoT Simulation","callbackKey":"iotRun","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
   {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Pause IoT Simulation","callbackKey":"iotPause","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Resume IoT Simulation","callbackKey":"iotRun","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Step IoT Instruction","callbackKey":"iotStep","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
   {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Stop IoT Simulation","callbackKey":"iotStop","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
   {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Reset IoT Simulation","callbackKey":"iotReset","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
   {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Preview Web Page","callbackKey":"iotPreview","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},

@@ -92,7 +92,7 @@ export function createHtmlCanonicalDocument(document, serialize, prefix) {
     if (operation.type === 'text' && node.nodeType === 3 && isCanonicalHtmlText(operation.value)) {
       before = node.data; write = value => { node.data = value; };
     } else if ((operation.type === 'title' || (operation.type === 'attribute' && (['aria-label', 'alt', 'style', 'id', 'data-nv-iot-widget', 'data-nv-iot-true', 'data-nv-iot-false', 'data-nv-iot-interval'].includes(operation.name) ||
-        (node.localName === 'img' && ['src', 'srcset', 'width', 'height'].includes(operation.name))))) &&
+        (node.localName === 'img' && ['src', 'srcset', 'width', 'height'].includes(operation.name)) || (node.localName === 'input' && (operation.name==='type' && ['number','range'].includes(operation.value) || ['min','max','step','value'].includes(operation.name) && /^(?:0|[1-9][0-9]{0,9})$/.test(operation.value || '')))))) &&
         node.nodeType === 1 && (operation.value === null || isCanonicalHtmlText(operation.value))) {
       const name = operation.type === 'title' ? 'title' : operation.name;
       before = node.getAttribute(name);

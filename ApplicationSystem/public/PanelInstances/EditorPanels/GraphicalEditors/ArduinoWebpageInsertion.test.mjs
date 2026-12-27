@@ -40,6 +40,12 @@ test('Wokwi networking is opt-in and inserted after headers on a bare sketch', (
   assert.throws(() => insertArduinoWebpage(sketch, { network:'wokwi' }), /already exists/);
 });
 
+test('server declarations precede loop even when loop comes before setup', () => {
+  const out=insertArduinoWebpage('void loop() {}\nvoid setup() {}\n',{network:'wokwi'});
+  assert.ok(out.indexOf('WebServer server(80);')<out.indexOf('void loop()'));
+  assert.ok(out.indexOf('const char devicePage')<out.indexOf('void loop()'));
+});
+
 test('the handwritten Wi-Fi acceptance sketch acquires a page without replacing its statements', () => {
   const input = readFileSync(new URL('../../../../../scripts/fixtures/arduino-acceptance/WiFiConnection/WiFiConnection.ino', import.meta.url), 'utf8');
   const out = insertArduinoWebpage(input, { name:'ledPage', route:'/led', title:'LED Control' });

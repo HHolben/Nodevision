@@ -5,7 +5,7 @@ import { createHtmlControlledProjection } from './HTMLeditorComponents/HtmlContr
 import { DEFAULT_IOT_PAGE, readIoTPage, writeIoTPage } from './IoTPageSource.mjs';
 import { recognizeArduinoWebpages, writeArduinoWebpage } from './ArduinoWebResources.mjs';
 import { readIoTDocument, writeIoTDocument } from './IoTDocument.mjs';
-import { upgradeIoTDocument } from './IoTLogic.mjs';
+import { upgradeIoTDocument, upgradeIoTTypedDocument, validateLogicShape } from './IoTLogic.mjs';
 import { randomId } from '/utils/randomId.mjs';
 
 export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph, hideWhenEmpty = false }) {
@@ -35,13 +35,17 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   const propFalse = document.createElement('input'); propFalse.setAttribute('aria-label', 'Boolean false text');
   const propInterval = document.createElement('input'); propInterval.setAttribute('aria-label', 'Update interval milliseconds'); propInterval.type = 'number'; propInterval.min = '100'; propInterval.max = '600000';
   const propStyle = document.createElement('input'); propStyle.setAttribute('aria-label', 'Selected element styling'); propStyle.placeholder = 'font-weight: bold';
+  const propMin=document.createElement('input'),propMax=document.createElement('input'),propStep=document.createElement('input'),propUnits=document.createElement('input');
+  for(const [input,label] of [[propMin,'Minimum value'],[propMax,'Maximum value'],[propStep,'Step size'],[propUnits,'Units']]) { input.setAttribute('aria-label',label);input.placeholder=label; }
   const applyProperties = document.createElement('button'); applyProperties.type = 'button'; applyProperties.textContent = 'Apply element properties'; applyProperties.disabled = true;
   setText.disabled = setTitle.disabled = removeElement.disabled = true;
-  selection.append(selectedName, selectedText, setText, titleInput, setTitle, propId, propLabel, propTrue, propFalse, propInterval, propStyle, applyProperties, removeElement);
+  selection.append(selectedName, selectedText, setText, titleInput, setTitle, propId, propLabel, propTrue, propFalse, propInterval, propMin, propMax, propStep, propUnits, propStyle, applyProperties, removeElement);
   const componentLabel = document.createElement('input'); componentLabel.placeholder = 'LED'; componentLabel.setAttribute('aria-label', 'Component label');
   const componentId = document.createElement('input'); componentId.placeholder = 'toggleButton'; componentId.setAttribute('aria-label', 'Element ID');
   const addButton = document.createElement('button'); addButton.type = 'button'; addButton.textContent = 'Add button';
   const addDisplay = document.createElement('button'); addDisplay.type = 'button'; addDisplay.textContent = 'Add variable display';
+  const addNumber=document.createElement('button');addNumber.type='button';addNumber.textContent='Add number input';
+  const addSlider=document.createElement('button');addSlider.type='button';addSlider.textContent='Add slider';
   const addToggle = document.createElement('button'); addToggle.type = 'button'; addToggle.textContent = 'Add toggle switch';
   const addStatus = document.createElement('button'); addStatus.type = 'button'; addStatus.textContent = 'Add status indicator';
   const components = document.createElement('div'); components.setAttribute('aria-label', 'Webpage components');
@@ -50,14 +54,14 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   const simulated = document.createElement('div'); simulated.setAttribute('aria-label', 'Interactive simulated webpage'); simulated.hidden = true;
   const status = document.createElement('div'); status.setAttribute('role', 'status');
   const preview = document.createElement('div'); preview.style.cssText = 'height:240px;min-height:200px';
-  section.append(title, note, pageSelector, designMode, previewMode, create, label, heading, paragraph, container, selection, componentLabel, componentId, addButton, addDisplay, addToggle, addStatus, components, simulated, status, preview);
+  section.append(title, note, pageSelector, designMode, previewMode, create, label, heading, paragraph, container, selection, componentLabel, componentId, addButton, addDisplay, addNumber, addSlider, addToggle, addStatus, components, simulated, status, preview);
   before.before(section);
   let disposed = false, generation = 0, current = null, projection = null, requestedPage = null;
   let selectedPage = '', availablePages = [], selectedId = null, selectedTextId = null;
   let mode = 'design', simSnapshot = null, simModel = null, simRuntime = null;
   function showMode() {
     const editing = mode === 'design';
-    for (const node of [pageSelector, create, label, heading, paragraph, container, selection, componentLabel, componentId, addButton, addDisplay, addToggle, addStatus, components]) node.hidden = !editing;
+    for (const node of [pageSelector, create, label, heading, paragraph, container, selection, componentLabel, componentId, addButton, addDisplay, addNumber, addSlider, addToggle, addStatus, components]) node.hidden = !editing;
     simulated.hidden = editing;
     designMode.setAttribute('aria-pressed', String(editing)); previewMode.setAttribute('aria-pressed', String(!editing));
     renderSimulation();
@@ -70,17 +74,18 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       const projected = [...surface.root().querySelectorAll('[data-nv-iot-widget]')];
       for (const widget of simModel?.widgets || []) {
         const matches = projected.filter(node => node.getAttribute('data-nv-iot-widget') === widget.id);
-        if (matches.length !== 1) { if (['button','display'].includes(widget.type)) status.textContent = `${widget.label}: webpage element is missing or duplicated.`; continue; }
+        if (matches.length !== 1) { if (['button','display','numberInput','slider'].includes(widget.type)) status.textContent = `${widget.label}: webpage element is missing or duplicated.`; continue; }
         const node = matches[0];
         if (widget.type === 'button' && node.localName === 'button') node.disabled = mode !== 'design' && simSnapshot?.state !== 'running';
-        if (widget.type === 'display' && node.localName === 'span' && simSnapshot) node.textContent = simSnapshot.values[widget.variable] ? (node.getAttribute('data-nv-iot-true') ?? 'ON') : (node.getAttribute('data-nv-iot-false') ?? 'OFF');
+        if (widget.type === 'display' && node.localName === 'span' && simSnapshot) { const value=simSnapshot.values[widget.variable];node.textContent=typeof value==='number'?String(value):value?(node.getAttribute('data-nv-iot-true') ?? 'ON'):(node.getAttribute('data-nv-iot-false') ?? 'OFF'); }
+        if (['numberInput','slider'].includes(widget.type) && node.localName==='input') { node.disabled=mode!=='design' && simSnapshot?.state!=='running';if(simSnapshot && surface.document().activeElement!==node && Number.isInteger(simSnapshot.values[widget.variable])) node.value=String(simSnapshot.values[widget.variable]); }
       }
     }
     simulated.replaceChildren();
     const heading = document.createElement('strong'); heading.textContent = 'Simulated device interface'; simulated.append(heading);
     if (!simSnapshot || !simModel) { const note = document.createElement('p'); note.textContent = 'Start simulation in the Logic editor to use these controls.'; simulated.append(note); return; }
     for (const widget of simModel.widgets) {
-      if (widget.type === 'button') continue;
+      if (['button','numberInput','slider'].includes(widget.type)) continue;
       const value = simSnapshot.values[widget.variable];
       if (widget.type === 'toggle') {
         const label = document.createElement('label'); label.textContent = widget.label + ' ';
@@ -88,7 +93,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
         input.addEventListener('change', () => { try { simRuntime.set(widget.variable, input.checked); } catch (error) { status.textContent = error.message; } });
         label.append(input); simulated.append(label);
       } else {
-        const item = document.createElement('div'); item.textContent = `${widget.label}: ${value ? 'ON ●' : 'OFF ○'}`; simulated.append(item);
+        const item = document.createElement('div'); item.textContent = `${widget.label}: ${typeof value==='number'?String(value):value?'ON ●':'OFF ○'}`; simulated.append(item);
       }
     }
   }
@@ -98,6 +103,8 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
     surface.root().contentEditable = 'false';
     surface.listen(surface.document(), 'click', event => { if (event.target?.closest?.('a, area')) event.preventDefault(); }, true);
     surface.listen(surface.document(), 'submit', event => event.preventDefault(), true);
+    surface.listen(surface.root(),'keydown',event=>{if(mode!=='design' && event.key==='Enter' && event.target?.matches?.('input[type="number"][data-nv-iot-widget]')) {event.preventDefault();event.target.blur();}},true);
+    surface.listen(surface.root(),'change',event=>{if(mode==='design' || simSnapshot?.state!=='running')return;const node=event.target?.closest?.('input[data-nv-iot-widget]');if(!node)return;const id=node.getAttribute('data-nv-iot-widget');try { const raw=node.value;if(!/^(?:0|[1-9][0-9]{0,9})$/.test(raw))throw Error('Enter an unsigned integer.');simRuntime.setNumeric(id,Number(raw)); } catch(error) {status.textContent=error.message;const widget=simModel?.widgets.find(item=>item.id===id);if(widget && simSnapshot)node.value=String(simSnapshot.values[widget.variable]);renderSimulation();} },true);
     surface.listen(surface.root(), 'click', event => {
       if (mode !== 'design') {
         const node = event.target?.closest?.('button[data-nv-iot-widget]');
@@ -126,7 +133,9 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       propId.value = attribute('id') || ''; propTrue.value = attribute('data-nv-iot-true') ?? 'ON'; propFalse.value = attribute('data-nv-iot-false') ?? 'OFF';
       propInterval.value = attribute('data-nv-iot-interval') || '1000'; propStyle.value = attribute('style') || '';
       const widget = upgradeIoTDocument(readIoTDocument(source.value).model).widgets.find(item => item.id === attribute('data-nv-iot-widget'));
-      propLabel.value = widget?.label || ''; propLabel.disabled = widget?.type !== 'display';
+      const numeric=['numberInput','slider'].includes(widget?.type);propMin.value=String(widget?.min ?? '');propMax.value=String(widget?.max ?? '');propStep.value=String(widget?.step ?? '');propUnits.value=widget?.units || '';
+      for(const input of [propMin,propMax,propStep,propUnits])input.disabled=!numeric;
+      propLabel.value = widget?.label || ''; propLabel.disabled = widget?.type !== 'display' && !numeric;
       propTrue.disabled = propFalse.disabled = propInterval.disabled = widget?.type !== 'display';
       setTitle.disabled = removeElement.disabled = applyProperties.disabled = false;
     }, true);
@@ -163,26 +172,27 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       components.replaceChildren();
       for (const widget of model.widgets) {
         const row = document.createElement('div');
-        row.textContent = `${widget.type === 'toggle' ? 'Switch' : widget.type === 'status' ? 'Status' : widget.type === 'button' ? 'Button' : 'Variable display'}: ${widget.label} `;
+        const numeric=['numberInput','slider'].includes(widget.type);
+        row.textContent = `${widget.type === 'toggle' ? 'Switch' : widget.type === 'status' ? 'Status' : widget.type === 'button' ? 'Button' : widget.type==='slider'?'Slider':widget.type==='numberInput'?'Number input':'Variable display'}: ${widget.label} `;
         const select = document.createElement('select'); select.setAttribute('aria-label', `Variable for ${widget.label}`);
         const blank = document.createElement('option'); blank.value = ''; blank.textContent = 'Select variable'; select.append(blank);
-        for (const variable of model.variables.filter(item => item.access !== 'private' && (widget.type !== 'toggle' || item.access === 'readwrite'))) {
+        for (const variable of model.variables.filter(item => numeric ? item.type==='uint32' && item.access==='readwrite' : item.access !== 'private' && (widget.type === 'display' || (item.type || 'bool') === 'bool') && (widget.type !== 'toggle' || item.access === 'readwrite'))) {
           const item = document.createElement('option'); item.value = variable.id; item.textContent = variable.name; select.append(item);
         }
         select.value = widget.variable || '';
         select.addEventListener('change', () => editGraph(next => { next.widgets.find(item => item.id === widget.id).variable = select.value || null; }));
         const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = `Remove ${widget.label}`;
-        remove.addEventListener('click', () => { if (['button','display'].includes(widget.type)) removeBoundElement(widget); else editGraph(next => { next.widgets = next.widgets.filter(item => item.id !== widget.id); }); });
+        remove.addEventListener('click', () => { if (['button','display','numberInput','slider'].includes(widget.type)) removeBoundElement(widget); else editGraph(next => { next.widgets = next.widgets.filter(item => item.id !== widget.id); }); });
         if (widget.type !== 'button') row.append(select);
         row.append(remove); components.append(row);
       }
       create.disabled = Boolean(page);
       heading.disabled = paragraph.disabled = container.disabled = !page?.editable;
       addToggle.disabled = addStatus.disabled = !page;
-      addButton.disabled = addDisplay.disabled = !page?.editable;
+      addButton.disabled = addDisplay.disabled = addNumber.disabled = addSlider.disabled = !page?.editable;
       status.textContent = page ? (page.editable ? (page.legacy ? 'Preview is isolated; this page is not yet served by firmware.' : 'Preview is isolated; edits update the selected source resource.') : 'This resource cannot be safely edited; its source is preserved.') : (recognized.warnings.join(' ') || 'No served webpage resource recognized.');
     } catch (error) {
-      create.disabled = heading.disabled = paragraph.disabled = container.disabled = addToggle.disabled = addStatus.disabled = addButton.disabled = addDisplay.disabled = true;
+      create.disabled = heading.disabled = paragraph.disabled = container.disabled = addToggle.disabled = addStatus.disabled = addButton.disabled = addDisplay.disabled = addNumber.disabled = addSlider.disabled = true;
       status.textContent = error.message; page = null;
     }
     const pageKey = page?.present ? page.key + '\0' + page.html : '';
@@ -225,7 +235,8 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       while (pending.length) { const node = pending.pop(); if (node.getAttribute?.('data-nv-iot-widget') === widget.id) matches.push(node); pending.push(...(node.childNodes || [])); }
       if (matches.length !== 1) throw Error('The webpage element is missing or duplicated; repair the source first.');
       const canonical = parsed.canonical, node = matches[0], parent = node.parentNode;
-      const wrapper = widget.type === 'display' && parent?.localName === 'p' && parent.childNodes.length === 2 && parent.childNodes[0].nodeType === 3 && parent.childNodes[0].data === widget.label + ': ' ? parent : node;
+      const expectedLabel=widget.label+(widget.units?' ('+widget.units+')':'')+': ';
+      const wrapper = ['display','numberInput','slider'].includes(widget.type) && parent?.localName === 'p' && parent.childNodes.length === 2 && parent.childNodes[0].nodeType === 3 && parent.childNodes[0].data === expectedLabel ? parent : node;
       const id = canonical.idForNode(wrapper);
       const token = canonical.prepareStructure({ type:'delete', id });
       canonical.transact({ type:'detach', token, expected:canonical.placement(id) }, () => {});
@@ -246,21 +257,22 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       while (find.length) { const node = find.pop(); if (node.getAttribute?.('id') === elementId) throw Error('The element ID is already in use.'); find.push(...(node.childNodes || [])); }
       const id = 'i' + randomId().replaceAll('-', ''), canonical = parsed.canonical;
       let parentId = canonical.idForNode(parsed.body);
-      if (type === 'display') {
+      const numeric=['numberInput','slider'].includes(type);
+      if (type === 'display' || numeric) {
         const wrapper = canonical.prepareStructure({ type:'insert-element', name:'p' });
         canonical.transact({ type:'attach', token:wrapper, parentId, beforeId:null }, () => {});
         const prefix = canonical.prepareStructure({ type:'insert-text', value:label + ': ' });
         canonical.transact({ type:'attach', token:prefix, parentId:wrapper.id, beforeId:null }, () => {});
         parentId = wrapper.id;
       }
-      const element = canonical.prepareStructure({ type:'insert-element', name:type === 'button' ? 'button' : 'span' });
+      const element = canonical.prepareStructure({ type:'insert-element', name:type === 'button' ? 'button' : numeric?'input':'span' });
       canonical.transact({ type:'attach', token:element, parentId, beforeId:null }, () => {});
       canonical.transact({ type:'attribute', id:element.id, name:'id', value:elementId }, () => {});
       canonical.transact({ type:'attribute', id:element.id, name:'data-nv-iot-widget', value:id }, () => {});
-      const child = canonical.prepareStructure({ type:'insert-text', value:type === 'button' ? label : 'OFF' });
-      canonical.transact({ type:'attach', token:child, parentId:element.id, beforeId:null }, () => {});
-      const model = upgradeIoTDocument(readIoTDocument(source.value).model);
-      model.widgets.push({ id, type, label, variable:null });
+      if(numeric) for(const [name,value] of [['type',type==='slider'?'range':'number'],['min','0'],['max','100'],['step','1'],['value','0']]) canonical.transact({type:'attribute',id:element.id,name,value},()=>{});
+      else { const child = canonical.prepareStructure({ type:'insert-text', value:type === 'button' ? label : 'OFF' }); canonical.transact({ type:'attach', token:child, parentId:element.id, beforeId:null }, () => {}); }
+      const model = numeric?upgradeIoTTypedDocument(readIoTDocument(source.value).model):upgradeIoTDocument(readIoTDocument(source.value).model);
+      model.widgets.push({ id, type, label, variable:null,...(numeric?{min:0,max:100,step:1,units:''}:{}) });
       updateSource(writeIoTDocument(writeSelected(canonical.html()), model));
       return true;
     } catch (error) { status.textContent = error.message; return false; }
@@ -268,6 +280,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   }
   addButton.addEventListener('click', () => addBoundElement('button'));
   addDisplay.addEventListener('click', () => addBoundElement('display'));
+  addNumber.addEventListener('click',()=>addBoundElement('numberInput'));addSlider.addEventListener('click',()=>addBoundElement('slider'));
   addToggle.addEventListener('click', () => addWidget('toggle'));
   addStatus.addEventListener('click', () => addWidget('status'));
   function insert(tag) {
@@ -322,17 +335,20 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       const interval = Number(propInterval.value);
       if (widget?.type === 'display' && (!Number.isInteger(interval) || interval < 100 || interval > 600000 || propTrue.value.length > 100 || propFalse.value.length > 100 || !propLabel.value.trim() || propLabel.value.length > 100)) throw Error('Enter a label, Boolean text and an update interval between 100 and 600000 ms.');
       let prefixId = null;
-      if (widget?.type === 'display') {
+      const numeric=['numberInput','slider'].includes(widget?.type);
+      if (widget?.type === 'display' || numeric) {
         const prefix = node.parentNode?.firstChild;
         prefixId = prefix?.nodeType === 3 ? canonical.idForProjection(prefix) : null;
         if (!prefixId) throw Error('The display label is not editable; repair its HTML first.');
       }
       const set = (name, value) => canonical.transact({ type:'attribute', id:selectedId, name, value }, () => {});
+      if(numeric) { widget.min=Number(propMin.value);widget.max=Number(propMax.value);widget.step=Number(propStep.value);widget.units=propUnits.value;widget.label=propLabel.value.trim();if(!widget.label || [propMin,propMax,propStep].some(input=>! /^(?:0|[1-9][0-9]{0,9})$/.test(input.value)))throw Error('Enter a label and unsigned integer minimum, maximum and step.');validateLogicShape(model); }
       set('id', id || null); set('style', propStyle.value || null);
       if (widget?.type === 'display') {
         set('data-nv-iot-true', propTrue.value); set('data-nv-iot-false', propFalse.value); set('data-nv-iot-interval', String(interval));
         canonical.transact({ type:'text', id:prefixId, value:propLabel.value.trim() + ': ' }, () => {}); widget.label = propLabel.value.trim();
       }
+      if(numeric) { for(const name of ['min','max','step'])set(name,String(widget[name]));canonical.transact({type:'text',id:prefixId,value:widget.label+(widget.units?' ('+widget.units+')':'')+': '},()=>{}); }
       const next = writeSelected(canonical.html()); updateSource(widget ? writeIoTDocument(next, model) : next);
     } catch (error) { status.textContent = error.message; }
   });
@@ -342,7 +358,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   refresh();
   showMode();
   return { refresh, preview() { mode = 'preview'; showMode(); section.scrollIntoView({ block:'nearest' }); return true; },
-    insertButton() { return addBoundElement('button'); }, insertDisplay() { return addBoundElement('display'); },
+    insertButton() { return addBoundElement('button'); }, insertDisplay() { return addBoundElement('display'); }, insertNumberInput(){return addBoundElement('numberInput');}, insertSlider(){return addBoundElement('slider');},
     setSimulation(snapshot, model, runtime) {
       const previous = simSnapshot?.state; simSnapshot = snapshot; simModel = model; simRuntime = runtime;
       if (snapshot?.state === 'running' || snapshot?.state === 'paused') { mode = 'preview'; showMode(); }

@@ -6,6 +6,16 @@ import { hasLegacyArduinoBlocks, recognizeArduinoWebpages } from '/PanelInstance
 import { readIoTPage } from '/PanelInstances/EditorPanels/GraphicalEditors/IoTPageSource.mjs';
 import { fetchArrayBuffer } from '/PanelInstances/EditorPanels/GraphicalEditors/FamilyEditorCommon.mjs';
 
+export async function openArduinoInspectorCommand(_args, { commandId }) {
+  if (!window.NodevisionIoTContext?.layers) return {ok:false,reason:'Open an Arduino document first.'};
+  const panelId=commandId==='arduino.openLayers'?'SVGLayersPanel':'SVGPropertiesPanel';
+  const split=ensureAdjacentPanelCell({originCell:window.activeCell,panelId,panelClass:'InfoPanel',edge:'right',splitPercent:70,reuseExistingPanel:true,reuseAdjacentSibling:false});
+  if (!split?.cell) return {ok:false,reason:'Select a workspace panel first.'};
+  window.activeCell=split.cell;
+  await loadPanelIntoCell(panelId,{panelClass:'InfoPanel'});
+  return {ok:true};
+}
+
 export async function openArduinoEditorCommand(_args, { commandId }) {
   const view = commandId === 'arduino.openLogic' ? 'logic' : commandId === 'arduino.openWeb' ? 'web' : 'source';
   const path = resolveToolbarActiveFilePath();

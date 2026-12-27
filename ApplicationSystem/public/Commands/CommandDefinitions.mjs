@@ -9,11 +9,14 @@ import { WORKSPACE_COMMANDS } from './WorkspaceCommandDefinitions.mjs';
 
 export const NODEVISION_SHARED_COMMANDS = Object.freeze([
   { id: 'wav.playSignal', category: 'View', label: 'Play Signal', description: 'Open playback controls for the active WAV editor.', sessionSafe: false, arguments: [], locations: ['View > Play Signal'] },
-  ...['run', 'pause', 'stop', 'reset', 'preview', 'verify'].map(action => ({ id:`iot.${action}`, category:'IoT', label:`IoT ${action}`, description:`${action} the active IoT simulation or document.`, sessionSafe:false, arguments:[] })),
+  ...['run', 'pause', 'step', 'stop', 'reset', 'preview', 'verify'].map(action => ({ id:`iot.${action}`, category:'IoT', label:`IoT ${action}`, description:`${action} the active IoT simulation or document.`, sessionSafe:false, arguments:[] })),
   ...[['openLogic','Logic Editor'], ['openWeb','Graphical Editor'], ['openSource','Source Editor']].map(([action, label]) => ({ id:`arduino.${action}`, category:'Edit', label, description:`Open the Arduino ${label}.`, sessionSafe:false, arguments:[], locations:[`Edit > ${label}`] })),
+  ...[['openLayers','Arduino Layers'], ['openProperties','Arduino Properties']].map(([action,label]) => ({ id:`arduino.${action}`, category:'View', label, description:`Open ${label} for the current document.`, sessionSafe:false, arguments:[], locations:[`View > ${label}`] })),
   { id:'iot.insertWebpage', category:'Insert', label:'Webpage', description:'Add a hosted webpage to an Arduino sketch.', sessionSafe:false, arguments:[], locations:['Insert > Webpage'] },
   { id:'iot.insertButton', category:'Insert', label:'Button', description:'Insert a bound Arduino webpage button.', sessionSafe:false, arguments:[], locations:['Insert > Button'] },
   { id:'iot.insertDisplay', category:'Insert', label:'Variable Display', description:'Insert a bound Arduino webpage variable display.', sessionSafe:false, arguments:[], locations:['Insert > Variable Display'] },
+  { id:'iot.insertNumberInput', category:'Insert', label:'Number Input', description:'Insert a bound numeric Arduino webpage input.', sessionSafe:false, arguments:[], locations:['Insert > Number Input'] },
+  { id:'iot.insertSlider', category:'Insert', label:'Slider', description:'Insert a bound numeric Arduino webpage slider.', sessionSafe:false, arguments:[], locations:['Insert > Slider'] },
   ...WORKSPACE_COMMANDS,
   ...TRANSFORM_COMMANDS,
   { id: 'midi.composition.toggleMode', category: 'MIDI', label: 'Toggle Note/Rest mode', description: 'Switch the active MIDI editor between note and rest composition modes.', sessionSafe: false, arguments: [], locations: ['MIDI Keyboard > Note/Rest mode'] },

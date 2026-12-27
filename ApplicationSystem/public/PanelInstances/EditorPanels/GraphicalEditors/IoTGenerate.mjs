@@ -6,11 +6,11 @@ import { logicDiagnostics, validateLogicShape } from './IoTLogic.mjs';
 const BEGIN = '// @nodevision-iot-generated-v1 begin ';
 const END = '// @nodevision-iot-generated-v1 end';
 const REGION = /^\/\/ @nodevision-iot-generated-v1 begin ([a-f0-9]{64})\r?\n([\s\S]*?)^\/\/ @nodevision-iot-generated-v1 end(?=\r?$)/gm;
-const META = /^\/\/ @nodevision-iot-v[12] [A-Za-z0-9+/=]+(?=\r?$)/gm;
+const META = /^\/\/ @nodevision-iot-v[123] [A-Za-z0-9+/=]+(?=\r?$)/gm;
 
 export function generateIoTGpioCode(model) {
   validateLogicShape(model);
-  if (model.blocks.some(block => !['variableChanged', 'digitalWrite'].includes(block.type)) || model.widgets.some(widget => ['button', 'display'].includes(widget.type))) throw Error('GPIO-only generation does not support webpage controls or these logic blocks.');
+  if (model.blocks.some(block => !['variableChanged', 'digitalWrite'].includes(block.type)) || model.widgets.some(widget => ['button', 'display', 'numberInput', 'slider'].includes(widget.type))) throw Error('GPIO-only generation does not support webpage controls or these logic blocks.');
   const issues = logicDiagnostics(model);
   if (issues.length) throw Error(issues.join(' '));
   if (model.board !== 'esp32-dev-module') throw Error('Select the ESP32 Dev Module target first.');
@@ -18,7 +18,7 @@ export function generateIoTGpioCode(model) {
   const reserved = new Set(events.map((_, index) => `nodevision_iot_previous_${index}`));
   if (model.variables.some(variable => reserved.has(variable.name))) throw Error('A variable conflicts with an internal generated identifier.');
   const lines = ['// Generated GPIO-only sketch. Web hosting and bindings are not generated.', '#include <Arduino.h>', ''];
-  for (const variable of model.variables) lines.push(`bool ${variable.name} = ${variable.initial ? 'true' : 'false'};`);
+  for (const variable of model.variables) lines.push(variable.type==='uint32' ? `unsigned long ${variable.name} = ${variable.initial}UL;` : `bool ${variable.name} = ${variable.initial ? 'true' : 'false'};`);
   for (const [index, block] of events.entries()) {
     const variable = model.variables.find(item => item.id === block.variable);
     lines.push(`static bool nodevision_iot_previous_${index} = ${variable.name};`);

@@ -9,7 +9,7 @@ import { recognizeArduinoWebpages } from '../ApplicationSystem/public/PanelInsta
 import { stopBrowser } from './r1/stop-browser.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
-const sketch = await fs.readFile(path.join(root, 'scripts/fixtures/arduino-acceptance/ProjectD/sketch.ino'), 'utf8');
+const sketch = await fs.readFile(process.env.NODEVISION_PROJECT_D_SKETCH || path.join(root, 'scripts/fixtures/arduino-acceptance/ProjectD/sketch.ino'), 'utf8');
 const page = recognizeArduinoWebpages(sketch).resources.find(item => item.routes.length);
 if (!page) throw Error('Generated webpage not found.');
 const metadata = sketch.match(/^\/\/ @nodevision-iot-v2 ([A-Za-z0-9+/=]+)$/m);
@@ -59,7 +59,7 @@ try {
   if (value || actions) throw Error('Rejected credentials changed the device state.');
   await evaluate(`(() => {document.querySelector('[aria-label=Username]').value='wokwi';document.querySelector('[aria-label=Password]').value='simulation-only';document.querySelector('form').requestSubmit();})()`);
   await wait("document.querySelector('#ledStatus')?.textContent === 'OFF' && document.querySelector('#ledMirror')?.textContent === 'OFF' && !document.querySelector('#toggleButton')?.disabled",'initial authenticated state');
-  const screenshot = async name => {const data=await call('Page.captureScreenshot',{format:'png'},sessionId);await fs.writeFile(path.join(root,'scripts/fixtures/arduino-acceptance/ProjectD/screenshots',name+'.png'),Buffer.from(data.data,'base64'));};
+  const screenshot = async name => {const data=await call('Page.captureScreenshot',{format:'png'},sessionId);const directory=process.env.NODEVISION_PROJECT_D_SKETCH ? path.join(root,'artifacts/blockly') : path.join(root,'scripts/fixtures/arduino-acceptance/ProjectD/screenshots');await fs.mkdir(directory,{recursive:true});await fs.writeFile(path.join(directory,name+'.png'),Buffer.from(data.data,'base64'));};
   await screenshot('standalone-off');
   for(let i=0;i<4;i++){
     const rect=await evaluate("(() => {const r=document.querySelector('#toggleButton').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()");

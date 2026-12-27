@@ -7,6 +7,7 @@ export function collectProviders(instanceVars = {}) {
   // Session-owned providers avoid changing the active document’s global layer context.
   if (instanceVars.layerProvider?.attachHost) return [instanceVars.layerProvider];
   const providers = [];
+  if (window.NodevisionState?.currentMode === 'IoTFirmwareEditing' && window.NodevisionIoTContext?.layers?.attachHost) providers.push(window.NodevisionIoTContext.layers);
   const waveform = activeWaveformProvider(); if (waveform) providers.push(waveform);
   if (window.NodevisionState?.currentMode === 'MIDIediting' && window.MIDILayersContext?.attachHost) providers.push(window.MIDILayersContext);
   if(window.NVMapLayersContext?.attachHost)providers.push(window.NVMapLayersContext);
