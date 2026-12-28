@@ -19,6 +19,7 @@
   check(dialog.querySelector('[aria-label="Arduino compiler output"]').textContent.includes('Sketch uses'),'compiler size output');
   check(source.value===sketch && logic.__nvFamilyTextContext.isDirty(),'unsaved source preserved');
   check(dialog.querySelector('[aria-label="Board"]').value==='esp32:esp32:esp32','installed ESP32 board selected');
+  check(dialog.querySelector('[aria-label="Board"]').selectedOptions[0].textContent.includes(window.__nvExpectedCore),'expected ESP32 core selected');
   if(window.__nvFlashReview) {
     const port=await wait(()=>dialog.querySelector('[aria-label="Serial port"] option[value="/dev/ttyUSB0"]')?.parentElement,'USB serial candidate');port.value='/dev/ttyUSB0';port.dispatchEvent(new Event('change',{bubbles:true}));
     const review=[...dialog.querySelectorAll('button')].find(item=>item.textContent==='Review upload');check(review && !review.disabled,'review button enabled');
@@ -28,5 +29,5 @@
     window.__nvReviewInspectRequest=true;const info=await wait(()=>window.__nvReviewInspectResult,'loaded isolated review',150);check(info.identify && info.uploadDisabled && info.details.includes('ESP32 Dev Module'),'physical upload requires explicit identification');
     [...dialog.querySelectorAll('button')].find(item=>item.textContent==='Close').click();
   }
-  return {ok:true,checks:['Run menu opens '+(window.__nvFlashReview?'Flash':'Compile'),'real heartbeat compilation','current unsaved document preserved','ESP32 2.0.17 selected',...(window.__nvFlashReview?['USB candidate discovery','independent upload review reached without identifying or flashing hardware']:[])]};
+  return {ok:true,checks:['Run menu opens '+(window.__nvFlashReview?'Flash':'Compile'),'real heartbeat compilation','current unsaved document preserved',`ESP32 ${window.__nvExpectedCore} selected`,...(window.__nvFlashReview?['USB candidate discovery','independent upload review reached without identifying or flashing hardware']:[])]};
 })()

@@ -135,9 +135,19 @@ function validateFqbn(fqbn) {
   return clean;
 }
 
-async function listSerialPorts() {
-  const { SerialPort } = await loadSerialDependencies();
-  return (await SerialPort.list()).map((p) => ({
+export function parseArduinoCliPorts(stdout) {
+  const parsed=JSON.parse(stdout), records=Array.isArray(parsed)?parsed:(parsed.detected_ports || parsed.ports || []);
+  const usbId=value=>String(value || '').replace(/^0x/i,'').toLowerCase().padStart(4,'0');
+  return records.map(item=>{
+    const p=item.port || item, properties=p.properties || {};
+    return {port:p.address || p.path || '',label:p.label || p.address || '',manufacturer:properties.manufacturer || '',serialNumber:properties.serialNumber || properties.serial_number || '',vendorId:properties.vid?usbId(properties.vid):'',productId:properties.pid?usbId(properties.pid):'',raw:{pnpId:properties.pnpId || '',source:'arduino-cli'}};
+  }).filter(p=>p.port);
+}
+
+export async function listSerialPorts(ctx=BASE_CONTEXT, dependencies={}) {
+  try {
+    const { SerialPort } = await (dependencies.loadSerialDependencies || loadSerialDependencies)();
+    return (await SerialPort.list()).map((p) => ({
     port: p.path,
     label: [p.path, p.manufacturer, p.friendlyName].filter(Boolean).join(" - "),
     manufacturer: p.manufacturer || "",
@@ -145,7 +155,17 @@ async function listSerialPorts() {
     vendorId: p.vendorId || "",
     productId: p.productId || "",
     raw: p,
-  })).filter((p) => p.port);
+    })).filter((p) => p.port);
+  } catch(serialError) {
+    try {
+      // CLI discovery uses its ordinary user configuration, independently of board compilation.
+      const result=await (dependencies.execFile || execFileAsync)(arduinoCliCommand(ctx),['board','list','--format','json'],{env:process.env,timeout:CLI_TIMEOUT_MS,maxBuffer:5*1024*1024});
+      return parseArduinoCliPorts(result.stdout);
+    } catch(cliError) {
+      const hint=isSerialDependencyUnavailable(serialError)?serialUnavailablePayload(serialError).installHint:'';
+      throw Error(`Serial discovery failed: ${serialError.message}. Arduino CLI discovery also failed: ${cliError.message}. ${hint}`);
+    }
+  }
 }
 
 async function validatePort(port) {
@@ -281,8 +301,9 @@ export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
   const serialStore = createSerialStore();
   const toolchain = createArduinoToolchain({ ...BASE_CONTEXT, ...ctx });
   const portLocks = new Set();
-  const uploadReviews = createArduinoUploadReviews({ toolchain, listPorts:listSerialPorts, disconnectSerial:port=>serialStore.disconnect(port), portLocks });
-  const serialReviews = createArduinoSerialReviews({ listPorts:listSerialPorts, serialStore, portLocks });
+  const discoverPorts=()=>listSerialPorts(ctx);
+  const uploadReviews = createArduinoUploadReviews({ toolchain, listPorts:discoverPorts, disconnectSerial:port=>serialStore.disconnect(port), portLocks });
+  const serialReviews = createArduinoSerialReviews({ listPorts:discoverPorts, serialStore, portLocks });
   ctx.disposeArduino = async () => { await uploadReviews.dispose(); await serialReviews.dispose(); await toolchain.dispose(); };
   const localReview = (req, res, next) => {
     if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) || !req.cookies?.nodevision_session || !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?$/i.test(req.get('host') || '')) return res.status(403).json({ error:'A local authenticated Nodevision workspace is required.' });
@@ -327,7 +348,7 @@ export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
   });
 
   router.post("/arduino-flash/compile", async (req, res) => {
-    try { if(!req.body || Object.keys(req.body).some(key=>!['source','fqbn','uploadSpeed'].includes(key)))throw Error('Invalid compilation request.');res.json(await toolchain.compile({ owner:String(req.identity?.id || ''), source:req.body?.source, fqbn:req.body?.fqbn, uploadSpeed:req.body?.uploadSpeed ?? 115200 })); }
+    try { if(!req.body || Object.keys(req.body).some(key=>!['source','fqbn','environmentId','uploadSpeed'].includes(key)))throw Error('Invalid compilation request.');res.json(await toolchain.compile({ owner:String(req.identity?.id || ''), source:req.body?.source, fqbn:req.body?.fqbn, environmentId:req.body?.environmentId, uploadSpeed:req.body?.uploadSpeed ?? 115200 })); }
     catch (error) { res.status(400).json({ error:error.message }); }
   });
 
@@ -358,7 +379,7 @@ export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
 
   router.get("/arduino-flash/ports", async (req, res) => {
     try {
-      res.json({ ports: await listSerialPorts(), serialSupportAvailable: true });
+      res.json({ ports: await discoverPorts(), serialSupportAvailable: true });
     } catch (err) {
       if (isSerialDependencyUnavailable(err)) {
         return res.status(200).json({ ports: [], ...serialUnavailablePayload(err) });

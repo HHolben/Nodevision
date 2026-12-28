@@ -1,4 +1,5 @@
 [
+  {"ToolbarCategory":"Settings","heading":"Board Manager","callbackKey":"openArduinoBoardManager"},
   {"ToolbarCategory":"Settings","heading":"MIDI"},
   {"ToolbarCategory":"Settings","parentHeading":"MIDI","heading":"Virtual Keyboard Appearance","callbackKey":"openMidiKeyboardAppearance"},
   {

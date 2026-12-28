@@ -32,13 +32,15 @@ export function createArduinoUploadReviews({ toolchain, listPorts, disconnectSer
     if(toolchain.completedJob(item.job.id,item.owner)!==item.job)throw Error('The compilation is no longer available.');
     const device=(await listPorts()).find(port=>port.port===item.device.port);
     if(!device || fingerprint(device)!==item.fingerprint)throw Error('The selected USB device changed or disconnected.');
-    if(JSON.stringify(await arduinoArtifactHashes(item.job,toolchain.config))!==JSON.stringify(item.hashes))throw Error('Compiled firmware artifacts changed. Compile again.');
+    if(JSON.stringify(await arduinoArtifactHashes(item.job,item.job.config || toolchain.config))!==JSON.stringify(item.hashes))throw Error('Compiled firmware artifacts changed. Compile again.');
   }
   async function identifyDevice(item) {
-    const tool=path.join(toolchain.config.data,'packages','esp32','tools','esptool_py','4.5.1','esptool.py');
+    const config=item.job.config || toolchain.config, modern=item.job.board.coreVersion==='3.3.8';
+    const tool=path.join(config.data,'packages','esp32','tools','esptool_py',modern?'5.2.0':'4.5.1',modern?(process.platform==='win32'?'esptool.exe':'esptool'):'esptool.py');
     await fs.access(tool);
-    const out=await processRunner('python3',[tool,'--chip','auto','--port',item.device.port,'--baud','115200','--before','default_reset','--after','no_reset','flash_id'],{signal:item.controller.signal,timeout:30000});
-    const chip=out.match(/Chip is\s+(ESP32(?!-[SCHP]\d)[^\r\n]*)/i)?.[1], size=out.match(/Detected flash size:\s*(\d+)\s*MB/i)?.[1], mac=out.match(/MAC:\s*((?:[0-9a-f]{2}:){5}[0-9a-f]{2})/i)?.[1]?.toLowerCase();
+    const args=['--chip','auto','--port',item.device.port,'--baud','115200','--before',modern?'default-reset':'default_reset','--after',modern?'no-reset':'no_reset',modern?'flash-id':'flash_id'];
+    const out=(await processRunner(modern?tool:'python3',modern?args:[tool,...args],{signal:item.controller.signal,timeout:30000})).replace(/\x1b\[[0-9;]*m/g,'');
+    const chip=out.match(/(?:Chip is|Chip type:)\s+(ESP32(?!-[SCHP]\d)[^\r\n]*)/i)?.[1], size=out.match(/Detected flash size:\s*(\d+)\s*MB/i)?.[1], mac=out.match(/MAC:\s*((?:[0-9a-f]{2}:){5}[0-9a-f]{2})/i)?.[1]?.toLowerCase();
     if(!chip || !size || Number(size)<4 || !mac)throw Error('The device did not identify as a classic ESP32 with at least 4 MB flash and a readable chip identity.');
     return {chip,flash:`${size} MB`,mac};
   }
@@ -52,9 +54,9 @@ export function createArduinoUploadReviews({ toolchain, listPorts, disconnectSer
     async create({owner,credential,jobId,port,fileName,digest}) {
       if(!owner || !credential || typeof fileName!=='string' || !/^[^/\\\x00-\x1f]{1,160}$/.test(fileName))throw Error('Invalid upload proposal.');
       const job=toolchain.completedJob(jobId,owner);
-      if(job.board.fqbn!=='esp32:esp32:esp32' || job.board.coreVersion!=='2.0.17')throw Error('Physical upload currently requires the classic ESP32 board with core 2.0.17.');
+      if(job.board.fqbn!=='esp32:esp32:esp32' || !['2.0.17','3.3.8'].includes(job.board.coreVersion))throw Error('Physical upload supports the classic ESP32 board with core 2.0.17 or 3.3.8 only.');
       if(digest!==job.digest)throw Error('The document changed after compilation. Compile again.');
-      if(!job.artifactHashes || JSON.stringify(await arduinoArtifactHashes(job,toolchain.config))!==JSON.stringify(job.artifactHashes))throw Error('Compiled firmware artifacts changed. Compile again.');
+      if(!job.artifactHashes || JSON.stringify(await arduinoArtifactHashes(job,job.config || toolchain.config))!==JSON.stringify(job.artifactHashes))throw Error('Compiled firmware artifacts changed. Compile again.');
       const device=(await listPorts()).find(item=>item.port===port);
       if(!device || !/^[0-9a-f]{4}$/i.test(device.vendorId || '') || !/^[0-9a-f]{4}$/i.test(device.productId || ''))throw Error('Select a currently available USB serial device.');
       const item={id:randomBytes(24).toString('hex'),owner,credential,job,device,fingerprint:fingerprint(device),hashes:job.artifactHashes,fileName,created:clock(),heartbeat:clock(),state:'awaiting-identification',output:'',controller:new AbortController(),closed:false};
@@ -78,7 +80,8 @@ export function createArduinoUploadReviews({ toolchain, listPorts, disconnectSer
             const verified=await identifyDevice(item);
             if(JSON.stringify(verified)!==JSON.stringify(item.identity))throw Error('The identified chip or flash capacity changed. Start a new review.');
             await validate(item);
-            await processRunner(toolchain.config.cli,['upload','--fqbn',item.job.board.fqbn,'--board-options',`UploadSpeed=${item.job.uploadSpeed || 115200}`,'--port',item.device.port,'--build-path',item.job.build,item.job.sketch],{signal:item.controller.signal,onData:text=>{item.output=text;},env:{...process.env,ARDUINO_DIRECTORIES_DATA:toolchain.config.data,ARDUINO_DIRECTORIES_DOWNLOADS:toolchain.config.downloads,ARDUINO_DIRECTORIES_USER:toolchain.config.user}});
+            const config=item.job.config || toolchain.config;
+            await processRunner(config.cli,['upload','--fqbn',item.job.board.fqbn,'--board-options',`UploadSpeed=${item.job.uploadSpeed || 115200}`,'--port',item.device.port,'--build-path',item.job.build,item.job.sketch],{signal:item.controller.signal,onData:text=>{item.output=text;},env:{...process.env,ARDUINO_DIRECTORIES_DATA:config.data,ARDUINO_DIRECTORIES_DOWNLOADS:config.downloads,ARDUINO_DIRECTORIES_USER:config.user}});
           });item.state='completed';return {ok:true,output:item.output};}
           catch(error){item.state=item.controller.signal.aborted?'cancelled':'failed';return {ok:false,error:String(error.message || 'Upload failed.').slice(0,500),output:item.output};}
         }

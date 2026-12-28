@@ -16,7 +16,7 @@ function fakeCli() {
 async function setup(t) {
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'nv-toolchain-test-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
   const ctx={runtimeRoot:root,applicationSystemRoot:root,userDataDir:path.join(root,'UserData')};
-  const fake=fakeCli();return {root,ctx,fake,service:createArduinoToolchain(ctx,{environment:{ARDUINO_CLI:'test-cli'},...fake})};
+  const fake=fakeCli();return {root,ctx,fake,service:createArduinoToolchain(ctx,{environment:{ARDUINO_CLI:'test-cli',HOME:root},...fake})};
 }
 test('compiles the exact unsaved source in an isolated named sketch and limits access to its owner',async t=>{
   const {service,fake,ctx}=await setup(t), source='const char* password = "private-password";\nvoid setup() {}\nvoid loop() {}\n';
@@ -45,4 +45,27 @@ test('rejects stale generated firmware before invoking the compiler',async t=>{
   const {service,fake}=await setup(t),original=await fs.readFile(new URL('../../artifacts/blockly/project-d.ino',import.meta.url),'utf8');
   const stale=original.replace(/(@nodevision-iot-generated-v1 begin )([0-9a-f])/,(_all,prefix,digit)=>prefix+(digit==='0'?'1':'0'));
   assert.notEqual(stale,original);await assert.rejects(service.compile({owner:'alice',source:stale,fqbn:'esp32:esp32:esp32'}),/Cannot save this sketch safely/);assert.equal(fake.calls.length,0);
+});
+
+test('associates real CLI platform inventory with boards across independently selected installations',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'nv-inventory-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const userData=path.join(root,'.arduino15'),cached=path.join(root,'node_modules/.cache/nv-arduino/data');
+  await fs.mkdir(path.join(userData,'packages'),{recursive:true});await fs.mkdir(path.join(cached,'packages'),{recursive:true});
+  const ctx={runtimeRoot:root,applicationSystemRoot:root,userDataDir:path.join(root,'UserData')},calls=[];
+  const fake=async (_exe,args,options)=>{if(args[0]==='version')return {stdout:'arduino-cli 1.3.0'};if(args[0]==='config')return {stdout:'{"config":{}}'};
+    const modern=options.env.ARDUINO_DIRECTORIES_DATA===userData;
+    if(args[0]==='core')return {stdout:JSON.stringify({platforms:modern?[{id:'esp32:esp32',maintainer:'Espressif Systems',installed_version:'3.3.8'},{id:'arduino:avr',maintainer:'Arduino',installed_version:'1.8.8'}]:[{id:'esp32:esp32',installed_version:'2.0.17'}]})};
+    return {stdout:JSON.stringify({boards:[{name:'ESP32 Dev Module',fqbn:'esp32:esp32:esp32',platform:{metadata:{id:'esp32:esp32'},release:{version:modern?'3.3.8':'2.0.17'}}},...(modern?[{name:'Arduino Uno',fqbn:'arduino:avr:uno'}]:[])]})};};
+  const spawn=(exe,args,options)=>{calls.push(options.env);const child=new EventEmitter();child.stdout=new EventEmitter();child.stderr=new EventEmitter();child.kill=()=>child.emit('close',null);return child;};
+  const service=createArduinoToolchain(ctx,{environment:{HOME:root,ARDUINO_CLI:'cli'},execFile:fake,spawn});t.after(()=>service.dispose());
+  const inv=await service.inventory(),modern=inv.boards.find(b=>b.fqbn==='esp32:esp32:esp32' && b.coreVersion==='3.3.8'),old=inv.boards.find(b=>b.coreVersion==='2.0.17');
+  assert.ok(modern && old && modern.environmentId!==old.environmentId);assert.equal(modern.uploadSupported,true);assert.equal(inv.boards.find(b=>b.fqbn==='arduino:avr:uno').coreVersion,'1.8.8');
+  const job=await service.compile({owner:'alice',source:'void setup() {}\nvoid loop() {}',fqbn:modern.fqbn,environmentId:modern.environmentId});assert.equal(calls[0].ARDUINO_DIRECTORIES_DATA,userData);service.cancel(job.id,'alice');
+});
+
+test('allows successful compilation for an ESP32 core without a physical upload profile',async t=>{
+  const {root,ctx}=await setup(t);let child;
+  const service=createArduinoToolchain(ctx,{environment:{HOME:root,ARDUINO_CLI:'cli'},execFile:async(_exe,args)=>({stdout:args[0]==='version'?'cli':args[0]==='config'?'{"config":{}}':args[0]==='core'?JSON.stringify({platforms:[{id:'esp32:esp32',installed_version:'3.2.0'}]}):JSON.stringify({boards:[{name:'ESP32',fqbn:'esp32:esp32:esp32'}]})}),spawn:()=>{child=new EventEmitter();child.stdout=new EventEmitter();child.stderr=new EventEmitter();return child;}});t.after(()=>service.dispose());
+  const job=await service.compile({owner:'alice',source:'void setup(){}\nvoid loop(){}',fqbn:'esp32:esp32:esp32'});assert.equal(job.board.uploadSupported,false);
+  child.emit('close',0);for(let i=0;i<100&&service.job(job.id,'alice').status==='running';i++)await new Promise(resolve=>setTimeout(resolve,5));assert.equal(service.job(job.id,'alice').status,'completed');
 });

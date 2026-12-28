@@ -9,7 +9,7 @@ export function createArduinoDeviceCatalog(environment=globalThis) {
   const handle=service.trusted.registryAdmin.registerProvider({id:providerId,name:'Arduino USB serial candidates',interfaceVersion:'1.0',origins:['physical'],transports:['serial.usb'],implementationTypes:[],operations:[],discovery:'manual'});
   handle.registerAdapter({id:adapterId,name:'Passive USB serial enumeration',interfaceVersion:'1.0'});
   const reconciler=createDiscoveryReconciler(handle,adapterId);
-  let disposed=false;
+  let disposed=false,lastError='';
   const provider={info:{id:providerId,name:'Arduino USB serial candidates',modes:['passive'],origins:['physical'],transports:['serial.usb'],requirements:['local authenticated workspace'],interaction:'none',permission:'discovery only',limitations:['A USB bridge does not identify the connected chip.'],deviceChange:false},
     availability:()=>disposed?'unavailable':'available',
     async enumerate(){
@@ -20,14 +20,14 @@ export function createArduinoDeviceCatalog(environment=globalThis) {
             capabilities:['identification.chip','programming.firmware','monitoring.serial','transmission.serial','actuation.reset'].map(id=>({id,support:'potential'})),channels:[],metadata:{port:item.port,manufacturer:item.manufacturer || '',vendorId:item.vendorId,productId:item.productId,serialNumber:item.serialNumber || ''}}};
         });
         return {status:observations.length?'success':'empty',observations,complete:true,visibilityComplete:false};
-      } catch{return {status:'provider-failure',observations:[],complete:false};}
+      } catch(error){lastError=error.message || 'Serial discovery failed.';return {status:'provider-failure',observations:[],complete:false};}
     },dispose(){handle.deregister();}
   };
   service.trusted.discovery.register(provider,reconciler);
   const owner=admin.createSession('Arduino device discovery'),principal=admin.createPrincipal(owner,'Arduino firmware tools'),consumer=service.trusted.createBoundConsumer(principal,providerId);
   admin.decide(consumer.requestDiscovery(),'granted');admin.decide(consumer.requestInventory(),'granted');
   return Object.freeze({
-    async refresh(){if(disposed)throw Error('Device discovery is closed.');const result=await consumer.refresh();if(!['success','empty','incomplete'].includes(result.status))throw Error('USB serial discovery is unavailable.');return result;},
+    async refresh(){if(disposed)throw Error('Device discovery is closed.');lastError='';const result=await consumer.refresh();if(!['success','empty','incomplete'].includes(result.status))throw Error(lastError || 'USB serial discovery failed. Check Nodevision server logs and the serial discovery dependencies.');return result;},
     list(){if(disposed)return [];return consumer.list().filter(item=>item.state.availability==='available').map(item=>{const [port,vendorId,productId,serialNumber]=JSON.parse(reconciler.localIdentity(item.descriptor.identity.runtimeId));return {port,vendorId,productId,serialNumber,manufacturer:item.descriptor.name.split(' — ').slice(1).join(' — '),id:item.descriptor.identity.runtimeId,authorization:'unknown'};});},
     dispose(){if(disposed)return;disposed=true;service.dispose();},
   });

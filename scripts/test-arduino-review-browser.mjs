@@ -7,14 +7,15 @@ import {createArduinoUploadReviews} from '../ApplicationSystem/Arduino/ArduinoUp
 import {arduinoArtifactHashes} from '../ApplicationSystem/Arduino/ArduinoToolchain.mjs';
 import {stopBrowser} from './r1/stop-browser.mjs';
 const root=await fs.mkdtemp(path.join(os.tmpdir(),'nv-review-browser-'));let browser,reviews,heartbeat;
+const modern=process.argv.includes('--core-338'),version=modern?'3.3.8':'2.0.17';
 try {
-  const data=path.join(root,'data'),build=path.join(root,'build'),boot=path.join(data,'packages/esp32/hardware/esp32/2.0.17/tools/partitions'),tool=path.join(data,'packages/esp32/tools/esptool_py/4.5.1');
+  const data=path.join(root,'data'),build=path.join(root,'build'),boot=path.join(data,'packages/esp32/hardware/esp32',version,'tools/partitions'),tool=path.join(data,'packages/esp32/tools/esptool_py',modern?'5.2.0':'4.5.1');
   await fs.mkdir(build,{recursive:true});await fs.mkdir(boot,{recursive:true});await fs.mkdir(tool,{recursive:true});
   for(const name of ['Sketch.ino.bin','Sketch.ino.bootloader.bin','Sketch.ino.partitions.bin'])await fs.writeFile(path.join(build,name),name);
-  await fs.writeFile(path.join(boot,'boot_app0.bin'),'boot');await fs.writeFile(path.join(tool,'esptool.py'),'simulated');
-  const job={id:'job',digest:'expected',board:{fqbn:'esp32:esp32:esp32',name:'ESP32 Dev Module',core:'esp32:esp32',coreVersion:'2.0.17'},build,sketch:path.join(root,'Sketch'),output:'Sketch uses 100 bytes.\nGlobal variables use 20 bytes.\n'};
+  await fs.writeFile(path.join(boot,'boot_app0.bin'),'boot');await fs.writeFile(path.join(tool,modern?'esptool':'esptool.py'),'simulated');
+  const job={id:'job',digest:'expected',board:{fqbn:'esp32:esp32:esp32',name:'ESP32 Dev Module',core:'esp32:esp32',coreVersion:version},build,sketch:path.join(root,'Sketch'),output:'Sketch uses 100 bytes.\nGlobal variables use 20 bytes.\n'};
   const toolchain={config:{data,cli:'fake-arduino'},completedJob:(id,owner)=>{if(id!=='job'||owner!=='owner')throw Error('not found');return job;}};job.artifactHashes=await arduinoArtifactHashes(job,toolchain.config);
-  const calls=[];reviews=createArduinoUploadReviews({toolchain,listPorts:async()=>[{port:'/dev/ttyUSB0',vendorId:'10c4',productId:'ea60',manufacturer:'Silicon Labs',serialNumber:'0001'}],disconnectSerial:async()=>{},processRunner:async(cmd,args,{onData})=>{calls.push([cmd,...args]);if(cmd==='python3')return 'Chip is ESP32-D0WDQ6\nMAC: aa:bb:cc:dd:ee:ff\nDetected flash size: 4MB\n';onData('Writing at 0x00010000...\n');await new Promise(resolve=>setTimeout(resolve,200));return 'done';}});
+  const calls=[];reviews=createArduinoUploadReviews({toolchain,listPorts:async()=>[{port:'/dev/ttyUSB0',vendorId:'10c4',productId:'ea60',manufacturer:'Silicon Labs',serialNumber:'0001'}],disconnectSerial:async()=>{},processRunner:async(cmd,args,{onData})=>{calls.push([cmd,...args]);if(cmd==='python3' || cmd.endsWith('/esptool'))return `${modern?'Chip type:':'Chip is'} ESP32-D0WDQ6\nMAC: aa:bb:cc:dd:ee:ff\nDetected flash size: 4MB\n`;onData('Writing at 0x00010000...\n');await new Promise(resolve=>setTimeout(resolve,200));return 'done';}});
   const review=await reviews.create({owner:'owner',credential:'session',jobId:'job',port:'/dev/ttyUSB0',fileName:'Heartbeat.ino',digest:'expected'});
   heartbeat=setInterval(()=>{try{reviews.heartbeat(review.id,'session','expected');}catch{}},300);
   browser=spawn('chromium',['--headless','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-pipe',`--user-data-dir=${root}/browser`,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});browser.stderr.resume();
@@ -29,7 +30,7 @@ try {
   if(!await evaluate("document.querySelector('#upload').disabled"))throw Error('Upload was enabled before identification.');
   await click('#identify');await wait("document.querySelector('#identity')?.textContent.includes('4 MB')",'simulated identification');
   await click('#upload');await wait("document.querySelector('#status')?.textContent.includes('upload completed')",'simulated upload');
-  if(calls.filter(item=>item[0]==='python3').length!==2 || calls.filter(item=>item[0]==='fake-arduino').length!==1)throw Error('Unexpected adapter calls.');
+  if(calls.filter(item=>modern?item[0].endsWith('/esptool'):item[0]==='python3').length!==2 || calls.filter(item=>item[0]==='fake-arduino').length!==1)throw Error('Unexpected adapter calls.');
   if(!calls.find(item=>item[0]==='fake-arduino').includes('UploadSpeed=115200'))throw Error('Upload speed was not fixed.');
   console.log('PASS: isolated trusted review, real browser identification and upload clicks, simulated chip recheck and upload; no physical device opened');
 } finally {clearInterval(heartbeat);await reviews?.dispose();if(browser)await stopBrowser(browser);await fs.rm(root,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

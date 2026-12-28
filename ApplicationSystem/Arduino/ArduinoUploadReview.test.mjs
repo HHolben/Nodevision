@@ -6,20 +6,20 @@ import path from 'node:path';
 import { createArduinoUploadReviews } from './ArduinoUploadReview.mjs';
 import { arduinoArtifactHashes } from './ArduinoToolchain.mjs';
 
-async function setup(t) {
+async function setup(t, version='2.0.17') {
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'nv-upload-test-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
-  const build=path.join(root,'build'),boot=path.join(root,'data/packages/esp32/hardware/esp32/2.0.17/tools/partitions');await fs.mkdir(build,{recursive:true});await fs.mkdir(boot,{recursive:true});
+  const build=path.join(root,'build'),boot=path.join(root,'data/packages/esp32/hardware/esp32',version,'tools/partitions');await fs.mkdir(build,{recursive:true});await fs.mkdir(boot,{recursive:true});
   for(const name of ['Sketch.ino.bin','Sketch.ino.bootloader.bin','Sketch.ino.partitions.bin'])await fs.writeFile(path.join(build,name),name);
   await fs.writeFile(path.join(boot,'boot_app0.bin'),'boot');
-  const esptool=path.join(root,'data/packages/esp32/tools/esptool_py/4.5.1');await fs.mkdir(esptool,{recursive:true});await fs.writeFile(path.join(esptool,'esptool.py'),'test');
-  const job={id:'job',status:'completed',digest:'digest',board:{fqbn:'esp32:esp32:esp32',core:'esp32:esp32',coreVersion:'2.0.17',name:'ESP32 Dev Module'},build,sketch:path.join(root,'Sketch'),output:'Sketch uses 20 bytes.\nGlobal variables use 10 bytes.\n'};
-  let devices=[{port:'/dev/ttyUSB0',vendorId:'10c4',productId:'ea60',manufacturer:'Silicon Labs',serialNumber:'0001'}],companion,now=1000,chipMac='aa:bb:cc:dd:ee:ff',chip='ESP32-D0WDQ6',holdUpload=false;const calls=[];
+  const esptool=path.join(root,'data/packages/esp32/tools/esptool_py',version==='3.3.8'?'5.2.0':'4.5.1');await fs.mkdir(esptool,{recursive:true});await fs.writeFile(path.join(esptool,version==='3.3.8'?'esptool':'esptool.py'),'test');
+  const job={id:'job',status:'completed',digest:'digest',board:{fqbn:'esp32:esp32:esp32',core:'esp32:esp32',coreVersion:version,name:'ESP32 Dev Module'},build,sketch:path.join(root,'Sketch'),output:'Sketch uses 20 bytes.\nGlobal variables use 10 bytes.\n'};
+  let devices=[{port:'/dev/ttyUSB0',vendorId:'10c4',productId:'ea60',manufacturer:'Silicon Labs',serialNumber:'0001'}],companion,now=1000,chipMac='aa:bb:cc:dd:ee:ff',chip='ESP32-D0WDQ6',holdUpload=false;const calls=[],envs=[];
   const toolchain={config:{data:path.join(root,'data'),cli:'cli'},completedJob:(id,owner)=>{if(id!=='job'||owner!=='alice')throw Error('not found');return job;}};
   job.artifactHashes=await arduinoArtifactHashes(job,toolchain.config);
-  const reviews=createArduinoUploadReviews({toolchain,listPorts:async()=>devices,disconnectSerial:async port=>calls.push(['disconnect',port]),clock:()=>now,
+  const reviews=createArduinoUploadReviews({toolchain,listPorts:async()=>devices,disconnectSerial:async port=>{calls.push(['disconnect',port]);envs.push(undefined);},clock:()=>now,
     startOrigin:async options=>{companion=options.companion;return {launchUrl:'http://review.localhost/launch',close:async()=>{}};},
-    processRunner:async(cmd,args,{onData,signal})=>{calls.push([cmd,...args]);if(cmd==='python3')return `Chip is ${chip}\nMAC: ${chipMac}\nDetected flash size: 4MB\n`;onData('Writing at 0x00010000...\n');if(holdUpload)await new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('Operation cancelled.')),{once:true}));return 'done';}});
-  t.after(()=>reviews.dispose());return {reviews,job,calls,get companion(){return companion;},setDevices:value=>{devices=value;},setChipMac:value=>{chipMac=value;},setChip:value=>{chip=value;},holdUpload:()=>{holdUpload=true;},advance:ms=>{now+=ms;}};
+    processRunner:async(cmd,args,{onData,signal,env})=>{calls.push([cmd,...args]);envs.push(env);if(cmd==='python3' || cmd.endsWith('/esptool'))return `${version==='3.3.8'?'Chip type:':'Chip is'} ${chip}\nMAC: ${chipMac}\nDetected flash size: 4MB\n`;onData('Writing at 0x00010000...\n');if(holdUpload)await new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('Operation cancelled.')),{once:true}));return 'done';}});
+  t.after(()=>reviews.dispose());return {reviews,job,calls,envs,config:toolchain.config,get companion(){return companion;},setDevices:value=>{devices=value;},setChipMac:value=>{chipMac=value;},setChip:value=>{chip=value;},holdUpload:()=>{holdUpload=true;},advance:ms=>{now+=ms;}};
 }
 const proposal={owner:'alice',credential:'cookie',jobId:'job',port:'/dev/ttyUSB0',fileName:'Heartbeat.ino',digest:'digest'};
 test('isolated review requires identification before a one-use upload and uses only compiled artifacts',async t=>{
@@ -30,6 +30,16 @@ test('isolated review requires identification before a one-use upload and uses o
   f.reviews.heartbeat(review.id,'cookie','digest');const result=await f.companion({action:'upload'});assert.equal(result.ok,true);
   const command=f.calls.find(item=>item[0]==='cli');assert.ok(command.includes('--build-path'));assert.ok(command.includes('UploadSpeed=115200'));
   await assert.rejects(f.companion({action:'upload'}),/Identify/);
+});
+test('core 3.3.8 uses esptool 5.2 identification syntax and rechecks before simulated upload',async t=>{
+  const f=await setup(t,'3.3.8');f.job.config={...f.config,cli:'selected-cli',downloads:'/chosen-downloads',user:'/chosen-sketchbook'};
+  const review=await f.reviews.create(proposal);
+  assert.equal((await f.companion({action:'identify'})).chip,'ESP32-D0WDQ6');
+  f.reviews.heartbeat(review.id,'cookie','digest');assert.equal((await f.companion({action:'upload'})).ok,true);
+  const ident=f.calls.filter(call=>call[0].endsWith('/5.2.0/esptool'));assert.equal(ident.length,2);
+  assert.ok(ident[0].includes('flash-id'));assert.ok(ident[0].includes('default-reset'));assert.ok(ident[0].includes('no-reset'));
+  const index=f.calls.findIndex(call=>call[0]==='selected-cli');assert.ok(index>=0 && f.calls[index].includes('UploadSpeed=115200'));
+  assert.equal(f.envs[index].ARDUINO_DIRECTORIES_DATA,f.job.config.data);assert.equal(f.envs[index].ARDUINO_DIRECTORIES_USER,'/chosen-sketchbook');
 });
 test('rejects changed devices, stale documents, and modified artifacts without uploading',async t=>{
   const a=await setup(t),r=await a.reviews.create(proposal);a.setDevices([{port:'/dev/ttyUSB0',vendorId:'1234',productId:'ea60'}]);
