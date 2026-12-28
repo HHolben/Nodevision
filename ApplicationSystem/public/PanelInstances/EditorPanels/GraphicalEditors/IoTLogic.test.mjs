@@ -126,6 +126,32 @@ test('feedback through variable change is stopped by the event limit', () => {
   const sim = createIoTSimulator(model); sim.start(); assert.throws(() => sim.set('v1', true), /event limit/); assert.equal(sim.snapshot().state, 'stopped'); sim.dispose();
 });
 
+test('feedback remains bounded when a procedural assignment starts event dispatch', () => {
+  const model=graph();model.widgets=[];model.blocks=[{id:'change',type:'variableChanged',x:0,y:0,variable:'v1',pin:null},{id:'toggle',type:'toggleBoolean',x:0,y:0,variable:'v1',pin:null}];
+  model.connections=[{from:'change',fromPort:'exec',to:'toggle',toPort:'exec'}];
+  const procedures=recognizeArduinoProcedures('void setup(){ledEnabled = true;} void loop(){}',{variables:model.variables});
+  const sim=createIoTSimulator(model,()=>{},{procedures,autoSchedule:false});sim.start();
+  assert.throws(()=>sim.advance(0),/event limit/);assert.equal(sim.snapshot().state,'stopped');sim.dispose();
+});
+
+test('projected statement sequences retain FIFO ordering across variable-change events', () => {
+  const model={version:2,board:'esp32-dev-module',pins:[],
+    variables:[{id:'a',name:'first',initial:false,access:'private'},{id:'b',name:'second',initial:false,access:'private'},{id:'c',name:'copied',initial:false,access:'private'}],
+    widgets:[{id:'button',type:'button',label:'Run',variable:null}],
+    blocks:[{id:'click',type:'buttonClicked',x:0,y:0,variable:null,pin:'button'},
+      {id:'toggleA',type:'toggleBoolean',x:0,y:0,variable:'a',pin:null},
+      {id:'copy',type:'setVariable',x:0,y:0,variable:'c',pin:null},
+      {id:'readB',type:'readVariable',x:0,y:0,variable:'b',pin:null},
+      {id:'changedA',type:'variableChanged',x:0,y:0,variable:'a',pin:null},
+      {id:'toggleB',type:'toggleBoolean',x:0,y:0,variable:'b',pin:null}],
+    connections:[{from:'click',fromPort:'exec',to:'toggleA',toPort:'exec'},
+      {from:'toggleA',fromPort:'exec',to:'copy',toPort:'exec'},
+      {from:'readB',fromPort:'value',to:'copy',toPort:'value'},
+      {from:'changedA',fromPort:'exec',to:'toggleB',toPort:'exec'}]};
+  const sim=createIoTSimulator(model);sim.start();sim.click('button');
+  assert.deepEqual(sim.snapshot().values,{a:true,b:true,c:false});sim.dispose();
+});
+
 test('webpage requests wait for the shared procedural runtime to service them', () => {
   const model=graph();
   model.widgets=[{id:'button1',type:'button',label:'Toggle',variable:null}];

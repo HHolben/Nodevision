@@ -77,13 +77,23 @@ export function loadGraphIntoBlockly(Blockly, workspace, model) {
 }
 
 export function graphFromBlockly(workspace, current) {
-  const blocks = workspace.getAllBlocks(false).filter(b => !b.isInsertionMarker?.() && !isProceduralBlock(b));
-  if (blocks.some(b => !types[b.type])) throw Error('Unsupported Blockly block; the existing program was not changed.');
+  const inEvent = block => ['nv_button_clicked','nv_variable_changed'].includes(block.getRootBlock?.()?.type);
+  const transferredWrite = block => block.type==='nv_proc_digital_write' && inEvent(block);
+  const transferredRead = block => block.type==='nv_proc_get_boolean' && inEvent(block) && transferredWrite(block.getParent?.());
+  const graphType = block => transferredWrite(block) ? 'digitalWrite' : transferredRead(block) ? 'readVariable' : types[block.type];
+  const blocks = workspace.getAllBlocks(false).filter(b => !b.isInsertionMarker?.() && (!isProceduralBlock(b) || transferredWrite(b) || transferredRead(b)));
+  if (blocks.some(b => !graphType(b))) throw Error('Unsupported Blockly block; the existing program was not changed.');
+  for (const block of blocks.filter(transferredWrite)) {
+    const pin=block.getInputTargetBlock('PIN'), value=block.getInputTargetBlock('VALUE');
+    if (block.getNextBlock() || pin?.type!=='math_number' || !current.pins.some(item=>item.direction==='output' && item.gpio===Number(pin.getFieldValue('NUM'))) || !['nv_proc_get_boolean','nv_read_variable'].includes(value?.type) || !current.variables.some(item=>item.id===value?.getFieldValue('REF') && (item.type || 'bool')==='bool')) {
+      throw Error('Moving this Digital Write into an event currently requires a named output GPIO, a Boolean variable value, and no following statements.');
+    }
+  }
   const oldById = new Map(current.blocks.map(b => [b.id, b]));
   const used = new Set(), ids = new Map(), virtual = new Map();
   const liveEvents = new Map();
   for (const block of blocks) {
-    if (types[block.type] !== 'variableChanged') continue;
+    if (graphType(block) !== 'variableChanged') continue;
     try { const data = JSON.parse(block.data || '{}'); if (data.id) liveEvents.set(data.id, block); } catch { /* A pasted block receives an identity below. */ }
   }
   for (const block of blocks) {
@@ -101,11 +111,11 @@ export function graphFromBlockly(workspace, current) {
   const ref = block => block.getFieldValue('REF') === '__none__' ? null : block.getFieldValue('REF');
   for (const block of blocks) {
     if (virtual.has(block)) continue;
-    const type = types[block.type], id = ids.get(block), position = block.getRelativeToSurfaceXY();
+    const type = graphType(block), id = ids.get(block), position = block.getRelativeToSurfaceXY();
     const previous = oldById.get(id);
     result.push({ id, type, x:Math.round(position.x), y:Math.round(position.y),
       variable:['variableChanged','toggleBoolean','readVariable','setVariable'].includes(type) ? ref(block) : null,
-      pin:['buttonClicked','digitalWrite'].includes(type) ? ref(block) : null });
+      pin:transferredWrite(block) ? current.pins.find(item=>item.direction==='output' && item.gpio===Number(block.getInputTargetBlock('PIN').getFieldValue('NUM')))?.name || null : ['buttonClicked','digitalWrite'].includes(type) ? ref(block) : null });
     const child = ['buttonClicked','variableChanged'].includes(type) ? block.getInputTargetBlock('DO') : block.getNextBlock();
     if (child) edges.push({ from:id, fromPort:'exec', to:ids.get(child), toPort:'exec' });
     const value = block.getInputTargetBlock('VALUE');

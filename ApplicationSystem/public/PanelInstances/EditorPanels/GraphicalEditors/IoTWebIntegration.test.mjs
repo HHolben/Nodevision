@@ -10,6 +10,10 @@ import { writeIoTDocument, readIoTDocument } from './IoTDocument.mjs';
 import { prepareIoTWebGeneration } from './IoTWebIntegration.mjs';
 import { createIoTSimulator } from './IoTLogic.mjs';
 import { generateIoTWebController } from './IoTWebGenerate.mjs';
+import { assertIoTFirmwareCurrent, synchronizeIoTFirmware } from './IoTFirmwareConsistency.mjs';
+import { migrateLegacyArduinoEvents } from './ArduinoProgram.mjs';
+import { recognizeArduinoProcedures } from './ArduinoProcedural.mjs';
+import { reconcileArduinoVariableEdits } from './ArduinoVariableEdits.mjs';
 
 const digest = async bytes => createHash('sha256').update(bytes).digest('hex');
 const credentials = { username:'test-user', password:'test-password' };
@@ -49,6 +53,50 @@ test('generation requires explicit conflict resolution and is deterministic', as
   assert.equal(await prepareIoTWebGeneration(changed, renamed, credentials, digest), changed);
   await assert.rejects(() => prepareIoTWebGeneration(generated.replace('tail >= 4096', 'tail >= 4000'), model(), credentials, digest), /edited by hand/);
   await assert.rejects(() => prepareIoTWebGeneration(generated.replace('Device connection or sign-in failed.', 'Oops.'), model(), credentials, digest), /webpage script was edited/);
+});
+
+test('save consistency detects stale and hand-edited generated firmware without changing the source', async () => {
+  const source = await prepareIoTWebGeneration(resolveConflict(fixture()), model(), credentials, digest);
+  await assertIoTFirmwareCurrent(source, digest);
+  const moved=structuredClone(model()); moved.blocks[0].x=234;
+  await assertIoTFirmwareCurrent(writeIoTDocument(source,moved),digest);
+  const changed=structuredClone(model()); changed.variables[0].initial=true;
+  const stale=writeIoTDocument(source,changed), before=stale;
+  await assert.rejects(()=>assertIoTFirmwareCurrent(stale,digest),/Cannot save.*changed.*Regenerate firmware/);
+  assert.equal(stale,before);
+  const edited=source.replace('tail >= 4096','tail >= 4000');
+  await assert.rejects(()=>assertIoTFirmwareCurrent(edited,digest),/edited by hand/);
+  const regenerated=await prepareIoTWebGeneration(stale,changed,credentials,digest);
+  await assertIoTFirmwareCurrent(regenerated,digest);
+  const escaped=await prepareIoTWebGeneration(resolveConflict(fixture()),model(),{username:'user"\\name',password:'secret"\\pass123'},digest);
+  await assertIoTFirmwareCurrent(escaped,digest);
+  await assertIoTFirmwareCurrent('void setup() {}\nvoid loop() {}\n',digest);
+});
+
+test('recursive graphical transactions synchronize protected firmware atomically and reject conflicts',async()=>{
+  const legacy=await prepareIoTWebGeneration(resolveConflict(fixture()),model(),credentials,digest);
+  const recursive=migrateLegacyArduinoEvents(model());
+  const migrated=await synchronizeIoTFirmware(legacy,writeIoTDocument(legacy,recursive),digest);
+  await assertIoTFirmwareCurrent(migrated,digest);
+  const edited=structuredClone(recursive);
+  edited.entryPoints.find(event=>event.kind==='buttonClicked').body[0].valueExpression={type:'boolean',valueType:'Boolean',value:true};
+  const result=await synchronizeIoTFirmware(migrated,writeIoTDocument(migrated,edited),digest);
+  await assertIoTFirmwareCurrent(result,digest);assert.match(result,/bool next = true;/);
+  const renamed=structuredClone(edited);renamed.variables[0].name='ledPower';
+  const renamedSource=reconcileArduinoVariableEdits(result,edited,renamed);
+  const renamedResult=await synchronizeIoTFirmware(result,renamedSource,digest);
+  await assertIoTFirmwareCurrent(renamedResult,digest);
+  assert.equal(readIoTDocument(renamedResult).model.entryPoints[1].body[0].valueExpression.name,'ledPower');
+  const conflict=migrated.replace('tail >= 4096','tail >= 4000');
+  await assert.rejects(()=>synchronizeIoTFirmware(conflict,writeIoTDocument(conflict,edited),digest),/edited by hand/);
+  assert.equal(conflict.includes('tail >= 4000'),true);
+});
+
+test('actual Projects D, E and F can be checked without migration or rewriting', async () => {
+  for (const path of ['../../../../../artifacts/blockly/project-d.ino','../../../../../artifacts/project-e/project-e.ino','../../../../../artifacts/project-f/project-f.ino']) {
+    const source=readFileSync(new URL(path,import.meta.url),'utf8');
+    await assertIoTFirmwareCurrent(source,digest);
+  }
 });
 
 test('generated firmware matches simulation and rejects unauthorized or invalid requests on a host stub', async t => {
@@ -98,6 +146,80 @@ test('implicit variable-change feedback is rejected for deployment', async () =>
   await assert.rejects(() => prepareIoTWebGeneration(source, feedback, credentials, digest), /feedback/);
 });
 
+test('projected event sequences preserve FIFO order in simulator and generated firmware', t => {
+  if (spawnSync('g++',['--version']).error?.code==='ENOENT') return t.skip('g++ unavailable');
+  const program={version:2,board:'esp32-dev-module',pins:[],
+    variables:[{id:'a',name:'first',initial:false,access:'private'},{id:'b',name:'second',initial:false,access:'private'},{id:'c',name:'copied',initial:false,access:'read'}],
+    widgets:[{id:'button',type:'button',label:'Run',variable:null},{id:'display',type:'display',label:'Copy',variable:'c'}],
+    blocks:[{id:'click',type:'buttonClicked',x:0,y:0,variable:null,pin:'button'},
+      {id:'toggleA',type:'toggleBoolean',x:0,y:0,variable:'a',pin:null},{id:'copy',type:'setVariable',x:0,y:0,variable:'c',pin:null},
+      {id:'readB',type:'readVariable',x:0,y:0,variable:'b',pin:null},{id:'changedA',type:'variableChanged',x:0,y:0,variable:'a',pin:null},
+      {id:'toggleB',type:'toggleBoolean',x:0,y:0,variable:'b',pin:null}],
+    connections:[{from:'click',fromPort:'exec',to:'toggleA',toPort:'exec'},{from:'toggleA',fromPort:'exec',to:'copy',toPort:'exec'},
+      {from:'readB',fromPort:'value',to:'copy',toPort:'value'},{from:'changedA',fromPort:'exec',to:'toggleB',toPort:'exec'}]};
+  const sim=createIoTSimulator(program);sim.start();sim.click('button');assert.deepEqual(sim.snapshot().values,{a:true,b:true,c:false});sim.dispose();
+  const code=generateIoTWebController(program,{server:'server',...credentials});
+  const directory=mkdtempSync(join(tmpdir(),'nv-fifo-firmware-'));
+  try {
+    const stub=`#include <string>\n#include <cstdint>\n#define HTTP_GET 0\n#define HTTP_POST 1\nstruct String:std::string {using std::string::string; String(const std::string&s):std::string(s){} };\ninline String operator+(const String&a,const String&b){return String(static_cast<const std::string&>(a)+static_cast<const std::string&>(b));}\nstruct Server { bool authenticate(const char*,const char*){return true;} int args(){return 0;} bool hasArg(const char*){return true;} String arg(const char*){return "button";} String header(const char*){return "1";} void sendHeader(const char*,const char*){} void send(int,const char*,const String&){} void collectHeaders(const char**,int){} template<class F> void on(const char*,int,F){} } server;\n`;
+    writeFileSync(join(directory,'test.cpp'),stub+code+'\nint main(){return !nv_fw_dispatch("button") || !first || !second || copied;}\n');
+    const build=spawnSync('g++',['-std=c++17',join(directory,'test.cpp'),'-o',join(directory,'test')],{encoding:'utf8'});
+    assert.equal(build.status,0,build.stderr);assert.equal(spawnSync(join(directory,'test')).status,0);
+    const migrated=migrateLegacyArduinoEvents(program);
+    const procedures=recognizeArduinoProcedures('WebServer server(80); void setup(){server.begin();} void loop(){server.handleClient();}',{variables:migrated.variables});
+    const migratedSim=createIoTSimulator(migrated,()=>{},{procedures,autoSchedule:false});
+    migratedSim.start();migratedSim.click('button');migratedSim.advance(0);
+    assert.deepEqual(migratedSim.snapshot().values,{a:true,b:true,c:false});migratedSim.dispose();
+    const migratedCode=generateIoTWebController(migrated,{server:'server',...credentials});
+    writeFileSync(join(directory,'test.cpp'),stub+migratedCode+'\nint main(){return !nv_fw_dispatch("button") || !first || !second || copied;}\n');
+    const migratedBuild=spawnSync('g++',['-std=c++17',join(directory,'test.cpp'),'-o',join(directory,'test')],{encoding:'utf8'});
+    assert.equal(migratedBuild.status,0,migratedBuild.stderr);assert.equal(spawnSync(join(directory,'test')).status,0);
+  } finally { rmSync(directory,{recursive:true,force:true}); }
+});
+
+test('v4 recursive dispatcher matches simulation for nested control, expressions and FIFO changes', t => {
+  if (spawnSync('g++',['--version']).error?.code==='ENOENT') return t.skip('g++ unavailable');
+  const program=migrateLegacyArduinoEvents(model());
+  program.variables.push({id:'counter',name:'counter',type:'uint32',initial:0,access:'read'});
+  const provenance={kind:'generated'}, variable=(id,name,type='Boolean')=>({type:'variable',valueType:type,...(type==='Number'?{numericType:'uint32'}:{}),id,name});
+  const number=value=>({type:'number',valueType:'Number',numericType:'int32',value});
+  const compare=(op,value)=>({type:'binary',valueType:'Boolean',op,left:variable('counter','counter','Number'),right:number(value)});
+  const increment=id=>({id,type:'setVariable',provenance,target:{id:'counter',name:'counter',type:'uint32'},valueExpression:{type:'binary',valueType:'Number',numericType:'uint32',op:'+',left:variable('counter','counter','Number'),right:number(1)}});
+  const print=(id,text)=>({id,type:'serialPrintln',provenance,args:[{text:JSON.stringify(text)}]});
+  const event=program.entryPoints.find(item=>item.kind==='buttonClicked');
+  event.body.push({id:'condition',type:'if',provenance,expression:variable('v1','ledState'),body:[
+    {id:'repeat',type:'repeat',provenance,args:[{text:'2'}],body:[increment('increment'),{id:'skip',type:'if',provenance,expression:compare('==',1),body:[{id:'continue',type:'continue',provenance}],elseBody:null},print('tick','tick')]},
+    {id:'while',type:'while',provenance,expression:compare('<',3),body:[increment('third')]},
+    {id:'wait',type:'delay',provenance,args:[{text:'2'}]},print('done','done')],
+    elseBody:[{id:'off',type:'digitalWrite',provenance,pinName:'LED',args:[{text:'5'}],valueExpression:{type:'boolean',valueType:'Boolean',value:false}},print('disabled','disabled')]});
+  assert.equal('blocks' in program,false); assert.equal('connections' in program,false);
+  const procedures=recognizeArduinoProcedures('WebServer server(80); void setup(){server.begin();} void loop(){server.handleClient();}',{variables:program.variables});
+  const sim=createIoTSimulator(program,()=>{},{procedures,autoSchedule:false});sim.start();sim.click('button1');sim.advance(5);
+  assert.equal(sim.snapshot().values.counter,3);assert.equal(sim.snapshot().pins.LED,true);assert.equal(sim.snapshot().procedural.serial,'tick\ndone\n');
+  sim.click('button1');sim.advance(5);assert.equal(sim.snapshot().pins.LED,false);assert.equal(sim.snapshot().procedural.serial,'tick\ndone\ndisabled\n');sim.dispose();
+  const code=generateIoTWebController(program,{server:'server',...credentials});
+  const dir=mkdtempSync(join(tmpdir(),'nv-v4-dispatch-'));
+  try {
+    const stub=`#include <string>\n#include <cstdint>\n#define OUTPUT 1\n#define HIGH 1\n#define LOW 0\n#define HTTP_GET 0\n#define HTTP_POST 1\nstruct String:std::string {using std::string::string; String(const std::string&s):std::string(s){} String(unsigned long n):std::string(std::to_string(n)){} };\ninline String operator+(const String&a,const String&b){return String(static_cast<const std::string&>(a)+static_cast<const std::string&>(b));}\nint pin=0; void digitalWrite(int,int v){pin=v;} void pinMode(int,int){} void delay(int){}\nstruct SerialStub{std::string text;void println(const char*s){text+=s;text+='\\n';}} Serial;\nstruct Server {bool auth=false;int status=0;String action="button1";bool authenticate(const char*,const char*){return auth;} int args(){return 1;} bool hasArg(const char*){return true;} String arg(const char*){return action;} String header(const char*){return "1";} void sendHeader(const char*,const char*){} void send(int s,const char*,const String&){status=s;} void collectHeaders(const char**,int){} template<class F> void on(const char*,int,F){} } server;\n`;
+    const main=`\nint main(){nv_fw_action();if(server.status!=403||ledState)return 3;server.auth=true;server.action="event";nv_fw_action();if(server.status!=404||ledState)return 4;server.action="button1";nv_fw_action();if(server.status!=200||counter!=3||!pin||Serial.text!="tick\\ndone\\n")return 1;nv_fw_action();if(server.status!=200||pin||Serial.text!="tick\\ndone\\ndisabled\\n")return 2;return 0;}\n`;
+    writeFileSync(join(dir,'test.cpp'),stub+code+main);
+    const build=spawnSync('g++',['-std=c++17','-Wall','-Wextra',join(dir,'test.cpp'),'-o',join(dir,'test')],{encoding:'utf8'});
+    assert.equal(build.status,0,build.stderr);assert.equal(spawnSync(join(dir,'test')).status,0);
+    const looping=structuredClone(program);
+    looping.entryPoints.find(item=>item.kind==='buttonClicked').body=[{id:'forever',type:'while',provenance,expression:{type:'boolean',valueType:'Boolean',value:true},body:[]}];
+    const bounded=createIoTSimulator(looping,()=>{},{procedures,autoSchedule:false});bounded.start();bounded.click('button1');
+    let limited=false;for(let i=0;i<3 && !limited;i++)try{bounded.advance(0);}catch(error){if(!/event limit/.test(error.message))throw error;limited=true;}
+    assert.equal(limited,true);assert.equal(bounded.snapshot().state,'stopped');bounded.dispose();
+    const loopCode=generateIoTWebController(looping,{server:'server',...credentials});
+    writeFileSync(join(dir,'test.cpp'),stub+loopCode+'\nint main(){return nv_fw_dispatch("button1") ? 1 : 0;}\n');
+    const loopBuild=spawnSync('g++',['-std=c++17',join(dir,'test.cpp'),'-o',join(dir,'test')],{encoding:'utf8'});
+    assert.equal(loopBuild.status,0,loopBuild.stderr);assert.equal(spawnSync(join(dir,'test')).status,0);
+    const feedback=structuredClone(program), changed=feedback.entryPoints.find(item=>item.kind==='variableChanged');
+    changed.body.push({id:'feedbackIf',type:'if',provenance,expression:{type:'boolean',valueType:'Boolean',value:true},body:[{id:'feedbackSet',type:'setVariable',provenance,target:{id:'v1',name:'ledState',type:'bool'},valueExpression:{type:'boolean',valueType:'Boolean',value:false}}],elseBody:null});
+    assert.throws(()=>generateIoTWebController(feedback,{server:'server',...credentials}),/feedback/);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
 test('the standalone generator validates GPIO configuration before emitting C++', () => {
   const invalid = model(); invalid.pins[0].gpio = '5); unsafe()';
   assert.throws(() => generateIoTWebController(invalid, { server:'server', ...credentials }), /Invalid pin/);
@@ -116,6 +238,13 @@ test('numeric firmware endpoint enforces authorization, exact arguments, bounds 
     writeFileSync(join(dir,'test.cpp'),stub+code+main);
     const build=spawnSync('g++',['-std=c++17',join(dir,'test.cpp'),'-o',join(dir,'test')],{encoding:'utf8'});
     assert.equal(build.status,0,build.stderr);assert.equal(spawnSync(join(dir,'test')).status,0);
+    const recursive=migrateLegacyArduinoEvents(typed), provenance={kind:'generated'};
+    recursive.entryPoints.push({id:'numericEvent',kind:'variableChanged',bindingId:'interval',provenance,body:[{id:'numericAction',type:'setVariable',provenance,target:{id:'secret',name:'internalFlag',type:'bool'},valueExpression:{type:'boolean',valueType:'Boolean',value:true}}]});
+    const recursiveCode=generateIoTWebController(recursive,{server:'server',...credentials});
+    const recursiveMain=`\nint main(){server.params={{"control","slider"},{"value","250"}};server.auth=false;nv_fw_value();if(server.status!=403||internalFlag||blinkInterval!=500)return 1;server.auth=true;server.headerOk=false;nv_fw_value();if(server.status!=400||internalFlag)return 2;server.headerOk=true;nv_fw_value();if(server.status!=200||!internalFlag||blinkInterval!=250)return 3;return 0;}\n`;
+    writeFileSync(join(dir,'test.cpp'),stub+recursiveCode+recursiveMain);
+    const recursiveBuild=spawnSync('g++',['-std=c++17',join(dir,'test.cpp'),'-o',join(dir,'test')],{encoding:'utf8'});
+    assert.equal(recursiveBuild.status,0,recursiveBuild.stderr);assert.equal(spawnSync(join(dir,'test')).status,0);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
 

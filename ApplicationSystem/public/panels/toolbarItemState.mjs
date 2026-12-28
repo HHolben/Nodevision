@@ -19,6 +19,7 @@ export function getToolbarItemState(item, state = window.NodevisionState || {}) 
     ...state,
     activeFileIsIno: isToolbarActiveFileIno(state, activePatternPath),
     activeArduinoWebEditor: Boolean(window.NodevisionIoTContext?.canInsert && window.NodevisionIoTContext?.isActive?.()),
+    activeArduinoLogicEditor: Boolean(window.NodevisionIoTContext?.canInsertLogic && window.NodevisionIoTContext?.isActive?.()),
     activeFileIsArduinoDocument: /(?:\.ino|\.nodevision\.iot\.cpp)$/i.test(activePatternPath),
     activeFileIsHtml: activeHtml,
     activeFileIsPdf: activePdf,

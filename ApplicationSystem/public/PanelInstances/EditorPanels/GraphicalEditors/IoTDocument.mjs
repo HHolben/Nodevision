@@ -1,8 +1,9 @@
 // Conservative, versioned source metadata for the IoT editor. All other source is opaque.
 import { maskIoTGenerated } from './IoTGenerate.mjs';
-import { validateLogicShape } from './IoTLogic.mjs';
+import { validateLogicShape, validateIoTRegistry } from './IoTLogic.mjs';
+import { validateArduinoEventDocument } from './ArduinoEventDocument.mjs';
 const MARKER = '@nodevision-iot';
-const LINE = /^\/\/ @nodevision-iot-v([123]) ([A-Za-z0-9+/=]+)(?=\r?$)/gm;
+const LINE = /^\/\/ @nodevision-iot-v([1234]) ([A-Za-z0-9+/=]+)(?=\r?$)/gm;
 const INPUT_PINS = new Set([5, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]);
 const INPUT_ONLY = new Set([34, 35, 36, 39]);
 
@@ -16,7 +17,10 @@ function exactKeys(value, keys) {
 }
 
 export function validateIoTDocument(model) {
-  if ([2,3].includes(model?.version)) validateLogicShape(model);
+  if (model?.version === 4) {
+    validateIoTRegistry(model);
+    validateArduinoEventDocument(model);
+  } else if ([2,3].includes(model?.version)) validateLogicShape(model);
   else if (!exactKeys(model, ['version', 'board', 'pins']) || model.version !== 1) {
     throw Error('Unsupported or malformed IoT metadata. Edit the source to repair it.');
   }

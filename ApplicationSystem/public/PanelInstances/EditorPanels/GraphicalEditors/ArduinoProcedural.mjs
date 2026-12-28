@@ -1,6 +1,6 @@
 // Conservative, non-evaluating projection of ordinary Arduino entry points.
 // Source ranges refer to the shared source buffer, not generated Blockly serialization.
-import { lexArduinoSource } from './ArduinoWebResources.mjs';
+import { lexArduinoSource, maskArduinoStringLiterals } from './ArduinoWebResources.mjs';
 import { parseArduinoExpression } from './ArduinoExpressions.mjs';
 
 const v = (t, i) => t[i]?.value;
@@ -110,7 +110,13 @@ function parseStatements(t, start, end, source, variables) {
   return result;
 }
 export function recognizeArduinoProcedures(source, {variables=[]} = {}) {
-  const {tokens:t,warnings,conditional,directives}=lexArduinoSource(source), functions={}, errors=[...warnings], servers=new Set();
+  // The protected setup hook is deployment infrastructure, not a movable
+  // handwritten statement. Mask it at equal length so source ranges remain
+  // valid and ordinary statement stacks cannot accidentally drag the hook.
+  const hook=/^[ \t]*\/\/ @nv-fw-hook begin\r?\n[ \t]*nv_fw_begin\(\);\r?\n[ \t]*\/\/ @nv-fw-hook end(?=\r?$)/gm;
+  let projection=source;
+  for (const match of [...maskArduinoStringLiterals(source).matchAll(hook)].reverse()) projection=projection.slice(0,match.index)+projection.slice(match.index,match.index+match[0].length).replace(/[^\r\n]/g,' ')+projection.slice(match.index+match[0].length);
+  const {tokens:t,warnings,conditional,directives}=lexArduinoSource(projection), functions={}, errors=[...warnings], servers=new Set();
   if (conditional) errors.push('Conditional preprocessing prevents safe graphical editing of setup and loop.');
   if (directives.some(line => /^\s*#\s*(?:define|undef)\s+(?:setup|loop|pinMode|digitalWrite|delay|delayMicroseconds|millis|micros|Serial|WiFi|WebServer|WL_CONNECTED|WL_DISCONNECTED|nv_repeat|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|true|false)\b/.test(line) || variables.some(variable=>new RegExp(`^\\s*#\\s*(?:define|undef)\\s+${variable.name}\\b`).test(line)))) errors.push('A macro changes a recognized Arduino name; graphical editing is disabled.');
   let depth=0;

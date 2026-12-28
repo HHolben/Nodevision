@@ -4,6 +4,7 @@ import { updateToolbarState } from '/panels/createToolbar.mjs';
 import { inspectFamilyTextBytes, encodeFamilyText } from './FamilyTextEncoding.mjs';
 import { createArduinoDocumentModel } from './ArduinoDocumentModel.mjs';
 import { fetchArrayBuffer } from './FamilyEditorCommon.mjs';
+import { assertIoTFirmwareCurrent } from './IoTFirmwareConsistency.mjs';
 
 const documents = new Map();
 const keyFor = path => String(path || '').replace(/\\/g, '/').replace(/^\/+/, '').replace(/^Notebook\//i, '');
@@ -67,10 +68,12 @@ export async function createArduinoDocumentSession({ filePath, host, textarea, b
     if (!isActive() || doc.saving) return false;
     if (copy && sameDocumentPath(target, filePath)) throw Error('Choose a different path for the copy.');
     const snapshot = model.snapshot(), same = sameDocumentPath(target, filePath);
-    if (!snapshot.dirty && same && doc.revision !== null) return true;
-    const encoded = encodeFamilyText(snapshot.text, doc.format), data = encoded.bytes;
     doc.saving = true;
     try {
+      await assertIoTFirmwareCurrent(snapshot.text, documentRevision);
+      if (!isActive()) return false;
+      if (!snapshot.dirty && same && doc.revision !== null) return !model.snapshot().dirty;
+      const encoded = encodeFamilyText(snapshot.text, doc.format), data = encoded.bytes;
       const revision = await documentRevision(data);
       const result = await saveDocumentRevision({ path:target, ...(same ? { sourcePath:filePath } : {}), content:encoded.content, encoding:'utf8', bom:encoded.bom || false }, same ? doc.revision : null, {
         canInteract:copy ? () => false : isActive,

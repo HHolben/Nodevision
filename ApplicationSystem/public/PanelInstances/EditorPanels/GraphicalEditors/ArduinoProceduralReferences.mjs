@@ -23,6 +23,7 @@ export function analyzeArduinoProceduralReferences(source,model,{rejectEventAssi
   }
   for (const fn of Object.values(program.functions)) statements(fn.statements);
   if (rejectEventAssignments) for (const block of model.blocks || []) if (block.type==='variableChanged' && assignments.has(block.variable)) throw Error('A procedural assignment and a Variable Changed event for the same variable are not yet supported together.');
+  if (rejectEventAssignments && model.version===4) for (const event of model.entryPoints) if (event.kind==='variableChanged' && assignments.has(event.bindingId)) throw Error('A procedural assignment and a Variable Changed event for the same variable are not yet supported together.');
   if (rejectEventAssignments) for (const widget of model.widgets || []) if (['numberInput','slider'].includes(widget.type) && assignments.has(widget.variable)) throw Error('A numeric webpage control and procedural assignments to the same variable are not yet supported together.');
   return {references,writes,assignments:[...assignments]};
 }

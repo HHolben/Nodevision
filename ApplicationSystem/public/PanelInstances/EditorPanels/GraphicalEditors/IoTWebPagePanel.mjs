@@ -4,7 +4,7 @@ import { createConfinedHtmlCanonical } from './HTMLeditorComponents/HtmlConfined
 import { createHtmlControlledProjection } from './HTMLeditorComponents/HtmlControlledProjection.mjs';
 import { DEFAULT_IOT_PAGE, readIoTPage, writeIoTPage } from './IoTPageSource.mjs';
 import { recognizeArduinoWebpages, writeArduinoWebpage } from './ArduinoWebResources.mjs';
-import { readIoTDocument, writeIoTDocument } from './IoTDocument.mjs';
+import { readIoTDocument, writeIoTDocument, validateIoTDocument } from './IoTDocument.mjs';
 import { upgradeIoTDocument, upgradeIoTTypedDocument, validateLogicShape } from './IoTLogic.mjs';
 import { randomId } from '/utils/randomId.mjs';
 
@@ -228,7 +228,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
     let parsed;
     try {
       const model = upgradeIoTDocument(readIoTDocument(source.value).model);
-      if (widget.type === 'button' && model.blocks.some(block => block.type === 'buttonClicked' && block.pin === widget.id)) throw Error('Remove the Button Clicked block reference first.');
+      if (widget.type === 'button' && (model.version===4?model.entryPoints.some(event=>event.kind==='buttonClicked' && event.bindingId===widget.id):model.blocks.some(block => block.type === 'buttonClicked' && block.pin === widget.id))) throw Error('Remove the Button Clicked block reference first.');
       const page = selected(); if (!page?.editable) throw Error('Select an editable webpage first.');
       parsed = createConfinedHtmlCanonical(page.html);
       const pending = [parsed.body], matches = [];
@@ -342,7 +342,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
         if (!prefixId) throw Error('The display label is not editable; repair its HTML first.');
       }
       const set = (name, value) => canonical.transact({ type:'attribute', id:selectedId, name, value }, () => {});
-      if(numeric) { widget.min=Number(propMin.value);widget.max=Number(propMax.value);widget.step=Number(propStep.value);widget.units=propUnits.value;widget.label=propLabel.value.trim();if(!widget.label || [propMin,propMax,propStep].some(input=>! /^(?:0|[1-9][0-9]{0,9})$/.test(input.value)))throw Error('Enter a label and unsigned integer minimum, maximum and step.');validateLogicShape(model); }
+      if(numeric) { widget.min=Number(propMin.value);widget.max=Number(propMax.value);widget.step=Number(propStep.value);widget.units=propUnits.value;widget.label=propLabel.value.trim();if(!widget.label || [propMin,propMax,propStep].some(input=>! /^(?:0|[1-9][0-9]{0,9})$/.test(input.value)))throw Error('Enter a label and unsigned integer minimum, maximum and step.');if(model.version===4)validateIoTDocument(model);else validateLogicShape(model); }
       set('id', id || null); set('style', propStyle.value || null);
       if (widget?.type === 'display') {
         set('data-nv-iot-true', propTrue.value); set('data-nv-iot-false', propFalse.value); set('data-nv-iot-interval', String(interval));

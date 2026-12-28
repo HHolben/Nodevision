@@ -1,12 +1,12 @@
 #include <WebServer.h>
 #include <WiFi.h>
-// @nodevision-iot-v3 eyJ2ZXJzaW9uIjozLCJib2FyZCI6ImVzcDMyLWRldi1tb2R1bGUiLCJwaW5zIjpbeyJuYW1lIjoiTEVEIiwiZ3BpbyI6NSwiZGlyZWN0aW9uIjoib3V0cHV0In1dLCJ2YXJpYWJsZXMiOlt7ImlkIjoiaTQ1ZmJmZDEzODVmODRhNjI4ODQxZjQ0MjM2YTdmMDAyIiwibmFtZSI6ImJsaW5rRW5hYmxlZCIsImluaXRpYWwiOmZhbHNlLCJhY2Nlc3MiOiJyZWFkIiwidHlwZSI6ImJvb2wifSx7ImlkIjoiaTMyNjEwMGVhNWRjNjQ0ZDk4OWZjZTJjYzBhNzNkZmE2IiwibmFtZSI6ImxlZFN0YXRlIiwiaW5pdGlhbCI6ZmFsc2UsImFjY2VzcyI6InJlYWQiLCJ0eXBlIjoiYm9vbCJ9LHsiaWQiOiJpOTMxMmMyMDNiZjgwNGMwNzg2Y2I3N2Q0NmMyZjNkYTkiLCJuYW1lIjoid2FzRW5hYmxlZCIsImluaXRpYWwiOmZhbHNlLCJhY2Nlc3MiOiJwcml2YXRlIiwidHlwZSI6ImJvb2wifSx7ImlkIjoiaWRiYzc3MTQ3MTdkODRlY2FhNmUwNmIwN2Q5NGJlM2QxIiwibmFtZSI6InByZXZpb3VzTWlsbGlzIiwiaW5pdGlhbCI6MCwiYWNjZXNzIjoicHJpdmF0ZSIsInR5cGUiOiJ1aW50MzIifSx7ImlkIjoiaTllZTY2NDRlZjMxZjRhOTRhZWU0NTUxMDllY2JhZGMyIiwibmFtZSI6ImN1cnJlbnRNaWxsaXMiLCJpbml0aWFsIjowLCJhY2Nlc3MiOiJwcml2YXRlIiwidHlwZSI6InVpbnQzMiJ9LHsiaWQiOiJpZTYzOGE1YzUxMzczNDY2YmEzNmM4ZmY5OTc1ODY5NWIiLCJuYW1lIjoiYmxpbmtJbnRlcnZhbCIsImluaXRpYWwiOjUwMCwiYWNjZXNzIjoicmVhZCIsInR5cGUiOiJ1aW50MzIifV0sIndpZGdldHMiOlt7ImlkIjoiaTgxYTZjYmRjYzcwNTRkOGRiZjg3ZjMwMWY2MjYwMjg4IiwidHlwZSI6ImRpc3BsYXkiLCJsYWJlbCI6IkJsaW5rIGVuYWJsZWQiLCJ2YXJpYWJsZSI6Imk0NWZiZmQxMzg1Zjg0YTYyODg0MWY0NDIzNmE3ZjAwMiJ9LHsiaWQiOiJpZTRlY2RmN2JjNjY4NGFjNWIxMTliNmFkYWIyZGE1ZGIiLCJ0eXBlIjoiZGlzcGxheSIsImxhYmVsIjoiTEVEIHN0YXRlIiwidmFyaWFibGUiOiJpMzI2MTAwZWE1ZGM2NDRkOTg5ZmNlMmNjMGE3M2RmYTYifSx7ImlkIjoiaTg4Y2I0ZDE0ZmQ0NjQyMjJhMTFmN2U4MWY5OTcyNjAwIiwidHlwZSI6ImRpc3BsYXkiLCJsYWJlbCI6IkJsaW5rIGludGVydmFsIiwidmFyaWFibGUiOiJpZTYzOGE1YzUxMzczNDY2YmEzNmM4ZmY5OTc1ODY5NWIifSx7ImlkIjoiaTY1NjhlZWUwNDZmNTQyNTBiOWYyZWM4ODllZjU3YTc2IiwidHlwZSI6ImJ1dHRvbiIsImxhYmVsIjoiRW5hYmxlL0Rpc2FibGUgQmxpbmsiLCJ2YXJpYWJsZSI6bnVsbH1dLCJibG9ja3MiOlt7ImlkIjoiYmJjNjBhYTZhM2JjYTQ1ZDJiY2Y1YjlhODE4YjYzNjhlIiwidHlwZSI6ImJ1dHRvbkNsaWNrZWQiLCJ4IjozNTksInkiOjEwLCJ2YXJpYWJsZSI6bnVsbCwicGluIjoiaTY1NjhlZWUwNDZmNTQyNTBiOWYyZWM4ODllZjU3YTc2In0seyJpZCI6ImI1ZGNmNWEwZWFmNTM0NTcxYjI3MmI3Zjg2YmZlOWNiMyIsInR5cGUiOiJ0b2dnbGVCb29sZWFuIiwieCI6Mzk2LCJ5IjozNiwidmFyaWFibGUiOiJpNDVmYmZkMTM4NWY4NGE2Mjg4NDFmNDQyMzZhN2YwMDIiLCJwaW4iOm51bGx9XSwiY29ubmVjdGlvbnMiOlt7ImZyb20iOiJiYmM2MGFhNmEzYmNhNDVkMmJjZjViOWE4MThiNjM2OGUiLCJmcm9tUG9ydCI6ImV4ZWMiLCJ0byI6ImI1ZGNmNWEwZWFmNTM0NTcxYjI3MmI3Zjg2YmZlOWNiMyIsInRvUG9ydCI6ImV4ZWMifV19
+// @nodevision-iot-v3 eyJ2ZXJzaW9uIjozLCJib2FyZCI6ImVzcDMyLWRldi1tb2R1bGUiLCJwaW5zIjpbeyJuYW1lIjoiTEVEIiwiZ3BpbyI6NSwiZGlyZWN0aW9uIjoib3V0cHV0In1dLCJ2YXJpYWJsZXMiOlt7ImlkIjoiaWViYTlmZGI3ZDQyZjQ2NDhiNzAzMDU1NDRhNGUyYWFiIiwibmFtZSI6ImJsaW5rRW5hYmxlZCIsImluaXRpYWwiOmZhbHNlLCJhY2Nlc3MiOiJyZWFkIiwidHlwZSI6ImJvb2wifSx7ImlkIjoiaTViZDJhYmE0NWY1MTRkNzA4MGRiZDEyNzUzY2VmNzFiIiwibmFtZSI6ImxlZFN0YXRlIiwiaW5pdGlhbCI6ZmFsc2UsImFjY2VzcyI6InJlYWQiLCJ0eXBlIjoiYm9vbCJ9LHsiaWQiOiJpM2VhNzdmZjAzMjk2NGU2YWE3ZWQzYzAyODM0MDMyMmUiLCJuYW1lIjoid2FzRW5hYmxlZCIsImluaXRpYWwiOmZhbHNlLCJhY2Nlc3MiOiJwcml2YXRlIiwidHlwZSI6ImJvb2wifSx7ImlkIjoiaTU1ZTU5ZGYyMjVjMTQwOGY5YzhiODcxMjQ0NjQ4OWUwIiwibmFtZSI6InByZXZpb3VzTWlsbGlzIiwiaW5pdGlhbCI6MCwiYWNjZXNzIjoicHJpdmF0ZSIsInR5cGUiOiJ1aW50MzIifSx7ImlkIjoiaTFiMTE2MmJlZjQ5NTQwOWFhNzIzYmEzODU5YmNlNTA5IiwibmFtZSI6ImN1cnJlbnRNaWxsaXMiLCJpbml0aWFsIjowLCJhY2Nlc3MiOiJwcml2YXRlIiwidHlwZSI6InVpbnQzMiJ9LHsiaWQiOiJpYjA3Y2I0ZGM2NmQwNDU5ZWE0N2I2MTY0ZmIxOGExMDYiLCJuYW1lIjoiYmxpbmtJbnRlcnZhbCIsImluaXRpYWwiOjUwMCwiYWNjZXNzIjoicmVhZCIsInR5cGUiOiJ1aW50MzIifV0sIndpZGdldHMiOlt7ImlkIjoiaTRjMDY5ZDU3ZjkxYTQxYWNhOTg4NGIyNTI5NDdjZmJjIiwidHlwZSI6ImRpc3BsYXkiLCJsYWJlbCI6IkJsaW5rIGVuYWJsZWQiLCJ2YXJpYWJsZSI6ImllYmE5ZmRiN2Q0MmY0NjQ4YjcwMzA1NTQ0YTRlMmFhYiJ9LHsiaWQiOiJpY2Y1MDUyMTVhODg1NGQzZTlkZjA2NWU3ZTNiMzdhOTIiLCJ0eXBlIjoiZGlzcGxheSIsImxhYmVsIjoiTEVEIHN0YXRlIiwidmFyaWFibGUiOiJpNWJkMmFiYTQ1ZjUxNGQ3MDgwZGJkMTI3NTNjZWY3MWIifSx7ImlkIjoiaThlYjlkODg1ZGNlYzRiOWE5OTlkM2Q3MWZkMzNmZGMzIiwidHlwZSI6ImRpc3BsYXkiLCJsYWJlbCI6IkJsaW5rIGludGVydmFsIiwidmFyaWFibGUiOiJpYjA3Y2I0ZGM2NmQwNDU5ZWE0N2I2MTY0ZmIxOGExMDYifSx7ImlkIjoiaWVmNGQwMzIwY2EwYTQwNTRhNDM2MGNjYTFlNDU3Y2U1IiwidHlwZSI6ImJ1dHRvbiIsImxhYmVsIjoiRW5hYmxlL0Rpc2FibGUgQmxpbmsiLCJ2YXJpYWJsZSI6bnVsbH1dLCJibG9ja3MiOlt7ImlkIjoiYjdhNWMyMGY3NjIzYTQyYjdhMWIxYzRkOTFiNGRiZjYyIiwidHlwZSI6ImJ1dHRvbkNsaWNrZWQiLCJ4IjozNTksInkiOjEwLCJ2YXJpYWJsZSI6bnVsbCwicGluIjoiaWVmNGQwMzIwY2EwYTQwNTRhNDM2MGNjYTFlNDU3Y2U1In0seyJpZCI6ImJlMGNkNDA2MGE4ZjQ0OGJjODMzMzRiNDIwZTYwZjJhZCIsInR5cGUiOiJ0b2dnbGVCb29sZWFuIiwieCI6Mzk2LCJ5IjozNiwidmFyaWFibGUiOiJpZWJhOWZkYjdkNDJmNDY0OGI3MDMwNTU0NGE0ZTJhYWIiLCJwaW4iOm51bGx9XSwiY29ubmVjdGlvbnMiOlt7ImZyb20iOiJiN2E1YzIwZjc2MjNhNDJiN2ExYjFjNGQ5MWI0ZGJmNjIiLCJmcm9tUG9ydCI6ImV4ZWMiLCJ0byI6ImJlMGNkNDA2MGE4ZjQ0OGJjODMzMzRiNDIwZTYwZjJhZCIsInRvUG9ydCI6ImV4ZWMifV19
 WebServer server(80);
 const char devicePage[] = R"NV_PAGE(<!doctype html><html><head><meta charset="utf-8"><title>Web-controlled Blink</title></head><body><h1>Web-controlled Blink</h1>
-<p>Blink enabled: <span id="enabledDisplay" data-nv-iot-widget="i81a6cbdcc7054d8dbf87f301f6260288">OFF</span></p><p>LED state: <span id="ledDisplay" data-nv-iot-widget="ie4ecdf7bc6684ac5b119b6adab2da5db">OFF</span></p><p>Blink interval: <span id="intervalDisplay" data-nv-iot-widget="i88cb4d14fd464222a11f7e81f9972600">OFF</span></p><button id="toggleButton" data-nv-iot-widget="i6568eee046f54250b9f2ec889ef57a76">Enable/Disable Blink</button><!-- nv-fw-script begin 982e303db291459da803030136779e27a7d6183b197086881874d94890fb5d0c -->
+<p>Blink enabled: <span id="enabledDisplay" data-nv-iot-widget="i4c069d57f91a41aca9884b252947cfbc">OFF</span></p><p>LED state: <span id="ledDisplay" data-nv-iot-widget="icf505215a8854d3e9df065e7e3b37a92">OFF</span></p><p>Blink interval: <span id="intervalDisplay" data-nv-iot-widget="i8eb9d885dcec4b9a999d3d71fd33fdc3">OFF</span></p><button id="toggleButton" data-nv-iot-widget="ief4d0320ca0a4054a4360cca1e457ce5">Enable/Disable Blink</button><!-- nv-fw-script begin 082f74a95666a3ebbc41d2fa2a240c75d35a29074e30882c15a235f0fa47ca6c -->
 <script data-nv-runtime="1">
 (() => {
-  const displays = [{"id":"i81a6cbdcc7054d8dbf87f301f6260288","variable":"i45fbfd1385f84a628841f44236a7f002"},{"id":"ie4ecdf7bc6684ac5b119b6adab2da5db","variable":"i326100ea5dc644d989fce2cc0a73dfa6"},{"id":"i88cb4d14fd464222a11f7e81f9972600","variable":"ie638a5c51373466ba36c8ff99758695b"}], buttons = ["i6568eee046f54250b9f2ec889ef57a76"], controls = [];
+  const displays = [{"id":"i4c069d57f91a41aca9884b252947cfbc","variable":"ieba9fdb7d42f4648b70305544a4e2aab"},{"id":"icf505215a8854d3e9df065e7e3b37a92","variable":"i5bd2aba45f514d7080dbd12753cef71b"},{"id":"i8eb9d885dcec4b9a999d3d71fd33fdc3","variable":"ib07cb4dc66d0459ea47b6164fb18a106"}], buttons = ["ief4d0320ca0a4054a4360cca1e457ce5"], controls = [];
   const node = id => document.querySelector('[data-nv-iot-widget="' + id + '"]');
   let pending = false, authorization = null, epoch = 0, sequence = 0, controlVersion = 0; const versions = new Map();
   const message = document.createElement('p'); message.setAttribute('role', 'status'); document.body.append(message);
@@ -39,7 +39,7 @@ const char devicePage[] = R"NV_PAGE(<!doctype html><html><head><meta charset="ut
     catch (_) { await refresh(); message.textContent = 'Action failed.'; }
     finally { pending = false; enableButtons(Boolean(authorization)); }
   }); }
-  for (const item of controls) { const el = node(item.id); if (!el) continue; el.addEventListener('change', async () => {
+  for (const item of controls) { const el = node(item.id); if (!el) continue; el.addEventListener('keydown', event => { if (event.key === 'Enter' && el.type === 'number') { event.preventDefault(); el.blur(); } }); el.addEventListener('change', async () => {
     if (pending || !authorization) return; const value = el.value; if (!/^(0|[1-9][0-9]{0,9})$/.test(value)) { await refresh(); message.textContent = 'Invalid value.'; return; }
     pending = true; ++epoch; enableButtons(false);
     try { await request('/__nodevision/value', {method:'POST', headers:{'X-Nodevision-Action':'1'}, body:new URLSearchParams({control:item.id,value})}); await refresh(); }
@@ -53,7 +53,7 @@ const char devicePage[] = R"NV_PAGE(<!doctype html><html><head><meta charset="ut
 <!-- nv-fw-script end -->
 </body></html>)NV_PAGE";
 
-// @nodevision-iot-generated-v1 begin 43637ec3b17059b1eb5fbf7f9d3051ab0720850f129bd3cbc3a639b96da42f83
+// @nodevision-iot-generated-v1 begin c08a83f92d493dd276a4cebaa1bf2eca7017959af72265a39d04d59c2803f789
 // Generated by Nodevision from the validated Boolean graph.
 // HTTP Basic credentials are plaintext in this sketch and on an unencrypted network.
 static const char nv_fw_username[] = "wokwi";
@@ -68,7 +68,7 @@ static uint16_t nv_fw_queue[4096];
 
 static bool nv_fw_dispatch(const String &action) {
   unsigned head = 0, tail = 0;
-  if (action == "i6568eee046f54250b9f2ec889ef57a76") {
+  if (action == "ief4d0320ca0a4054a4360cca1e457ce5") {
       if (tail >= 4096) return false; nv_fw_queue[tail++] = 0;
   }
   else return false;
@@ -103,14 +103,14 @@ static void nv_fw_state() {
   if (!nv_fw_authorized()) return;
   if (server.args() != 0) { server.send(400, "text/plain", "Invalid request"); return; }
   server.sendHeader("Cache-Control", "no-store");
-  server.send(200, "application/json", String("{") + "\"i45fbfd1385f84a628841f44236a7f002\":" + String(blinkEnabled ? "true" : "false") + ",\"i326100ea5dc644d989fce2cc0a73dfa6\":" + String(ledState ? "true" : "false") + ",\"ie638a5c51373466ba36c8ff99758695b\":" + String(blinkInterval) + "}");
+  server.send(200, "application/json", String("{") + "\"ieba9fdb7d42f4648b70305544a4e2aab\":" + String(blinkEnabled ? "true" : "false") + ",\"i5bd2aba45f514d7080dbd12753cef71b\":" + String(ledState ? "true" : "false") + ",\"ib07cb4dc66d0459ea47b6164fb18a106\":" + String(blinkInterval) + "}");
 }
 
 static void nv_fw_action() {
   if (!nv_fw_authorized()) return;
   if (server.header("X-Nodevision-Action") != "1" || server.args() != 1 || !server.hasArg("action")) { server.send(400, "text/plain", "Invalid request"); return; }
   const String action = server.arg("action");
-  if (!(action == "i6568eee046f54250b9f2ec889ef57a76")) { server.send(404, "text/plain", "Unknown action"); return; }
+  if (!(action == "ief4d0320ca0a4054a4360cca1e457ce5")) { server.send(404, "text/plain", "Unknown action"); return; }
   if (!nv_fw_dispatch(action)) { server.send(500, "text/plain", "Event limit exceeded"); return; }
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", "{\"ok\":true}");

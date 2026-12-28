@@ -67,6 +67,16 @@ test('structural edits refuse loss of comments and opaque statements without cha
     assert.throws(()=>writeProcedureStructure(source,{getTopBlocks:()=>[setup,loop]}),/Comments between statements|unsupported C\+\+ statement/);
   }
 });
+test('moving a supported setup statement preserves the managed firmware hook',async()=>{
+  const {writeProcedureStructure}=await import('./ArduinoProceduralBlockly.mjs');
+  const source='void setup(){\n  // @nv-fw-hook begin\n  nv_fw_begin();\n  // @nv-fw-hook end\n  Serial.print("hello");\n}\nvoid loop(){}';
+  const parsed=recognizeArduinoProcedures(source), [serial]=parsed.functions.setup.statements;
+  const block=(type,node)=>({type,data:JSON.stringify({procedure:node}),getNextBlock:()=>null,getInputTargetBlock:()=>null});
+  const setup={type:'nv_proc_setup',getInputTargetBlock:()=>null},loop={type:'nv_proc_loop',getInputTargetBlock:()=>block('nv_proc_serial_print',serial)};
+  const result=writeProcedureStructure(source,{getTopBlocks:()=>[setup,loop],nvModelProvider:()=>({variables:[]})});
+  assert.match(result,/\/\/ @nv-fw-hook begin\n  nv_fw_begin\(\);\n  \/\/ @nv-fw-hook end/);
+  const reopened=recognizeArduinoProcedures(result);assert.equal(reopened.functions.setup.statements.length,0);assert.equal(reopened.functions.loop.statements[0].type,'serialPrint');
+});
 test('macro redefinitions and conditional preprocessing are diagnosed', () => {
   assert.match(recognizeArduinoProcedures('#define delay(x) foo(x)\nvoid setup(){} void loop(){delay(10);}').errors.join(' '),/macro/);
   assert.equal(recognizeArduinoProcedures('void setup(){} void loop(){if (true) { delay(1); } delay(2);}').functions.loop.statements[0].type,'if');

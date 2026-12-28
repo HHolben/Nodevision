@@ -18,6 +18,7 @@ import { recognizeArduinoProcedures } from './ArduinoProcedural.mjs';
 import { analyzeArduinoProceduralReferences } from './ArduinoProceduralReferences.mjs';
 import { reconcileArduinoVariableEdits } from './ArduinoVariableEdits.mjs';
 import { createArduinoInspector } from './ArduinoInspector.mjs';
+import { synchronizeIoTFirmware } from './IoTFirmwareConsistency.mjs';
 
 function webLoopWarnings(source,variables=[]) {
   const program=recognizeArduinoProcedures(source,{variables}), warnings=[];
@@ -60,7 +61,7 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
   hardware.setAttribute('aria-label', 'Hardware configuration');
   hardware.style.cssText = 'margin-bottom:12px';
   const heading = element('summary', 'Hardware configuration');
-  const note = element('p', 'Configure the intended board and GPIO assignments. This configuration does not yet generate firmware or access a device.');
+  const note = element('p', 'Configure the intended board and GPIO assignments.');
   const board = element('select');
   for (const [value, label] of [['', 'No board selected'], ['esp32-dev-module', 'ESP32 Dev Module (classic ESP32)']]) {
     const option = element('option', label); option.value = value; board.append(option);
@@ -108,7 +109,12 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
   const session = await createArduinoDocumentSession({ filePath, host: container, textarea: source, bytes, mode: 'IoTFirmwareEditing', onActivate() {
     if (iotContext && window.NodevisionIoTContext !== iotContext) { window.NodevisionIoTContext = iotContext; window.dispatchEvent(new Event('nv-arduino-context-changed')); }
   } });
-  const inspector=createArduinoInspector({source,replace:next=>session.replaceFromInspector(next),isCurrent:()=>window.NodevisionIoTContext===iotContext && window.NodevisionState?.currentMode==='IoTFirmwareEditing'});
+  const inspector=createArduinoInspector({source,replace:async next=>{
+    const snapshot=source.value, current=readIoTDocument(snapshot).model;
+    const synchronized=current.version===4?await synchronizeIoTFirmware(snapshot,next,documentRevision):next;
+    if (source.value!==snapshot) throw Error('The document changed while firmware was being synchronized; retry the edit.');
+    return session.replaceFromInspector(synchronized);
+  },isCurrent:()=>window.NodevisionIoTContext===iotContext && window.NodevisionState?.currentMode==='IoTFirmwareEditing'});
   const saveCopy = element('button', 'Save Copy…'); saveCopy.type = 'button';
   heading.after(saveCopy);
   saveCopy.addEventListener('click', async () => {
@@ -151,16 +157,21 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
     source.addEventListener('input', mark, { once: true });
     const inserted = document.execCommand?.('insertText', false, replacement);
     source.removeEventListener('input', mark);
-    if (!inserted) source.setRangeText(replacement, start, end, 'end');
+    // Chromium can report success without changing the textarea or emitting an
+    // input event after a Blockly drag. In that case use the same range edit
+    // fallback as a rejected command; the document session records its input.
+    if (!inserted || (!fired && source.value === previous)) source.setRangeText(replacement, start, end, 'end');
     if (!fired) source.dispatchEvent(new Event('input', { bubbles: true }));
     if (previouslyFocused?.isConnected && previouslyFocused !== source) previouslyFocused.focus?.({ preventScroll:true });
   }
-  function apply(change) {
+  async function apply(change) {
     try {
       if (session.formatError()) throw Error(session.formatError());
-      const { model } = readIoTDocument(source.value);
+      const snapshot=source.value, { model } = readIoTDocument(snapshot);
       change(model);
-      updateSource(writeIoTDocument(source.value, model));
+      const proposed=writeIoTDocument(snapshot, model), next=model.version===4?await synchronizeIoTFirmware(snapshot,proposed,documentRevision):proposed;
+      if (source.value!==snapshot) throw Error('The document changed while firmware was being synchronized; retry the edit.');
+      updateSource(next);
       refresh();
       message.textContent = 'Configuration updated in source. Save the document to keep it.';
     } catch (error) { message.textContent = error.message; }
@@ -175,7 +186,7 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
         const item = element('li', `${pin.name}: GPIO ${pin.gpio} — ${pin.direction} `);
         const remove = element('button', `Remove ${pin.name}`); remove.type = 'button';
         remove.addEventListener('click', () => apply(current => {
-          if (current.version >= 2 && current.blocks.some(block => block.pin === pin.name)) throw Error(`${pin.name} is used by a logic block; remove that reference first.`);
+          if (current.version >= 2 && (current.blocks || []).some(block => block.pin === pin.name)) throw Error(`${pin.name} is used by a logic block; remove that reference first.`);
           current.pins = current.pins.filter(entry => entry.name !== pin.name);
         }));
         item.append(remove); list.append(item);
@@ -208,15 +219,20 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
   assign.addEventListener('click', () => apply(model => { model.pins.push({ name: name.value.trim(), gpio: Number(gpio.value), direction: direction.value }); }));
   const applyGraph = change => {
     if (session.formatError()) throw Error(session.formatError());
-    const model = upgradeIoTDocument(readIoTDocument(source.value).model), previous=structuredClone(model);
+    const loaded=readIoTDocument(source.value).model, model=loaded.version===4?loaded:upgradeIoTDocument(loaded), previous=structuredClone(model);
     change(model);
-    updateSource(reconcileArduinoVariableEdits(source.value,previous,model));
+    const snapshot=source.value, proposed=reconcileArduinoVariableEdits(snapshot,previous,model);
+    if (model.version!==4) {updateSource(proposed);return;}
+    return synchronizeIoTFirmware(snapshot,proposed,documentRevision).then(next=>{
+      if (source.value!==snapshot) throw Error('The document changed while firmware was being synchronized; retry the edit.');
+      updateSource(next);
+    }).catch(error=>{status.textContent=error.message;});
   };
   generate.addEventListener('click', async () => {
     const snapshot = source.value;
     try {
       const model = readIoTDocument(snapshot).model;
-      if (![2,3].includes(model.version)) throw Error('Create graphical variables and logic first.');
+      if (![2,3,4].includes(model.version)) throw Error('Create graphical variables and logic first.');
       let next;
       if (model.widgets.some(widget => ['button','display'].includes(widget.type))) {
         const loopWarning=webLoopWarnings(snapshot,model.variables);
@@ -238,7 +254,10 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
   });
   const web = arduinoView === 'logic' || arduinoView === 'source' ? null : mountIoTWebPagePanel({ before: anchor, source, updateSource, applyGraph, hideWhenEmpty: arduinoView === 'combined' && !/\.nodevision\.iot\.(?:ino|cpp)$/i.test(filePath) });
   const unsubscribeSimulation = web ? session.subscribeSimulation((...args) => web.setSimulation(...args)) : () => {};
-  const logic = arduinoView === 'web' || arduinoView === 'source' ? null : mountIoTLogicPanel({ host:workbench, source, apply:applyGraph, updateSource, onBlockSelected:block=>inspector.selectBlock(block?.toString?.() || block?.type || ''), async revealSource(start, end) {
+  const logic = arduinoView === 'web' || arduinoView === 'source' ? null : mountIoTLogicPanel({ host:workbench, source, apply:applyGraph, updateSource,
+    commitProgram:(text,previous,next)=>updateSource(reconcileArduinoVariableEdits(text,previous,next)),
+    prepareProgram:(snapshot,text,previous,next)=>synchronizeIoTFirmware(snapshot,reconcileArduinoVariableEdits(text,previous,next),documentRevision),
+    onBlockSelected:block=>inspector.selectBlock(block?.toString?.() || block?.type || ''), async revealSource(start, end) {
     const result = await dispatchNodevisionCommand('arduino.openSource');
     if (result?.ok === false) { status.textContent = result.reason || 'Source Editor is unavailable.'; return; }
     const editor = [...document.querySelectorAll('[data-nv-arduino-view="source"]')].find(node => node.dataset.nvGraphicalEditorPath === filePath)?.querySelector('.monaco-editor-container')?.__nvArduinoMonaco;
@@ -278,8 +297,12 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
     run:() => session.getLogic()?.start() || false, pause:() => session.getLogic()?.pause() || false, step:() => session.getLogic()?.step() || false,
     stop:() => session.getLogic()?.stop() || false, reset:() => session.getLogic()?.reset() || false,
     verify:() => session.getLogic()?.verify() || false, preview:() => web?.preview() || false,
-    canInsert:Boolean(web), insertButton:() => web?.insertButton() || false, insertDisplay:() => web?.insertDisplay() || false, insertNumberInput:()=>web?.insertNumberInput() || false, insertSlider:()=>web?.insertSlider() || false,
+    canInsert:Boolean(web), canInsertLogic:Boolean(logic), insertButton:() => web?.insertButton() || false, insertDisplay:() => web?.insertDisplay() || false, insertNumberInput:()=>web?.insertNumberInput() || false, insertSlider:()=>web?.insertSlider() || false,
     handleToolbarAction(key) {
+      if (this.isActive() && key.startsWith('iotInsertLogic')) {
+        try { return Boolean(logic?.insertLogic(key)); }
+        catch (error) { status.textContent = error.message; return true; }
+      }
       const commands = { iotRun:'iot.run', iotPause:'iot.pause', iotStep:'iot.step', iotStop:'iot.stop', iotReset:'iot.reset', iotPreview:'iot.preview', iotVerify:'iot.verify', iotLayers:'arduino.openLayers', iotProperties:'arduino.openProperties', iotInsertWebpage:'iot.insertWebpage', iotInsertButton:'iot.insertButton', iotInsertDisplay:'iot.insertDisplay', iotInsertNumberInput:'iot.insertNumberInput', iotInsertSlider:'iot.insertSlider' };
       if (!this.isActive() || !commands[key]) return false;
       dispatchNodevisionCommand(commands[key]).catch(error => { status.textContent = error.message; });

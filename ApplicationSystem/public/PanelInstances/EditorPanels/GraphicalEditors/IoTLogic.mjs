@@ -1,5 +1,7 @@
 // Typed, bounded first subset of the graphical firmware model and simulator.
-import { evaluateArduinoExpression } from './ArduinoExpressions.mjs';
+import { hasArduinoFrameWork, stepArduinoFrames } from './ArduinoStatements.mjs';
+import { composeArduinoProgram } from './ArduinoProgram.mjs';
+import { validateArduinoEventDocument } from './ArduinoEventDocument.mjs';
 export const BLOCKS = Object.freeze({
   buttonClicked: Object.freeze({ label:'Button Clicked', category:'Events', outputs:{ exec:'execution' }, inputs:{} }),
   toggleBoolean: Object.freeze({ label:'Toggle Boolean', category:'Variables', outputs:{ exec:'execution' }, inputs:{ exec:'execution' } }),
@@ -15,7 +17,8 @@ const keys = (item, names) => item && typeof item === 'object' && !Array.isArray
 const id = value => typeof value === 'string' && idPattern.test(value);
 
 export function upgradeIoTDocument(model) {
-  if (model.version === 2 || model.version === 3) return model;
+  if (model.version === 2 || model.version === 3 || model.version === 4) return model;
+  if (model.version !== 1) throw Error('This event format is not yet editable in the legacy Logic Editor. The document has not been changed.');
   return { version:2, board:model.board, pins:model.pins, variables:[], widgets:[], blocks:[], connections:[] };
 }
 
@@ -23,36 +26,42 @@ export function upgradeIoTDocument(model) {
 // byte-for-byte unchanged until an operation actually needs a typed variable.
 export function upgradeIoTTypedDocument(model) {
   const graph=upgradeIoTDocument(model);
-  return graph.version===3 ? graph : {...graph,version:3,variables:graph.variables.map(variable=>({...variable,type:'bool'}))};
+  return graph.version>=3 ? graph : {...graph,version:3,variables:graph.variables.map(variable=>({...variable,type:'bool'}))};
 }
 export const iotVariableType = variable => variable?.type || 'bool';
 
-export function validateLogicShape(model) {
-  if (!keys(model, ['version', 'board', 'pins', 'variables', 'widgets', 'blocks', 'connections']) || ![2,3].includes(model.version) ||
-      !Array.isArray(model.variables) || model.variables.length > 128 || !Array.isArray(model.widgets) || model.widgets.length > 128 ||
-      !Array.isArray(model.blocks) || model.blocks.length > 128 || !Array.isArray(model.connections) || model.connections.length > 256) throw Error('Unsupported or malformed IoT version 2 metadata.');
+export function validateIoTRegistry(model) {
+  if (!Array.isArray(model.variables) || model.variables.length>128 || !Array.isArray(model.widgets) || model.widgets.length>128) throw Error('Invalid variable or webpage registry.');
   const names = new Set(), ids = new Set();
   function unique(value) { if (!id(value) || ids.has(value)) throw Error('Invalid or duplicate graphical identifier.'); ids.add(value); }
   for (const variable of model.variables) {
     const type=iotVariableType(variable), fields=model.version===2?['id','name','initial','access']:['id','name','initial','access','type'];
     const initialValid=type==='bool' ? typeof variable.initial==='boolean' : type==='uint32' && Number.isInteger(variable.initial) && variable.initial>=0 && variable.initial<=0xffffffff;
-    if (!keys(variable,fields) || (model.version===3 && !['bool','uint32'].includes(variable.type)) || typeof variable.name !== 'string' || !identifier.test(variable.name) ||
+    if (!keys(variable,fields) || (model.version>=3 && !['bool','uint32'].includes(variable.type)) || typeof variable.name !== 'string' || !identifier.test(variable.name) ||
         variable.name.includes('__') || reserved.has(variable.name) || !initialValid || !['private','read','readwrite'].includes(variable.access)) throw Error('Invalid or unsupported typed variable.');
     if (names.has(variable.name)) throw Error('Variable names must be unique.'); names.add(variable.name); unique(variable.id);
   }
   for (const widget of model.widgets) {
     const numeric=['numberInput','slider'].includes(widget.type);
-    if (!keys(widget, numeric ? ['id','type','label','variable','min','max','step','units'] : ['id','type','label','variable']) || !['toggle','status','button','display','numberInput','slider'].includes(widget.type) || (numeric && (model.version!==3 || !Number.isInteger(widget.min) || !Number.isInteger(widget.max) || !Number.isInteger(widget.step) || widget.min<0 || widget.max>0xffffffff || widget.min>widget.max || widget.step<1 || widget.step>0xffffffff || typeof widget.units!=='string' || widget.units.length>32)) ||
+    if (!keys(widget, numeric ? ['id','type','label','variable','min','max','step','units'] : ['id','type','label','variable']) || !['toggle','status','button','display','numberInput','slider'].includes(widget.type) || (numeric && (model.version<3 || !Number.isInteger(widget.min) || !Number.isInteger(widget.max) || !Number.isInteger(widget.step) || widget.min<0 || widget.max>0xffffffff || widget.min>widget.max || widget.step<1 || widget.step>0xffffffff || typeof widget.units!=='string' || widget.units.length>32)) ||
         typeof widget.label !== 'string' || widget.label.length > 100 || !(widget.variable === null || id(widget.variable))) throw Error('Invalid webpage component.');
     unique(widget.id);
   }
+  return ids;
+}
+
+export function validateLogicShape(model) {
+  if (!keys(model, ['version', 'board', 'pins', 'variables', 'widgets', 'blocks', 'connections']) || ![2,3].includes(model.version) ||
+      !Array.isArray(model.blocks) || model.blocks.length > 128 || !Array.isArray(model.connections) || model.connections.length > 256) throw Error('Unsupported or malformed IoT version 2 metadata.');
+  const ids=validateIoTRegistry(model);
+  function unique(value) {if (!id(value) || ids.has(value)) throw Error('Invalid or duplicate graphical identifier.');ids.add(value);}
   for (const block of model.blocks) {
     if (!keys(block, ['id','type','x','y','variable','pin']) || !Object.hasOwn(BLOCKS, block.type) ||
         !Number.isFinite(block.x) || !Number.isFinite(block.y) || Math.abs(block.x) > 100000 || Math.abs(block.y) > 100000 ||
         !(block.variable === null || id(block.variable)) || !(block.pin === null || (typeof block.pin === 'string' && identifier.test(block.pin)))) throw Error('Invalid logic block.');
     unique(block.id);
   }
-  for (const edge of model.connections) {
+  for (const edge of model.connections || []) {
     if (!keys(edge, ['from','fromPort','to','toPort']) || !id(edge.from) || !id(edge.to) || typeof edge.fromPort !== 'string' || typeof edge.toPort !== 'string') throw Error('Invalid logic connection.');
   }
   return model;
@@ -70,7 +79,7 @@ export function connectionProblem(model, edge) {
 
 export function logicDiagnostics(model) {
   const issues = [], seen = [];
-  for (const edge of model.connections) {
+  for (const edge of model.connections || []) {
     const problem = connectionProblem({ ...model, connections:seen }, edge);
     if (problem) issues.push(problem); else seen.push(edge);
   }
@@ -90,6 +99,7 @@ export function logicDiagnostics(model) {
     if(previous && previous!==range) issues.push(`${widget.label || 'Component'} must use the same range and step as other controls for this variable.`);
     numericRanges.set(widget.variable,range);
   }
+  if (model.version===4) return issues;
   for (const block of model.blocks) {
     if (['variableChanged','toggleBoolean','readVariable','setVariable'].includes(block.type) && !model.variables.some(item => item.id === block.variable)) issues.push(`${BLOCKS[block.type].label} needs a variable.`);
     else if (['variableChanged','toggleBoolean','readVariable','setVariable'].includes(block.type) && iotVariableType(model.variables.find(item=>item.id===block.variable))!=='bool') issues.push(`${BLOCKS[block.type].label} needs a Boolean variable.`);
@@ -115,19 +125,25 @@ export function logicDiagnostics(model) {
 
 // No code evaluation, I/O, timers, or implicit physical-device access. One event is bounded by graph size.
 export function createIoTSimulator(input, onChange = () => {}, options = {}) {
-  validateLogicShape(input);
+  if (input.version===4) {
+    validateIoTRegistry(input);
+    validateArduinoEventDocument(input);
+    if (!options.procedures) throw Error('Recursive event simulation requires the procedural clock.');
+  } else validateLogicShape(input);
   const model = structuredClone(input), issues = logicDiagnostics(model);
   if (issues.length) throw Error(issues.join(' '));
-  const initial = () => Object.fromEntries(model.variables.map(variable => [variable.id, variable.initial]));
-  let values = initial(), pins = Object.fromEntries(model.pins.map(pin => [pin.name, false])), state = 'stopped', disposed = false;
-  let machine = null, timer = null, lastTick = 0, pendingRequests = [], simulationError='';
   const procedural = options.procedures;
   if (procedural?.errors?.length) throw Error(`Arduino source cannot be simulated safely: ${procedural.errors.join(' ')}`);
-  const proceduralWarning = procedural && model.blocks.length && procedural.webServers?.length !== 1 ? 'A single recognized WebServer is needed to process simulated webpage requests.' : '';
+  const program=composeArduinoProgram(model,procedural || {errors:[],functions:{}}), events=program.events;
+  const initial = () => Object.fromEntries(model.variables.map(variable => [variable.id, variable.initial]));
+  let values = initial(), pins = Object.fromEntries(model.pins.map(pin => [pin.name, false])), state = 'stopped', disposed = false;
+  let machine = null, timer = null, lastTick = 0, pendingRequests = [], simulationError='', eventSteps=0;
+  const eventQueue=[];
+  const proceduralWarning = procedural && events.length && procedural.webServers?.length !== 1 ? 'A single recognized WebServer is needed to process simulated webpage requests.' : '';
   function newMachine() {
-    return procedural && !procedural.errors.length ? createProceduralMachine(procedural, (number, value) => {
+    return procedural && !procedural.errors.length ? createProceduralMachine(program, (number, value) => {
       for (const pin of model.pins) if (pin.gpio === number) pins[pin.name] = value;
-    }, { getVariable:id=>values[id], setVariable:(id,value)=>execute({type:'setInternal',variableId:id,value}), onWebRequest(server) {
+    }, { getVariable:id=>values[id], setVariable:(id,value)=>execute({type:'setInternal',variableId:id,value}), beforeStep:processEvent, onWebRequest(server) {
       if (procedural.webServers?.length===1 && procedural.webServers[0]===server && pendingRequests.length) execute(pendingRequests.shift());
     } }) : null;
   }
@@ -139,57 +155,53 @@ export function createIoTSimulator(input, onChange = () => {}, options = {}) {
       if (state !== 'running') return;
       const now = performance.now(), elapsed = Math.max(0, now - lastTick); lastTick = now;
       try { machine.advance(elapsed); publish(); }
-      catch (error) { simulationError=error.message; state='paused'; stopTimer(); publish(); }
+      catch (error) { simulationError=error.message; state=error.code==='NV_EVENT_LIMIT'?'stopped':'paused'; if (error.code==='NV_EVENT_LIMIT') {eventQueue.length=0;eventSteps=0;} stopTimer(); publish(); }
     }, 25);
   }
   const live = () => { if (disposed) throw Error('The simulation has been disposed.'); };
   const publish = () => onChange(snapshot());
   const snapshot = () => ({ state, values:{ ...values }, pins:{ ...pins }, ...(procedural ? { procedural:machine?.snapshot() || null, pendingRequests:pendingRequests.length, warning:[proceduralWarning,simulationError].filter(Boolean).join(' ') } : {}) });
+  function setValue(variableId, value) {
+    const variable=model.variables.find(item=>item.id===variableId), type=iotVariableType(variable);
+    if (!variable || (type==='bool' && typeof value!=='boolean') || (type==='uint32' && (!Number.isInteger(value) || !Number.isFinite(value)))) throw Error('A compatible variable and value are required.');
+    if (type==='uint32') value=value>>>0;
+    if (values[variableId] === value) return false;
+    values[variableId]=value;
+    for (const entry of events) if (entry.type==='variableChanged' && entry.variable===variableId) eventQueue.push({entry,frames:null});
+    return true;
+  }
+  function processEvent(runtime) {
+    if (!eventQueue.length) { eventSteps=0; return false; }
+    if (++eventSteps>4096) { const error=Error('Simulation event limit exceeded.'); error.code='NV_EVENT_LIMIT'; throw error; }
+    const task=eventQueue.shift(), {entry}=task;
+    if (!task.frames) task.frames=[{nodes:entry.statements,index:0}];
+    else stepArduinoFrames(task.frames, {
+      ...runtime, getVariable:id=>values[id], setVariable:setValue,
+      warning(message) { throw Error(message); },
+      unsupported(node) { throw Error(`This event statement cannot be simulated: ${node.type}.`); },
+    });
+    if (hasArduinoFrameWork(task.frames)) eventQueue.push(task);
+    if (!eventQueue.length) eventSteps=0;
+    return true;
+  }
   function execute(action) {
-    let changed=false;
-    const queue = [], enqueueEvents = variableId => {
-      for (const block of model.blocks) if (block.type === 'variableChanged' && block.variable === variableId) queue.push(block);
-    };
-    function setValue(variableId, value) {
-      const variable=model.variables.find(item=>item.id===variableId), type=iotVariableType(variable);
-      if (!variable || (type==='bool' && typeof value!=='boolean') || (type==='uint32' && (!Number.isInteger(value) || !Number.isFinite(value)))) throw Error('A compatible variable and value are required.');
-      if (type==='uint32') value=value>>>0;
-      if (values[variableId] !== value) { values[variableId] = value; changed=true; enqueueEvents(variableId); }
-    }
-    function readInput(block) {
-      const edge = model.connections.find(item => item.to === block.id && item.toPort === 'value');
-      const producer = model.blocks.find(item => item.id === edge?.from);
-      if (!producer || !['variableChanged','readVariable'].includes(producer.type)) throw Error('A supported Boolean producer is required.');
-      return Boolean(values[producer.variable]);
-    }
-    if (action.type === 'set' || action.type==='setInternal') setValue(action.variableId, action.value);
-    else for (const block of model.blocks) if (block.type === 'buttonClicked' && block.pin === action.widgetId) queue.push(block);
-    let steps = 0;
+    const changed=action.type==='set' || action.type==='setInternal' ? setValue(action.variableId,action.value) : false;
+    if (action.type==='click') for (const entry of events) if (entry.type==='buttonClicked' && entry.widget===action.widgetId) eventQueue.push({entry,frames:null});
     try {
-      while (queue.length) {
-        if (++steps > 4096) throw Error('Simulation event limit exceeded.');
-        const block = queue.shift();
-        if (block.type === 'toggleBoolean') setValue(block.variable, !values[block.variable]);
-        else if (block.type === 'setVariable') setValue(block.variable, readInput(block));
-        else if (block.type === 'digitalWrite') {
-          const pin=model.pins.find(item=>item.name===block.pin), value=readInput(block); if (pins[block.pin]!==value) changed=true; pins[block.pin]=value;
-          if (pin) machine?.setPin(pin.gpio,value);
-        }
-        for (const edge of model.connections) if (edge.from === block.id && edge.fromPort === 'exec') {
-          const target = model.blocks.find(item => item.id === edge.to); if (target) queue.push(target);
-        }
-      }
-    } catch (error) { state = 'stopped'; publish(); throw error; }
+      if (!machine) while (processEvent({digitalWrite(number,value) {
+        const pin=model.pins.find(item=>item.gpio===number); if (pin) pins[pin.name]=value;
+      }})) { /* Legacy graph-only projects run immediately. */ }
+    } catch (error) { eventQueue.length=0;eventSteps=0;state = 'stopped'; publish(); throw error; }
     if (action.type!=='setInternal' || changed) publish();
   }
   const api = {
     snapshot,
     start() { live(); simulationError=''; if (state === 'stopped') { machine = newMachine(); machine?.advance(0); } state = 'running'; schedule(); publish(); },
     pause() { live(); if (state === 'running') { state = 'paused'; stopTimer(); publish(); } },
-    stop() { live(); stopTimer(); machine = null; pendingRequests=[]; simulationError=''; state = 'stopped'; values = initial(); pins = Object.fromEntries(model.pins.map(pin => [pin.name, false])); publish(); },
-    reset() { live(); values = initial(); pins = Object.fromEntries(model.pins.map(pin => [pin.name, false])); pendingRequests=[]; simulationError=''; machine = newMachine(); if (state === 'running') machine?.advance(0); publish(); },
-    step() { live(); stopTimer(); if (!machine) machine=newMachine(); if (!machine) throw Error('Stepping requires supported procedural simulation.'); state='paused'; machine.step(); publish(); },
-    advance(milliseconds) { live(); if (state !== 'running' || !machine) throw Error('A procedural simulation must be running.'); machine.advance(milliseconds); publish(); },
+    stop() { live(); stopTimer(); machine = null; pendingRequests=[]; eventQueue.length=0; eventSteps=0; simulationError=''; state = 'stopped'; values = initial(); pins = Object.fromEntries(model.pins.map(pin => [pin.name, false])); publish(); },
+    reset() { live(); values = initial(); pins = Object.fromEntries(model.pins.map(pin => [pin.name, false])); pendingRequests=[]; eventQueue.length=0; eventSteps=0; simulationError=''; machine = newMachine(); if (state === 'running') machine?.advance(0); publish(); },
+    step() { live(); stopTimer(); if (!machine) machine=newMachine(); if (!machine) throw Error('Stepping requires supported procedural simulation.'); state='paused'; try { machine.step(); } catch (error) { if (error.code==='NV_EVENT_LIMIT') {state='stopped';eventQueue.length=0;eventSteps=0;} publish(); throw error; } publish(); },
+    advance(milliseconds) { live(); if (state !== 'running' || !machine) throw Error('A procedural simulation must be running.'); try { machine.advance(milliseconds); } catch (error) { if (error.code==='NV_EVENT_LIMIT') {state='stopped';eventQueue.length=0;eventSteps=0;stopTimer();} publish(); throw error; } publish(); },
     set(variableId, value) {
       live(); if (state !== 'running') throw Error('Start or resume simulation first.');
       if (!model.variables.some(variable=>variable.id===variableId && iotVariableType(variable)==='bool') || typeof value!=='boolean') throw Error('A Boolean variable and value are required.');
@@ -218,66 +230,32 @@ export function createIoTSimulator(input, onChange = () => {}, options = {}) {
 // A cooperative interpreter for the same source projection displayed in Blockly.
 // It advances virtual time without evaluating C++ or performing I/O.
 export function createProceduralMachine(program, onPin = () => {}, options = {}) {
-  if (program.errors?.length) throw Error(program.errors.join(' '));
-  const setup=program.functions.setup?.statements || [], loop=program.functions.loop?.statements || [];
+  const errors=program.errors || program.procedures?.errors;
+  if (errors?.length) throw Error(errors.join(' '));
+  const setup=program.entryPoints?.find(entry=>entry.kind==='setup')?.body || program.functions.setup?.statements || [];
+  const loop=program.entryPoints?.find(entry=>entry.kind==='loop')?.body || program.functions.loop?.statements || [];
   const gpio={}, modes={}, warnings=new Set(), startedServers=new Set(); let time=0, due=0, serial='', wifiAt=Infinity, phase='setup', current=null;
   const stack=[{nodes:setup,index:0}];
-  function value(node) { return evaluateArduinoExpression(node,{time,wifi:time>=wifiAt?'WL_CONNECTED':'WL_DISCONNECTED',variable:id=>options.getVariable?.(id)}); }
   function step() {
-    while (stack.length && stack.at(-1).index>=stack.at(-1).nodes.length) {
-      const done=stack.at(-1);
-      if (done.loopKind==='repeat' && done.remaining>1 && done.nodes.length) { done.remaining--; done.index=0; break; }
-      stack.pop();
-    }
-    if (!stack.length) {
+    const context={time,wifi:time>=wifiAt?'WL_CONNECTED':'WL_DISCONNECTED',getVariable:id=>options.getVariable?.(id),
+      enter(node) { if (Number.isInteger(node.start)) current={start:node.start,end:node.end}; },
+      skipAssignment(node) { if (options.setVariable) return false; warnings.add(`Variable ${node.target.name} is not connected to a simulation registry.`); return true; },
+      setVariable(id,next) { options.setVariable(id,next); },
+      digitalWrite(pin,level) { gpio[pin]=level; onPin(pin,level); },
+      pinMode(pin,mode) { modes[pin]=mode; }, delay(duration) { due=time+duration; }, serialBegin() {},
+      serialWrite(value,newline) { serial+=value+(newline?'\n':''); if (serial.length>65536) serial=serial.slice(-65536); },
+      warning(message) { warnings.add(message); }, wifiBegin() { wifiAt=time+300; },
+      webBegin(server) { startedServers.add(server); },
+      webHandle(server) { if (startedServers.has(server)) options.onWebRequest?.(server); else warnings.add(`Web server ${server} has not started; requests remain pending.`); },
+      unsupported(node) { warnings.add(`Source-only statement was not simulated: ${node.raw.slice(0,100)}`); },
+    };
+    if (options.beforeStep?.(context)) return true;
+    if (!hasArduinoFrameWork(stack)) {
       if (phase==='setup') phase='loop';
       if (!loop.length) return false;
       stack.push({nodes:loop,index:0});
     }
-    const frame=stack.at(-1), node=frame.nodes[frame.index], args=node.args || []; current={start:node.start,end:node.end};
-    if (node.type==='while') {
-      if (value(node.expression)) stack.push({nodes:node.body,index:0,loopKind:'while',parent:frame}); else frame.index++;
-      return true;
-    }
-    if (node.type==='if') {
-      frame.index++; const selected=value(node.expression)?node.body:node.elseBody;
-      if (selected) stack.push({nodes:selected,index:0}); return true;
-    }
-    if (node.type==='repeat') {
-      frame.index++; const count=Number(args[0].text);
-      if (count>0 && node.body.length) stack.push({nodes:node.body,index:0,loopKind:'repeat',remaining:count});
-      return true;
-    }
-    frame.index++;
-    switch(node.type) {
-      case 'break': case 'continue': {
-        let index=stack.length-1; while (index>=0 && !stack[index].loopKind) index--;
-        if (index<0) { warnings.add(`${node.type} outside a loop was not simulated.`); break; }
-        const loopFrame=stack[index];
-        if (node.type==='break') { stack.splice(index); if (loopFrame.loopKind==='while') loopFrame.parent.index++; }
-        else if (loopFrame.loopKind==='while') stack.splice(index);
-        else { stack.splice(index+1); loopFrame.index=loopFrame.nodes.length; }
-        break;
-      }
-      case 'pinMode': modes[Number(args[0].text)]=args[1].text; break;
-      case 'digitalWrite': { const pin=Number(args[0].text), level=node.valueExpression?Boolean(value(node.valueExpression)):args[1].text==='HIGH'; gpio[pin]=level; onPin(pin,level); break; }
-      case 'setVariable': if (options.setVariable) options.setVariable(node.target.id,value(node.valueExpression)); else warnings.add(`Variable ${node.target.name} is not connected to a simulation registry.`); break;
-      case 'delay': due=time+Number(args[0].text); break;
-      case 'delayMicroseconds': due=time+Number(args[0].text)/1000; break;
-      case 'serialBegin': break;
-      case 'serialPrint': case 'serialPrintln': {
-        let value=args[0].text;
-        if (value.startsWith('"')) { try { value=JSON.parse(value); } catch { warnings.add('A serial string could not be simulated.'); break; } }
-        serial += value + (node.type==='serialPrintln'?'\n':'');
-        if (serial.length>65536) serial=serial.slice(-65536);
-        break;
-      }
-      case 'wifiBegin': wifiAt=time+300; break;
-      case 'webBegin': startedServers.add(node.server); break;
-      case 'webHandle': if (startedServers.has(node.server)) options.onWebRequest?.(node.server); else warnings.add(`Web server ${node.server} has not started; requests remain pending.`); break;
-      default: warnings.add(`Source-only statement was not simulated: ${node.raw.slice(0,100)}`);
-    }
-    return true;
+    return stepArduinoFrames(stack,context);
   }
   return Object.freeze({
     setPin(pin,value) { gpio[pin]=Boolean(value); },

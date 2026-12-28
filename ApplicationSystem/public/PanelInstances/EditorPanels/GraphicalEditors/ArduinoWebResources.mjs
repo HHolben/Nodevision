@@ -295,7 +295,14 @@ export function inspectArduinoWebController(source, model, server, procedural = 
   if (t.some(token => token.type === 'id' && token.value.startsWith('nv_fw_'))) throw Error('The sketch already uses a reserved nv_fw_ identifier.');
   for (const variable of model.variables) if (t.some(token => token.type === 'id' && token.value === variable.name && !procedural.references.some(ref=>ref.id===variable.id && ref.start===token.start && ref.end===token.end))) throw Error(`The firmware variable ${variable.name} conflicts with handwritten source.`);
   const outputPins = new Set(model.pins.filter(pin => pin.direction === 'output').map(pin => pin.gpio));
-  const graphOutputPins = new Set(model.blocks.filter(block=>block.type==='digitalWrite').map(block=>model.pins.find(pin=>pin.name===block.pin)?.gpio));
+  const graphOutputPins = new Set((model.blocks || []).filter(block=>block.type==='digitalWrite').map(block=>model.pins.find(pin=>pin.name===block.pin)?.gpio));
+  function collectEventWrites(nodes) {
+    for (const node of nodes || []) {
+      if (node.type==='digitalWrite') graphOutputPins.add(Number(node.args[0].text));
+      collectEventWrites(node.body); collectEventWrites(node.elseBody);
+    }
+  }
+  if (model.version===4) for (const event of model.entryPoints) collectEventWrites(event.body);
   const conflicts = [], configured = new Set(), serverCalls = { begin:[], handleClient:[] };
   const directIn = (fn, index) => {
     const position = t[index].start;

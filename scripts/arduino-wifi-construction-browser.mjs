@@ -20,6 +20,18 @@
   const setText=async(block,field,value)=>{await mouse(mid(block.getField(field).getSvgRoot()));await wait(()=>document.querySelector('input.blocklyHtmlInput'),'field input');const sequence=++textSeq;window.__nvBlocklyTextRequest={sequence,value};await wait(()=>window.__nvBlocklyTextComplete===sequence,'field text');};
   const append=async(rootName,cat,type,expected,prepare)=>{const block=await add(cat,type);if(prepare)await prepare(block);const list=chain(root(rootName));await connect(list.length?list.at(-1).nextConnection:root(rootName).getInput('DO').connection,block);await wait(()=>source.value.includes(expected),`source ${expected}`);};
   await wait(()=>root('setup')&&root('loop'),'entry blocks');
+  check(ws.getRenderer().getConstants().EMPTY_STATEMENT_INPUT_HEIGHT===48,'empty statement cavity uses Blockly renderer geometry');
+  check(root('setup').getHeightWidth().width>=135 && root('loop').getHeightWidth().width>=135,'empty statement cavities have visible horizontal space');
+  await capture('empty-statement-containers');
+  // Select Setup and insert Wi-Fi using the actual global Insert menu.
+  const setupRect=root('setup').getSvgRoot().getBoundingClientRect();
+  await mouse({x:setupRect.left+35,y:setupRect.top+10});
+  const menuButton=heading=>[...document.querySelectorAll(`[data-heading="${heading}"] > button`)].find(node=>{const r=node.getBoundingClientRect();return r.width>0&&r.height>0;});
+  for(const heading of ['Insert','Logic Blocks','Wi-Fi','Connect Wi-Fi']) await mouse(mid(await wait(()=>menuButton(heading),`menu ${heading}`)));
+  await wait(()=>source.value.includes('WiFi.begin("", "", 1);'),'direct Wi-Fi insertion');
+  check(chain(root('setup'))[0]?.type==='nv_proc_wifi_begin','selected Setup receives Wi-Fi');
+  window.__nvActivateGraphicalEditorHost(logic);check(logic.__nvFamilyTextContext.undo(),'undo menu insertion');
+  await wait(()=>!source.value.includes('WiFi.begin('),'undo Wi-Fi insertion');
   await append('setup','Serial','nv_proc_serial_begin','Serial.begin(9600);');
   await append('setup','GPIO','nv_proc_pin_mode','pinMode(5, OUTPUT);');
   await append('setup','Serial','nv_proc_serial_print','Serial.print("Connecting to WiFi");',block=>setText(block.getInputTargetBlock('VALUE'),'TEXT','Connecting to WiFi'));
@@ -62,5 +74,5 @@
   const stop=await add('Control','nv_proc_break');await connect(nestedRepeat().getInput('DO').connection,stop);
   await wait(()=>source.value.includes('break;'),'nested break source');await capture('nested-repeat-break');
   undo();await wait(()=>!source.value.includes('break;'),'undo break');undo();await wait(()=>source.value===output,'undo repeat');
-  return {ok:true,wifiSource:output,checks:['empty sketch built through native Blockly toolbox interactions','nested decomposed Wi-Fi comparison','automatic library include','Wi-Fi serial and GPIO simulation','save and reopen','comparison editing and nested statement movement with undo','nested repeat and break construction']};
+  return {ok:true,wifiSource:output,checks:['48-pixel empty statement cavities','native Insert menu into selected Setup','empty sketch built through native Blockly toolbox interactions','nested decomposed Wi-Fi comparison','automatic library include','Wi-Fi serial and GPIO simulation','save and reopen','comparison editing and nested statement movement with undo','nested repeat and break construction']};
 })()

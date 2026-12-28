@@ -6,51 +6,18 @@ import { readIoTDocument } from './IoTDocument.mjs';
 import { randomId } from '/utils/randomId.mjs';
 import { recognizeArduinoProcedures } from './ArduinoProcedural.mjs';
 import { registerArduinoProceduralBlocks, loadProceduresIntoBlockly, editProceduralField, writeProcedureValues, writeProcedureStructure, detachUnrootedProcedureOrigins, isProceduralBlock } from './ArduinoProceduralBlockly.mjs';
+import { insertLogicBlock } from './ArduinoLogicInsertion.mjs';
+import { registerIoTBlocklyBlocks, registerIoTBlocklyRenderer } from './IoTBlocklyBlocks.mjs';
+import { loadRecursiveEventsIntoBlockly, recursiveEventsFromBlockly } from './ArduinoEventBlockly.mjs';
+import { migrateLegacyArduinoEvents } from './ArduinoProgram.mjs';
+import { mapArduinoSourceIdentities } from './ArduinoSourceIdentity.mjs';
 
 const make = (tag, text) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; return node; };
 const button = (label, handler) => { const node = make('button', label); node.type = 'button'; node.addEventListener('click', handler); return node; };
 const option = (value, text) => { const node = make('option', text); node.value = value; return node; };
 const field = (label, control) => { const node = make('label', label + ' '); node.append(control); return node; };
-let registered = false;
 
-function registerBlocks(Blockly) {
-  if (registered) return;
-  function dropdown(kind) {
-    return new Blockly.FieldDropdown(function() {
-      const block = this.getSourceBlock(), workspace = block?.workspace;
-      const model = (workspace?.targetWorkspace || workspace)?.nvModelProvider?.();
-      let entries = [];
-      if (model) {
-        if (kind === 'variable') entries = model.variables.filter(v=>iotVariableType(v)==='bool').map(v => [v.name, v.id]);
-        else if (kind === 'button') entries = model.widgets.filter(w => w.type === 'button').map(w => [w.label || w.id, w.id]);
-        else entries = model.pins.filter(p => p.direction === 'output').map(p => [`${p.name} (GPIO ${p.gpio})`, p.name]);
-      }
-      const selected = this.nvRestoringValue || this.getValue();
-      if (selected && selected !== '__none__' && !entries.some(([, value]) => value === selected)) entries.push([`Missing: ${selected}`, selected]);
-      return [['Select…', '__none__'], ...entries];
-    });
-  }
-  function define(type, label, kind, shape, colour) {
-    Blockly.Blocks[type] = { init() {
-      this.appendDummyInput().appendField(label).appendField(dropdown(kind), 'REF');
-      if (shape === 'event') this.appendStatementInput('DO').setCheck('nv_event').appendField('do');
-      if (shape === 'value') this.setOutput(true, 'Boolean');
-      if (shape === 'statement' || shape === 'terminal' || shape === 'input') this.setPreviousStatement(true, 'nv_event');
-      if (shape === 'statement' || shape === 'input') this.setNextStatement(true, 'nv_event');
-      if (shape === 'terminal' || shape === 'input') this.appendValueInput('VALUE').setCheck('Boolean').appendField('value');
-      this.setColour(colour);
-    } };
-  }
-  define('nv_button_clicked', 'When button clicked', 'button', 'event', 35);
-  define('nv_variable_changed', 'When variable changes', 'variable', 'event', 35);
-  define('nv_toggle_boolean', 'Toggle Boolean', 'variable', 'statement', 280);
-  define('nv_read_variable', 'Read Boolean', 'variable', 'value', 280);
-  define('nv_set_variable', 'Set Boolean', 'variable', 'input', 280);
-  define('nv_digital_write', 'Digital write', 'pin', 'terminal', 210);
-  registered = true;
-}
-
-export function mountIoTLogicPanel({ host, source, apply, updateSource, revealSource = () => {}, onBlockSelected = () => {}, undo = () => {}, redo = () => {}, onSimulation = () => {}, additionalDiagnostics = () => [], beforeStart = () => {} }) {
+export function mountIoTLogicPanel({ host, source, apply, updateSource, commitProgram, prepareProgram, revealSource = () => {}, onBlockSelected = () => {}, undo = () => {}, redo = () => {}, onSimulation = () => {}, additionalDiagnostics = () => [], beforeStart = () => {} }) {
   const root = make('section'); root.setAttribute('aria-label', 'Logic editor');
   root.style.cssText = 'min-width:0;min-height:0;flex:1 1 auto;display:flex;flex-direction:column;gap:4px;height:100%';
   const controls = make('details'); controls.append(make('summary', 'Variables and simulation'));
@@ -59,8 +26,19 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, revealSo
   const access = make('select'); access.setAttribute('aria-label', 'Web access');
   access.append(option('private', 'Private'), option('read', 'Read only'), option('readwrite', 'Read/write'));
   const variableList = make('div');
+  const migrateButton=button('Migrate event logic to recursive format',async()=>{
+    try {
+      const snapshot=source.value, current=model();
+      if (current.version===4) return;
+      const candidate=migrateLegacyArduinoEvents(current), revision=workspaceRevision;
+      const next=await prepareProgram(snapshot,snapshot,current,candidate);
+      if (source.value!==snapshot || workspaceRevision!==revision) throw Error('The document changed during migration; retry with the current version.');
+      updateSource(next); renderedGraph=''; renderedProcedure=''; refresh();
+      status.textContent='Event logic migrated. Save the document to keep the migration.';
+    } catch (error) {status.textContent=`Migration failed: ${error.message}`;}
+  });
   controls.append(field('Variable name', name), field('Initial value', initial), field('Web access', access),
-    button('Add Boolean variable', () => mutate(model => model.variables.push({ id:'i' + randomId().replaceAll('-', ''), name:name.value.trim(), initial:initial.checked, access:access.value,...(model.version===3?{type:'bool'}:{}) }))), variableList);
+    button('Add Boolean variable', () => mutate(model => model.variables.push({ id:'i' + randomId().replaceAll('-', ''), name:name.value.trim(), initial:initial.checked, access:access.value,...(model.version>=3?{type:'bool'}:{}) }))), migrateButton, variableList);
   const sim = make('div'); sim.setAttribute('aria-label', 'Simulation');
   const state = make('div'); state.setAttribute('role', 'status');
   const values = make('div'), pinStates = make('div'), serial = make('pre'); serial.setAttribute('aria-label', 'Simulated serial output');
@@ -71,7 +49,9 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, revealSo
   viewport.style.cssText = 'position:relative;flex:1 1 auto;min-height:280px;width:100%';
   root.append(controls, status, viewport); host.append(root);
   let runtime = null, runtimeModel = null, disposed = false, workspace = null, Blockly = null, writing = false, renderedGraph = '', renderedChoices = '', renderedProcedure = '', timer = null;
-  const model = () => upgradeIoTDocument(readIoTDocument(source.value).model);
+  let pendingEvent = null, refreshAfterDrag = false, dragBaseSource = null, selectedBlockId = null, workspaceRevision=0, updateToolbox=()=>{};
+  const model = () => {const loaded=readIoTDocument(source.value).model;return loaded.version===4?loaded:upgradeIoTDocument(loaded);};
+  const issuesFor=current=>logicDiagnostics(current);
   function mutate(fn) { try { apply(fn); } catch (error) { status.textContent = error.message; } }
   function stopForEdit() { if (runtime) { runtime.dispose(); runtime = null; runtimeModel = null; renderSimulation(); } }
   function start() {
@@ -109,8 +89,14 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, revealSo
   }
   function refresh() {
     if (disposed) return;
+    // Source and graph projection replace blocks. Keep the live workspace intact
+    // until Blockly has finished moving the dragged stack and its insertion marker.
+    if (workspace?.isDragging()) { refreshAfterDrag = true; return; }
+    refreshAfterDrag = false;
     let current;
     try { current = model(); } catch (error) { status.textContent = error.message; return; }
+    migrateButton.disabled=current.version===4;
+    updateToolbox(current);
     variableList.replaceChildren();
     for (const variable of current.variables.filter(item=>iotVariableType(item)==='bool')) {
       const row = make('div', `${variable.name} (${variable.access}, initial ${variable.initial}) `);
@@ -120,23 +106,30 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, revealSo
       row.append(field('Name', rename), field('Initial', initialValue), field('Access', visibility), button(`Update ${variable.name}`, () => mutate(next => {
         const v = next.variables.find(item => item.id === variable.id); v.name = rename.value.trim(); v.initial = initialValue.checked; v.access = visibility.value;
       })), button(`Remove ${variable.name}`, () => mutate(next => {
-        if (next.blocks.some(b => b.variable === variable.id) || next.widgets.some(w => w.variable === variable.id)) throw Error(`${variable.name} is still in use.`);
+        if ((next.blocks || []).some(b => b.variable === variable.id) || next.widgets.some(w => w.variable === variable.id)) throw Error(`${variable.name} is still in use.`);
         next.variables = next.variables.filter(v => v.id !== variable.id);
       })));
       variableList.append(row);
     }
-    const problem = graphProjectionProblem(current);
+    const problem = current.version===4?'':graphProjectionProblem(current);
     const procedures = recognizeArduinoProcedures(source.value,{variables:current.variables});
     if (workspace && !writing) {
-      const signature = JSON.stringify([current.blocks, current.connections]);
+      let procedurePositions = null;
+      const signature = JSON.stringify(current.version===4?[current.entryPoints,current.workspace]:[current.blocks, current.connections]);
       if (signature !== renderedGraph) {
         clearTimeout(timer);
-        try { if (problem) throw Error(problem); loadGraphIntoBlockly(Blockly, workspace, current); renderedGraph = signature; renderedProcedure = ''; }
+        try {
+          if (problem) throw Error(problem);
+          procedurePositions = workspace.getTopBlocks(false).filter(block=>['nv_proc_setup','nv_proc_loop'].includes(block.type)).map(block=>[block.type,block.getRelativeToSurfaceXY()]);
+          if (current.version===4) loadRecursiveEventsIntoBlockly(Blockly,workspace,current);
+          else loadGraphIntoBlockly(Blockly, workspace, current);
+          renderedGraph = signature; renderedProcedure = '';
+        }
         catch (error) { workspace.clear(); status.textContent = `${error.message} Original graph preserved; edit it in source or recover with the previous version.`; return; }
       }
       const proceduralSignature = JSON.stringify(procedures);
       if (!procedures.errors.length && proceduralSignature !== renderedProcedure) {
-        try { loadProceduresIntoBlockly(Blockly, workspace, source.value); renderedProcedure = proceduralSignature; }
+        try { loadProceduresIntoBlockly(Blockly, workspace, source.value,procedurePositions); renderedProcedure = proceduralSignature; }
         catch (error) { status.textContent = `Arduino source projection: ${error.message}`; return; }
       }
       const choices = JSON.stringify([current.variables, current.pins, current.widgets]);
@@ -157,17 +150,16 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, revealSo
         renderedChoices = choices;
       }
     }
-    const issues = [problem, ...procedures.errors, ...logicDiagnostics(current), ...additionalDiagnostics(current)].filter(Boolean);
+    const issues = [problem, ...procedures.errors, ...issuesFor(current), ...additionalDiagnostics(current)].filter(Boolean);
     status.textContent = issues.length ? issues.join(' ') : 'Logic is ready to simulate.';
   }
   loadBlockly().then(library => {
     if (disposed) return;
-    Blockly = library; registerBlocks(Blockly); registerArduinoProceduralBlocks(Blockly);
-    workspace = Blockly.inject(viewport, {
-      toolbox:{ kind:'categoryToolbox', contents:[
+    Blockly = library; registerIoTBlocklyBlocks(Blockly); registerArduinoProceduralBlocks(Blockly); registerIoTBlocklyRenderer(Blockly);
+    const toolbox={ kind:'categoryToolbox', contents:[
         { kind:'category', name:'Program', colour:'170', contents:[{ kind:'label', text:'Setup and Loop are on the workspace.' }] },
         { kind:'category', name:'Events', colour:'35', contents:[{ kind:'block', type:'nv_button_clicked' }, { kind:'block', type:'nv_variable_changed' }] },
-        { kind:'category', name:'Variables', colour:'280', contents:[{ kind:'block', type:'nv_toggle_boolean' }, { kind:'block', type:'nv_set_variable' }, { kind:'block', type:'nv_read_variable' },{kind:'block',type:'nv_proc_get_boolean'},{kind:'block',type:'nv_proc_get_uint32'},{kind:'block',type:'nv_proc_set_boolean',inputs:{VALUE:{shadow:{type:'logic_boolean',fields:{BOOL:'FALSE'}}}}},{kind:'block',type:'nv_proc_set_uint32',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:0}}}}}] },
+        { kind:'category', name:'Variables', colour:'280', contents:[{ kind:'block', type:'nv_toggle_boolean' }, { kind:'block', type:'nv_set_variable' }, { kind:'block', type:'nv_read_variable' },{kind:'block',type:'nv_proc_toggle_boolean'},{kind:'block',type:'nv_proc_get_boolean'},{kind:'block',type:'nv_proc_get_uint32'},{kind:'block',type:'nv_proc_set_boolean',inputs:{VALUE:{shadow:{type:'logic_boolean',fields:{BOOL:'FALSE'}}}}},{kind:'block',type:'nv_proc_set_uint32',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:0}}}}}] },
         { kind:'category', name:'GPIO', colour:'210', contents:[{ kind:'block', type:'nv_digital_write' }, { kind:'block', type:'nv_proc_pin_mode', inputs:{ PIN:{ shadow:{ type:'math_number', fields:{ NUM:5 } } } } }, { kind:'block', type:'nv_proc_digital_write', inputs:{ PIN:{ shadow:{ type:'math_number', fields:{ NUM:5 } } }, VALUE:{ shadow:{ type:'logic_boolean', fields:{ BOOL:'TRUE' } } } } }] },
         { kind:'category', name:'Timing', colour:'60', contents:[{ kind:'block',type:'nv_proc_millis' },{ kind:'block',type:'nv_proc_micros' },{ kind:'block', type:'nv_proc_delay', inputs:{ TIME:{ shadow:{ type:'math_number', fields:{ NUM:500 } } } } }, { kind:'block', type:'nv_proc_delay_us', inputs:{ TIME:{ shadow:{ type:'math_number', fields:{ NUM:500 } } } } }] },
         { kind:'category', name:'Control', colour:'120', contents:[...['nv_proc_while','nv_proc_if','nv_proc_if_else'].map(type=>({ kind:'block',type,inputs:{ CONDITION:{ shadow:{ type:'logic_boolean',fields:{ BOOL:'FALSE' } } } } })),{kind:'block',type:'nv_proc_repeat',inputs:{COUNT:{shadow:{type:'math_number',fields:{NUM:10}}}}},{kind:'block',type:'nv_proc_break'},{kind:'block',type:'nv_proc_continue'}] },
@@ -175,9 +167,22 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, revealSo
         { kind:'category', name:'Mathematics', colour:'230', contents:[{kind:'block',type:'math_number'},{kind:'block',type:'math_arithmetic'},{kind:'block',type:'math_modulo'}] },
         { kind:'category', name:'Serial', colour:'20', contents:[{ kind:'block', type:'nv_proc_serial_begin',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:9600}}}} }, { kind:'block', type:'nv_proc_serial_print',inputs:{VALUE:{shadow:{type:'text',fields:{TEXT:''}}}} }, { kind:'block', type:'nv_proc_serial_println',inputs:{VALUE:{shadow:{type:'text',fields:{TEXT:''}}}} }] },
         { kind:'category', name:'Wi-Fi', colour:'300', contents:[{ kind:'block', type:'nv_wifi_status' },{ kind:'block',type:'nv_wifi_constant' },{ kind:'block', type:'nv_proc_wifi_begin', inputs:{ SSID:{ shadow:{ type:'text', fields:{ TEXT:'' } } }, PASSWORD:{ shadow:{ type:'text', fields:{ TEXT:'' } } }, CHANNEL:{ shadow:{ type:'math_number', fields:{ NUM:1 } } } } }] },
-      ] },
+      ] };
+    let toolboxMode='';
+    updateToolbox=current=>{
+      const mode=current.version===4?'recursive':'legacy';if(mode===toolboxMode)return;
+      const contents=structuredClone(toolbox);
+      if(mode==='recursive') for(const category of contents.contents) category.contents=category.contents.filter(item=>!['nv_toggle_boolean','nv_set_variable','nv_read_variable','nv_digital_write'].includes(item.type));
+      workspace.updateToolbox(contents);toolboxMode=mode;
+    };
+    workspace = Blockly.inject(viewport, {
+      toolbox,
       media:'/vendor/blockly/media/', trashcan:true, scrollbars:true, move:{ scrollbars:true, drag:true, wheel:true },
       zoom:{ controls:true, wheel:true, startScale:1, minScale:0.4, maxScale:2 },
+      // These are renderer measurements, not SVG/CSS scaling: Blockly uses the
+      // same cavity dimensions when drawing the path and positioning connections.
+      renderer:'nodevision-statements',
+      rendererOverrides:{ EMPTY_STATEMENT_INPUT_HEIGHT:48, INSERTION_MARKER_OPACITY:0.75 },
     });
     viewport.__nvBlocklyWorkspace = workspace;
     workspace.nvRevealSource = revealSource;
@@ -185,8 +190,25 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, revealSo
     workspace.undo = isRedo => isRedo ? redo() : undo();
     workspace.nvModelProvider = model;
     workspace.addChangeListener(event => {
-      if (event.type === 'selected') { onBlockSelected(workspace.getBlockById(event.newElementId)); return; }
-      if (disposed || writing || event.isUiEvent || !['create','delete','move','change'].includes(event.type)) return;
+      if (event.type === 'selected') { selectedBlockId = event.newElementId; onBlockSelected(workspace.getBlockById(event.newElementId)); return; }
+      if (event.type === Blockly.Events.BLOCK_DRAG) {
+        if (event.isStart) {
+          dragBaseSource = source.value;
+          const block = workspace.getBlockById(event.blockId);
+          if (['nv_button_clicked','nv_variable_changed'].includes(block?.type)) status.textContent = 'Event handlers must be placed at the top level.';
+          else if (['nv_proc_break','nv_proc_continue'].includes(block?.type)) status.textContent = `${block.type === 'nv_proc_break' ? 'Break' : 'Continue'} requires an enclosing loop.`;
+          else if (block?.outputConnection) status.textContent = 'Connect this value to a compatible value socket.';
+          else if (block?.previousConnection) status.textContent = 'Connect this statement to a compatible statement location.';
+        }
+        else {
+          if (pendingEvent || refreshAfterDrag) scheduleCommit();
+          else dragBaseSource = null;
+        }
+        return;
+      }
+      if (disposed || event.isUiEvent || !['create','delete','move','change'].includes(event.type)) return;
+      workspaceRevision++;
+      if (writing) { pendingEvent=event; return; }
       if (event.type === 'create') for (const id of event.ids || []) {
         const block=workspace.getBlockById(id);
         if (['nv_proc_setup','nv_proc_loop'].includes(block?.type) && workspace.getTopBlocks(false).some(other=>other.id!==block.id && other.type===block.type)) {
@@ -203,39 +225,91 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, revealSo
           }
         } catch { /* New blocks need no source provenance. */ }
       }
+      pendingEvent = event;
+      scheduleCommit();
+    });
+    function scheduleCommit() {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (disposed) return;
-        let failure = '';
+      timer = setTimeout(async () => {
+        if (disposed || workspace.isDragging()) return;
+        if (dragBaseSource !== null && source.value !== dragBaseSource) {
+          pendingEvent = null; dragBaseSource = null;
+          refresh();
+          status.textContent = 'The document changed during the drag. The workspace was refreshed; please repeat the move.';
+          return;
+        }
+        dragBaseSource = null;
+        const event = pendingEvent;
+        pendingEvent = null;
+        if (!event) { if (refreshAfterDrag) refresh(); return; }
+        let failure = '', current, previous, next, graphChanged = false, v4Transaction=false;
+        const crossTransfer=workspace.getAllBlocks(false).some(block => {
+          const root=block.getRootBlock?.();
+          return block.type==='nv_proc_digital_write' && ['nv_button_clicked','nv_variable_changed'].includes(root?.type) ||
+            block.type==='nv_digital_write' && ['nv_proc_setup','nv_proc_loop'].includes(root?.type);
+        });
         try {
           detachUnrootedProcedureOrigins(workspace);
-          const current = model();
-          if (graphProjectionProblem(current)) throw Error('This graph cannot safely be edited in Blockly.');
-          const next = graphFromBlockly(workspace, current);
+          current = model(); previous=current;
+          // A document with no legacy event logic starts new event authoring
+          // directly in v4. Existing graphs migrate only through the explicit action.
+          if ([2,3].includes(current.version) && !current.blocks.length && !current.connections.length &&
+              workspace.getTopBlocks(false).some(block=>['nv_button_clicked','nv_variable_changed'].includes(block.type)) &&
+              !workspace.getAllBlocks(false).some(block=>['nv_toggle_boolean','nv_set_variable','nv_read_variable','nv_digital_write'].includes(block.type))) {
+            current=migrateLegacyArduinoEvents(current);
+          }
+          if (current.version!==4 && graphProjectionProblem(current)) throw Error('This graph cannot safely be edited in Blockly.');
+          next = current.version===4?recursiveEventsFromBlockly(workspace,current):graphFromBlockly(workspace, current);
+          graphChanged = current.version===4?JSON.stringify([next.entryPoints,next.workspace])!==JSON.stringify([current.entryPoints,current.workspace]):JSON.stringify([next.blocks,next.connections]) !== JSON.stringify([current.blocks,current.connections]);
           writing = true;
-          if (JSON.stringify([next.blocks,next.connections]) !== JSON.stringify([current.blocks,current.connections])) apply(target => { target.blocks = next.blocks; target.connections = next.connections; });
-          renderedGraph = JSON.stringify([next.blocks, next.connections]);
           const block = workspace.getBlockById(event.blockId);
           const sourceAnalysis=recognizeArduinoProcedures(source.value,{variables:current.variables});
           if (isProceduralBlock(block) && sourceAnalysis.errors.length) throw Error(sourceAnalysis.errors.join(' '));
           const nextSource = event.type === 'change' && block ? editProceduralField(source.value, block, event) : source.value;
           const valuesChanged = nextSource === source.value ? writeProcedureValues(source.value, workspace) : nextSource;
           const structured = valuesChanged === source.value ? writeProcedureStructure(source.value, workspace) : valuesChanged;
-          if (structured !== source.value) updateSource(structured);
+          if (current.version===4 && (graphChanged || structured!==source.value)) {
+            v4Transaction=true;
+            next=mapArduinoSourceIdentities(workspace,structured,next);
+            const snapshot=source.value, revision=workspaceRevision;
+            const prepared=await prepareProgram(snapshot,structured,previous,next);
+            if (source.value!==snapshot || workspaceRevision!==revision) throw Error('The document or workspace changed while firmware was being synchronized; the transaction was not applied.');
+            updateSource(prepared);
+            // Statements moved out of source now belong to event metadata;
+            // their old source ranges must not be reused on later edits.
+            for (const root of workspace.getTopBlocks(false).filter(block=>['nv_button_clicked','nv_variable_changed'].includes(block.type))) for (const block of root.getDescendants(false)) {
+              try {const data=JSON.parse(block.data || '{}');delete data.procedure;delete data.procedureArgument;block.data=JSON.stringify(data);} catch { /* No source provenance. */ }
+            }
+          } else if (graphChanged) commitProgram(structured,current,next);
+          else if (structured !== source.value) updateSource(structured);
+          renderedGraph = current.version===4 && previous.version!==4?'':JSON.stringify(current.version===4?[next.entryPoints,next.workspace]:[next.blocks, next.connections]);
         } catch (error) {
           failure = error.message;
+          if (current?.version!==4 && graphChanged && !crossTransfer && next) {
+            // A separate, incomplete source block must not prevent event edits.
+            try { apply(target => { target.blocks=next.blocks; target.connections=next.connections; }); renderedGraph=JSON.stringify([next.blocks,next.connections]); }
+            catch (fallbackError) { failure=fallbackError.message; }
+          }
+          if (crossTransfer || current?.version===4 && (graphChanged || v4Transaction)) { renderedGraph = ''; renderedProcedure = ''; }
           if (failure.includes('prevent this structural edit') || failure.includes('cannot be removed') || failure.includes('Reconnect or replace the missing Arduino value') || failure.includes('must be inside a loop')) renderedProcedure = '';
         }
-        finally { writing = false; refresh(); if (failure) status.textContent = failure; }
+        finally {
+          writing = false; refresh();
+          if (failure) status.textContent = failure;
+          else if (current?.version!==4 && graphChanged && source.value.includes('@nv-fw-hook')) status.textContent = 'Logic changed. Generate firmware again before using this sketch.';
+          if (pendingEvent) scheduleCommit();
+        }
       }, 0);
-    });
+    }
     refresh(); Blockly.svgResize(workspace);
     resize = new ResizeObserver(() => { if (workspace) Blockly.svgResize(workspace); }); resize.observe(viewport);
   }).catch(error => { status.textContent = `Unable to load Blockly: ${error.message}`; });
   let resize = null;
   renderSimulation(); refresh();
-  return { refresh, stopForEdit, start, step, pause() { if (!runtime) return false; runtime.pause(); return true; },
+  return { refresh, stopForEdit, start, step,
+    insertLogic(action) { return workspace && insertLogicBlock(Blockly, workspace, action, workspace.getBlockById(selectedBlockId)); },
+    pause() { if (!runtime) return false; runtime.pause(); return true; },
     stop() { if (!runtime) return false; runtime.stop(); return true; }, reset() { if (!runtime) return false; runtime.reset(); return true; },
-    verify() { const current = model(), issues = [...logicDiagnostics(current), ...additionalDiagnostics(current)]; status.textContent = issues.length ? issues.join(' ') : 'Logic is ready to simulate.'; return !issues.length; },
+    verify() { const current = model(), issues = [...issuesFor(current), ...additionalDiagnostics(current)]; status.textContent = issues.length ? issues.join(' ') : 'Logic is ready to simulate.'; return !issues.length; },
     destroy() { disposed = true; clearTimeout(timer); resize?.disconnect(); workspace?.dispose(); delete viewport.__nvBlocklyWorkspace; runtime?.dispose(); runtime = null; } };
 }
