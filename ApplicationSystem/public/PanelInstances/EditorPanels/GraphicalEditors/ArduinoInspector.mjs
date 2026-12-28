@@ -55,7 +55,7 @@ export function createArduinoInspector({source, replace, isCurrent=()=>true}) {
     if(selected.kind==='board'){
       host.append(el('h3','Board'));
       const board=select([['','No board selected'],['esp32-dev-module','ESP32 Dev Module']],current.board || '','Board model');
-      host.append(row('Board model',board),el('p','Family: ESP32 · FQBN: esp32:esp32:esp32'),el('p','GPIO 34–39 in this profile are input-only.'),button('Apply board',()=>run(()=>mutate(m=>{m.board=board.value || null;}))));
+      host.append(row('Board model',board),el('p','Family: ESP32 · FQBN: esp32:esp32:esp32'),el('p','GPIO 34–39 in this profile are input-only.'),button('Apply board',()=>run(()=>mutate(m=>{m.board=board.value || null;}))),button('Compiler and device settings',async()=>{try{const {openArduinoRunPanel}=await import('/ArduinoFlash/ArduinoRunPanel.mjs');await openArduinoRunPanel('settings');}catch(error){status.textContent=error.message;}}));
     }else if(selected.kind==='gpioGroup'){
       host.append(el('h3','Add GPIO assignment'));const f=pinFields();showPinFields(f);
       host.append(button('Add GPIO',()=>run(async()=>{const name=f.name.value.trim();await mutate(m=>m.pins.push({name,gpio:Number(f.gpio.value),direction:f.direction.value}));choose('pin',name);})));

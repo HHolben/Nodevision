@@ -11,7 +11,7 @@
   let logic=await wait(()=>cell.querySelector('[data-nv-graphical-editor-root]')?.__nvFamilyTextContext && cell.querySelector('[data-nv-graphical-editor-root]'),'logic');
   let source=logic.querySelector('textarea');source.value=window.__nvRecursiveSource;source.dispatchEvent(new Event('input',{bubbles:true}));
   let viewport=await wait(()=>logic.querySelector('[aria-label="Blockly workspace"]')?.__nvBlocklyWorkspace && logic.querySelector('[aria-label="Blockly workspace"]'),'workspace'),ws=viewport.__nvBlocklyWorkspace;
-  const {readIoTDocument}=await import('/PanelInstances/EditorPanels/GraphicalEditors/IoTDocument.mjs');
+  const {readIoTDocument,writeIoTDocument}=await import('/PanelInstances/EditorPanels/GraphicalEditors/IoTDocument.mjs');
   const {recognizeArduinoProcedures}=await import('/PanelInstances/EditorPanels/GraphicalEditors/ArduinoProcedural.mjs');
   const {assertIoTFirmwareCurrent}=await import('/PanelInstances/EditorPanels/GraphicalEditors/IoTFirmwareConsistency.mjs');
   const {documentRevision}=await import('/utils/documentRevision.mjs');
@@ -51,7 +51,7 @@
     try {return await wait(()=>ws.getAllBlocks(false).find(block=>block.type===type&&!ids.has(block.id)),`create ${type}`);}
     catch(error){throw Error(`${error.message}; changed=${source.value!==beforeSource}; from=${JSON.stringify(from)} to=${JSON.stringify(to)}; viewport=${JSON.stringify(rect.toJSON())}; status=${status?.textContent}; blocks=${JSON.stringify(ws.getTopBlocks(false).map(block=>block.type))}; events=${JSON.stringify(changes.slice(-15))}`);}
   };
-  const connect=async(target,block)=>{const matrix=ws.getCanvas().getScreenCTM(),point=value=>new DOMPoint(value.x,value.y).matrixTransform(matrix),a=point(block.previousConnection||block.outputConnection),b=point(target),rect=block.getSvgRoot().getBoundingClientRect();const start=block.previousConnection?{x:rect.x+12*ws.scale,y:rect.y+10*ws.scale}:block.type==='logic_negate'?{x:rect.x+rect.width/2,y:rect.y+2}:mid(block.getSvgRoot()),end={x:start.x+b.x-a.x,y:start.y+b.y-a.y};window.__nvLastConnect={type:block.type,start,end,source:a,target:b,hit:document.elementFromPoint(start.x,start.y)?.outerHTML?.slice(0,160)};await mouse(start,end);window.__nvLastConnect.parent=block.getParent?.()?.type || null;};
+  const connect=async(target,block)=>{const matrix=ws.getCanvas().getScreenCTM(),point=value=>new DOMPoint(value.x,value.y).matrixTransform(matrix),a=point(block.previousConnection||block.outputConnection),b=point(target),rect=block.getSvgRoot().getBoundingClientRect();const start=block.previousConnection?{x:rect.x+12*ws.scale,y:rect.y+10*ws.scale}:block.type==='logic_negate'?{x:rect.x+12*ws.scale,y:rect.y+10*ws.scale}:mid(block.getSvgRoot()),end={x:start.x+b.x-a.x,y:start.y+b.y-a.y};window.__nvLastConnect={type:block.type,start,end,source:a,target:b,hit:document.elementFromPoint(start.x,start.y)?.outerHTML?.slice(0,160)};await mouse(start,end);window.__nvLastConnect.parent=block.getParent?.()?.type || null;};
   const setText=async(block,value)=>{await mouse(mid(block.getField('TEXT').getSvgRoot()));await wait(()=>document.querySelector('input.blocklyHtmlInput'),'text input');const sequence=++textSequence;window.__nvBlocklyTextRequest={sequence,value};await wait(()=>window.__nvBlocklyTextComplete===sequence,'text entry');};
   const setNumber=async(block,value)=>{await mouse(mid(block.getField('NUM').getSvgRoot()));await wait(()=>document.querySelector('input.blocklyHtmlInput'),'number input');const sequence=++textSequence;window.__nvBlocklyTextRequest={sequence,value};await wait(()=>window.__nvBlocklyTextComplete===sequence,'number entry');};
   const choose=async(block,field,label)=>{await mouse(mid(block.getField(field).getSvgRoot()));const item=await wait(()=>[...document.querySelectorAll('.blocklyMenuItem')].find(node=>node.textContent.trim()===label),`choose ${label}`);await mouse(mid(item));};
@@ -86,6 +86,7 @@
   const {dispatchNodevisionCommand}=await import('/Commands/NodevisionCommandDispatcher.mjs');
   window.__nvActivateGraphicalEditorHost(logic);check(logic.__nvFamilyTextContext.undo(),'undo');await wait(()=>source.value===before,'undo source');
   check(logic.__nvFamilyTextContext.redo(),'redo');await wait(()=>source.value===changed,'redo source');
+  let transferredSerialId=null,transferredStackIds=null;
   if(window.__nvStackScenario) {
     const placeTail=(name,x,y)=>{const root=get(`nv_proc_${name}`),tail=chain(root).at(-1),point=new DOMPoint(tail.nextConnection.x,tail.nextConnection.y).matrixTransform(ws.getCanvas().getScreenCTM());Blockly.Events.disable();try{root.moveBy((x-point.x)/ws.scale,(y-point.y)/ws.scale);}finally{Blockly.Events.enable();}};
     const procedure=()=>recognizeArduinoProcedures(source.value,{variables:readIoTDocument(source.value).model.variables});
@@ -96,7 +97,7 @@
     placeTail('setup',850,530);placeTail('loop',700,450);
     serial=findSerial(get('nv_proc_setup'),'A serial transfer');await connect(chain(get('nv_proc_loop')).at(-1).nextConnection,serial);
     await wait(()=>procedure().functions.loop.statements.some(node=>node.type==='serialPrint' && node.args[0].text==='"A serial transfer"') && !procedure().functions.setup.statements.some(node=>node.type==='serialPrint' && node.args[0].text==='"A serial transfer"'),'serial Setup to Loop');
-    const serialBefore=source.value, serialId=readIoTDocument(serialBefore).model.workspace.sourceMappings.find(item=>item.root==='loop' && item.path==='2').id;
+    const serialBefore=source.value, serialId=readIoTDocument(serialBefore).model.workspace.sourceMappings.find(item=>item.root==='loop' && item.path==='2').id;transferredSerialId=serialId;
     serial=findSerial(get('nv_proc_loop'),'A serial transfer');await connect(chain(get('nv_button_clicked')).at(-1).nextConnection,serial);
     await wait(()=>readIoTDocument(source.value).model.entryPoints.find(item=>item.kind==='buttonClicked').body.some(node=>node.id===serialId),'serial Loop to event');
     const serialAfter=source.value;check(logic.__nvFamilyTextContext.undo(),'undo serial transfer');await wait(()=>source.value===serialBefore,'undo serial source');check(logic.__nvFamilyTextContext.redo(),'redo serial transfer');await wait(()=>source.value===serialAfter,'redo serial source');
@@ -104,12 +105,12 @@
     let toggleBlock=await add('Variables','nv_proc_toggle_boolean');await choose(toggleBlock,'REF','auxFlag');await connect(chain(get('nv_proc_loop')).at(-1).nextConnection,toggleBlock);
     await wait(()=>procedure().functions.loop.statements.some(node=>node.type==='setVariable' && node.target.name==='auxFlag'),'stack Boolean assignment');
     let gpio=await add('GPIO','nv_proc_digital_write');await setNumber(gpio.getInputTargetBlock('PIN'),'17');
-    let negate=await add('Values','logic_negate'), getter=await add('Variables','nv_proc_get_boolean');await choose(getter,'REF','ledState');await connect(negate.getInput('BOOL').connection,getter);await connect(gpio.getInput('VALUE').connection,negate);
+    let negate=await add('Values','logic_negate'), getter=await add('Variables','nv_proc_get_boolean');await choose(getter,'REF','ledState');await connect(negate.getInput('BOOL').connection,getter);check(negate.getInputTargetBlock('BOOL')?.id===getter.id,'getter attached to negation');await connect(gpio.getInput('VALUE').connection,negate);check(gpio.getInputTargetBlock('VALUE')?.id===negate.id,`negation attached to GPIO: ${JSON.stringify(window.__nvLastConnect)}, actual=${gpio.getInputTargetBlock('VALUE')?.type}`);
     await connect(chain(get('nv_proc_loop')).at(-1).nextConnection,gpio);
-    await wait(()=>procedure().functions.loop.statements.some(node=>node.type==='digitalWrite' && node.args[0].text==='17' && node.valueExpression?.type==='not'),'stack negated GPIO');
+    try { await wait(()=>procedure().functions.loop.statements.some(node=>node.type==='digitalWrite' && node.args[0].text==='17' && node.valueExpression?.type==='not'),'stack negated GPIO'); } catch(error) { throw Error(`${error.message}; loop=${JSON.stringify(procedure().functions.loop.statements)}; loopBlocks=${JSON.stringify(chain(get('nv_proc_loop')).map(node=>({type:node.type, pin:node.getInputTargetBlock('PIN')?.getFieldValue('NUM'), value:node.getInputTargetBlock('VALUE')?.type})))}`); }
     let last=await add('Serial','nv_proc_serial_println');await setText(last.getInputTargetBlock('VALUE'),'LED changed');await connect(chain(get('nv_proc_loop')).at(-1).nextConnection,last);
     await wait(()=>procedure().functions.loop.statements.some(node=>node.type==='serialPrintln' && node.args[0].text==='"LED changed"'),'stack serial');
-    const stackBefore=source.value, mapping=readIoTDocument(stackBefore).model.workspace.sourceMappings, stackIds=['2','3','4'].map(path=>mapping.find(item=>item.root==='loop' && item.path===path).id);
+    const stackBefore=source.value, mapping=readIoTDocument(stackBefore).model.workspace.sourceMappings, stackIds=['2','3','4'].map(path=>mapping.find(item=>item.root==='loop' && item.path===path).id);transferredStackIds=stackIds;
     const stack=chain(get('nv_proc_loop'))[2];await connect(chain(get('nv_button_clicked')).at(-1).nextConnection,stack);
     await wait(()=>{const entries=readIoTDocument(source.value).model.entryPoints.find(item=>item.kind==='buttonClicked').body;return stackIds.every((id,index)=>entries.at(index-3)?.id===id);},'connected stack transfer');
     changed=source.value;const stackBody=readIoTDocument(changed).model.entryPoints.find(item=>item.kind==='buttonClicked').body.slice(-3);
@@ -122,19 +123,29 @@
   await wait(()=>monaco.getValue()===changed,'synchronized Monaco source');
   window.__nvActivateGraphicalEditorHost(logic);
   check(await window.saveCurrentFile(),'save synchronized source');
+  const saved=source.value;
   cell=await panels.replaceWorkspaceWithPanel('GraphicalEditor',{panelClass:'EditorPanel',filePath:created.path});
   logic=await wait(()=>cell.querySelector('[data-nv-graphical-editor-root]')?.__nvFamilyTextContext && cell.querySelector('[data-nv-graphical-editor-root]'),'reopen');
-  source=logic.querySelector('textarea');check(source.value===changed,'saved source reopens');
+  source=logic.querySelector('textarea');check(saved===changed,'source remained unchanged through save');
   viewport=await wait(()=>logic.querySelector('[aria-label="Blockly workspace"]')?.__nvBlocklyWorkspace && logic.querySelector('[aria-label="Blockly workspace"]'),'reopened workspace');ws=viewport.__nvBlocklyWorkspace;
+  await pause(750); // Let Blockly complete deferred layout and report any position drift.
+  const loadedModel=readIoTDocument(source.value).model, savedModel=readIoTDocument(saved).model;
+  const reopenedPositionsChanged=JSON.stringify(loadedModel.workspace.positions)!==JSON.stringify(savedModel.workspace.positions);
+  const positionDrift=savedModel.workspace.positions.flatMap(before=>{const after=loadedModel.workspace.positions.find(item=>item.id===before.id);return after && (before.x!==after.x || before.y!==after.y)?[{id:before.id,kind:savedModel.entryPoints.find(item=>item.id===before.id)?.kind || 'other',before,after}]:[];});
+  check(!reopenedPositionsChanged,`Blockly positions survive reopen: ${JSON.stringify(positionDrift)}`);
+  check(writeIoTDocument(source.value,{...loadedModel,workspace:{...loadedModel.workspace,positions:savedModel.workspace.positions}})===saved,'saved program and firmware reopen unchanged');
   await wait(()=>get('nv_button_clicked')?.getInputTargetBlock('DO')?.getNextBlock()?.type==='nv_proc_if_else','reopened graphical conditional');
   const {createIoTSimulator}=await import('/PanelInstances/EditorPanels/GraphicalEditors/IoTLogic.mjs');
   const reopened=readIoTDocument(source.value).model, procedures=recognizeArduinoProcedures(source.value,{variables:reopened.variables});
   const reopenedIf=reopened.entryPoints.find(item=>item.kind==='buttonClicked').body[1];
   check(reopenedIf.id===body[1].id && reopenedIf.body[0].id===body[1].body[0].id && reopenedIf.elseBody[0].id===body[1].elseBody[0].id,'statement identities survive reopen');
+  if(window.__nvStackScenario) {const entries=reopened.entryPoints.find(item=>item.kind==='buttonClicked').body;check(entries.some(node=>node.id===transferredSerialId) && transferredStackIds.every((id,index)=>entries.at(index-3)?.id===id) && entries.at(-2)?.valueExpression?.type==='not','Serial and stack identities and expression survive reopen');}
   const sim=createIoTSimulator(reopened,()=>{},{procedures,autoSchedule:false});sim.start();sim.advance(600);sim.click(reopened.widgets.find(item=>item.type==='button').id);sim.advance(200);
   check(sim.snapshot().values[reopened.variables.find(item=>item.name==='ledState').id]===true,'reopened event simulates');
   check(sim.snapshot().procedural.serial.includes('Disabled from Loop') && Object.hasOwn(sim.snapshot().procedural.gpio,'16'),'reopened conditional branch and GPIO simulate');
   if(window.__nvStackScenario) check(sim.snapshot().procedural.serial.includes('A serial transfer') && sim.snapshot().procedural.serial.includes('LED changed') && Object.hasOwn(sim.snapshot().procedural.gpio,'17') && sim.snapshot().procedural.gpio[17]===false,'reopened Serial and negated GPIO stack simulate');
+  sim.set(reopened.variables.find(item=>item.name==='auxFlag').id,true);sim.advance(200);sim.click(reopened.widgets.find(item=>item.type==='button').id);sim.advance(200);
+  check(sim.snapshot().procedural.serial.includes('Enabled from Loop'),'reopened conditional then branch simulates');
   sim.dispose();
   await dispatchNodevisionCommand('arduino.openWeb');
   const web=await wait(()=>[...document.querySelectorAll('[data-nv-graphical-editor-root]')].find(node=>node.dataset.nvArduinoView==='web' && node.__nvFamilyTextContext),'web view');
@@ -147,5 +158,5 @@
   const outer=frame.getBoundingClientRect(),target=button.getBoundingClientRect();
   await mouse({x:outer.x+frame.clientLeft+target.x+target.width/2,y:outer.y+frame.clientTop+target.y+target.height/2});
   await wait(()=>simPanel.textContent.includes('ledState: true'),'simulated webpage event');
-  return {ok:true,source:source.value,checks:['v4 migration on a Project D copy','automatic variable and GPIO synchronization','native construction and transfer of an If/Else with both branches','automatic firmware and Monaco synchronization','one-step undo and redo','save, reopen and native simulated webpage interaction',...(window.__nvStackScenario?['native Serial Setup to Loop to event','native connected toggle, negated GPIO and Serial stack transfer']:[])]};
+  return {ok:true,source:saved,checks:['v4 migration on a Project D copy','automatic variable and GPIO synchronization','native construction and transfer of an If/Else with both branches','automatic firmware and Monaco synchronization','one-step undo and redo','save, reopen and native simulated webpage interaction',...(window.__nvStackScenario?['native Serial Setup to Loop to event','native connected toggle, negated GPIO and Serial stack transfer']:[])]};
 })()

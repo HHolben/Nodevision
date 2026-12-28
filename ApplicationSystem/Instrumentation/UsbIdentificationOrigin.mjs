@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 
 export async function startUsbIdentificationOrigin({ companion, lifetimeMs = 120000, purpose = 'identification' } = {}) {
   if (typeof companion !== 'function') throw TypeError('Identification companion is required.');
-  if (!['identification', 'waveform', 'afg-inspection', 'afg-simulation', 'afg-output'].includes(purpose)) throw TypeError('Unsupported instrument review purpose.');
+  if (!['identification', 'waveform', 'afg-inspection', 'afg-simulation', 'afg-output', 'arduino-flash', 'arduino-serial'].includes(purpose)) throw TypeError('Unsupported instrument review purpose.');
   const assets = new Map();
   for (const [name, type] of [['index.html', 'text/html; charset=utf-8'], ['app.js', 'text/javascript; charset=utf-8'], ['style.css', 'text/css; charset=utf-8']]) assets.set(name, { type, body: await readFile(new URL(`./usb-${purpose}/${name}`, import.meta.url)) });
   const hostName = `nodevision-instrument-${randomBytes(16).toString('hex')}.localhost`, launch = `/launch/${randomBytes(32).toString('hex')}`, base = `/session/${randomBytes(32).toString('hex')}/`, deadline = Date.now() + lifetimeMs;
@@ -26,7 +26,7 @@ export async function startUsbIdentificationOrigin({ companion, lifetimeMs = 120
     if (req.url === `${base}api`) {
       if (!opened || req.method !== 'POST' || req.headers.origin !== origin || site !== 'same-origin' || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) return res.writeHead(403).end();
       let size = 0, body = ''; req.setEncoding('utf8');
-      req.on('data', chunk => { size += Buffer.byteLength(chunk); if (size > 1024) req.destroy(); else body += chunk; });
+      req.on('data', chunk => { size += Buffer.byteLength(chunk); if (size > (purpose === 'arduino-serial' ? 4096 : 1024)) req.destroy(); else body += chunk; });
       req.on('end', async () => { try { const request = JSON.parse(body); const result = await companion(request); if (!res.destroyed) res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result)); } catch { if (!res.destroyed) res.writeHead(409).end(); } }); return;
     }
     const name = req.url === base ? 'index.html' : req.url?.startsWith(base) ? req.url.slice(base.length) : '', asset = assets.get(name);

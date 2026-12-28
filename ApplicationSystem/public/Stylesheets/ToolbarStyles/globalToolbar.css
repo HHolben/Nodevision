@@ -182,6 +182,14 @@
   padding: 0;
 }
 
+.toolbar-dropdown-separator { border-top: 1px solid #94a3b8; margin: 3px 6px; }
+#sub-toolbar button.nv-subtoolbar-icon-btn[data-nv-contextual-toolbar-instance^="Mesh::"] {
+  width: 42px; min-width: 42px; height: 42px; min-height: 42px;
+}
+#sub-toolbar button.nv-subtoolbar-icon-btn[data-nv-contextual-toolbar-instance^="Mesh::"] img {
+  width: 32px; height: 32px;
+}
+
 /* Script-driven widgets that should render as compact controls */
 #sub-toolbar .nv-subtoolbar-widget.nv-subtoolbar-widget--compact-script {
   display: flex;

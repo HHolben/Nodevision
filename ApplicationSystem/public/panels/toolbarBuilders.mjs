@@ -17,6 +17,12 @@ export function createToolbarBuilders({ toolbarDataCache, prebuiltDropdowns, too
       if (item.parentHeading && !parentHeading) return;
       const itemState = getToolbarItemState(item, state);
       if (!itemState.visible) return;
+      if (isDropdownContainer && item.separatorBefore && container.childElementCount) {
+        const separator = document.createElement("div");
+        separator.setAttribute("role", "separator");
+        separator.className = "toolbar-dropdown-separator";
+        container.appendChild(separator);
+      }
       const menuHeading = toolbarLogicalHeading(item);
 
       // Inline custom content widget (e.g., search bar)

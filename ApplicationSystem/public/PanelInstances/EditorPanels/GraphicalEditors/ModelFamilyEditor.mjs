@@ -38,6 +38,9 @@ import {
   uniqueMaterialName,
 } from "/PanelInstances/ViewPanels/FileViewers/MTL/mtlFormat.mjs";
 import { meshBooleanLabel, renderBooleanOperationToTopology } from "./MeshBooleanScad.mjs";
+import { createMeshPrimitive } from "./MeshPrimitives.mjs";
+import { createSnapshotHistory } from "/PanelInstances/Common/SnapshotHistory.mjs";
+import { documentRevision, sameDocumentPath, saveDocumentRevision } from "/utils/documentRevision.mjs";
 
 const OBJ_LIGHT_THEME = {
   panelBorder: "#d7dee8",
@@ -138,6 +141,10 @@ function parseObjText(source = "") {
         current.lines.push(indices);
         indices.forEach((index) => current.pointIndices.add(index));
       }
+      return;
+    }
+    if (kind === "p") {
+      values.map(value => parseObjIndex(value, vertices.length)).filter(Number.isInteger).forEach(index => current.pointIndices.add(index));
     }
   });
 
@@ -836,6 +843,22 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
   let objSlicePreviewMarker = null;
   let grabState = null;
   let currentSourceText = String(sourceText || "");
+  const objHistory = createSnapshotHistory({
+    readSnapshot: () => ({ source: currentSourceText, selection: [...selectedVertexIndices] }),
+    writeSnapshot(snapshot) {
+      currentSourceText = snapshot.source;
+      parsedObj = parseObjText(currentSourceText);
+      selectedEdgeIndex = null;
+      rebuildObjDisplayFromParsed();
+      selectedVertexIndices = new Set(snapshot.selection.filter(index => index < parsedObj.vertices.length));
+      rebuildEdgeEditOverlay();
+      options.onSourceChange?.(currentSourceText);
+      status.textContent = 'OBJ history restored.';
+    },
+    maxEntries: 30, maxBytes: 32 * 1024 * 1024,
+    weight: snapshot => snapshot.source.length * 2,
+    equal: (a, b) => a.source === b.source,
+  });
   const lastPointerClient = { x: 0, y: 0 };
 
   function applyViewportTheme(theme = currentNodevisionTheme()) {
@@ -891,6 +914,7 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     updateToolbarState({
       currentMode: "OBJediting",
       activePanelType: "GraphicalEditor",
+      meshCanInsert: true,
       objHasPartSelection: selectedIds.size > 0,
       objCanBoolean: selectedIds.size >= 2,
       ...extra,
@@ -1275,7 +1299,9 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
   }
 
   function syncObjSourceFromParsed() {
+    const before = { source: currentSourceText, selection: [...selectedVertexIndices] };
     currentSourceText = serializeObjFromParsed(parsedObj);
+    objHistory.record(before);
     options.onSourceChange?.(currentSourceText);
   }
 
@@ -1535,6 +1561,10 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
   }
 
   function handleObjToolbarAction(callbackKey) {
+    const primitive = /^meshInsert(Vertex|Plane|Ellipse|Cube|Sphere|Cylinder)$/.exec(callbackKey);
+    if (primitive) return insertObjPrimitive(primitive[1].toLowerCase());
+    if (callbackKey === 'meshUndo') { objHistory.undo(); return true; }
+    if (callbackKey === 'meshRedo') { objHistory.redo(); return true; }
     const actions = {
       objRecenter: () => {
         frameModel();
@@ -1556,6 +1586,31 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     return true;
   }
 
+  function insertObjPrimitive(type) {
+    if (!parsedObj) return false;
+    const before = { source: currentSourceText, selection: [...selectedVertexIndices] };
+    const geometry = createMeshPrimitive(type);
+    const size = new THREE.Box3().setFromObject(modelRoot).getSize(new THREE.Vector3());
+    const max = Math.max(size.x, size.y, size.z);
+    const scale = max ? Math.max(0.08, Math.min(20, max * .18)) : 1;
+    const first = parsedObj.vertices.length;
+    const lines = ['# Nodevision inserted ' + type, 'o Nodevision_' + type];
+    geometry.vertices.forEach(([x,y,z]) => lines.push('v ' + [x*scale+controls.target.x,y*scale+controls.target.y,z*scale+controls.target.z].map(formatObjNumber).join(' ')));
+    geometry.faces.forEach(face => lines.push('f ' + face.map(index => first + index + 1).join(' ')));
+    if (type === 'vertex') lines.push('p ' + (first + 1));
+    currentSourceText += (currentSourceText && !/[\r\n]$/.test(currentSourceText) ? '\n' : '') + lines.join('\n') + '\n';
+    objHistory.record(before);
+    options.onSourceChange?.(currentSourceText);
+    parsedObj = parseObjText(currentSourceText);
+    rebuildObjDisplayFromParsed();
+    selectedVertexIndices = new Set(geometry.vertices.map((_, i) => first + i));
+    rebuildEdgeEditOverlay();
+    status.textContent = 'Inserted ' + type + '.';
+    notifyObjToolbarState({ fileIsDirty: true });
+    window.dispatchEvent(new CustomEvent('nv-show-subtoolbar', { detail: { heading: 'Mesh', force: true, toggle: false } }));
+    return true;
+  }
+
   function startObjVertexGrab(indices = [], event = null, centroidOverride = null, startOverrides = null) {
     const unique = Array.from(new Set(indices.filter((index) => Number.isInteger(index) && objPoint(index))));
     if (!parsedObj || !unique.length) return false;
@@ -1573,6 +1628,7 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
       entries,
       startMouse: new THREE.Vector2(Number.isFinite(event?.clientX) ? event.clientX : lastPointerClient.x || rect.left + rect.width * 0.5, Number.isFinite(event?.clientY) ? event.clientY : lastPointerClient.y || rect.top + rect.height * 0.5),
       centroid,
+      before: { source: currentSourceText, selection: [...selectedVertexIndices] },
     };
     controls.enabled = false;
     status.textContent = "OBJ grab: move mouse, click/Enter to confirm, Esc to cancel.";
@@ -1617,11 +1673,18 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
         parsedObj.vertices[entry.index] = [entry.start.x, entry.start.y, entry.start.z];
       });
       rebuildObjDisplayFromParsed();
-      syncObjSourceFromParsed();
       status.textContent = "OBJ grab canceled.";
       return true;
     }
-    syncObjSourceFromParsed();
+    let vertexIndex = 0;
+    currentSourceText = currentSourceText.replace(/^(\s*v\s+)([^\r\n]*)(\r?)$/gm, (line, prefix, rest, cr) => {
+      const point = parsedObj.vertices[vertexIndex++];
+      if (!point) return line;
+      const match = rest.match(/^\S+\s+\S+\s+\S+(.*)$/);
+      return prefix + point.map(formatObjNumber).join(' ') + (match?.[1] || '') + cr;
+    });
+    objHistory.record(snap.before);
+    options.onSourceChange?.(currentSourceText);
     status.textContent = "OBJ grab confirmed.";
     return true;
   }
@@ -1915,9 +1978,15 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
 
   function onKeyDown(event) {
     const active = document.activeElement;
-    if (event.defaultPrevented || isShortcutTextTarget(event.target) || !editorOwnsActivePanel(host) || active !== host && !host.contains(active)) return;
+    if (event.defaultPrevented || isShortcutTextTarget(event.target) || !editorOwnsActivePanel(host)) return;
     if (["input", "textarea", "select"].includes(active?.tagName?.toLowerCase?.())) return;
     const key = String(event.key || "").toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
+      event.preventDefault();
+      if (key === 'y' || event.shiftKey) objHistory.redo(); else objHistory.undo();
+      return;
+    }
+    if (active !== host && !host.contains(active)) return;
     if (key === "escape" && objSlicePreviewActive) {
       event.preventDefault();
       setObjSlicePreviewActive(false);
@@ -2684,7 +2753,7 @@ export async function renderEditor(filePath, container) {
   window.NodevisionState = window.NodevisionState || {};
   window.NodevisionState.activeActionHandler = null;
   window.NodevisionModelExportContext = null;
-  updateToolbarState({ currentMode, selectedFile: filePath, activeActionHandler: null, modelCanExportSTL: false });
+  updateToolbarState({ currentMode, selectedFile: filePath, activeEditorFilePath: filePath, activeActionHandler: null, modelCanExportSTL: false, meshCanInsert: false });
 
   const { status, body } = createBaseLayout(container, `Model/CAD Editor — ${filePath}`);
 
@@ -2731,6 +2800,25 @@ export async function renderEditor(filePath, container) {
       layout.appendChild(editorCol);
 
       let objTextureTools = null;
+      let objDirty = false;
+      let objDiskRevision = isOBJ ? await documentRevision(buffer) : null;
+      const getFamilySource = () => textarea.value;
+      const saveFamilySource = async (path = filePath) => {
+        if (isOBJ) {
+          const source = textarea.value;
+          const samePath = sameDocumentPath(path, filePath);
+          const result = await saveDocumentRevision({ path, content: source, encoding: 'utf8', bom: bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf }, samePath ? objDiskRevision : null, { canInteract: () => container.isConnected });
+          if (result.notSaved || result.reloaded || result.savedCopy) return false;
+          if (samePath) {
+            if (!/^[a-f0-9]{64}$/.test(result.revision || '')) throw Error('Saved revision is unavailable; reopen the document.');
+            objDiskRevision = result.revision;
+            objDirty = textarea.value !== source;
+            updateToolbarState({ fileIsDirty: objDirty });
+          }
+        } else await saveText(path, textarea.value);
+        await objTextureTools?.saveIfDirty?.();
+        return true;
+      };
 
       if (isCIR) {
         const previewTitle = document.createElement("div");
@@ -2818,6 +2906,7 @@ export async function renderEditor(filePath, container) {
 
         let objToolbarHandler = null;
         const markObjDirty = () => {
+          objDirty = true;
           updateToolbarState({ currentMode, activeActionHandler: objToolbarHandler, modelCanExportSTL: true, fileIsDirty: true });
           window.dispatchEvent(new CustomEvent("nodevision-editor-dirty", { detail: { filePath } }));
         };
@@ -2844,10 +2933,9 @@ export async function renderEditor(filePath, container) {
             (async () => {
               try {
                 objPreview.commitActiveEdit?.();
-                if (typeof window.saveMDFile === "function") await window.saveMDFile(filePath);
-                else await saveText(filePath, textarea.value);
+                if (!await saveFamilySource(filePath)) return;
                 status.textContent = "Saved OBJ.";
-                updateToolbarState({ currentMode, activeActionHandler: objToolbarHandler, modelCanExportSTL: true, fileIsDirty: false });
+                updateToolbarState({ currentMode, activeActionHandler: objToolbarHandler, modelCanExportSTL: true, fileIsDirty: objDirty });
               } catch (err) {
                 console.error("[ModelFamilyEditor] OBJ save failed:", err);
                 status.textContent = "Failed to save OBJ.";
@@ -2862,17 +2950,30 @@ export async function renderEditor(filePath, container) {
         window.NodevisionState.activeActionHandler = objToolbarHandler;
 
         const exportToken = Symbol("nv-obj-export-context");
-        window.NodevisionModelExportContext = {
+        const exportContext = {
           token: exportToken,
           kind: "obj",
           filePath,
           exportSTL: () => objPreview.exportSTL(filePath),
         };
+        const meshContext = {
+          filePath,
+          activate() {
+            window.getEditorMarkdown = getFamilySource;
+            window.saveMDFile = saveFamilySource;
+            window.NodevisionModelExportContext = exportContext;
+            updateToolbarState({ currentMode, selectedFile: filePath, activeEditorFilePath: filePath, activeActionHandler: objToolbarHandler, modelCanExportSTL: true, meshCanInsert: true, fileIsDirty: objDirty });
+            return true;
+          },
+        };
+        container.__nvMeshEditorContext = meshContext;
+        meshContext.activate();
         updateToolbarState({ currentMode, activeActionHandler: objToolbarHandler, modelCanExportSTL: true, objHasPartSelection: false, objCanBoolean: false });
         window.dispatchEvent(new CustomEvent("nv-show-subtoolbar", {
-          detail: { heading: "OBJ Mesh", force: true, toggle: false },
+          detail: { heading: "Mesh", force: true, toggle: false },
         }));
         container.__nvModelFamilyEditorCleanup = () => {
+          if (container.__nvMeshEditorContext === meshContext) delete container.__nvMeshEditorContext;
           objPreview.dispose();
           if (window.NodevisionModelExportContext?.token === exportToken) {
             window.NodevisionModelExportContext = null;
@@ -2890,11 +2991,8 @@ export async function renderEditor(filePath, container) {
         body.appendChild(layout);
       }
 
-      window.getEditorMarkdown = () => textarea.value;
-      window.saveMDFile = async (path = filePath) => {
-        await saveText(path, textarea.value);
-        await objTextureTools?.saveIfDirty?.();
-      };
+      window.getEditorMarkdown = getFamilySource;
+      window.saveMDFile = saveFamilySource;
       if (!isOBJ) {
         status.textContent = isCIR ? "Circuit netlist mode" : "Model text mode";
       }

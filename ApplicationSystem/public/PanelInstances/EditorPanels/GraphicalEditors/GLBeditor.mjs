@@ -10,6 +10,7 @@ import { ensureSvgEditingSplit, loadPanelIntoCell, rebuildLayoutDividersForConta
 import { mountWidget } from "/Widgets/WidgetHost.mjs";
 import { ViewportOrientationWidget } from "/Widgets/ViewportOrientationWidget.mjs";
 import { exportSceneToSTL } from "/ModelExport/STLExport.mjs";
+import { createMeshPrimitive } from "./MeshPrimitives.mjs";
 
 const NOTEBOOK_BASE = "/Notebook";
 const LAYERS_PANEL_ID = "SVGLayersPanel";
@@ -542,6 +543,66 @@ export async function renderEditor(filePath, container) {
     keyframeAnimation: { currentTime: 0, keyframes: [], nextId: 1 },
     meshEdit: null,
   };
+  const insertedPast = [];
+  const insertedFuture = [];
+  let glbDirty = false;
+
+  function markGlbDirty() {
+    glbDirty = true;
+    updateToolbarState({ fileIsDirty: true });
+    window.dispatchEvent(new CustomEvent("nodevision-editor-dirty", { detail: { filePath } }));
+  }
+
+  function insertSharedPrimitive(type) {
+    if (!state.root) return false;
+    const primitive = createMeshPrimitive(type);
+    const size = defaultPrimitiveSize();
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(primitive.vertices.flatMap(v => v.map(n => n * size)), 3));
+    if (primitive.faces.length) {
+      geometry.setIndex(primitive.faces.flat());
+      geometry.computeVertexNormals();
+    }
+    const object = type === 'vertex'
+      ? new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xf59e0b, size: Math.max(size * .08, .03) }))
+      : new THREE.Mesh(geometry, primitiveMaterial(type));
+    object.name = nextPrimitiveName(type);
+    object.userData.nvInsertedPrimitive = true;
+    object.userData.nvInsertedPrimitiveType = type;
+    const previousSelection = [...state.selectedObjects];
+    if (!addObjectToGlbRoot(object, controls.target.clone())) return false;
+    insertedPast.push({ object, previousSelection });
+    if (insertedPast.length > 30) insertedPast.shift();
+    insertedFuture.forEach(entry => disposeObject(entry.object));
+    insertedFuture.length = 0;
+    markGlbDirty();
+    setStatus('Inserted ' + type + '.');
+    window.dispatchEvent(new CustomEvent('nv-show-subtoolbar', { detail: { heading: 'Mesh', force: true, toggle: false } }));
+    return true;
+  }
+
+  function undoGlbInsertion() {
+    const entry = insertedPast.pop();
+    if (!entry) return false;
+    state.root.remove(entry.object);
+    state.selectableSet.delete(entry.object);
+    state.selectableObjects = state.selectableObjects.filter(item => item !== entry.object);
+    setSelection(entry.previousSelection);
+    insertedFuture.push(entry);
+    markGlbDirty();
+    return true;
+  }
+
+  function redoGlbInsertion() {
+    const entry = insertedFuture.pop();
+    if (!entry) return false;
+    state.root.add(entry.object);
+    addSelectableObject(entry.object);
+    selectObject(entry.object);
+    insertedPast.push(entry);
+    markGlbDirty();
+    return true;
+  }
 
   function setStatus(text) {
     status.textContent = String(text || "");
@@ -1502,6 +1563,33 @@ export async function renderEditor(filePath, container) {
     handleToolbarAction: handleGLBToolbarAction,
     exportSTL,
   };
+  const glbContexts = {
+    layers: window.GLBLayersContext,
+    animation: window.GLBAnimationContext,
+    keyframes: window.KeyframeAnimationContext,
+    export: window.NodevisionModelExportContext,
+    editor: window.GLBEditorContext,
+  };
+  const meshContext = {
+    filePath,
+    activate() {
+      if (state.destroyed) return false;
+      window.GLBLayersContext = glbContexts.layers;
+      window.GLBAnimationContext = glbContexts.animation;
+      window.KeyframeAnimationContext = glbContexts.keyframes;
+      window.NodevisionModelExportContext = glbContexts.export;
+      window.GLBEditorContext = glbContexts.editor;
+      window.getEditorMarkdown = undefined;
+      window.saveMDFile = undefined;
+      window.saveWYSIWYGFile = async () => {
+        alert('GLB saving is not yet available. The open document has not been written.');
+        return false;
+      };
+      updateGLBToolbarState({ fileIsDirty: glbDirty });
+      return true;
+    },
+  };
+  container.__nvMeshEditorContext = meshContext;
   window.NodevisionState.activeActionHandler = handleGLBToolbarAction;
   updateGLBToolbarState();
 
@@ -1863,6 +1951,10 @@ export async function renderEditor(filePath, container) {
 
   function handleGLBToolbarAction(callbackKey) {
     const key = String(callbackKey || "");
+    const primitive = /^meshInsert(Vertex|Plane|Ellipse|Cube|Sphere|Cylinder)$/.exec(key);
+    if (primitive) return insertSharedPrimitive(primitive[1].toLowerCase());
+    if (key === 'meshUndo') { undoGlbInsertion(); return true; }
+    if (key === 'meshRedo') { redoGlbInsertion(); return true; }
     const primitiveMap = {
       scadInsertCircle: "circle",
       scadInsertRectangle: "rectangle",
@@ -1900,6 +1992,7 @@ export async function renderEditor(filePath, container) {
       glbCanInsertBone: true,
       glbCanInsertPrimitive: true,
       glbCanEditMesh: true,
+      meshCanInsert: Boolean(state.root),
       ...extra,
     });
   }
@@ -2505,6 +2598,11 @@ export async function renderEditor(filePath, container) {
   function onKeyDown(event) {
     if (event.defaultPrevented || isEditableTarget(event.target) || isShortcutTextTarget(event.target) || !editorOwnsActivePanel(container)) return;
     const key = String(event.key || "").toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
+      event.preventDefault();
+      if (key === 'y' || event.shiftKey) redoGlbInsertion(); else undoGlbInsertion();
+      return;
+    }
     if (state.meshEdit?.grab) {
       if (key === "escape") {
         event.preventDefault();
@@ -2579,6 +2677,7 @@ export async function renderEditor(filePath, container) {
           }
 
           state.root = root;
+          updateGLBToolbarState();
           scene.add(root);
           applyPixelArtTextureSampling(root);
 
@@ -2661,6 +2760,7 @@ export async function renderEditor(filePath, container) {
 
   try {
     await loadModel();
+    window.dispatchEvent(new CustomEvent("nv-show-subtoolbar", { detail: { heading: "Mesh", force: true, toggle: false } }));
     if (!state.animationPaneVisible) {
       setStatus("GLB ready. Select objects in viewport or Layers panel.");
     }
@@ -2671,6 +2771,8 @@ export async function renderEditor(filePath, container) {
 
   const cleanup = () => {
     state.destroyed = true;
+    if (container.__nvMeshEditorContext === meshContext) delete container.__nvMeshEditorContext;
+    insertedFuture.forEach(entry => disposeObject(entry.object));
     state.animationThumbnailRequest += 1;
     hideKeyframeAnimationPanel();
     renderer.setAnimationLoop(null);

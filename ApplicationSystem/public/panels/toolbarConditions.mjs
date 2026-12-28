@@ -40,6 +40,10 @@ function resolveContextValue(key, context) {
     case "hasSelection": return Boolean(attention.hasSelection || state.hasSelection || state.hasEditableSelection);
     case "hasEditableSelection": return Boolean(attention.hasEditableSelection || state.hasEditableSelection);
     case "htmlImageMapSelected": return selectedHtmlImageHasMap(state);
+    case "meshCanInsert": {
+      const path = String(state.activeEditorFilePath || state.selectedFile || "").split(/[?#]/)[0];
+      return Boolean(state.meshCanInsert && /\.(stl|obj|glb)$/i.test(path));
+    }
     default:
       if (Object.prototype.hasOwnProperty.call(attention, key)) return attention[key];
       return state[key];

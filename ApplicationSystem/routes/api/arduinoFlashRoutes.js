@@ -9,6 +9,9 @@ import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { EventEmitter } from "node:events";
 import { createServerContext } from "../../shared/serverContext.mjs";
+import { createArduinoToolchain, resolveArduinoToolchain } from "../../Arduino/ArduinoToolchain.mjs";
+import { createArduinoUploadReviews } from "../../Arduino/ArduinoUploadReview.mjs";
+import { createArduinoSerialReviews } from "../../Arduino/ArduinoSerialReview.mjs";
 import { isWithin, normalizeClientPath } from "./fileSaveRoutes/paths.js";
 import {
   isSerialDependencyUnavailable,
@@ -23,7 +26,7 @@ const JOB_RETENTION_MS = 10 * 60 * 1000;
 const MAX_SERIAL_BUFFER_LINES = 2000;
 
 function arduinoCliCommand(ctx) {
-  return process.env.ARDUINO_CLI || "arduino-cli";
+  return resolveArduinoToolchain({ ...BASE_CONTEXT, ...ctx }).cli;
 }
 
 function normalizeNotebookRelativePath(value) {
@@ -49,6 +52,7 @@ async function runArduinoCli(ctx, args, options = {}) {
       timeout: options.timeout || CLI_TIMEOUT_MS,
       maxBuffer: options.maxBuffer || 5 * 1024 * 1024,
       cwd: ctx.notebookDir,
+      env: { ...process.env, ARDUINO_DIRECTORIES_DATA:resolveArduinoToolchain({ ...BASE_CONTEXT, ...ctx }).data, ARDUINO_DIRECTORIES_DOWNLOADS:resolveArduinoToolchain({ ...BASE_CONTEXT, ...ctx }).downloads, ARDUINO_DIRECTORIES_USER:resolveArduinoToolchain({ ...BASE_CONTEXT, ...ctx }).user },
     });
     return { ok: true, stdout: String(stdout || ""), stderr: String(stderr || "") };
   } catch (err) {
@@ -275,6 +279,68 @@ export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
   console.log("✅ Arduino Flash routes mounted at /api/arduino-flash");
   const jobStore = createJobStore(ctx);
   const serialStore = createSerialStore();
+  const toolchain = createArduinoToolchain({ ...BASE_CONTEXT, ...ctx });
+  const portLocks = new Set();
+  const uploadReviews = createArduinoUploadReviews({ toolchain, listPorts:listSerialPorts, disconnectSerial:port=>serialStore.disconnect(port), portLocks });
+  const serialReviews = createArduinoSerialReviews({ listPorts:listSerialPorts, serialStore, portLocks });
+  ctx.disposeArduino = async () => { await uploadReviews.dispose(); await serialReviews.dispose(); await toolchain.dispose(); };
+  const localReview = (req, res, next) => {
+    if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) || !req.cookies?.nodevision_session || !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?$/i.test(req.get('host') || '')) return res.status(403).json({ error:'A local authenticated Nodevision workspace is required.' });
+    res.set('Cache-Control','no-store');return next();
+  };
+  router.post('/arduino-flash/reviews',localReview,async(req,res)=>{
+    try {
+      if (!req.body || Object.keys(req.body).sort().join(',')!=='digest,fileName,jobId,port') throw Error('Invalid upload request.');
+      res.json(await uploadReviews.create({owner:String(req.identity.id),credential:req.cookies.nodevision_session,...req.body}));
+    } catch(error) {res.status(409).json({error:String(error.message || 'Upload review unavailable.').slice(0,500)});}
+  });
+  router.get('/arduino-flash/reviews/:id',localReview,(req,res)=>{
+    try {res.json(uploadReviews.status(req.params.id,req.cookies.nodevision_session));}
+    catch {res.status(404).json({error:'Upload review unavailable.'});}
+  });
+  router.post('/arduino-flash/reviews/:id/heartbeat',localReview,(req,res)=>{
+    try {if (!req.body || Object.keys(req.body).join(',')!=='digest') throw Error('Invalid request.');res.json(uploadReviews.heartbeat(req.params.id,req.cookies.nodevision_session,req.body.digest));}
+    catch {res.status(409).json({error:'The document changed or the upload review expired.'});}
+  });
+  router.post('/arduino-flash/reviews/:id/cancel',localReview,(req,res)=>{
+    try {uploadReviews.cancel(req.params.id,req.cookies.nodevision_session);res.json({ok:true});}
+    catch {res.status(404).json({error:'Upload review unavailable.'});}
+  });
+
+
+  router.post('/arduino-flash/serial-reviews',localReview,async(req,res)=>{
+    try {if(!req.body || Object.keys(req.body).join(',')!=='port')throw Error('Invalid serial request.');res.json(await serialReviews.create(req.cookies.nodevision_session,req.body.port));}
+    catch(error){res.status(409).json({error:String(error.message || 'Serial review unavailable.').slice(0,500)});}
+  });
+  router.post('/arduino-flash/serial-reviews/:id/heartbeat',localReview,(req,res)=>{
+    try {res.json(serialReviews.heartbeat(req.params.id,req.cookies.nodevision_session));}
+    catch {res.status(404).json({error:'Serial review unavailable.'});}
+  });
+  router.post('/arduino-flash/serial-reviews/:id/cancel',localReview,(req,res)=>{
+    try {serialReviews.cancel(req.params.id,req.cookies.nodevision_session);res.json({ok:true});}
+    catch {res.status(404).json({error:'Serial review unavailable.'});}
+  });
+
+  router.get("/arduino-flash/toolchain", async (req, res) => {
+    try { res.json(await toolchain.inventory()); }
+    catch (error) { res.status(503).json({ error:error.message }); }
+  });
+
+  router.post("/arduino-flash/compile", async (req, res) => {
+    try { if(!req.body || Object.keys(req.body).some(key=>!['source','fqbn','uploadSpeed'].includes(key)))throw Error('Invalid compilation request.');res.json(await toolchain.compile({ owner:String(req.identity?.id || ''), source:req.body?.source, fqbn:req.body?.fqbn, uploadSpeed:req.body?.uploadSpeed ?? 115200 })); }
+    catch (error) { res.status(400).json({ error:error.message }); }
+  });
+
+  router.get("/arduino-flash/compilations/:id", (req, res) => {
+    try { res.json(toolchain.job(req.params.id, String(req.identity?.id || ''))); }
+    catch (error) { res.status(404).json({ error:error.message }); }
+  });
+
+  router.post("/arduino-flash/compilations/:id/cancel", (req, res) => {
+    try { res.json(toolchain.cancel(req.params.id, String(req.identity?.id || ''))); }
+    catch (error) { res.status(400).json({ error:error.message }); }
+  });
+
 
   router.get("/arduino-flash/status", async (req, res) => {
     try {
@@ -305,8 +371,8 @@ export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
     try {
       const result = await runArduinoCli(ctx, ["board", "list", "--format", "json"]);
       const parsed = parseJsonMaybe(result.stdout);
-      const ports = Array.isArray(parsed) ? parsed : parsed?.ports;
-      const boards = Array.isArray(ports) ? ports.map(normalizePortRecord).filter((p) => p.port) : parseBoardListText(result.stdout);
+      const ports = Array.isArray(parsed) ? parsed : parsed?.ports || parsed?.detected_ports;
+      const boards = Array.isArray(ports) ? ports.map(item => normalizePortRecord(item.port ? { ...item.port, boards:item.matching_boards || [] } : item)).filter((p) => p.port) : parseBoardListText(result.stdout);
       res.json({ boards, raw: result.stdout });
     } catch (err) {
       res.status(err?.code === "ARDUINO_CLI_MISSING" ? 400 : 500).json({ error: err?.message || "Failed to list detected boards." });
@@ -351,15 +417,9 @@ export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
     }
   });
 
-  router.post("/arduino-flash/libraries/install", async (req, res) => {
-    try {
-      const name = String(req.body?.name || "").trim();
-      if (!/^[\w .:+@/-]{1,120}$/.test(name)) throw new Error("Enter a valid Arduino library name.");
-      const job = jobStore.createJob({ kind: "library install", args: ["lib", "install", name] });
-      res.json({ jobId: job.id });
-    } catch (err) {
-      res.status(400).json({ error: err?.message || "Failed to start library install." });
-    }
+  // Package installation is an explicit local setup operation, not a sketch API.
+  router.post("/arduino-flash/libraries/install", (_req,res) => {
+    res.status(410).json({error:"Install libraries explicitly with Arduino CLI or another trusted package manager."});
   });
 
   router.post("/arduino-flash/verify", async (req, res) => {
@@ -373,19 +433,9 @@ export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
     }
   });
 
-  router.post("/arduino-flash/upload", async (req, res) => {
-    try {
-      const sketch = await resolveNotebookIno(ctx, req.body?.filePath);
-      const fqbn = validateFqbn(req.body?.fqbn);
-      const port = await validatePort(req.body?.port);
-      const job = jobStore.createJob({ kind: "upload", args: ["upload", "-p", port, "--fqbn", fqbn, sketch.sketchPath] });
-      res.json({ jobId: job.id, filePath: sketch.relativePath });
-    } catch (err) {
-      if (isSerialDependencyUnavailable(err)) {
-        return res.status(503).json(serialUnavailablePayload(err));
-      }
-      res.status(400).json({ error: err?.message || "Failed to start upload." });
-    }
+  // The legacy endpoint accepted a path and port without an independent approval.
+  router.post("/arduino-flash/upload", (_req, res) => {
+    res.status(410).json({ error:"The legacy upload endpoint is disabled; use the authorized Run → Flash workflow." });
   });
 
   router.get("/arduino-flash/jobs/:jobId/events", (req, res) => {
@@ -412,52 +462,9 @@ export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
     });
   });
 
-  router.post("/arduino-flash/serial/connect", async (req, res) => {
-    try {
-      const port = await validatePort(req.body?.port);
-      const baudRate = Number(req.body?.baudRate || 9600);
-      const state = await serialStore.connect({ port, baudRate });
-      res.json({ connected: true, port: state.port, baudRate: state.baudRate });
-    } catch (err) {
-      if (isSerialDependencyUnavailable(err)) {
-        return res.status(503).json(serialUnavailablePayload(err));
-      }
-      res.status(400).json({ error: err?.message || "Serial connection failed." });
-    }
-  });
-
-  router.post("/arduino-flash/serial/disconnect", async (req, res) => {
-    const port = String(req.body?.port || "").trim();
-    res.json({ disconnected: await serialStore.disconnect(port) });
-  });
-
-  router.post("/arduino-flash/serial/write", async (req, res) => {
-    try {
-      const port = String(req.body?.port || "").trim();
-      const state = serialStore.get(port);
-      if (!state?.serial?.isOpen) throw new Error("Serial port is not connected.");
-      const text = String(req.body?.text ?? "");
-      await new Promise((resolve, reject) => state.serial.write(text + (req.body?.newline === false ? "" : "\n"), (err) => err ? reject(err) : resolve()));
-      res.json({ ok: true });
-    } catch (err) {
-      res.status(400).json({ error: err?.message || "Failed to write to serial port." });
-    }
-  });
-
-  router.get("/arduino-flash/serial/events", (req, res) => {
-    const port = String(req.query?.port || "").trim();
-    const state = serialStore.get(port);
-    if (!state) return res.status(404).json({ error: "Serial port is not connected." });
-    res.writeHead(200, {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      "Connection": "keep-alive",
-    });
-    const send = (entry) => res.write(`event: serial\ndata: ${JSON.stringify(entry)}\n\n`);
-    state.lines.forEach(send);
-    const onEvent = (entry) => send(entry);
-    state.events.on("event", onEvent);
-    req.on("close", () => state.events.off("event", onEvent));
+  // Direct serial access bypasses the isolated, user-approved monitor.
+  router.all(['/arduino-flash/serial/connect','/arduino-flash/serial/disconnect','/arduino-flash/serial/write','/arduino-flash/serial/events'],(_req,res)=>{
+    res.status(410).json({error:'Use Run → Serial Monitor to authorize physical serial access.'});
   });
 
   return router;

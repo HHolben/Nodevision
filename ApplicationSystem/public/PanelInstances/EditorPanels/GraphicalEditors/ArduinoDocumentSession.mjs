@@ -14,11 +14,17 @@ export async function getOpenArduinoDocumentSource(filePath) {
   const doc = await pending;
   return doc.owners.size ? doc.model.snapshot().text : null;
 }
+export async function getOpenArduinoDocumentSnapshot(filePath) {
+  const pending=documents.get(keyFor(filePath));
+  if (!pending) return null;
+  const doc=await pending;
+  return doc.owners.size ? Object.freeze({...doc.model.snapshot(),identity:doc.identity}) : null;
+}
 async function acquire(filePath, bytes, initial) {
   const key = keyFor(filePath);
   let promise = documents.get(key);
   if (!promise) {
-    promise = (async () => ({ key, filePath, model:createArduinoDocumentModel(initial), revision:bytes === null ? null : await documentRevision(bytes),
+    promise = (async () => ({ key, filePath, identity:Object.freeze({}), model:createArduinoDocumentModel(initial), revision:bytes === null ? null : await documentRevision(bytes),
       format:inspectFamilyTextBytes(bytes), owners:new Set(), saving:false, logics:new Map(), simulation:null, simulationListeners:new Set() }))();
     documents.set(key, promise);
   }

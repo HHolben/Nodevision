@@ -1,7 +1,7 @@
 // Nodevision/ApplicationSystem/public/PanelInstances/EditorPanels/GraphicalEditors/HTMLeditorComponents/HtmlConfinedCanonical.mjs
 // This module parses canonical HTML as data without creating browser nodes or loading authored resources.
 
-import { defaultTreeAdapter, parse, serializeOuter } from '/vendor/html-canonical-parser/parse5.mjs';
+import { defaultTreeAdapter, parse, serializeOuter } from '../../../../vendor/html-canonical-parser/parse5.mjs';
 import { createHtmlCanonicalDocument } from './HtmlCanonicalDocument.mjs';
 import { randomId } from '../../../../utils/randomId.mjs';
 

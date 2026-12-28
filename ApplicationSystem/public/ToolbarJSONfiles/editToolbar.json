@@ -1,4 +1,6 @@
 [
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Undo Mesh Edit","callbackKey":"meshUndo","routeToActivePanel":true,"hotkeyText":"Ctrl+Z","modes":["STLediting","OBJediting","GraphicalEditing"],"conditions":{"meshCanInsert":true},"preventAutoSubToolbar":true},
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Redo Mesh Edit","callbackKey":"meshRedo","routeToActivePanel":true,"hotkeyText":"Ctrl+Y","modes":["STLediting","OBJediting","GraphicalEditing"],"conditions":{"meshCanInsert":true},"preventAutoSubToolbar":true},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Logic Editor","callbackKey":"openArduinoLogic","command":"arduino.openLogic","conditions":{"activeFileIsArduinoDocument":true}},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Graphical Editor","callbackKey":"openArduinoWeb","command":"arduino.openWeb","conditions":{"activeFileIsArduinoDocument":true}},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Arduino Source Editor","callbackKey":"openArduinoSource","command":"arduino.openSource","conditions":{"activeFileIsArduinoDocument":true}},

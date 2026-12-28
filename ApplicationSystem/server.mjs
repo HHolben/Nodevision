@@ -132,7 +132,7 @@ export default async function createApp(runtimeConfig = {}) {
   const instrumentationHandoff = await startWorkspaceHandoff();
   const browserMicrophoneSessions = createBrowserMicrophoneSessions();
   const usbDiscovery = registerWorkspaceUsbDiscoveryRoutes(app);
-  app.locals.dispose = async () => { await usbDiscovery.dispose(); await instrumentationHandoff?.close(); await browserMicrophoneSessions.dispose(); await microphoneShell?.close(); };
+  app.locals.dispose = async () => { await ctx.disposeArduino?.(); await usbDiscovery.dispose(); await instrumentationHandoff?.close(); await browserMicrophoneSessions.dispose(); await microphoneShell?.close(); };
   registerWorkspaceHandoffRoutes(app, instrumentationHandoff);
   registerBrowserMicrophoneRoutes(app, browserMicrophoneSessions, { shell: microphoneShell });
   const serveHtmlImagePreview = registerHtmlImagePreviews(app, ctx);

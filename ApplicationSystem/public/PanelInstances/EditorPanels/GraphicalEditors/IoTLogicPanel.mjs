@@ -114,6 +114,9 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
     const problem = current.version===4?'':graphProjectionProblem(current);
     const procedures = recognizeArduinoProcedures(source.value,{variables:current.variables});
     if (workspace && !writing) {
+      // Blockly schedules neighbour bumps even with events disabled. Keep timers
+      // already queued by a user gesture, but discard ones created by projection.
+      const priorBumps = current.version===4 ? new Map(workspace.getAllBlocks(false).map(block=>[block,block.bumpNeighboursPid])) : null;
       let procedurePositions = null;
       const signature = JSON.stringify(current.version===4?[current.entryPoints,current.workspace]:[current.blocks, current.connections]);
       if (signature !== renderedGraph) {
@@ -148,6 +151,10 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
           }
         } finally { Blockly.Events.enable(); }
         renderedChoices = choices;
+      }
+      if (priorBumps) for (const block of workspace.getAllBlocks(false)) {
+        const pending=block.bumpNeighboursPid;
+        if (pending && pending!==priorBumps.get(block)) { clearTimeout(pending); block.bumpNeighboursPid=0; }
       }
     }
     const issues = [problem, ...procedures.errors, ...issuesFor(current), ...additionalDiagnostics(current)].filter(Boolean);

@@ -8,6 +8,9 @@ const handlers = new Map();
 
 const load = (path, exportName) => async () => (await import(path))[exportName];
 const BUILTIN_HANDLER_LOADERS = Object.freeze({
+  'arduino.compile': load('./handlers/ArduinoRunCommands.mjs', 'arduinoRunCommand'),
+  'arduino.flash': load('./handlers/ArduinoRunCommands.mjs', 'arduinoRunCommand'),
+  'arduino.serialMonitor': load('./handlers/ArduinoRunCommands.mjs', 'arduinoRunCommand'),
   'arduino.openLogic': load('./handlers/ArduinoEditorCommands.mjs', 'openArduinoEditorCommand'),
   'arduino.openWeb': load('./handlers/ArduinoEditorCommands.mjs', 'openArduinoEditorCommand'),
   'arduino.openSource': load('./handlers/ArduinoEditorCommands.mjs', 'openArduinoEditorCommand'),

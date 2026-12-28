@@ -10,8 +10,10 @@ import { setStatus as setNodevisionStatus } from "/StatusBar.mjs";
 import { mountWidget } from "/Widgets/WidgetHost.mjs";
 import { ViewportOrientationWidget } from "/Widgets/ViewportOrientationWidget.mjs";
 import { meshBooleanLabel, renderBooleanOperationToTopology } from "./MeshBooleanScad.mjs";
+import { createMeshPrimitive } from "./MeshPrimitives.mjs";
+import { createSnapshotHistory } from "/PanelInstances/Common/SnapshotHistory.mjs";
+import { documentRevision, sameDocumentPath, saveDocumentRevision } from "/utils/documentRevision.mjs";
 
-const SAVE_ENDPOINT = "/api/save";
 const WELD_EPSILON = 1e-5;
 const NODEVISION_TOPOLOGY_PREFIX = "  // nodevision-topology: ";
 const STL_ACTION_AXIS_TYPES = new Set(["x", "y", "z"]);
@@ -273,6 +275,38 @@ export async function renderEditor(
     },
   };
 
+  function readMeshSnapshot() {
+    if (!state.topology) return null;
+    return {
+      vertices: state.topology.vertices.map(v => v.toArray()),
+      faces: state.topology.faces.map(face => [...face]),
+      edges: state.topology.customEdges.map(edge => [...edge]),
+      selection: [...state.selection],
+    };
+  }
+  let meshBaseline = null;
+  let diskRevision;
+  const meshHistory = createSnapshotHistory({
+    readSnapshot: readMeshSnapshot,
+    writeSnapshot(snapshot) {
+      if (!snapshot) return;
+      state.topology = { vertices: snapshot.vertices.map(v => new THREE.Vector3(...v)), faces: snapshot.faces.map(f => [...f]), customEdges: snapshot.edges.map(e => [...e]) };
+      state.selection = new Set(snapshot.selection);
+      state.mode = "idle";
+      state.actionSnapshot = null;
+      state.maxDim = computeBounds().maxDim;
+      rebuildDisplayGeometry();
+      meshBaseline = readMeshSnapshot();
+      state.dirty = true;
+      notifyToolbarState();
+      setModeLabel("history restored");
+    },
+    maxEntries: 30,
+    maxBytes: 32 * 1024 * 1024,
+    weight: snapshot => snapshot ? snapshot.vertices.length * 24 + snapshot.faces.length * 24 + snapshot.edges.length * 16 : 0,
+    equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
+
   const viewport = document.createElement("div");
   viewport.className = "nv-stl-viewport";
   viewport.tabIndex = 0;
@@ -380,11 +414,14 @@ export async function renderEditor(
       stlSculptTool: state.sculpt.tool,
       stlSculptRadius: state.sculpt.radius,
       stlSculptStrength: state.sculpt.strength,
+      meshCanInsert: true,
       ...extra,
     });
   }
 
   function markDirty(message = "Changed") {
+    if (meshBaseline) meshHistory.record(meshBaseline);
+    meshBaseline = readMeshSnapshot();
     state.dirty = true;
     notifyToolbarState({ fileIsDirty: true });
     setNodevisionStatus("STL", message);
@@ -1935,9 +1972,7 @@ export async function renderEditor(
 
   function addVertexAtCameraFocus() {
     if (!state.topology) return;
-    const direction = camera.getWorldDirection(new THREE.Vector3());
-    const distance = Math.max(1, state.maxDim * 0.35);
-    const position = controls.target.clone().addScaledVector(direction, -distance);
+    const position = controls.target.clone();
     const newIndex = state.topology.vertices.length;
     state.topology.vertices.push(position);
     state.selection.clear();
@@ -1946,6 +1981,24 @@ export async function renderEditor(
     rebuildDisplayGeometry();
     setModeLabel("vertex added");
     markDirty("Vertex added");
+  }
+
+  function insertMeshPrimitive(type) {
+    if (!state.topology) return false;
+    if (state.mode !== "idle") commitAction();
+    if (isSculptToolActive()) setSculptTool("select");
+    meshBaseline = readMeshSnapshot();
+    const geometry = createMeshPrimitive(type);
+    const scale = state.topology.vertices.length ? Math.max(0.08, Math.min(20, state.maxDim * 0.18)) : 1;
+    const first = state.topology.vertices.length;
+    geometry.vertices.forEach(([x, y, z]) => state.topology.vertices.push(new THREE.Vector3(x * scale, y * scale, z * scale).add(controls.target)));
+    geometry.faces.forEach(face => state.topology.faces.push(face.map(index => first + index)));
+    state.selection = new Set(geometry.vertices.map((_, index) => first + index));
+    state.maxDim = computeBounds().maxDim;
+    rebuildDisplayGeometry();
+    markDirty("Inserted " + type);
+    window.dispatchEvent(new CustomEvent("nv-show-subtoolbar", { detail: { heading: "Mesh", force: true, toggle: false } }));
+    return true;
   }
 
 
@@ -2166,6 +2219,10 @@ export async function renderEditor(
   }
 
   function handleSTLToolbarAction(callbackKey) {
+    const primitive = /^meshInsert(Vertex|Plane|Ellipse|Cube|Sphere|Cylinder)$/.exec(callbackKey);
+    if (primitive) return insertMeshPrimitive(primitive[1].toLowerCase());
+    if (callbackKey === "meshUndo") { meshHistory.undo(); return true; }
+    if (callbackKey === "meshRedo") { meshHistory.redo(); return true; }
     const actions = {
       stlAddVertex: () => addVertexAtCameraFocus(),
       stlRecenter: () => {
@@ -2208,8 +2265,7 @@ export async function renderEditor(
       stlSculptStrengthUp: () => adjustSculptStrength(0.08),
       stlSave: async () => {
         try {
-          await saveSTL(filePath);
-          setNodevisionStatus("STL", "Saved");
+          if (await saveSTL(filePath)) setNodevisionStatus("STL", "Saved");
         } catch (err) {
           console.error("[STLeditor] Save failed:", err);
           alert("Failed to save STL: " + (err?.message || err));
@@ -2410,8 +2466,13 @@ export async function renderEditor(
   function onKeyDown(evt) {
     if (state.destroyed || evt.defaultPrevented || isShortcutTextTarget(evt.target) || !editorOwnsActivePanel(container)) return;
     const activeEl = document.activeElement;
-    if (activeEl !== container && !container.contains(activeEl)) return;
     const key = String(evt.key || "").toLowerCase();
+    if ((evt.ctrlKey || evt.metaKey) && !evt.altKey && (key === "z" || key === "y")) {
+      evt.preventDefault();
+      if (key === "y" || evt.shiftKey) meshHistory.redo(); else meshHistory.undo();
+      return;
+    }
+    if (activeEl !== container && !container.contains(activeEl)) return;
     if (
       ["input", "textarea", "select"].includes(
         document.activeElement?.tagName?.toLowerCase(),
@@ -2506,18 +2567,27 @@ export async function renderEditor(
 
   async function saveSTL(pathOverride = filePath) {
     if (!state.topology) state.topology = createEmptyTopology();
-    const content = serializeTopologyToAsciiSTL(state.topology, pathOverride);
-    const res = await fetch(SAVE_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: pathOverride, content, encoding: "utf8" }),
-    });
-    const json = await res.json().catch(() => null);
-    if (!res.ok || !json?.success) {
-      throw new Error(json?.error || (String(res.status) + " " + String(res.statusText || "STL save failed")));
+    const usedVertices = new Set(state.topology.faces.flat());
+    const looseVertices = state.topology.vertices.length - usedVertices.size;
+    const looseEdges = (state.topology.customEdges || []).length;
+    if ((looseVertices || looseEdges) && !window.confirm(
+      "STL stores triangles only. Loose vertices and custom edges are retained in Nodevision metadata, but will be lost in other STL applications. Save anyway?"
+    )) {
+      setNodevisionStatus("STL", "Save canceled");
+      return false;
     }
-    state.dirty = false;
-    notifyToolbarState({ fileIsDirty: false });
+    const content = serializeTopologyToAsciiSTL(state.topology, pathOverride);
+    const savedSnapshot = readMeshSnapshot();
+    const samePath = sameDocumentPath(pathOverride, filePath);
+    const result = await saveDocumentRevision({ path: pathOverride, content, encoding: "utf8" }, samePath ? diskRevision : null, { canInteract: () => !state.destroyed });
+    if (result.notSaved || result.reloaded || result.savedCopy) return false;
+    if (samePath) {
+      if (!/^[a-f0-9]{64}$/.test(result.revision || "")) throw Error("Saved revision is unavailable; reopen the document.");
+      diskRevision = result.revision;
+      state.dirty = JSON.stringify(savedSnapshot) !== JSON.stringify(readMeshSnapshot());
+      notifyToolbarState({ fileIsDirty: state.dirty });
+    }
+    return true;
   }
 
   function onResize() {
@@ -2541,6 +2611,7 @@ export async function renderEditor(
     const response = await fetch(notebookUrl(filePath), { cache: "no-store" });
     if (!response.ok) throw new Error(String(response.status) + " " + String(response.statusText || "STL load failed"));
     const arrayBuffer = await response.arrayBuffer();
+    diskRevision = await documentRevision(arrayBuffer);
     const text = new TextDecoder().decode(arrayBuffer);
     const metadataTopology = parseNodevisionTopologyMetadata(text);
     if (metadataTopology) {
@@ -2573,14 +2644,27 @@ export async function renderEditor(
     else setModeLabel("loaded");
   }
 
-  window.NodevisionState = window.NodevisionState || {};
-  window.NodevisionState.activeActionHandler = handleSTLToolbarAction;
-  notifyToolbarState();
+  const meshContext = {
+    filePath,
+    activate() {
+      if (state.destroyed) return false;
+      window.NodevisionState = window.NodevisionState || {};
+      window.NodevisionState.activeActionHandler = handleSTLToolbarAction;
+      window.saveMDFile = undefined;
+      window.getEditorMarkdown = undefined;
+      window.saveWYSIWYGFile = saveSTL;
+      window.STLEditorContext = { filePath, handleToolbarAction: handleSTLToolbarAction, save: saveSTL };
+      notifyToolbarState();
+      return true;
+    },
+  };
+  container.__nvMeshEditorContext = meshContext;
+  meshContext.activate();
   window.dispatchEvent(new CustomEvent("nv-show-subtoolbar", {
-    detail: { heading: "STL Mesh", force: true, toggle: false },
+    detail: { heading: "Mesh", force: true, toggle: false },
   }));
   window.saveWYSIWYGFile = async (path = filePath) => {
-    await saveSTL(path);
+    return saveSTL(path);
   };
   window.STLEditorContext = {
     filePath,
@@ -2604,6 +2688,7 @@ export async function renderEditor(
 
   try {
     await loadModel();
+    meshBaseline = readMeshSnapshot();
     onResize();
   } catch (err) {
     console.error("[STLeditor] Failed to load model:", err);
@@ -2617,6 +2702,7 @@ export async function renderEditor(
   return {
     destroy() {
       state.destroyed = true;
+      if (container.__nvMeshEditorContext === meshContext) delete container.__nvMeshEditorContext;
       renderer.setAnimationLoop(null);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);

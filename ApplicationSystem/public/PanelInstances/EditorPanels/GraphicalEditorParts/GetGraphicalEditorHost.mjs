@@ -74,6 +74,7 @@ function activateGraphicalEditorHostImpl(host, { fromTabContext = false } = {}) 
   wavApi?.activate();
   const familyTextActivated = editorDiv.__nvFamilyTextContext?.activate();
   editorDiv.__nvFamilyBinaryContext?.activate();
+  editorDiv.__nvMeshEditorContext?.activate?.();
   const pdfActivated = editorDiv.__nvPdfWorkspace?.activate();
   const svgContext = editorDiv.__nvSvgEditorContext || owningCell?.__nvSvgEditorContext || null;
   if (wavApi || midiActivated || pdfActivated || (familyTextActivated && editorDiv.__nvScadEditorContext)) {
