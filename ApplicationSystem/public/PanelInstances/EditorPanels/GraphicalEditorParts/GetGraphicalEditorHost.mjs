@@ -153,13 +153,13 @@ export async function setupPanel(cell, instanceVars = {}) {
   let openArduinoPage = false;
   if (!instanceVars.editorMode && !instanceVars.__nvLayoutRestore && /(?:\.ino|\.nodevision\.iot\.cpp)$/i.test(initialPath || '')) {
     try {
-      const [{ fetchArrayBuffer }, { hasLegacyArduinoBlocks, recognizeArduinoWebpages }, { readIoTPage }] = await Promise.all([
-        import('../GraphicalEditors/FamilyEditorCommon.mjs'), import('../GraphicalEditors/ArduinoWebResources.mjs'), import('../GraphicalEditors/IoTPageSource.mjs')
+      const [{ fetchArrayBuffer }, { hasLegacyArduinoBlocks, recognizeArduinoWebpages }, { readIoTPage }, { recognizeDynamicArduinoPages }] = await Promise.all([
+        import('../GraphicalEditors/FamilyEditorCommon.mjs'), import('../GraphicalEditors/ArduinoWebResources.mjs'), import('../GraphicalEditors/IoTPageSource.mjs'), import('../GraphicalEditors/ArduinoDynamicWebpage.mjs')
       ]);
       const source = new TextDecoder().decode(await fetchArrayBuffer(initialPath));
       const compound = /\.nodevision\.iot\.(?:ino|cpp)$/i.test(initialPath);
       if (!hasLegacyArduinoBlocks(source)) {
-        openArduinoPage = recognizeArduinoWebpages(source).resources.some(item => item.routes.length) || readIoTPage(source).present;
+        openArduinoPage = recognizeArduinoWebpages(source).resources.some(item => item.routes.length) || readIoTPage(source).present || recognizeDynamicArduinoPages(source).length>0;
         if (openArduinoPage || !compound) {
           container.dataset.nvArduinoView = 'logic';
           const panelCell = cell.closest('.panel-cell');

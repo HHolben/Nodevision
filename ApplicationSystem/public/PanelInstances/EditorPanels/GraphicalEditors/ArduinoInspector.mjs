@@ -5,6 +5,8 @@ import { recognizeArduinoProcedures } from './ArduinoProcedural.mjs';
 import { recognizeArduinoWebpages, inspectArduinoWebController } from './ArduinoWebResources.mjs';
 import { analyzeArduinoProceduralReferences } from './ArduinoProceduralReferences.mjs';
 import { reconcileArduinoVariableEdits } from './ArduinoVariableEdits.mjs';
+import { recognizeArduinoDeclarations } from './ArduinoDeclarations.mjs';
+import { recognizeDynamicArduinoPages } from './ArduinoDynamicWebpage.mjs';
 
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const button=(label,fn)=>{const node=el('button',label);node.type='button';node.addEventListener('click',fn);return node;};
@@ -36,9 +38,11 @@ export function createArduinoInspector({source, replace, isCurrent=()=>true}) {
     const board=group('Board','board');add(board,current.board==='esp32-dev-module'?'ESP32 Dev Module':'No board selected','board');
     const gpio=group('GPIO','gpioGroup');for(const pin of current.pins)add(gpio,`${pin.name} — GPIO ${pin.gpio}`,'pin',pin.name);
     const variables=group('Variables','variableGroup');for(const variable of current.variables)add(variables,variable.name,'variable',variable.id);
-    const functions=group('Functions','functions');const program=recognizeArduinoProcedures(source.value);for(const name of ['setup','loop'])if(program.functions[name])add(functions,name,'function',name);
+    for(const variable of recognizeArduinoDeclarations(source.value))add(variables,`${variable.name} (${variable.scopeLabel}, source)`,'sourceVariable',variable.id);
+    const functions=group('Functions','functions');const program=recognizeArduinoProcedures(source.value);for(const name of ['setup','loop'])if(program.functions[name])add(functions,name,'function',name);for(const helper of program.helpers || [])add(functions,`${helper.name} (source only)`,'function',helper.name);
     const events=group('Events','events');for(const block of current.version===4?current.entryPoints:(current.blocks || []).filter(b=>['buttonClicked','variableChanged'].includes(b.type)))add(events,(block.kind || block.type)==='buttonClicked'?'Button clicked':'Variable changed','event',block.id);
     const pages=group('Webpages','pages');for(const page of recognizeArduinoWebpages(source.value).resources.filter(p=>p.routes.length))add(pages,page.name,'page',page.name);
+    for(const page of recognizeDynamicArduinoPages(source.value))add(pages,`${page.name} (dynamic preview)`,'page',page.id);
     for(const widget of current.widgets)add(pages,widget.label || widget.id,'widget',widget.id);
     group('Network','network');
   }
@@ -83,6 +87,10 @@ export function createArduinoInspector({source, replace, isCurrent=()=>true}) {
           })));
         }
       } catch { /* Firmware generation reports source it cannot inspect. */ }
+    }else if(selected.kind==='sourceVariable'){
+      const item=recognizeArduinoDeclarations(source.value).find(variable=>variable.id===selected.id);
+      if(!item){host.append(el('p','Source declaration no longer exists.'));return;}
+      host.append(el('h3','Source declaration'),el('p',`Name: ${item.name}`),el('p',`Type: ${item.type}`),el('p',`Scope: ${item.scopeLabel}`),el('p',`Initializer: ${item.initializer ?? '(none)'}${item.initializerKind==='opaque'?' (source only)':''}`),el('p','This declaration is preserved in source. Edit it in the Source Editor.'));
     }else if(selected.kind==='variableGroup'||selected.kind==='variable'){
       const item=selected.kind==='variable'?current.variables.find(v=>v.id===selected.id):null;
       if(selected.kind==='variable'&&!item){host.append(el('p','Variable no longer exists.'));return;}

@@ -108,6 +108,7 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
   let iotContext;
   const session = await createArduinoDocumentSession({ filePath, host: container, textarea: source, bytes, mode: 'IoTFirmwareEditing', onActivate() {
     if (iotContext && window.NodevisionIoTContext !== iotContext) { window.NodevisionIoTContext = iotContext; window.dispatchEvent(new Event('nv-arduino-context-changed')); }
+    iotContext?.activateHtml?.();
   } });
   const inspector=createArduinoInspector({source,replace:async next=>{
     const snapshot=source.value, current=readIoTDocument(snapshot).model;
@@ -252,7 +253,7 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
       status.textContent = model.widgets.some(widget => ['button','display'].includes(widget.type)) ? 'Firmware generated. Review the source and save the document.' : 'GPIO-only source generated. Review the source and save the document.';
     } catch (error) { status.textContent = `Generation failed: ${error.message}`; }
   });
-  const web = arduinoView === 'logic' || arduinoView === 'source' ? null : mountIoTWebPagePanel({ before: anchor, source, updateSource, applyGraph, hideWhenEmpty: arduinoView === 'combined' && !/\.nodevision\.iot\.(?:ino|cpp)$/i.test(filePath) });
+  const web = arduinoView === 'logic' || arduinoView === 'source' ? null : mountIoTWebPagePanel({ before: anchor, source, updateSource, applyGraph, session, filePath, hideWhenEmpty: arduinoView === 'combined' && !/\.nodevision\.iot\.(?:ino|cpp)$/i.test(filePath) });
   const unsubscribeSimulation = web ? session.subscribeSimulation((...args) => web.setSimulation(...args)) : () => {};
   const logic = arduinoView === 'web' || arduinoView === 'source' ? null : mountIoTLogicPanel({ host:workbench, source, apply:applyGraph, updateSource,
     commitProgram:(text,previous,next)=>updateSource(reconcileArduinoVariableEdits(text,previous,next)),
@@ -260,8 +261,12 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
     onBlockSelected:block=>inspector.selectBlock(block?.toString?.() || block?.type || ''), async revealSource(start, end) {
     const result = await dispatchNodevisionCommand('arduino.openSource');
     if (result?.ok === false) { status.textContent = result.reason || 'Source Editor is unavailable.'; return; }
-    const editor = [...document.querySelectorAll('[data-nv-arduino-view="source"]')].find(node => node.dataset.nvGraphicalEditorPath === filePath)?.querySelector('.monaco-editor-container')?.__nvArduinoMonaco;
-    if (!editor) return;
+    let editor;
+    for (let attempt=0;attempt<100 && !editor;attempt++) {
+      editor=[...document.querySelectorAll('[data-nv-arduino-view="source"]')].find(node => node.dataset.nvGraphicalEditorPath === filePath)?.querySelector('.monaco-editor-container')?.__nvArduinoMonaco;
+      if (!editor) await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    if (!editor) { status.textContent='The Source Editor did not finish opening. Please try again.'; return; }
     const a=editor.getModel().getPositionAt(start), b=editor.getModel().getPositionAt(end);
     editor.setSelection({ startLineNumber:a.lineNumber, startColumn:a.column, endLineNumber:b.lineNumber, endColumn:b.column });
     editor.revealLineInCenter(a.lineNumber); editor.focus();
@@ -269,7 +274,7 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
   if (logic) session.setLogic(logic);
   workbench.append(webHost);
   iotContext = {
-    layers:inspector.layers, properties:inspector.properties,
+    layers:web?.layers || inspector.layers, properties:web?.properties || inspector.properties, activateHtml:()=>web?.activate(),
     isActive:session.isActive,
     async insertWebpage() {
       const before = source.value;
@@ -297,7 +302,7 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
     run:() => session.getLogic()?.start() || false, pause:() => session.getLogic()?.pause() || false, step:() => session.getLogic()?.step() || false,
     stop:() => session.getLogic()?.stop() || false, reset:() => session.getLogic()?.reset() || false,
     verify:() => session.getLogic()?.verify() || false, preview:() => web?.preview() || false,
-    canInsert:Boolean(web), canInsertLogic:Boolean(logic), insertButton:() => web?.insertButton() || false, insertDisplay:() => web?.insertDisplay() || false, insertNumberInput:()=>web?.insertNumberInput() || false, insertSlider:()=>web?.insertSlider() || false,
+    canInsert:Boolean(web), canInsertLogic:Boolean(logic), insertHtmlForm:kind => web?.insertHtmlForm(kind) || false, insertButton:() => web?.insertButton() || false, insertDisplay:() => web?.insertDisplay() || false, insertNumberInput:()=>web?.insertNumberInput() || false, insertSlider:()=>web?.insertSlider() || false,
     handleToolbarAction(key) {
       if (this.isActive() && key.startsWith('iotInsertLogic')) {
         try { return Boolean(logic?.insertLogic(key)); }

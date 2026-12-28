@@ -15,7 +15,7 @@ export function analyzeArduinoProceduralReferences(source,model,{rejectEventAssi
   }
   function statements(nodes) {
     for (const node of nodes || []) {
-      if (node.type==='setVariable') { references.push(node.target); assignments.add(node.target.id); }
+      if (['setVariable','compoundAssignment'].includes(node.type)) { references.push(node.target); assignments.add(node.target.id); }
       if (node.type==='digitalWrite') writes.push({start:node.start,end:node.end,pin:Number(node.args[0].text)});
       expression(node.expression); expression(node.valueExpression);
       if (node.type!=='opaque') { statements(node.body); statements(node.elseBody); }

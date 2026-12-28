@@ -3,19 +3,27 @@ import { createHtmlEditingSurface } from './HTMLeditorComponents/HtmlEditingSurf
 import { createConfinedHtmlCanonical } from './HTMLeditorComponents/HtmlConfinedCanonical.mjs';
 import { createHtmlControlledProjection } from './HTMLeditorComponents/HtmlControlledProjection.mjs';
 import { DEFAULT_IOT_PAGE, readIoTPage, writeIoTPage } from './IoTPageSource.mjs';
-import { recognizeArduinoWebpages, writeArduinoWebpage } from './ArduinoWebResources.mjs';
+import { recognizeArduinoWebpages, writeArduinoWebpage, replaceStaticArduinoRange } from './ArduinoWebResources.mjs';
 import { readIoTDocument, writeIoTDocument, validateIoTDocument } from './IoTDocument.mjs';
 import { upgradeIoTDocument, upgradeIoTTypedDocument, validateLogicShape } from './IoTLogic.mjs';
 import { randomId } from '/utils/randomId.mjs';
+import { recognizeDynamicArduinoPages, renderDynamicArduinoPage, replaceDynamicArduinoText, replaceDynamicArduinoRange } from './ArduinoDynamicWebpage.mjs';
+import { dynamicStyles, safeDynamicCssValue } from './ArduinoDynamicStyles.mjs';
+import { insertionPoint, attributeEdit, labelEdit, htmlElementPath, findArduinoHtmlElement, resolveHtmlElementPath } from './ArduinoHtmlMapping.mjs';
+import { buildFormElementHtml } from '/ToolbarCallbacks/insert/formElementInsertTools.mjs';
+import { createHtmlEditorSelection } from './HTMLeditorComponents/HtmlEditorSelection.mjs';
+import { createHtmlFrameLayers } from './HTMLeditorComponents/HtmlFrameLayers.mjs';
+import { mountHtmlProperties } from '/PanelInstances/Common/HtmlProperties/PropertiesController.mjs';
+import { activateHtmlPropertiesContext, removeHtmlPropertiesContext } from '/PanelInstances/Common/HtmlProperties/HtmlPropertiesContexts.mjs';
 
-export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph, hideWhenEmpty = false }) {
+export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph, session, filePath, hideWhenEmpty = false }) {
   const section = document.createElement('section');
   section.setAttribute('aria-label', 'Web page editor');
   section.style.cssText = 'display:grid;gap:8px;margin-bottom:12px;min-width:320px;flex:1 1 400px';
   const title = document.createElement('h3'); title.textContent = 'Graphical Editor';
   const pageSelector = document.createElement('select'); pageSelector.setAttribute('aria-label', 'Webpage resource');
   const note = document.createElement('p');
-  note.textContent = 'Visual insertion normalizes the selected HTML. Scripts, external resources and interactive controls are inactive in this preview.';
+  note.textContent = 'Scripts, external resources and submissions are inactive. Preview form controls use local state.';
   const create = document.createElement('button'); create.type = 'button'; create.textContent = 'Create page';
   const label = document.createElement('label'); label.textContent = 'Text to insert ';
   const text = document.createElement('input'); text.maxLength = 1000; label.append(text);
@@ -24,6 +32,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   const container = document.createElement('button'); container.type = 'button'; container.textContent = 'Add container';
   const selection = document.createElement('div'); selection.setAttribute('aria-label', 'Selected webpage element');
   const selectedName = document.createElement('span'); selectedName.textContent = 'Select an element in the page.';
+  const selectedCondition = document.createElement('p'); selectedCondition.setAttribute('aria-label','Selected element condition');
   const selectedText = document.createElement('input'); selectedText.setAttribute('aria-label', 'Selected element text');
   const setText = document.createElement('button'); setText.type = 'button'; setText.textContent = 'Update selected text';
   const titleInput = document.createElement('input'); titleInput.setAttribute('aria-label', 'Selected element title');
@@ -39,7 +48,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   for(const [input,label] of [[propMin,'Minimum value'],[propMax,'Maximum value'],[propStep,'Step size'],[propUnits,'Units']]) { input.setAttribute('aria-label',label);input.placeholder=label; }
   const applyProperties = document.createElement('button'); applyProperties.type = 'button'; applyProperties.textContent = 'Apply element properties'; applyProperties.disabled = true;
   setText.disabled = setTitle.disabled = removeElement.disabled = true;
-  selection.append(selectedName, selectedText, setText, titleInput, setTitle, propId, propLabel, propTrue, propFalse, propInterval, propMin, propMax, propStep, propUnits, propStyle, applyProperties, removeElement);
+  selection.append(selectedName, selectedCondition, selectedText, setText, titleInput, setTitle, propId, propLabel, propTrue, propFalse, propInterval, propMin, propMax, propStep, propUnits, propStyle, applyProperties, removeElement);
   const componentLabel = document.createElement('input'); componentLabel.placeholder = 'LED'; componentLabel.setAttribute('aria-label', 'Component label');
   const componentId = document.createElement('input'); componentId.placeholder = 'toggleButton'; componentId.setAttribute('aria-label', 'Element ID');
   const addButton = document.createElement('button'); addButton.type = 'button'; addButton.textContent = 'Add button';
@@ -52,12 +61,20 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   const designMode = document.createElement('button'); designMode.type = 'button'; designMode.textContent = 'Design mode';
   const previewMode = document.createElement('button'); previewMode.type = 'button'; previewMode.textContent = 'Preview mode';
   const simulated = document.createElement('div'); simulated.setAttribute('aria-label', 'Interactive simulated webpage'); simulated.hidden = true;
+  const dynamicControls = document.createElement('div'); dynamicControls.setAttribute('aria-label','Dynamic webpage preview values');
+  const cssControls=document.createElement('div');cssControls.setAttribute('aria-label','Dynamic stylesheet');
+  const cssChoice=document.createElement('select');cssChoice.setAttribute('aria-label','Stylesheet declaration');
+  const cssValue=document.createElement('input');cssValue.setAttribute('aria-label','Stylesheet value');
+  const cssApply=document.createElement('button');cssApply.type='button';cssApply.textContent='Apply stylesheet value';cssControls.append(cssChoice,cssValue,cssApply);
   const status = document.createElement('div'); status.setAttribute('role', 'status');
   const preview = document.createElement('div'); preview.style.cssText = 'height:240px;min-height:200px';
-  section.append(title, note, pageSelector, designMode, previewMode, create, label, heading, paragraph, container, selection, componentLabel, componentId, addButton, addDisplay, addNumber, addSlider, addToggle, addStatus, components, simulated, status, preview);
+  section.append(title, note, pageSelector, designMode, previewMode, create, label, heading, paragraph, container, selection, componentLabel, componentId, addButton, addDisplay, addNumber, addSlider, addToggle, addStatus, components, simulated, dynamicControls, cssControls, status, preview);
   before.before(section);
   let disposed = false, generation = 0, current = null, projection = null, requestedPage = null;
-  let selectedPage = '', availablePages = [], selectedId = null, selectedTextId = null;
+  let selectedPage = '', availablePages = [], selectedId = null, selectedTextId = null, selectedOriginalText = '', selectedSourceSnapshot = '';
+  let cssDeclarations=[],cssSourceSnapshot='';
+  let htmlSelection = null, htmlLayers = null, htmlContext = null, pendingSelection = null;
+  const dynamicValues=new Map();
   let mode = 'design', simSnapshot = null, simModel = null, simRuntime = null;
   function showMode() {
     const editing = mode === 'design';
@@ -70,7 +87,11 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   previewMode.addEventListener('click', () => { mode = 'preview'; showMode(); });
   function renderSimulation() {
     if (current && surface.frame?.isConnected) {
-      for (const button of surface.root().querySelectorAll('button')) button.disabled = mode !== 'design';
+      for (const element of surface.root().querySelectorAll('button,input,select,textarea')) {
+        const id = current.canonical.idForProjection(element);
+        const authored = id && current.canonical.inspect(id).attributes.some(attr => attr.name === 'disabled');
+        element.disabled = Boolean(authored || element.matches('input[type=file]'));
+      }
       const projected = [...surface.root().querySelectorAll('[data-nv-iot-widget]')];
       for (const widget of simModel?.widgets || []) {
         const matches = projected.filter(node => node.getAttribute('data-nv-iot-widget') === widget.id);
@@ -101,8 +122,39 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   const ready = surface.ready.then(() => {
     if (disposed) return;
     surface.root().contentEditable = 'false';
+    htmlSelection = createHtmlEditorSelection(surface.root());
+    htmlLayers = createHtmlFrameLayers(surface.root(), htmlSelection, surface.assertCurrent);
+    const styles = ['width','height','border','color','background-color','font-family','font-size','font-weight','text-align','margin','margin-top','margin-right','margin-bottom','margin-left','padding','padding-top','padding-right','padding-bottom','padding-left','border-width','border-style','border-color','border-radius'];
+    htmlContext = {
+      kind:'html', filePath, editorElement:surface.root(), isolatedProperties:true, selection:htmlSelection,
+      propertyNames:['id','name','label','title','aria-label','value','placeholder','min','max','step','disabled','required',...styles], styleProperties:styles,
+      history:{canUndo:session.canUndo,canRedo:session.canRedo,undo:session.undoFromInspector,redo:session.redoFromInspector},
+      save:async () => ({success:await session.saveFromInspector()}),
+      inspect(element) {
+        const id=current?.canonical.idForProjection(element); if(!id) throw Error('Select the element again.');
+        const info=current.canonical.inspect(id); let mapped=false;
+        try { findArduinoHtmlElement(selected().html, htmlElementPath(surface.root(),element)); mapped=true; } catch {}
+        return {...info,editable:Boolean((selected()?.editable || selected()?.dynamic && selected()?.complete) && mapped)};
+      },
+      getLabel(element) { return element.localName === 'input' && element.parentElement?.localName === 'label' ? [...element.parentElement.childNodes].filter(node=>node.nodeType===3).map(node=>node.data).join('').trim() : element.textContent; },
+      setLabel(element,value) { const path=htmlElementPath(surface.root(),element); commitMapped(labelEdit(selected().html,path,value),path); },
+      setAttribute(element,name,value) {
+        if (name === 'id' && value && [...surface.root().querySelectorAll('[id]')].some(node => node !== element && node.id === value)) throw Error('The element ID is already in use.');
+        const path=htmlElementPath(surface.root(),element);
+        commitMapped(attributeEdit(selected().html,path,name,value),path);
+      },
+      setStyle(element,name,value) {
+        if(value && !safeDynamicCssValue(name,value)) throw Error('Enter a supported literal CSS value.');
+        if(!value) throw Error('Removing an embedded CSS declaration is not supported; edit it in source.');
+        const id=current.canonical.idForProjection(element), info=current.canonical.inspect(id), existing=info.attributes.find(attr=>attr.name==='style')?.value || '';
+        const path=htmlElementPath(surface.root(),element);
+        commitMapped(attributeEdit(selected().html,path,'style',existing+(existing.trim()&&!existing.trim().endsWith(';')?';':'')+`${name}:${value};`),path);
+      },
+    };
+    htmlSelection.subscribe(() => { if (session.isActive()) activateHtmlPropertiesContext(htmlContext); });
     surface.listen(surface.document(), 'click', event => { if (event.target?.closest?.('a, area')) event.preventDefault(); }, true);
     surface.listen(surface.document(), 'submit', event => event.preventDefault(), true);
+    surface.listen(surface.root(),'keydown',event=>{if(mode==='design' && event.target?.matches?.('input,select,textarea,button')) event.preventDefault();},true);
     surface.listen(surface.root(),'keydown',event=>{if(mode!=='design' && event.key==='Enter' && event.target?.matches?.('input[type="number"][data-nv-iot-widget]')) {event.preventDefault();event.target.blur();}},true);
     surface.listen(surface.root(),'change',event=>{if(mode==='design' || simSnapshot?.state!=='running')return;const node=event.target?.closest?.('input[data-nv-iot-widget]');if(!node)return;const id=node.getAttribute('data-nv-iot-widget');try { const raw=node.value;if(!/^(?:0|[1-9][0-9]{0,9})$/.test(raw))throw Error('Enter an unsigned integer.');simRuntime.setNumeric(id,Number(raw)); } catch(error) {status.textContent=error.message;const widget=simModel?.widgets.find(item=>item.id===id);if(widget && simSnapshot)node.value=String(simSnapshot.values[widget.variable]);renderSimulation();} },true);
     surface.listen(surface.root(), 'click', event => {
@@ -117,17 +169,27 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
         }
         return;
       }
-      if (!current || !selected()?.editable) return;
+      event.preventDefault();
+      if (!current || !(selected()?.editable || selected()?.dynamic && selected()?.complete)) return;
       const node = event.target?.closest?.('*');
-      if (!node || node === surface.root()) return;
+      if (!node || node === surface.root()) { selectedId = selectedTextId = null; htmlSelection.clear(); selectedName.textContent = 'Select an element in the page.'; return; }
       const id = current.canonical.idForProjection(node);
       if (!id) return;
-      event.preventDefault(); selectedId = id;
+      event.preventDefault(); selectedId = id; htmlSelection.selectElement(node);
       const info = current.canonical.inspect(id);
       selectedName.textContent = `Selected: ${info.localName}`;
       selectedTextId = node.childNodes.length === 1 && node.firstChild.nodeType === 3 ? current.canonical.idForProjection(node.firstChild) : null;
-      selectedText.value = selectedTextId ? node.firstChild.data : '';
-      setText.disabled = !selectedTextId;
+      selectedOriginalText=selectedTextId ? node.firstChild.data : '';
+      selectedSourceSnapshot=source.value;
+      selectedText.value = selectedOriginalText;
+      const page=selected();
+      selectedCondition.textContent='';
+      if(page.dynamic && selectedTextId) {
+        const encoded=selectedOriginalText.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),at=page.html.indexOf(encoded);
+        const fragment=encoded && at>=0 && at===page.html.lastIndexOf(encoded) && page.fragments.find(item=>at>=item.virtualStart&&at+encoded.length<=item.virtualEnd);
+        selectedCondition.textContent=fragment?.conditions.length ? 'Condition: '+fragment.conditions.map(item=>`${item.name} = ${item.value}`).join(' and ') : '';
+        setText.disabled=!fragment;
+      } else setText.disabled = !selectedTextId;
       const attribute = name => info.attributes.find(item => item.name === name)?.value;
       titleInput.value = attribute('title') || '';
       propId.value = attribute('id') || ''; propTrue.value = attribute('data-nv-iot-true') ?? 'ON'; propFalse.value = attribute('data-nv-iot-false') ?? 'OFF';
@@ -137,7 +199,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       for(const input of [propMin,propMax,propStep,propUnits])input.disabled=!numeric;
       propLabel.value = widget?.label || ''; propLabel.disabled = widget?.type !== 'display' && !numeric;
       propTrue.disabled = propFalse.disabled = propInterval.disabled = widget?.type !== 'display';
-      setTitle.disabled = removeElement.disabled = applyProperties.disabled = false;
+      setTitle.disabled = removeElement.disabled = applyProperties.disabled = Boolean(page.dynamic);
     }, true);
   });
   ready.catch(() => {});
@@ -154,18 +216,37 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       const legacy = readIoTPage(source.value);
       const recognized = recognizeArduinoWebpages(source.value);
       availablePages = recognized.resources.filter(item => item.routes.length && !(legacy.present && item.name === 'nodevision_iot_page_main'))
-        .map(item => ({ ...item, key:'resource:' + item.name, present:true }));
+        .map(item => ({ ...item, key:'resource:' + item.name, present:true, sourceSnapshot:source.value }));
+      for(const dynamic of recognizeDynamicArduinoPages(source.value)) {
+        const values=dynamicValues.get(dynamic.id) || {};dynamicValues.set(dynamic.id,values);
+        availablePages.push({...dynamic,...renderDynamicArduinoPage(dynamic,values),key:'dynamic:'+dynamic.id,dynamic:true,present:true,editable:false,routes:[],sourceSnapshot:source.value});
+      }
       if (legacy.present) availablePages.unshift({ key:'legacy', legacy:true, present:true, html:legacy.html, editable:true, name:'nodevision_iot_page_main', routes:[] });
       if (!availablePages.some(item => item.key === selectedPage)) selectedPage = availablePages[0]?.key || '';
       pageSelector.replaceChildren();
       for (const item of availablePages) {
         const option = document.createElement('option'); option.value = item.key;
-        option.textContent = (item.routes.map(route => route.route || '(dynamic route)').join(', ') || 'Page') + ' — ' + item.name;
+        option.textContent = (item.dynamic?'Dynamic preview':item.routes.map(route => route.route || '(dynamic route)').join(', ') || 'Page') + ' — ' + item.name;
         pageSelector.append(option);
       }
       pageSelector.hidden = availablePages.length < 2;
       pageSelector.value = selectedPage;
       page = selected();
+      dynamicControls.replaceChildren();
+      const priorCss=cssChoice.value;cssChoice.replaceChildren();cssDeclarations=page?.dynamic?dynamicStyles(page.html).declarations:[];cssSourceSnapshot=source.value;
+      for(const [index,item] of cssDeclarations.entries()){const option=document.createElement('option');option.value=String(index);option.textContent=`${item.selector} — ${item.name}`;cssChoice.append(option);}
+      if([...cssChoice.options].some(option=>option.value===priorCss))cssChoice.value=priorCss;
+      cssValue.value=cssDeclarations[Number(cssChoice.value)]?.value || '';
+      cssControls.hidden=!page?.dynamic||!cssDeclarations.length;cssApply.disabled=!page?.complete;
+      if(page?.dynamic) {
+        const description=document.createElement('p');description.textContent='Preview values are simulated and are not saved to the sketch.';dynamicControls.append(description);
+        const values=dynamicValues.get(page.id);
+        for(const variable of page.variables) {
+          const label=document.createElement('label');label.textContent=variable.name+' ';const input=document.createElement('input');input.setAttribute('aria-label',`Preview ${variable.name}`);
+          if(variable.type==='boolean'){input.type='checkbox';input.checked=Boolean(values[variable.name]);}else {input.type='text';input.maxLength=1024;input.value=values[variable.name]??'';input.placeholder=`{{${variable.name}}}`;}
+          input.addEventListener('change',()=>{values[variable.name]=variable.type==='boolean'?input.checked:input.value;refresh();});label.append(input);dynamicControls.append(label);
+        }
+      }
       section.hidden = hideWhenEmpty && !page;
       section.parentElement.hidden = section.hidden;
       const model = upgradeIoTDocument(readIoTDocument(source.value).model);
@@ -187,10 +268,10 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
         row.append(remove); components.append(row);
       }
       create.disabled = Boolean(page);
-      heading.disabled = paragraph.disabled = container.disabled = !page?.editable;
+      heading.disabled = paragraph.disabled = container.disabled = !(page?.editable || page?.dynamic && page.complete);
       addToggle.disabled = addStatus.disabled = !page;
       addButton.disabled = addDisplay.disabled = addNumber.disabled = addSlider.disabled = !page?.editable;
-      status.textContent = page ? (page.editable ? (page.legacy ? 'Preview is isolated; this page is not yet served by firmware.' : 'Preview is isolated; edits update the selected source resource.') : 'This resource cannot be safely edited; its source is preserved.') : (recognized.warnings.join(' ') || 'No served webpage resource recognized.');
+      status.textContent = page ? (page.dynamic ? (page.complete?'Dynamic preview uses simulated values. Changes must map unambiguously to one source literal.':'Dynamic preview is incomplete because some source could not be analyzed; edit in source.') : page.editable ? (page.legacy ? 'Preview is isolated; this page is not yet served by firmware.' : 'Preview is isolated; edits update the selected source resource.') : 'This resource cannot be safely edited; its source is preserved.') : (recognized.warnings.join(' ') || 'No served webpage resource recognized.');
     } catch (error) {
       create.disabled = heading.disabled = paragraph.disabled = container.disabled = addToggle.disabled = addStatus.disabled = addButton.disabled = addDisplay.disabled = addNumber.disabled = addSlider.disabled = true;
       status.textContent = error.message; page = null;
@@ -198,7 +279,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
     const pageKey = page?.present ? page.key + '\0' + page.html : '';
     if (pageKey === requestedPage) { renderSimulation(); return; }
     requestedPage = pageKey;
-    selectedId = selectedTextId = null; selectedName.textContent = 'Select an element in the page.';
+    selectedId = selectedTextId = null; selectedName.textContent = 'Select an element in the page.';selectedCondition.textContent='';
     setText.disabled = setTitle.disabled = removeElement.disabled = applyProperties.disabled = true;
     const revision = ++generation;
     ready.then(() => {
@@ -208,11 +289,45 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       if (!page?.present) return;
       try {
         current = createConfinedHtmlCanonical(page.html);
-        projection = createHtmlControlledProjection({ head: surface.head(), body: surface.root(), hidden: surface.hidden(), iotControls:true });
+        projection = createHtmlControlledProjection({ head: surface.head(), body: surface.root(), hidden: surface.hidden(), iotControls:true, iotForms:true });
         projection.load(page.html, current);
+        if (pendingSelection) { const node=typeof pendingSelection === 'string' ? surface.document().getElementById(pendingSelection) : resolveHtmlElementPath(surface.root(),pendingSelection); pendingSelection=null; if(node && surface.root().contains(node)) htmlSelection.selectElement(node); }
+        else htmlSelection.clear();
+        if(page.dynamic) {const css=dynamicStyles(page.html).css;if(css){const style=surface.document().createElement('style');style.textContent=css;surface.head().append(style);}}
         renderSimulation();
       } catch (error) { status.textContent = `Cannot preview this page: ${error.message}`; }
     }).catch(error => { if (!disposed && revision === generation) status.textContent = `Cannot open webpage preview: ${error.message}`; });
+  }
+  function commitMapped(edit, selectId = null) {
+    if (!edit) return;
+    const page=selected();
+    if (!page || page.legacy) throw Error('This webpage does not have a supported source mapping. Edit it in source.');
+    if (source.value !== page.sourceSnapshot) throw Error('The source changed; select the element again.');
+    const next=page.dynamic
+      ? replaceDynamicArduinoRange(source.value,page.id,dynamicValues.get(page.id),edit.start,edit.end,edit.previous,edit.next,edit.anchor || '')
+      : replaceStaticArduinoRange(source.value,page.name,edit.start,edit.end,edit.previous,edit.next,edit.anchor || '');
+    pendingSelection=selectId;
+    if (session.isActive()) updateSource(next);
+    else if (window.__nvActiveFamilyTextContext === session && window.NodevisionState?.currentMode === 'IoTFirmwareEditing' && window.NodevisionIoTContext?.canInsert) session.replaceFromInspector(next);
+    else throw Error('The owning Arduino editor is no longer active.');
+  }
+  function insertHtmlForm(kind) {
+    try {
+      if (mode !== 'design' || !current) throw Error('Open the webpage in design mode.');
+      const page=selected();
+      if (!(page?.editable || page?.dynamic && page.complete)) throw Error('This webpage is not safely editable.');
+      const insertion=buildFormElementHtml(kind,surface.root(), candidate => {
+        const escaped=candidate.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+        return new RegExp(`\\bid\\s*=\\s*\\\\?["']${escaped}\\\\?["']`,'i').test(source.value);
+      });
+      if (!insertion) throw Error('Unknown form element.');
+      const target=htmlSelection?.getElement();
+      const container=target && ['div','section','article','main','form','fieldset'].includes(target.localName) ? target : null;
+      const {start,anchor}=insertionPoint(page.html,container ? htmlElementPath(surface.root(),container) : null);
+      commitMapped({start,end:start,previous:'',next:insertion.html,anchor},insertion.id);
+      status.textContent=`${insertion.label} inserted. Save the sketch to keep it.`;
+      return true;
+    } catch(error) { status.textContent=error.message; return false; }
   }
   create.addEventListener('click', () => {
     try { updateSource(writeIoTPage(source.value, DEFAULT_IOT_PAGE)); }
@@ -289,6 +404,13 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       const value = text.value;
       if (!value.trim()) throw Error('Enter text to insert.');
       const page = selected();
+      if(page?.dynamic) {
+        if(!page.complete)throw Error('The dynamic page contains unsupported source; insert this element in source.');
+        if(source.value!==page.sourceSnapshot)throw Error('The source changed; select the page again.');
+        const closings=[...page.html.matchAll(/<\/body\s*>/gi)];if(closings.length!==1)throw Error('A unique closing body tag is required to insert into this dynamic page.');
+        const escaped=value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),at=closings[0].index;
+        updateSource(replaceDynamicArduinoRange(source.value,page.id,dynamicValues.get(page.id),at,at,'',`<${tag}>${escaped}</${tag}>`,closings[0][0]));return;
+      }
       if (!page?.editable) throw Error('Select an editable webpage first.');
       parsed = createConfinedHtmlCanonical(page.html);
       const canonical = parsed.canonical, parentId = canonical.idForNode(parsed.body);
@@ -305,6 +427,11 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   container.addEventListener('click', () => insert('div'));
   function changeSelection(operation) {
     try {
+      if(selected()?.dynamic) {
+        const page=selected();if(operation!=='text'||!selectedTextId||!page.complete)throw Error('This dynamic edit cannot be mapped safely; edit it in source.');
+        if(source.value!==selectedSourceSnapshot)throw Error('The source changed; select the element again.');
+        updateSource(replaceDynamicArduinoText(source.value,page.id,dynamicValues.get(page.id),selectedOriginalText,selectedText.value));return;
+      }
       if (!current || !selectedId || !selected()?.editable) throw Error('Select an editable element first.');
       const canonical = current.canonical;
       if (operation === 'text') canonical.transact({ type:'text', id:selectedTextId, value:selectedText.value }, html => {
@@ -322,6 +449,16 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       }
     } catch (error) { status.textContent = error.message; }
   }
+  cssChoice.addEventListener('change',()=>{cssValue.value=cssDeclarations[Number(cssChoice.value)]?.value || '';});
+  cssApply.addEventListener('click',()=>{
+    try {
+      const page=selected(),item=cssDeclarations[Number(cssChoice.value)],value=cssValue.value.trim();
+      if(!page?.dynamic||!page.complete||!item)throw Error('Select an editable dynamic stylesheet declaration.');
+      if(source.value!==cssSourceSnapshot)throw Error('The source changed; select the stylesheet declaration again.');
+      if(!safeDynamicCssValue(item.name,value))throw Error('Enter a supported literal color, font size, weight or alignment.');
+      updateSource(replaceDynamicArduinoRange(source.value,page.id,dynamicValues.get(page.id),item.start,item.end,item.value,value));
+    } catch(error){status.textContent=error.message;}
+  });
   applyProperties.addEventListener('click', () => {
     try {
       if (!current || !selectedId || !selected()?.editable) throw Error('Select an editable element first.');
@@ -357,7 +494,11 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   removeElement.addEventListener('click', () => changeSelection('remove'));
   refresh();
   showMode();
-  return { refresh, preview() { mode = 'preview'; showMode(); section.scrollIntoView({ block:'nearest' }); return true; },
+  return { refresh, insertHtmlForm,
+    activate() { if(htmlContext) activateHtmlPropertiesContext(htmlContext); },
+    layers:{id:'arduino-html',title:'HTML Layers',attachHost(host) { let cleanup=null, cancelled=false; ready.then(()=>{if(!cancelled && htmlLayers) cleanup=htmlLayers.attachHost(host);}); return ()=>{cancelled=true;cleanup?.();}; }},
+    properties:{title:'HTML Properties',attachHost(host) { let controller=null, cancelled=false; ready.then(()=>{if(!cancelled && htmlContext){activateHtmlPropertiesContext(htmlContext);controller=mountHtmlProperties(host);}}); return ()=>{cancelled=true;controller?.dispose();}; }},
+    preview() { mode = 'preview'; showMode(); section.scrollIntoView({ block:'nearest' }); return true; },
     insertButton() { return addBoundElement('button'); }, insertDisplay() { return addBoundElement('display'); }, insertNumberInput(){return addBoundElement('numberInput');}, insertSlider(){return addBoundElement('slider');},
     setSimulation(snapshot, model, runtime) {
       const previous = simSnapshot?.state; simSnapshot = snapshot; simModel = model; simRuntime = runtime;
@@ -365,5 +506,5 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       else if (previous === 'running' || previous === 'paused') { mode = 'design'; showMode(); requestedPage = null; refresh(); }
       else renderSimulation();
     },
-    destroy() { disposed = true; generation++; projection?.dispose(); current?.dispose(); surface.dispose(); } };
+    destroy() { disposed = true; generation++; htmlLayers?.dispose(); htmlSelection?.dispose(); if(htmlContext) removeHtmlPropertiesContext(htmlContext); projection?.dispose(); current?.dispose(); surface.dispose(); } };
 }

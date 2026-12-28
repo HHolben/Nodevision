@@ -1,0 +1,14 @@
+(async()=>{
+  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const wait=async(fn,label)=>{for(let i=0;i<1200;i++){const value=fn();if(value)return value;await pause(100);}throw Error(`Timed out: ${label}`);};
+  const login=document.querySelector('#login-form');login.elements.username.value='admin';login.elements.password.value='admin';login.requestSubmit();await wait(()=>!document.querySelector('#app-shell')?.classList.contains('hidden'),'login');
+  if(window.__nvSimCompile){const {createNewFile}=await import('/TemplateSystem/NewDocumentController.mjs'),pending=createNewFile();const name=await wait(()=>document.querySelector('#nv-new-document-filename'),'new sketch');name.value='Heartbeat.ino';name.dispatchEvent(new Event('input',{bubbles:true}));name.closest('form').requestSubmit();const created=await pending;const panels=await import('/panels/workspace.mjs'),cell=await panels.replaceWorkspaceWithPanel('GraphicalEditor',{panelClass:'EditorPanel',filePath:created.path});const host=await wait(()=>cell.querySelector('[data-nv-graphical-editor-root]')?.__nvFamilyTextContext && cell.querySelector('[data-nv-graphical-editor-root]'),'sketch editor');const source=host.querySelector('textarea');source.value=window.__nvHeartbeatSource;source.dispatchEvent(new Event('input',{bubbles:true}));window.__nvActivateGraphicalEditorHost(host);}
+  const menu=await wait(()=>[...document.querySelectorAll('button.toolbar-main-button')].find(x=>x.textContent.trim()==='Run'),'Run');menu.click();
+  const entry=await wait(()=>[...document.querySelectorAll('.toolbar-button--dropdown-item')].find(x=>x.dataset.heading==='Serial Monitor')?.querySelector('button:not(:disabled)'),'Serial Monitor');entry.click();
+  const dialog=await wait(()=>document.querySelector('[data-nv-arduino-serial]'),'serial panel');const option=await wait(()=>dialog.querySelector('[aria-label="Serial port"] option[value="/dev/nv-simulated"]'),'simulated USB candidate');
+  const port=option.parentElement;port.value=option.value;port.dispatchEvent(new Event('change',{bubbles:true}));const review=[...dialog.querySelectorAll('button')].find(x=>x.textContent==='Review serial access');const r=review.getBoundingClientRect();
+  window.__nvBlocklyMouseRequest={sequence:1,x:r.x+r.width/2,y:r.y+r.height/2};await wait(()=>window.__nvBlocklyMouseComplete===1,'native review click');
+  await wait(()=>dialog.querySelector('[role="status"]')?.textContent.includes('separate physical serial monitor'),'review opened');window.__nvSerialSimRequest=true;
+  await wait(()=>window.__nvSerialSimResult,'serial lifecycle');[...dialog.querySelectorAll('button')].find(x=>x.textContent==='Close').click();
+  return {ok:true,checks:['authenticated Run Serial Monitor','simulated USB selection and explicit connect','CLI fallback streaming and send','timestamps auto-scroll and clear','disconnect and reconnect','review closure released monitor process']};
+})()

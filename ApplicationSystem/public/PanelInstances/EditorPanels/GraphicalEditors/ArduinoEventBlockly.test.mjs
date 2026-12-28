@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {registerIoTBlocklyBlocks} from './IoTBlocklyBlocks.mjs';
-import {registerArduinoProceduralBlocks,writeProcedureStructure,loadArduinoStatementsIntoBlockly} from './ArduinoProceduralBlockly.mjs';
+import {registerArduinoProceduralBlocks,writeProcedureStructure,writeProcedureValues,loadArduinoStatementsIntoBlockly} from './ArduinoProceduralBlockly.mjs';
 import {loadRecursiveEventsIntoBlockly,recursiveEventsFromBlockly} from './ArduinoEventBlockly.mjs';
 import {migrateLegacyArduinoEvents} from './ArduinoProgram.mjs';
 import {readIoTDocument,writeIoTDocument} from './IoTDocument.mjs';
@@ -89,6 +89,20 @@ test('real Blockly reconstructs recursive v4 events and moves a nested condition
   loadRecursiveEventsIntoBlockly(Blockly,migratedWorkspace,migrated);
   assert.deepEqual(recursiveEventsFromBlockly(migratedWorkspace,migrated),migrated,'projection does not reorder stored legacy layout positions');
   migratedWorkspace.dispose();
+  const charSource=String.raw`void setup(){Serial.print('\n');} void loop(){}`;
+  const charWorkspace=new Blockly.Workspace();charWorkspace.nvModelProvider=()=>({variables:[]});
+  const charProgram=recognizeArduinoProcedures(charSource);
+  for(const name of ['setup','loop']){const root=charWorkspace.newBlock(`nv_proc_${name}`);loadArduinoStatementsIntoBlockly(charWorkspace,Blockly,root.getInput('DO').connection,charProgram.functions[name].statements);}
+  const charBlock=charWorkspace.getAllBlocks(false).find(block=>block.type==='nv_proc_char');assert.equal(charBlock.getFieldValue('CHAR'),'\n');assert.equal(writeProcedureStructure(charSource,charWorkspace),charSource);charWorkspace.dispose();
+  const branching='void setup(){if (false) { delay(1); } else if (true) { delay(2); } else { delay(3); }} void loop(){}';
+  const branchWorkspace=new Blockly.Workspace();branchWorkspace.nvModelProvider=()=>({variables:[]});const branchProgram=recognizeArduinoProcedures(branching);
+  for(const name of ['setup','loop']){const root=branchWorkspace.newBlock(`nv_proc_${name}`);loadArduinoStatementsIntoBlockly(branchWorkspace,Blockly,root.getInput('DO').connection,branchProgram.functions[name].statements);}
+  assert.equal(writeProcedureStructure(branching,branchWorkspace),branching);
+  const firstIf=branchWorkspace.getTopBlocks(false).find(block=>block.type==='nv_proc_setup').getInputTargetBlock('DO'),elseIf=firstIf.getInputTargetBlock('ELSE'),extra=branchWorkspace.newBlock('nv_proc_break');elseIf.nextConnection.connect(extra.previousConnection);
+  assert.throws(()=>writeProcedureStructure(branching,branchWorkspace),/Keep the existing else-if branch/);branchWorkspace.dispose();
+  const numericVariables=[{id:'counter',name:'counter',type:'uint32'}],compoundSource='void setup(){counter += 2;} void loop(){}',compoundWorkspace=new Blockly.Workspace();compoundWorkspace.nvModelProvider=()=>({variables:numericVariables});const compoundProgram=recognizeArduinoProcedures(compoundSource,{variables:numericVariables});
+  for(const name of ['setup','loop']){const root=compoundWorkspace.newBlock(`nv_proc_${name}`);loadArduinoStatementsIntoBlockly(compoundWorkspace,Blockly,root.getInput('DO').connection,compoundProgram.functions[name].statements);}
+  assert.equal(writeProcedureStructure(compoundSource,compoundWorkspace),compoundSource);compoundWorkspace.getAllBlocks(false).find(block=>block.type==='nv_proc_compound').setFieldValue('-','OP');assert.equal(writeProcedureValues(compoundSource,compoundWorkspace),'void setup(){counter -= 2;} void loop(){}');compoundWorkspace.dispose();
   const original=readFileSync(new URL('../../../../../artifacts/blockly/project-d.ino',import.meta.url),'utf8');
   function procedures(text) {
     const view=new Blockly.Workspace();view.nvModelProvider=()=>migrated;

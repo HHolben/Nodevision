@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { insertionPoint, attributeEdit, labelEdit } from './ArduinoHtmlMapping.mjs';
+import { recognizeArduinoWebpages, replaceStaticArduinoRange } from './ArduinoWebResources.mjs';
+
+const source = 'WebServer server(80);\nconst char page[] = "<html><body>" /* keep */ "<button id=\\"go\\">Go</button></body></html>";\nvoid setup(){server.on("/", [](){server.send(200,"text/html",page);});}\nvoid loop(){}';
+const page = recognizeArduinoWebpages(source).resources[0];
+const place = insertionPoint(page.html);
+const inserted = replaceStaticArduinoRange(source,'page',place.start,place.start,'','<input id="field" type="number">',place.anchor);
+assert.ok(inserted.includes('"<html><body>" /* keep */ "<button'));
+assert.ok(inserted.includes('<input id=\\"field\\" type=\\"number\\">'));
+const current = recognizeArduinoWebpages(inserted).resources[0];
+const edit = attributeEdit(current.html,'field','placeholder','Hello & bye');
+const result = replaceStaticArduinoRange(inserted,'page',edit.start,edit.end,edit.previous,edit.next,edit.anchor);
+assert.ok(result.includes('placeholder=\\"Hello &amp; bye\\"'));
+assert.ok(result.includes('/* keep */'));
+assert.throws(()=>replaceStaticArduinoRange(source,'page',0,20,page.html.slice(0,20),'x'),/crosses string literals/);
+assert.throws(()=>insertionPoint('<html><body><div id="x"></div><div id="x"></div></body></html>','x'),/unique/);
+const label = labelEdit(page.html,'go','Start & stop');
+assert.equal(label.next,'Start &amp; stop');
+assert.throws(()=>attributeEdit(page.html,'go','onclick','evil()'),/not supported/);
+console.log('Arduino embedded HTML mapping passed');
+const rawSource = 'WebServer server(80); const char page[] = R"PAGE(<html><body></body></html>)PAGE"; void setup(){server.on("/", [](){server.send(200,"text/html",page);});} void loop(){}';
+const rawPage = recognizeArduinoWebpages(rawSource).resources[0], rawPlace = insertionPoint(rawPage.html);
+const rawResult = replaceStaticArduinoRange(rawSource,'page',rawPlace.start,rawPlace.start,'','<button id="b">Go</button>',rawPlace.anchor);
+assert.ok(rawResult.includes('R"PAGE(<html><body><button id="b">Go</button></body></html>)PAGE"'));
+assert.throws(()=>replaceStaticArduinoRange(rawSource,'page',rawPlace.start,rawPlace.start,'',')PAGE"',rawPlace.anchor),/raw string delimiter/);

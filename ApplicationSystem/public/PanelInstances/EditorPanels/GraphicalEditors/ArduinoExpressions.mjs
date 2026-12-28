@@ -24,7 +24,7 @@ export function parseArduinoExpression(source, offset = 0, variables = []) {
     if (token.text==='WiFi.status()') return {type:'wifiStatus',valueType:'WiFiStatus',start:token.start,end:token.end};
     if (['WL_CONNECTED','WL_DISCONNECTED'].includes(token.text)) return {type:'wifiConstant',valueType:'WiFiStatus',value:token.text,start:token.start,end:token.end};
     const variable=symbols.get(token.text);
-    if (variable && ['bool','uint32'].includes(variable.type || 'bool')) return {type:'variable',valueType:variable.type==='uint32'?'Number':'Boolean',...(variable.type==='uint32'?{numericType:'uint32'}:{}),id:variable.id,name:variable.name,start:token.start,end:token.end};
+    if (variable && ['bool','uint32'].includes(variable.type || 'bool')) return {type:variable.sourceOnly?'sourceVariable':'variable',valueType:variable.type==='uint32'?'Number':'Boolean',...(variable.type==='uint32'?{numericType:'uint32'}:{}),id:variable.id,name:variable.name,start:token.start,end:token.end};
     return null;
   }
   function expression(min) {
@@ -46,6 +46,7 @@ export function renderArduinoExpression(node) {
     case 'boolean': return node.value?'true':'false';
     case 'number': return String(node.value)+(node.numericType==='uint32'?'UL':'');
     case 'variable': return node.name;
+    case 'sourceVariable': return node.name;
     case 'millis': return 'millis()';
     case 'micros': return 'micros()';
     case 'wifiStatus': return 'WiFi.status()';

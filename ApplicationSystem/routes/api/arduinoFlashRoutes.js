@@ -12,6 +12,7 @@ import { createServerContext } from "../../shared/serverContext.mjs";
 import { createArduinoToolchain, resolveArduinoToolchain } from "../../Arduino/ArduinoToolchain.mjs";
 import { createArduinoUploadReviews } from "../../Arduino/ArduinoUploadReview.mjs";
 import { createArduinoSerialReviews } from "../../Arduino/ArduinoSerialReview.mjs";
+import { createArduinoSerialStore } from "../../Arduino/ArduinoSerialStore.mjs";
 import { isWithin, normalizeClientPath } from "./fileSaveRoutes/paths.js";
 import {
   isSerialDependencyUnavailable,
@@ -23,7 +24,6 @@ const execFileAsync = promisify(execFile);
 const BASE_CONTEXT = createServerContext();
 const CLI_TIMEOUT_MS = 15_000;
 const JOB_RETENTION_MS = 10 * 60 * 1000;
-const MAX_SERIAL_BUFFER_LINES = 2000;
 
 function arduinoCliCommand(ctx) {
   return resolveArduinoToolchain({ ...BASE_CONTEXT, ...ctx }).cli;
@@ -168,14 +168,6 @@ export async function listSerialPorts(ctx=BASE_CONTEXT, dependencies={}) {
   }
 }
 
-async function validatePort(port) {
-  const clean = String(port || "").trim();
-  if (!clean) throw new Error("Select a serial port.");
-  const ports = await listSerialPorts();
-  if (!ports.some((p) => p.port === clean)) throw new Error(`Serial port is not available: ${clean}`);
-  return clean;
-}
-
 function createJobStore(ctx) {
   const jobs = new Map();
 
@@ -234,77 +226,19 @@ function createJobStore(ctx) {
   return { jobs, createJob };
 }
 
-function createSerialStore() {
-  const connections = new Map();
-
-  function get(port) {
-    return connections.get(port);
-  }
-
-  async function connect({ port, baudRate }) {
-    const { SerialPort, ReadlineParser } = await loadSerialDependencies();
-    const cleanBaud = Number(baudRate);
-    if (!Number.isInteger(cleanBaud) || cleanBaud < 300 || cleanBaud > 2000000) {
-      throw new Error("Select a valid baud rate.");
-    }
-
-    const existing = connections.get(port);
-    if (existing?.serial?.isOpen) return existing;
-
-    const state = {
-      port,
-      baudRate: cleanBaud,
-      lines: [],
-      events: new EventEmitter(),
-      serial: new SerialPort({ path: port, baudRate: cleanBaud, autoOpen: false }),
-    };
-
-    const parser = state.serial.pipe(new ReadlineParser({ delimiter: "\n" }));
-    parser.on("data", (line) => {
-      const text = String(line || "").replace(/\r?\n$/, "");
-      const entry = { type: "data", text, at: Date.now() };
-      state.lines.push(entry);
-      if (state.lines.length > MAX_SERIAL_BUFFER_LINES) state.lines.shift();
-      state.events.emit("event", entry);
-    });
-    state.serial.on("error", (err) => {
-      state.events.emit("event", { type: "error", text: err?.message || "Serial connection failed.", at: Date.now() });
-    });
-    state.serial.on("close", () => {
-      state.events.emit("event", { type: "status", text: "Serial disconnected.", at: Date.now() });
-      connections.delete(port);
-    });
-
-    await new Promise((resolve, reject) => {
-      state.serial.open((err) => err ? reject(err) : resolve());
-    });
-    connections.set(port, state);
-    state.events.emit("event", { type: "status", text: `Serial connected at ${cleanBaud} baud.`, at: Date.now() });
-    return state;
-  }
-
-  async function disconnect(port) {
-    const state = connections.get(port);
-    if (!state) return false;
-    await new Promise((resolve) => state.serial.close(() => resolve()));
-    connections.delete(port);
-    return true;
-  }
-
-  return { get, connect, disconnect };
-}
 
 export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
   const router = express.Router();
   console.log("✅ Arduino Flash routes mounted at /api/arduino-flash");
   const jobStore = createJobStore(ctx);
-  const serialStore = createSerialStore();
   const toolchain = createArduinoToolchain({ ...BASE_CONTEXT, ...ctx });
+  const services=ctx.arduinoServices || {};
+  const serialStore=createArduinoSerialStore({resolveConfig:services.resolveSerialConfig || toolchain.serialConfigs,loadNative:services.loadSerialDependencies,spawnProcess:services.spawnSerialProcess,startupGraceMs:services.serialStartupGraceMs});
   const portLocks = new Set();
-  const discoverPorts=()=>listSerialPorts(ctx);
-  const uploadReviews = createArduinoUploadReviews({ toolchain, listPorts:discoverPorts, disconnectSerial:port=>serialStore.disconnect(port), portLocks });
+  const discoverPorts=services.listPorts || (()=>listSerialPorts(ctx));
+  const uploadReviews = createArduinoUploadReviews({ toolchain, listPorts:discoverPorts, disconnectSerial:port=>serialStore.disconnect(port,'released-for-upload'), onUploadResult:(port,result)=>serialStore.notifyUploadResult(port,result), portLocks });
   const serialReviews = createArduinoSerialReviews({ listPorts:discoverPorts, serialStore, portLocks });
-  ctx.disposeArduino = async () => { await uploadReviews.dispose(); await serialReviews.dispose(); await toolchain.dispose(); };
+  ctx.disposeArduino = async () => { await uploadReviews.dispose(); await serialReviews.dispose(); await serialStore.dispose(); await toolchain.dispose(); };
   const localReview = (req, res, next) => {
     if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) || !req.cookies?.nodevision_session || !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?$/i.test(req.get('host') || '')) return res.status(403).json({ error:'A local authenticated Nodevision workspace is required.' });
     res.set('Cache-Control','no-store');return next();
@@ -330,12 +264,21 @@ export default function createArduinoFlashRouter(ctx = BASE_CONTEXT) {
 
 
   router.post('/arduino-flash/serial-reviews',localReview,async(req,res)=>{
-    try {if(!req.body || Object.keys(req.body).join(',')!=='port')throw Error('Invalid serial request.');res.json(await serialReviews.create(req.cookies.nodevision_session,req.body.port));}
+    try {if(!req.body || Object.keys(req.body).some(key=>!['port','environmentId'].includes(key)) || typeof req.body.port!=='string' || (req.body.environmentId && !/^[a-f0-9]{16}$/.test(req.body.environmentId)))throw Error('Invalid serial request.');res.json(await serialReviews.create(req.cookies.nodevision_session,req.body.port,req.body.environmentId));}
     catch(error){res.status(409).json({error:String(error.message || 'Serial review unavailable.').slice(0,500)});}
   });
   router.post('/arduino-flash/serial-reviews/:id/heartbeat',localReview,(req,res)=>{
     try {res.json(serialReviews.heartbeat(req.params.id,req.cookies.nodevision_session));}
     catch {res.status(404).json({error:'Serial review unavailable.'});}
+  });
+  router.get('/arduino-flash/serial-reviews/:id/lease',localReview,(req,res)=>{
+    let detach,timer;
+    try {
+      detach=serialReviews.attachLease(req.params.id,req.cookies.nodevision_session,()=>res.end());
+      res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-store','Connection':'keep-alive'});res.write(': serial review active\n\n');
+      timer=setInterval(()=>res.write(': keepalive\n\n'),10000);timer.unref?.();
+      res.on('close',()=>{clearInterval(timer);detach();});
+    } catch {clearInterval(timer);detach?.();if(!res.headersSent)res.status(404).json({error:'Serial review unavailable.'});else res.end();}
   });
   router.post('/arduino-flash/serial-reviews/:id/cancel',localReview,(req,res)=>{
     try {serialReviews.cancel(req.params.id,req.cookies.nodevision_session);res.json({ok:true});}

@@ -1,9 +1,9 @@
 // Exercise the trusted serial monitor with an in-memory serial adapter.
 import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';import {spawn} from 'node:child_process';
-import {createArduinoSerialReviews} from '../ApplicationSystem/Arduino/ArduinoSerialReview.mjs';import {stopBrowser} from './r1/stop-browser.mjs';
-const root=await fs.mkdtemp(path.join(os.tmpdir(),'nv-serial-browser-'));let browser,reviews,heartbeat,state=null,opens=0;const writes=[];
+import {createArduinoSerialReviews} from '../ApplicationSystem/Arduino/ArduinoSerialReview.mjs';import {serialError} from '../ApplicationSystem/Arduino/ArduinoSerialErrors.mjs';import {stopBrowser} from './r1/stop-browser.mjs';
+const root=await fs.mkdtemp(path.join(os.tmpdir(),'nv-serial-browser-'));let browser,reviews,heartbeat,state=null,opens=0,attempts=0;const writes=[];
 try{
-  const serialStore={get:()=>state,connect:async()=>{opens++;state={serial:{isOpen:true,write:(text,done)=>{writes.push(text);done();}},lines:[{text:'Nodevision heartbeat',at:Date.now()}]};return state;},disconnect:async()=>{state=null;}};
+  const serialStore={get:()=>state,connect:async()=>{if(attempts++===0)throw serialError('PERMISSION_DENIED','Permission to open the serial port was denied.');opens++;state={serial:{isOpen:true,write:(text,done)=>{writes.push(text);done();}},lines:[{text:'Nodevision heartbeat',at:Date.now()}]};return state;},disconnect:async(_port,reason='disconnected')=>{state.reason=reason;state.serial.isOpen=false;state=null;}};
   reviews=createArduinoSerialReviews({serialStore,listPorts:async()=>[{port:'/dev/ttyUSB0',vendorId:'10c4',productId:'ea60',manufacturer:'Silicon Labs'}]});
   const review=await reviews.create('session','/dev/ttyUSB0');if(opens)throw Error('Discovery opened a serial port.');heartbeat=setInterval(()=>{try{reviews.heartbeat(review.id,'session');}catch{}},300);
   browser=spawn('chromium',['--headless','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-pipe',`--user-data-dir=${root}/browser`,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});browser.stderr.resume();
@@ -14,8 +14,11 @@ try{
   async function wait(expression,label){for(let i=0;i<300;i++){const value=await evaluate(expression);if(value)return value;await new Promise(resolve=>setTimeout(resolve,50));}throw Error(`Timed out waiting for ${label}`);}
   async function click(selector){const p=await wait(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el||el.disabled)return null;const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`,selector);await call('Input.dispatchMouseEvent',{type:'mouseMoved',...p},sessionId);await call('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1},sessionId);await call('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1},sessionId);}
   await wait("document.querySelector('#device')?.textContent.includes('/dev/ttyUSB0')",'selected port');if(opens)throw Error('Review opened a port before approval.');
+  await click('#connect');await wait("document.querySelector('#status')?.textContent.includes('Permission to open') && !document.querySelector('#connect').disabled",'actionable connection error and retry');
   await click('#connect');await wait("document.querySelector('#output')?.textContent.includes('Nodevision heartbeat')",'simulated serial data');
   await evaluate("document.querySelector('#message').value='hello';document.querySelector('#ending').value='crlf';true");await click('#send');await wait("document.querySelector('#message').value===''",'serial send');if(writes[0]!=='hello\r\n')throw Error('Wrong serial line ending.');
+  const released=state;await serialStore.disconnect('/dev/ttyUSB0','released-for-upload');released.uploadResult='completed';
+  await wait("document.querySelector('#status')?.textContent.includes('upload completed')",'reconnect offer');await click('#connect');await wait("document.querySelector('#connection-state')?.textContent==='Connected'",'reconnect after upload');
   await click('#disconnect');await wait("document.querySelector('#status')?.textContent.includes('disconnected')",'disconnect');
-  console.log('PASS: isolated serial approval, connect, receive, CRLF send and disconnect using a simulated adapter; no physical device opened');
+  console.log('PASS: isolated serial approval, receive, CRLF send, simulated upload release, reconnect offer and disconnect; no physical device opened');
 }finally{clearInterval(heartbeat);await reviews?.dispose();if(browser)await stopBrowser(browser);await fs.rm(root,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

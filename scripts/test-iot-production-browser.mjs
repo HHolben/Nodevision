@@ -11,7 +11,11 @@ const root = path.resolve(import.meta.dirname, '..');
 const dropdownBrowser=process.argv.includes('--arduino-dropdown') || process.argv.includes('--arduino-dropdown-small');
 const transferBrowser=process.argv.includes('--arduino-transfer');
 const recursiveBrowser=process.argv.includes('--arduino-v4');
-const serialBrowser=process.argv.includes('--arduino-serial-review');
+const serialLong=process.argv.includes('--arduino-serial-long-session');
+const serialCompile=process.argv.includes('--arduino-serial-compile');
+const serialRealCli=process.argv.includes('--arduino-serial-real-cli') || serialLong || serialCompile;
+const serialSim=process.argv.includes('--arduino-serial-simulated') || serialRealCli;
+const serialBrowser=process.argv.includes('--arduino-serial-review') || serialSim;
 const boardManagerBrowser=process.argv.includes('--arduino-board-manager');
 const compileBrowser=process.argv.includes('--arduino-compile') || process.argv.includes('--arduino-flash-review') || process.argv.includes('--arduino-compile-errors');
 const migrationBrowser=process.argv.includes('--arduino-v4-migrate');
@@ -25,14 +29,31 @@ let server, browser, socket, app;
 try {
   await fs.mkdir(path.join(temporary, 'Notebook'));
   // Exercise ordinary package discovery while keeping the browser runtime disposable.
-  if ((compileBrowser || serialBrowser) && process.argv.includes('--arduino-default-toolchain')) {
+  if ((compileBrowser || serialBrowser) && (process.argv.includes('--arduino-default-toolchain') || serialCompile)) {
     await fs.mkdir(path.join(temporary, 'node_modules', '.cache'), {recursive:true});
     await fs.symlink(path.join(root, 'node_modules', '.cache', 'nv-arduino'), path.join(temporary, 'node_modules', '.cache', 'nv-arduino'));
     delete process.env.NODEVISION_ARDUINO_DATA_DIR;
     delete process.env.ARDUINO_DIRECTORIES_DATA;
   }
   const { default:createApp } = await import(pathToFileURL(path.join(applicationRoot, 'server.mjs')).href);
-  app = await createApp({ runtimeRoot:temporary, applicationSystemRoot:applicationRoot, nodeModulesDir:path.join(root, 'ApplicationSystem/node_modules'), host:'127.0.0.1', port:0 });
+  let arduinoServices;const serialProcesses=[];
+  if(serialSim){
+    let cli,env;
+    if(serialRealCli){
+      const data=path.join(temporary,'serial-data'),tools=path.join(data,'packages/builtin/tools'),builtin=path.join(os.homedir(),'.arduino15/packages/builtin/tools'),cache=path.join(root,'node_modules/.cache/nv-arduino/data');
+      await fs.mkdir(path.join(tools,'serial-monitor/0.15.0'),{recursive:true});
+      for(const name of await fs.readdir(builtin))if(name!=='serial-monitor')await fs.symlink(path.join(builtin,name),path.join(tools,name));
+      const monitor=path.join(tools,'serial-monitor/0.15.0/serial-monitor');await fs.copyFile(path.join(root,'scripts/fixtures/arduino-serial/fake-pluggable-monitor.mjs'),monitor);await fs.chmod(monitor,0o755);
+      for(const name of ['esp32','arduino'])await fs.symlink(path.join(cache,'packages',name),path.join(data,'packages',name));
+      for(const name of ['package_index.json','package_esp32_index.json','library_index.json'])await fs.symlink(path.join(cache,name),path.join(data,name));
+      cli=path.join(root,'ApplicationSystem/bin/arduino-cli');env={...process.env,ARDUINO_DIRECTORIES_DATA:data,ARDUINO_DIRECTORIES_DOWNLOADS:path.join(temporary,'serial-downloads'),ARDUINO_DIRECTORIES_USER:path.join(temporary,'serial-sketchbook')};
+    }else{
+      cli=path.join(temporary,'fake-arduino-cli');env={...process.env,NV_SERIAL_TEST_LOG:path.join(temporary,'serial-process.log')};
+      await fs.writeFile(cli,`#!/usr/bin/env node\nconst fs=require('fs');const log=process.env.NV_SERIAL_TEST_LOG;fs.appendFileSync(log,'start\\n');process.stdout.write('Nodevision ');setTimeout(()=>process.stdout.write('heartbeat\\r\\n'),900);setTimeout(()=>process.stdout.write(Array.from({length:70},(_,i)=>'simulated line '+i+'\\n').join('')),1100);setInterval(()=>process.stdout.write('Nodevision heartbeat\\n'),1200);process.stdin.on('data',v=>process.stdout.write('received:'+v));process.on('SIGTERM',()=>{fs.appendFileSync(log,'stop\\n');process.exit(0)});\n`,{mode:0o755});
+    }
+    arduinoServices={listPorts:async()=>[{port:'/dev/nv-simulated',vendorId:'10c4',productId:'ea60',manufacturer:'Simulated CP210x',serialNumber:'test-1'}],loadSerialDependencies:async()=>{const e=Error('Native serial not installed');e.code='SERIALPORT_UNAVAILABLE';throw e;},resolveSerialConfig:async()=>({cli,env}),spawnSerialProcess:(...args)=>{const child=spawn(...args);serialProcesses.push(child);return child;},serialStartupGraceMs:serialRealCli?2000:100};
+  }
+  app = await createApp({ runtimeRoot:temporary, applicationSystemRoot:applicationRoot, nodeModulesDir:path.join(root, 'ApplicationSystem/node_modules'), host:'127.0.0.1', port:0, arduinoServices });
   server = http.createServer(app);
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   browser = spawn('chromium', ['--headless', '--disable-gpu', '--disable-dev-shm-usage', pipeTransport?'--remote-debugging-pipe':'--remote-debugging-port=0', `--user-data-dir=${temporary}/browser`, 'about:blank'], { stdio:pipeTransport?['ignore', 'ignore', 'pipe', 'pipe', 'pipe']:['ignore', 'ignore', 'pipe'] });
@@ -80,9 +101,11 @@ try {
     if (state.result?.value) break;
     await new Promise(resolve => setTimeout(resolve, 50));
   }
-  const browserScript = boardManagerBrowser ? './arduino-board-manager-production-browser.mjs' : serialBrowser ? './arduino-serial-production-browser.mjs' : compileBrowser ? './arduino-compile-production-browser.mjs' : migrationBrowser ? './arduino-v4-migration-browser.mjs' : recursiveBrowser ? './arduino-v4-production-browser.mjs' : transferBrowser ? './arduino-transfer-production-browser.mjs' : dropdownBrowser ? './arduino-dropdown-production-browser.mjs' : process.argv.includes('--arduino-numeric') ? './arduino-numeric-production-browser.mjs' : process.argv.includes('--arduino-project-e') ? './arduino-project-e-browser.mjs' : process.argv.includes('--arduino-wifi-construct') ? './arduino-wifi-construction-browser.mjs' : process.argv.includes('--arduino-inspector') ? './arduino-inspector-production-browser.mjs' : process.argv.includes('--arduino-blink') ? './arduino-blink-production-browser.mjs' : process.argv.includes('--arduino-procedural') ? './arduino-procedural-production-browser.mjs' : process.argv.includes('--arduino-blockly') ? './arduino-blockly-production-browser.mjs' : process.argv.includes('--arduino-project-d') ? './arduino-project-d-browser.mjs' : process.argv.includes('--arduino-insert') ? './arduino-insert-production-browser.mjs' : process.argv.includes('--arduino-led') ? './arduino-led-production-browser.mjs' : process.argv.includes('--arduino-panels') ? './arduino-panels-production-browser.mjs' : process.argv.includes('--arduino-sharing') ? './arduino-sharing-production-browser.mjs' : process.argv.includes('--arduino-web') ? './arduino-web-production-browser.mjs' : './iot-production-browser.mjs';
+  const browserScript = process.argv.includes('--arduino-form') ? './arduino-form-production-browser.mjs' : process.argv.includes('--arduino-dynamic-page') ? './arduino-dynamic-page-production-browser.mjs' : process.argv.includes('--arduino-recovery') ? './arduino-recovery-production-browser.mjs' : boardManagerBrowser ? './arduino-board-manager-production-browser.mjs' : serialSim ? './arduino-serial-simulated-production-browser.mjs' : serialBrowser ? './arduino-serial-production-browser.mjs' : compileBrowser ? './arduino-compile-production-browser.mjs' : migrationBrowser ? './arduino-v4-migration-browser.mjs' : recursiveBrowser ? './arduino-v4-production-browser.mjs' : transferBrowser ? './arduino-transfer-production-browser.mjs' : dropdownBrowser ? './arduino-dropdown-production-browser.mjs' : process.argv.includes('--arduino-numeric') ? './arduino-numeric-production-browser.mjs' : process.argv.includes('--arduino-project-e') ? './arduino-project-e-browser.mjs' : process.argv.includes('--arduino-wifi-construct') ? './arduino-wifi-construction-browser.mjs' : process.argv.includes('--arduino-inspector') ? './arduino-inspector-production-browser.mjs' : process.argv.includes('--arduino-blink') ? './arduino-blink-production-browser.mjs' : process.argv.includes('--arduino-procedural') ? './arduino-procedural-production-browser.mjs' : process.argv.includes('--arduino-blockly') ? './arduino-blockly-production-browser.mjs' : process.argv.includes('--arduino-project-d') ? './arduino-project-d-browser.mjs' : process.argv.includes('--arduino-insert') ? './arduino-insert-production-browser.mjs' : process.argv.includes('--arduino-led') ? './arduino-led-production-browser.mjs' : process.argv.includes('--arduino-panels') ? './arduino-panels-production-browser.mjs' : process.argv.includes('--arduino-sharing') ? './arduino-sharing-production-browser.mjs' : process.argv.includes('--arduino-web') ? './arduino-web-production-browser.mjs' : './iot-production-browser.mjs';
   let expression = await fs.readFile(new URL(browserScript, import.meta.url), 'utf8');
+  if (process.argv.includes('--arduino-dynamic-page') || process.argv.includes('--arduino-form')) expression=`window.__nvDynamicFixture=${JSON.stringify(await fs.readFile(path.join(root,'scripts/fixtures/arduino-acceptance/DynamicStatus/DynamicStatus.ino'),'utf8'))};\n`+expression;
   if (compileBrowser) expression=`window.__nvCompileError = ${JSON.stringify(process.argv.includes('--arduino-compile-errors'))}; window.__nvFlashReview = ${JSON.stringify(process.argv.includes('--arduino-flash-review'))}; window.__nvExpectedCore = ${JSON.stringify(process.env.NODEVISION_TEST_ARDUINO_CORE || '2.0.17')}; window.__nvHeartbeatSource = ${JSON.stringify(await fs.readFile(path.join(root,'scripts/fixtures/arduino-acceptance/SerialHeartbeat/SerialHeartbeat.ino'),'utf8'))};\n`+expression;
+  if (serialCompile) expression=`window.__nvSimCompile=true;window.__nvHeartbeatSource=${JSON.stringify(await fs.readFile(path.join(root,'scripts/fixtures/arduino-acceptance/SerialHeartbeat/SerialHeartbeat.ino'),'utf8'))};\n`+expression;
   if (transferBrowser) expression=`window.__nvTransferScale = ${JSON.stringify(Number(process.env.NODEVISION_TRANSFER_SCALE || 1))}; window.__nvLayoutOnly = ${JSON.stringify(process.env.NODEVISION_LAYOUT_ONLY === '1')}; window.__nvForceNoopInsert = ${JSON.stringify(process.env.NODEVISION_FORCE_NOOP_INSERT === '1')}; window.__nvTransferSource = ${JSON.stringify(await fs.readFile(path.join(root,'artifacts/blockly/project-d.ino'),'utf8'))};\n`+expression;
   if (recursiveBrowser) expression=`window.__nvStackScenario = ${JSON.stringify(process.env.NODEVISION_V4_STACK==='1')}; window.__nvRecursiveSource = ${JSON.stringify(await fs.readFile(path.join(root,'artifacts/blockly/project-d.ino'),'utf8'))};\n`+expression;
   if (migrationBrowser) {
@@ -125,6 +148,54 @@ try {
           if(!reviewTargetSession) reviewTargetSession=(await call('Target.attachToTarget',{targetId:review.targetId,flatten:true})).sessionId;
           const info=await call('Runtime.evaluate',{expression:`({title:document.title,details:document.querySelector('#details')?.textContent || document.querySelector('#device')?.textContent,identify:!!document.querySelector('#identify'),uploadDisabled:document.querySelector('#upload')?.disabled,connectDisabled:document.querySelector('#connect')?.disabled})`,returnByValue:true},reviewTargetSession);
           if(info.result?.value?.details?.includes('/dev/ttyUSB0')) await call('Runtime.evaluate',{expression:`window.__nvReviewInspectResult=${JSON.stringify(info.result.value)}; window.__nvReviewInspectRequest=false;`},sessionId);
+        }
+      }
+    }
+    if(serialSim){
+      const request=await call('Runtime.evaluate',{expression:'window.__nvSerialSimRequest || false',returnByValue:true},sessionId);
+      if(request.result?.value){
+        const review=(await call('Target.getTargets')).targetInfos.find(item=>item.type==='page' && /^http:\/\/nodevision-instrument-[a-f0-9]{32}\.localhost:/.test(item.url || ''));
+        if(review){
+          const reviewSession=(await call('Target.attachToTarget',{targetId:review.targetId,flatten:true})).sessionId;
+          await call('Page.bringToFront',{},reviewSession);
+          const evaluate=async expression=>(await call('Runtime.evaluate',{expression,returnByValue:true},reviewSession)).result?.value;
+          const wait=async(expression,label)=>{for(let n=0;n<300;n++){const value=await evaluate(expression);if(value)return value;await new Promise(resolve=>setTimeout(resolve,50));}throw Error(`Serial simulation timed out: ${label}`);};
+          const click=async selector=>{const position=await wait(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el||el.disabled)return null;const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`,selector);for(const type of ['mouseMoved','mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,...position,...(type==='mouseMoved'?{}:{button:'left',clickCount:1})},reviewSession);};
+          await wait("document.querySelector('#device')?.textContent.includes('/dev/nv-simulated') && !document.querySelector('#connect')?.disabled",'review');
+          await click('#connect');await wait("document.querySelector('#connection-state')?.textContent==='Connected'",'connection');
+          if(serialCompile){
+            await call('Page.bringToFront',{},sessionId);
+            const parentEvaluate=async expression=>(await call('Runtime.evaluate',{expression,returnByValue:true},sessionId)).result?.value;
+            const parentWait=async(expression,label)=>{for(let n=0;n<2400;n++){const value=await parentEvaluate(expression);if(value)return value;await new Promise(resolve=>setTimeout(resolve,100));}throw Error(`Serial compilation timed out: ${label}`);};
+            await parentEvaluate("[...document.querySelectorAll('button.toolbar-main-button')].find(x=>x.textContent.trim()==='Run').click();true");
+            await parentWait("(()=>{const b=[...document.querySelectorAll('.toolbar-button--dropdown-item')].find(x=>x.dataset.heading==='Compile')?.querySelector('button:not(:disabled)');if(!b)return false;b.click();return true})()",'Run Compile');
+            await parentWait("document.querySelector('[data-nv-arduino-run] [role=status]')?.textContent.startsWith('Compilation successful.')",'compile while monitoring');
+            await parentEvaluate("[...document.querySelectorAll('[data-nv-arduino-run] button')].find(x=>x.textContent==='Close').click();true");
+            await call('Page.bringToFront',{},reviewSession);
+            if(!await evaluate("document.querySelector('#connection-state')?.textContent==='Connected'"))throw Error('Compiling interrupted the serial monitor.');
+          }
+          if(serialLong){
+            await call('Runtime.evaluate',{expression:"window.__nvOriginalFetch=window.fetch;window.fetch=(url,options)=>String(url).includes('/serial-reviews/')&&String(url).endsWith('/heartbeat')?Promise.resolve(new Response('{\"state\":\"connected\"}',{status:200,headers:{'Content-Type':'application/json'}})):window.__nvOriginalFetch(url,options);true",returnByValue:true},sessionId);
+            await new Promise(resolve=>setTimeout(resolve,17000));
+            if(!await evaluate("document.querySelector('#connection-state')?.textContent==='Connected' && document.querySelector('#output')?.textContent.includes('Nodevision heartbeat')"))throw Error('The authenticated live lease did not keep the monitor active.');
+            await call('Runtime.evaluate',{expression:'window.fetch=window.__nvOriginalFetch;true',returnByValue:true},sessionId);
+          }
+          await wait("document.querySelector('#output')?.textContent.includes('Nodevision ')",'partial stream');
+          await wait("document.querySelector('#output')?.textContent.includes('Nodevision heartbeat')",'heartbeat');
+          await wait("(document.querySelector('#output')?.textContent.match(/Nodevision heartbeat/g)||[]).length>=2",'continuous heartbeat');
+          await wait("(()=>{const el=document.querySelector('#output');return el.scrollHeight>el.clientHeight && el.scrollTop+el.clientHeight>=el.scrollHeight-2})()",'auto-scroll');
+          if(!await evaluate("document.querySelector('#backend').textContent.includes('Arduino CLI')"))throw Error('CLI fallback was not selected.');
+          await click('#timestamps');await wait("document.querySelector('#output')?.textContent.startsWith('Nodevision')",'timestamp toggle');
+          await click('#scroll');if(await evaluate("document.querySelector('#scroll').checked"))throw Error('Auto-scroll did not turn off.');await evaluate("document.querySelector('#output').scrollTop=0;true");
+          await evaluate("document.querySelector('#message').value='hello';document.querySelector('#ending').value='crlf';true");await click('#send');await wait("document.querySelector('#output')?.textContent.includes('received:hello')",'serial send');
+          if(await evaluate("document.querySelector('#output').scrollTop!==0"))throw Error('Output scrolled while auto-scroll was disabled.');
+          await click('#clear');if(await evaluate("document.querySelector('#output').textContent.length"))throw Error('Clear did not empty serial output.');
+          await click('#disconnect');await wait("document.querySelector('#connection-state').textContent==='Disconnected'",'disconnect');
+          await click('#connect');await wait("document.querySelector('#connection-state').textContent==='Connected'",'reconnect');
+          await call('Target.closeTarget',{targetId:review.targetId});
+          for(let n=0;n<100 && serialProcesses.some(child=>child.exitCode===null && child.signalCode===null);n++)await new Promise(resolve=>setTimeout(resolve,50));
+          if(serialProcesses.length!==2 || serialProcesses.some(child=>child.exitCode===null && child.signalCode===null))throw Error('Closing the review did not release both monitor processes.');
+          await call('Runtime.evaluate',{expression:'window.__nvSerialSimResult=true;window.__nvSerialSimRequest=false;',returnByValue:true},sessionId);
         }
       }
     }

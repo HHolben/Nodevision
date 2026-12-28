@@ -28,7 +28,7 @@ try {
   };
   const page = (sheet, extra = '', inline = '') => `<!doctype html><html><head><link rel="stylesheet" href="${sheet}">${extra}</head><body><section style="color: maroon"><p id="thing" class="card" ${inline}>text</p><p id="inherited">child</p></section></body></html>`;
   function select(context, id = 'thing') {
-    context.activate(); const element = context.editorElement.querySelector('#' + id), range = document.createRange();
+    foundation.activate(context === a ? 0 : 1); const element = context.editorElement.querySelector('#' + id), range = document.createRange();
     range.selectNodeContents(element); range.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(range);
     context.selection.capture(); context.selection.selectElement(element);
   }

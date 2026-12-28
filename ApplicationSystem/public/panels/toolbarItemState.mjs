@@ -37,7 +37,15 @@ export function getToolbarItemState(item, state = window.NodevisionState || {}) 
     ),
     requiresFile: Boolean(state.selectedFile || state.activeEditorFilePath || activePatternPath),
   };
-  const itemState = evaluateToolbarItemState(item, {
+  // The embedded editor consumes exactly the existing HTML form menu entries.
+  // Use the same metadata for future form entries and require the Arduino web view.
+  const formEntry = item.heading === 'Form Element' || item.parentHeading === 'Form Element';
+  if (formEntry && state.currentMode === 'IoTFirmwareEditing' && !enhancedState.activeArduinoWebEditor) {
+    return { visible:false, enabled:false, disabledReason:'' };
+  }
+  const effectiveItem = formEntry && state.currentMode === 'IoTFirmwareEditing'
+    ? { ...item, modes:[...(item.modes || []), 'IoTFirmwareEditing'] } : item;
+  const itemState = evaluateToolbarItemState(effectiveItem, {
     state: enhancedState,
     attentionSnapshot: getEditorAttentionSnapshot(),
     conditionResolvers: window.NodevisionToolbarConditions || {},

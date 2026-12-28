@@ -70,19 +70,20 @@ export async function createArduinoDocumentSession({ filePath, host, textarea, b
     if (!(event.ctrlKey || event.metaKey) || event.altKey || !['z', 'y'].includes(event.key.toLowerCase())) return;
     event.preventDefault(); event.shiftKey || event.key.toLowerCase() === 'y' ? session.redo() : session.undo();
   }
-  async function performSave(target = filePath, copy = false) {
-    if (!isActive() || doc.saving) return false;
+  async function performSave(target = filePath, copy = false, fromInspector = false) {
+    const maySave = () => isActive() || (fromInspector && !disposed && ownsHost() && window.__nvActiveFamilyTextContext === session && window.NodevisionState?.currentMode === 'IoTFirmwareEditing' && window.NodevisionIoTContext?.canInsert);
+    if (!maySave() || doc.saving) return false;
     if (copy && sameDocumentPath(target, filePath)) throw Error('Choose a different path for the copy.');
     const snapshot = model.snapshot(), same = sameDocumentPath(target, filePath);
     doc.saving = true;
     try {
       await assertIoTFirmwareCurrent(snapshot.text, documentRevision);
-      if (!isActive()) return false;
+      if (!maySave()) return false;
       if (!snapshot.dirty && same && doc.revision !== null) return !model.snapshot().dirty;
       const encoded = encodeFamilyText(snapshot.text, doc.format), data = encoded.bytes;
       const revision = await documentRevision(data);
       const result = await saveDocumentRevision({ path:target, ...(same ? { sourcePath:filePath } : {}), content:encoded.content, encoding:'utf8', bom:encoded.bom || false }, same ? doc.revision : null, {
-        canInteract:copy ? () => false : isActive,
+        canInteract:copy ? () => false : maySave,
         onReload:copy ? undefined : async disk => {
           const bytes = await fetchArrayBuffer(filePath), diskRevision = await documentRevision(bytes), format = inspectFamilyTextBytes(bytes);
           if (diskRevision !== disk.revision) throw Error('The disk file changed again; your unsaved edits are still open.');
@@ -101,7 +102,7 @@ export async function createArduinoDocumentSession({ filePath, host, textarea, b
   }
   const getContent = () => model.snapshot().text, save = target => performSave(target), saveCopy = target => performSave(target, true);
   const session = {
-    filePath, save, saveCopy, isActive, isDirty:() => model.snapshot().dirty, isSaving:() => doc.saving, getContent,
+    filePath, save, saveCopy, saveFromInspector:() => performSave(filePath, false, true), isActive, canUndo:() => model.snapshot().canUndo, canRedo:() => model.snapshot().canRedo, isDirty:() => model.snapshot().dirty, isSaving:() => doc.saving, getContent,
     replaceFromInspector(next) {
       if (disposed || !ownsHost()) throw Error('The Arduino document is no longer open.');
       if (doc.format.error) throw Error(doc.format.error);
@@ -120,6 +121,8 @@ export async function createArduinoDocumentSession({ filePath, host, textarea, b
     subscribeSimulation(listener) { doc.simulationListeners.add(listener); if (doc.simulation) listener(doc.simulation.snapshot, doc.simulation.model, doc.simulation.runtime); return () => doc.simulationListeners.delete(listener); },
     undo() { return isActive() && !doc.format.error && model.undo(observed, null); },
     redo() { return isActive() && !doc.format.error && model.redo(observed, null); },
+    undoFromInspector() { return !disposed && ownsHost() && window.__nvActiveFamilyTextContext === session && window.NodevisionState?.currentMode === 'IoTFirmwareEditing' && !doc.format.error && model.undo(observed, null); },
+    redoFromInspector() { return !disposed && ownsHost() && window.__nvActiveFamilyTextContext === session && window.NodevisionState?.currentMode === 'IoTFirmwareEditing' && !doc.format.error && model.redo(observed, null); },
     activate() {
       const cell = host.closest('.panel-cell');
       if (disposed || !ownsHost() || (cell && window.activeCell && window.activeCell !== cell) ||

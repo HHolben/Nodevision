@@ -70,7 +70,11 @@ try {
   await delay(600);
   const frame = viewer.querySelector('iframe');
   ok(frame && (frame.srcdoc.includes('red') || frame.contentDocument?.body.innerHTML.includes('red')), 'neighboring FileView uses A live source');
-  activate(1); await a.save(); await b.save();
+  activate(1);
+  const beforeInactiveSave = saves.length;
+  ok(await a.save() === false && saves.length === beforeInactiveSave, 'inactive HTML owner cannot save');
+  activate(0); ok(await a.save(), 'active A saves');
+  activate(1); ok(await b.save(), 'active B saves');
   ok(saves.at(-2).path === 'A.html' && saves.at(-2).content.includes('red'), 'A scoped save path/content');
   ok(saves.at(-1).path === 'B.html' && saves.at(-1).content.includes('blue'), 'B scoped save path/content');
   // Current-baseline timings include real browser DOM cloning and geometry, but the toolbar is a counted harness adapter.

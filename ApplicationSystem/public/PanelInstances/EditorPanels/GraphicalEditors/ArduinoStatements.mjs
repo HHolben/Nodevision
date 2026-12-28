@@ -1,6 +1,7 @@
 // Common typed statements for source-backed procedures, recursive events and
 // projected legacy graph actions. Loading never rewrites the document.
 import { evaluateArduinoExpression, renderArduinoExpression } from './ArduinoExpressions.mjs';
+import { lexArduinoSource } from './ArduinoWebResources.mjs';
 
 export function graphActionStatement(model, block) {
   if (!block || !['toggleBoolean', 'setVariable', 'digitalWrite'].includes(block.type)) return null;
@@ -31,6 +32,13 @@ export function executeSharedStatement(statement, context) {
   if (!statement) return false;
   const args=statement.args || [];
   switch (statement.type) {
+    case 'compoundAssignment': {
+      const current=context.getVariable(statement.target.id),right=evaluateArduinoExpression(statement.valueExpression,{time:context.time || 0,wifi:context.wifi,variable:context.getVariable});
+      if(!Number.isInteger(current)||!Number.isInteger(right))throw Error('A numeric variable and value are required.');
+      const a=current>>>0,b=right>>>0;if((statement.operator==='/'||statement.operator==='%')&&b===0)throw Error('Division by zero cannot be simulated.');
+      const result=statement.operator==='+'?a+b:statement.operator==='-'?a-b:statement.operator==='*'?Math.imul(a,b):statement.operator==='/'?Math.trunc(a/b):statement.operator==='%'?a%b:NaN;
+      if(!Number.isFinite(result))throw Error('Unsupported compound assignment.');context.setVariable(statement.target.id,result>>>0);return true;
+    }
     case 'setVariable': case 'digitalWrite': {
       const value=evaluateArduinoExpression(statement.valueExpression, {
         time:context.time || 0, wifi:context.wifi, variable:context.getVariable,
@@ -46,6 +54,7 @@ export function executeSharedStatement(statement, context) {
     case 'serialPrint': case 'serialPrintln': {
       let value=args[0].text;
       if (value.startsWith('"')) { try { value=JSON.parse(value); } catch { context.warning('A serial string could not be simulated.'); return true; } }
+      else if (value.startsWith("'")) {const parsed=lexArduinoSource(value),token=parsed.tokens[0];if(token?.type!=='character'||parsed.warnings.length){context.warning('A serial character could not be simulated.');return true;}value=token.value;}
       context.serialWrite(value,statement.type==='serialPrintln'); return true;
     }
     case 'wifiBegin': context.wifiBegin(); return true;
@@ -95,7 +104,7 @@ export function stepArduinoFrames(stack, context) {
     else { stack.splice(index+1); loopFrame.index=loopFrame.nodes.length; }
     return true;
   }
-  if (node.type==='setVariable' && context.skipAssignment?.(node)) return true;
+  if (['setVariable','compoundAssignment'].includes(node.type) && context.skipAssignment?.(node)) return true;
   const typed=node.type==='digitalWrite' && !node.valueExpression
     ? {...node,valueExpression:{type:'boolean',valueType:'Boolean',value:args[1].text==='HIGH'}} : node;
   if (!executeSharedStatement(typed,context)) context.unsupported(node);
@@ -117,7 +126,7 @@ export function renderArduinoStatement(statement, {explicitLevels=false, depth=0
   const args=statement.args || [], arg=i=>args[i]?.text;
   const number=i=>{const value=arg(i);if (!/^(?:0|[1-9]\d{0,6})$/.test(value || '')) throw Error('A supported non-negative integer is required.');return value;};
   const text=i=>{const value=arg(i);if (!/^"(?:[^"\\\r\n]|\\["\\nrt])*"$/.test(value || '')) throw Error('A supported text literal is required.');return value;};
-  const serialValue=i=>/^(?:0|[1-9]\d{0,6})$/.test(arg(i) || '') ? number(i) : text(i);
+  const serialValue=i=>/^(?:0|[1-9]\d{0,6})$/.test(arg(i) || '') ? number(i) : /^'(?:[\x20-\x26\x28-\x5b\x5d-\x7e]|\\['"\\nrt])'$/.test(arg(i) || '') ? arg(i) : text(i);
   const identifier=value=>{if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(value || '')) throw Error('A valid Arduino identifier is required.');return value;};
   const body=(nodes,nestedLoop)=>nodes.length ? '\n'+nodes.map(node=>'  '.repeat(depth+1)+renderArduinoStatement(node,{explicitLevels,depth:depth+1,loopDepth:nestedLoop})).join('\n')+'\n'+'  '.repeat(depth) : '';
   switch(statement.type) {

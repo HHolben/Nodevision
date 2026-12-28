@@ -32,7 +32,10 @@ const formElementCallbackKinds = Object.freeze({
 function createFormElementCallbacks() {
   return Object.fromEntries(Object.entries(formElementCallbackKinds).map(([key, kind]) => {
     return [key, async () => {
+      const mode = window.NodevisionState?.currentMode;
+      const owner = mode === 'IoTFirmwareEditing' ? window.NodevisionIoTContext : null;
       const mod = await import("/ToolbarCallbacks/insert/formElementInsertTools.mjs");
+      if (window.NodevisionState?.currentMode !== mode || (owner && (window.NodevisionIoTContext !== owner || !owner.isActive?.()))) return false;
       return mod.insertFormElement(kind);
     }];
   }));

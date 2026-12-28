@@ -40,19 +40,28 @@ function dispatchInserted(root) {
   root?.dispatchEvent?.(new Event("input", { bubbles: true }));
 }
 
-export function buildFormElementHtml(kind, root) {
+export function buildFormElementHtml(kind, root, isTaken = () => false) {
   const definition = getFormElementDefinition(kind);
   if (!definition) return null;
-  const id = makeUniqueElementId(root, definition.idBase || kind || "form-element");
+  const uniqueId = base => {
+    let candidate = makeUniqueElementId(root, base), index = 1;
+    while (isTaken(candidate)) candidate = makeUniqueElementId(root, `${base}-${index++}`);
+    return candidate;
+  };
+  const id = uniqueId(definition.idBase || kind || "form-element");
   return {
     id,
     eventName: definition.eventName || "",
-    html: definition.render({ id, uniqueId: (base) => makeUniqueElementId(root, base) }),
+    html: definition.render({ id, uniqueId }),
     label: definition.label,
   };
 }
 
 export function insertFormElement(kind) {
+  if (window.NodevisionState?.currentMode === 'IoTFirmwareEditing') {
+    const owner = window.NodevisionIoTContext;
+    return Boolean(owner?.isActive?.() && owner.canInsert && owner.insertHtmlForm?.(kind));
+  }
   const root = activeEditorRoot();
   if (!root) {
     alert("Open an HTML document to insert a form element.");

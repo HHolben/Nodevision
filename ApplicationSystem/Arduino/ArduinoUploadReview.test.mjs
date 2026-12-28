@@ -16,7 +16,7 @@ async function setup(t, version='2.0.17') {
   let devices=[{port:'/dev/ttyUSB0',vendorId:'10c4',productId:'ea60',manufacturer:'Silicon Labs',serialNumber:'0001'}],companion,now=1000,chipMac='aa:bb:cc:dd:ee:ff',chip='ESP32-D0WDQ6',holdUpload=false;const calls=[],envs=[];
   const toolchain={config:{data:path.join(root,'data'),cli:'cli'},completedJob:(id,owner)=>{if(id!=='job'||owner!=='alice')throw Error('not found');return job;}};
   job.artifactHashes=await arduinoArtifactHashes(job,toolchain.config);
-  const reviews=createArduinoUploadReviews({toolchain,listPorts:async()=>devices,disconnectSerial:async port=>{calls.push(['disconnect',port]);envs.push(undefined);},clock:()=>now,
+  const reviews=createArduinoUploadReviews({toolchain,listPorts:async()=>devices,disconnectSerial:async port=>{calls.push(['disconnect',port]);envs.push(undefined);},onUploadResult:(port,result)=>{calls.push(['upload-result',port,result]);envs.push(undefined);},clock:()=>now,
     startOrigin:async options=>{companion=options.companion;return {launchUrl:'http://review.localhost/launch',close:async()=>{}};},
     processRunner:async(cmd,args,{onData,signal,env})=>{calls.push([cmd,...args]);envs.push(env);if(cmd==='python3' || cmd.endsWith('/esptool'))return `${version==='3.3.8'?'Chip type:':'Chip is'} ${chip}\nMAC: ${chipMac}\nDetected flash size: 4MB\n`;onData('Writing at 0x00010000...\n');if(holdUpload)await new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(Error('Operation cancelled.')),{once:true}));return 'done';}});
   t.after(()=>reviews.dispose());return {reviews,job,calls,envs,config:toolchain.config,get companion(){return companion;},setDevices:value=>{devices=value;},setChipMac:value=>{chipMac=value;},setChip:value=>{chip=value;},holdUpload:()=>{holdUpload=true;},advance:ms=>{now+=ms;}};
@@ -29,6 +29,8 @@ test('isolated review requires identification before a one-use upload and uses o
   assert.equal((await f.companion({action:'identify'})).chip,'ESP32-D0WDQ6');
   f.reviews.heartbeat(review.id,'cookie','digest');const result=await f.companion({action:'upload'});assert.equal(result.ok,true);
   const command=f.calls.find(item=>item[0]==='cli');assert.ok(command.includes('--build-path'));assert.ok(command.includes('UploadSpeed=115200'));
+  assert.ok(f.calls.findIndex(item=>item[0]==='disconnect') < f.calls.findIndex(item=>item[0]==='python3'));
+  assert.deepEqual(f.calls.at(-1),['upload-result','/dev/ttyUSB0','completed']);
   await assert.rejects(f.companion({action:'upload'}),/Identify/);
 });
 test('core 3.3.8 uses esptool 5.2 identification syntax and rechecks before simulated upload',async t=>{

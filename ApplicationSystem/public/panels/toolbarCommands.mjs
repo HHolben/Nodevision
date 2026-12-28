@@ -43,7 +43,12 @@ export function runToolbarItemCallback(item) {
 // === Dynamic callback loader ===
 async function handleToolbarClick(category, key) {
   if(!sessionActionAvailable("toolbar.command"))return;
+  // Loading a shared callback is asynchronous. Do not let a menu click in one
+  // Arduino document insert into another document activated in the meantime.
+  const formOwner = category.toLowerCase() === 'insert' && key.startsWith('insertForm') && window.NodevisionState?.currentMode === 'IoTFirmwareEditing'
+    ? window.NodevisionIoTContext : null;
   const callback = await loadCallback(category.toLowerCase(), key);
+  if (formOwner && (window.NodevisionIoTContext !== formOwner || !formOwner.isActive?.())) return;
   if(sessionActionAvailable("toolbar.command"))callback();
 }
 

@@ -89,6 +89,21 @@ export function createArduinoToolchain(ctx, options = {}) {
     ];
     const seen=new Set();return choices.filter(c=>{c.data=path.resolve(c.data);c.id=createHash('sha256').update(c.data).digest('hex').slice(0,16);if(seen.has(c.data))return false;seen.add(c.data);return c.data===path.resolve(config.data) || existsSync(path.join(c.data,'packages'));});
   }
+  async function serialConfig(environmentId) {
+    const available=await candidates();
+    const preferred=environmentId ? available.find(item=>item.id===environmentId) : null;
+    const selected=preferred || (baseEnv.NODEVISION_ARDUINO_DATA_DIR || baseEnv.ARDUINO_DIRECTORIES_DATA ? available[0] : available.find(item=>item.label==='Arduino CLI user installation') || available[0]);
+    if(!selected)throw Error('The selected Arduino installation is unavailable. Select it again in Board Manager.');
+    return {...selected,env:envFor(selected)};
+  }
+  async function serialConfigs(environmentId) {
+    const available=await candidates(), selected=await serialConfig(environmentId);
+    const user=available.find(item=>item.label==='Arduino CLI user installation' && item.id!==selected.id);
+    const fallback=user?{...user,env:envFor(user)}:null;
+    const hasMonitor=item=>existsSync(path.join(item.data,'packages','builtin','tools','serial-monitor'));
+    if(fallback && !hasMonitor(selected) && hasMonitor(fallback))return [fallback,selected];
+    return [selected,...(fallback?[fallback]:[])];
+  }
   async function inventory() {
     const version=(await command(['version'])).trim(), environments=[], boards=[], cores=[];
     for(const candidate of await candidates()) {
@@ -177,5 +192,5 @@ export function createArduinoToolchain(ctx, options = {}) {
     for (const job of jobs.values()) if(job.status==='running' && job.child) {try {cancel(job.id,job.owner);} catch { /* Already stopped. */ }}
     await Promise.all([...jobs.values()].map(async job=>{if(job.done) await new Promise(resolve=>{const timer=setTimeout(resolve,5000);timer.unref?.();job.done.finally(()=>{clearTimeout(timer);resolve();});});await disposeJob(job);}));
   }
-  return Object.freeze({ inventory, compile, cancel, job:(id,owner)=>snapshot(getJob(id,owner)), completedJob, dispose, config });
+  return Object.freeze({ inventory, compile, cancel, job:(id,owner)=>snapshot(getJob(id,owner)), completedJob, dispose, config, serialConfig, serialConfigs });
 }

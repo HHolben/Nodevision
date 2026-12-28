@@ -29,9 +29,65 @@ test('keeps opaque calls in order, including repeated calls and comments', () =>
 test('refuses unsafe conditional, duplicate and incomplete structures', () => {
   for (const source of ['#if X\nvoid setup() {}\n#endif', 'void setup(){} void setup(){}', 'void setup() { delay(100);']) assert.ok(recognizeArduinoProcedures(source).errors.length);
 });
+test('recovers complete entry points and a safe statement prefix without changing incomplete source', () => {
+  const source='void setup() { Serial.begin(115200); }\nvoid loop() { delay(10); if (true) { delay(20);';
+  const p=recognizeArduinoProcedures(source);
+  assert.deepEqual(p.functions.setup.statements.map(n=>n.type),['serialBegin']);
+  assert.deepEqual(p.functions.loop.statements.map(n=>n.type),['delay','diagnostic']);
+  const diagnostic=p.functions.loop.statements[1];
+  assert.equal(source.slice(diagnostic.start,diagnostic.end),'if (true) { delay(20);');
+  assert.equal(p.diagnostics[0].start,diagnostic.start);
+  assert.match(p.errors.join(' '),/Incomplete loop/);
+  const repaired=recognizeArduinoProcedures(source+' } }');
+  assert.deepEqual(repaired.errors,[]);
+  assert.deepEqual(repaired.functions.loop.statements.map(n=>n.type),['delay','if']);
+});
+test('recovers a later entry point after an incomplete function and keeps invalid source unvalidated', () => {
+  const source='void loop() { delay(10);\nvoid setup() { pinMode(5, OUTPUT); }';
+  const p=recognizeArduinoProcedures(source);
+  assert.equal(p.functions.loop.incomplete,true);
+  assert.deepEqual(p.functions.loop.statements.map(n=>n.type),['delay','diagnostic']);
+  assert.deepEqual(p.functions.setup.statements.map(n=>n.type),['pinMode']);
+  assert.ok(p.errors.length);
+});
+test('projects complete helper functions independently and recovers entry points after an incomplete helper',()=>{
+  const source='bool flag = true;\nString page(){ if (flag) { if (flag) { delay(1); } } return "ok"; }\nvoid setup(){delay(2);}\nvoid loop(){delay(3);}';
+  const program=recognizeArduinoProcedures(source);assert.deepEqual(program.errors,[]);
+  assert.equal(program.helpers[0].name,'page');assert.equal(program.helpers[0].statements[0].expression.type,'sourceVariable');
+  assert.equal(program.helpers[0].statements[0].body[0].type,'if');assert.equal(program.functions.setup.statements[0].type,'delay');
+  const broken='String page(){ delay(1);\nvoid setup(){delay(2);}\nvoid loop(){}';
+  const partial=recognizeArduinoProcedures(broken);assert.match(partial.errors.join(' '),/Incomplete page/);assert.equal(partial.functions.setup.statements[0].type,'delay');
+  const shadowed=recognizeArduinoProcedures('bool flag; String page(bool flag){if (flag) {delay(1);} return "x";} void setup(){} void loop(){}');
+  assert.equal(shadowed.helpers[0].statements[0].type,'opaque');
+});
+test('projects safe handwritten String appends and literal joins as source-only helper statements',()=>{
+  const source='String label = "caption"; String page(){ String result = "<h1>"; result += "Value: " + label + "</h1>"; return result; } void setup(){} void loop(){}';
+  const helper=recognizeArduinoProcedures(source).helpers[0];
+  assert.deepEqual(helper.statements.map(node=>node.type),['declaration','textAppend','opaque']);
+  const parts=helper.statements[1].parts;assert.deepEqual(parts.map(({type,value,name})=>({type,...(value!==undefined?{value}:{name})})),[{type:'text',value:'Value: '},{type:'sourceText',name:'label'},{type:'text',value:'</h1>'}]);
+  assert.equal(source.slice(parts[0].range.start,parts[0].range.end),'"Value: "');
+});
+test('retains a diagnostic range when a balanced body contains an incomplete statement', () => {
+  const source='void setup() { delay(5); if (true) delay(10); }\nvoid loop() { delay(1); }';
+  const p=recognizeArduinoProcedures(source);
+  assert.deepEqual(p.functions.setup.statements.map(n=>n.type),['delay','diagnostic']);
+  assert.equal(source.slice(p.diagnostics[0].start,p.diagnostics[0].end).trim(),'if (true) delay(10);');
+  assert.equal(p.functions.loop.statements[0].type,'delay');
+});
 test('strings containing C++ syntax remain single opaque or recognized tokens', () => {
   const source='void setup() { Serial.print("{x; } // "); } void loop() { delay(1); }';
   const p=recognizeArduinoProcedures(source); assert.equal(p.functions.setup.statements[0].type,'serialPrint'); assert.equal(p.functions.loop.statements[0].type,'delay');
+});
+test('character literals retain C++ escaping through recognition, editing and simulation',async()=>{
+  const {createProceduralMachine}=await import('./IoTLogic.mjs');
+  const {editProceduralField}=await import('./ArduinoProceduralBlockly.mjs');
+  const source=String.raw`void setup(){Serial.print('\n'); Serial.print('\''); Serial.print('\\');} void loop(){}`;
+  const program=recognizeArduinoProcedures(source),nodes=program.functions.setup.statements;
+  assert.deepEqual(nodes.map(node=>node.type),['serialPrint','serialPrint','serialPrint']);
+  const machine=createProceduralMachine(program);machine.advance(0);assert.equal(machine.snapshot().serial,"\n'\\");
+  const parent={data:JSON.stringify({procedure:nodes[0]})},arg=nodes[0].args[0];
+  const child={data:JSON.stringify({procedureArgument:{...arg,kind:'char'}}),getParent:()=>parent,getFieldValue:()=>"'"};
+  assert.equal(editProceduralField(source,child,{}),source.slice(0,arg.start)+String.raw`'\''`+source.slice(arg.end));
 });
 
 test('bounded cooperative simulation follows the Blink timing and Wi-Fi serial sequence', async () => {
@@ -157,6 +213,15 @@ test('nested Boolean conditions and if/else share source and simulator semantics
   assert.equal(program.functions.setup.statements[0].body[0].type,'if');
   const machine=createProceduralMachine(program); machine.advance(0); assert.equal(machine.snapshot().gpio[5],true);
 });
+test('else-if chains remain nested, source-backed branches with correct simulation order', async () => {
+  const {createProceduralMachine}=await import('./IoTLogic.mjs');
+  const source='void setup(){if (false) { Serial.print("a"); } else if (true) { Serial.print("b"); } else { Serial.print("c"); }} void loop(){}';
+  const program=recognizeArduinoProcedures(source);assert.deepEqual(program.errors,[]);
+  const first=program.functions.setup.statements[0], second=first.elseBody[0];
+  assert.equal(first.elseIf,true);assert.equal(second.type,'if');assert.equal(second.elseBody[0].type,'serialPrint');
+  assert.equal(source.slice(first.elseOpen,first.elseClose),second.raw);
+  const machine=createProceduralMachine(program);machine.advance(0);assert.equal(machine.snapshot().serial,'b');
+});
 
 test('repeat, break and continue execute cooperatively with nested conditions', async () => {
   const { createProceduralMachine }=await import('./IoTLogic.mjs');
@@ -164,6 +229,18 @@ test('repeat, break and continue execute cooperatively with nested conditions', 
   const program=recognizeArduinoProcedures(source); assert.deepEqual(program.errors,[]);
   assert.equal(program.functions.setup.statements[0].type,'repeat');
   const machine=createProceduralMachine(program); machine.advance(0); assert.equal(machine.snapshot().serial,'xxxz');
+});
+test('unsigned compound assignments preserve operators and simulated wraparound',async()=>{
+  const {createProceduralMachine}=await import('./IoTLogic.mjs');
+  const {writeProcedureValues}=await import('./ArduinoProceduralBlockly.mjs');
+  const variables=[{id:'counter',name:'counter',type:'uint32'}],source='void setup(){counter += 2; counter *= 3;} void loop(){}';
+  const program=recognizeArduinoProcedures(source,{variables});assert.deepEqual(program.errors,[]);
+  assert.deepEqual(program.functions.setup.statements.map(node=>node.type),['compoundAssignment','compoundAssignment']);
+  let value=0xffffffff;const machine=createProceduralMachine(program,()=>{},{getVariable:()=>value,setVariable:(_id,next)=>{value=next;}});machine.advance(0);assert.equal(value,3);
+  const node=program.functions.setup.statements[0],number={type:'math_number',getFieldValue:()=>3,data:''};
+  const block={data:JSON.stringify({procedure:node}),workspace:{nvModelProvider:()=>({variables})},getInputTargetBlock:()=>number,getFieldValue:name=>name==='REF'?'counter':'-'};
+  assert.equal(writeProcedureValues(source,{getAllBlocks:()=>[block]}),'void setup(){counter -= 3; counter *= 3;} void loop(){}');
+  assert.equal(analyzeArduinoProceduralReferences(source,{variables,blocks:[],widgets:[]}).assignments[0],'counter');
 });
 
 test('repeat blocks generate recognizable source and reject break outside loops', async () => {

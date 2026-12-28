@@ -45,9 +45,10 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
   sim.append(button('Run simulation', start), button('Pause simulation', () => runtime?.pause()), button('Step instruction', step), button('Stop simulation', () => runtime?.stop()), button('Reset simulation', () => runtime?.reset()), state, values, pinStates, serial);
   controls.append(sim);
   const status = make('div'); status.setAttribute('role', 'status');
+  const diagnosticLinks = make('div'); diagnosticLinks.setAttribute('aria-label','Source diagnostics');
   const viewport = make('div'); viewport.setAttribute('aria-label', 'Blockly workspace');
   viewport.style.cssText = 'position:relative;flex:1 1 auto;min-height:280px;width:100%';
-  root.append(controls, status, viewport); host.append(root);
+  root.append(controls, status, diagnosticLinks, viewport); host.append(root);
   let runtime = null, runtimeModel = null, disposed = false, workspace = null, Blockly = null, writing = false, renderedGraph = '', renderedChoices = '', renderedProcedure = '', timer = null;
   let pendingEvent = null, refreshAfterDrag = false, dragBaseSource = null, selectedBlockId = null, workspaceRevision=0, updateToolbox=()=>{};
   const model = () => {const loaded=readIoTDocument(source.value).model;return loaded.version===4?loaded:upgradeIoTDocument(loaded);};
@@ -67,7 +68,7 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
   }
   function step() {
     try {
-      if (!runtime) { beforeStart(); runtimeModel=structuredClone(model()); runtime=createIoTSimulator(runtimeModel,renderSimulation,{procedures:recognizeArduinoProcedures(source.value,{variables:runtimeModel.variables})}); }
+      if (!runtime) { beforeStart(); runtimeModel=structuredClone(model()); const issues=additionalDiagnostics(runtimeModel); if(issues.length)throw Error(issues.join(' '));const procedures=recognizeArduinoProcedures(source.value,{variables:runtimeModel.variables});if(procedures.errors.length)throw Error(procedures.errors.join(' '));runtime=createIoTSimulator(runtimeModel,renderSimulation,{procedures}); }
       runtime.step(); return true;
     } catch (error) { state.textContent=`Cannot step: ${error.message}`; return false; }
   }
@@ -131,7 +132,7 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
         catch (error) { workspace.clear(); status.textContent = `${error.message} Original graph preserved; edit it in source or recover with the previous version.`; return; }
       }
       const proceduralSignature = JSON.stringify(procedures);
-      if (!procedures.errors.length && proceduralSignature !== renderedProcedure) {
+      if (proceduralSignature !== renderedProcedure) {
         try { loadProceduresIntoBlockly(Blockly, workspace, source.value,procedurePositions); renderedProcedure = proceduralSignature; }
         catch (error) { status.textContent = `Arduino source projection: ${error.message}`; return; }
       }
@@ -158,7 +159,14 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
       }
     }
     const issues = [problem, ...procedures.errors, ...issuesFor(current), ...additionalDiagnostics(current)].filter(Boolean);
-    status.textContent = issues.length ? issues.join(' ') : 'Logic is ready to simulate.';
+    const sourceOnly=nodes=>nodes.some(node=>['opaque','declaration','diagnostic'].includes(node.type) || sourceOnly(node.body || []) || sourceOnly(node.elseBody || []));
+    const partial=Object.values(procedures.functions).some(fn=>sourceOnly(fn.statements)) || Boolean(procedures.helpers?.length);
+    status.textContent = issues.length ? `${issues.join(' ')}${procedures.errors.length?' Arduino source is not validated; correct errors before graphical edits or simulation.':''}` : partial ? 'Some C++ is source only; this is a partial representation, not C++ validation.' : 'Logic is ready to simulate. C++ compilation is required for validation.';
+    diagnosticLinks.replaceChildren();
+    for (const diagnostic of procedures.diagnostics) {
+      const line=source.value.slice(0,diagnostic.start).split('\n').length;
+      diagnosticLinks.append(button(`${diagnostic.message} Go to line ${line}`,()=>revealSource(diagnostic.start,diagnostic.end)));
+    }
   }
   loadBlockly().then(library => {
     if (disposed) return;
@@ -166,11 +174,12 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
     const toolbox={ kind:'categoryToolbox', contents:[
         { kind:'category', name:'Program', colour:'170', contents:[{ kind:'label', text:'Setup and Loop are on the workspace.' }] },
         { kind:'category', name:'Events', colour:'35', contents:[{ kind:'block', type:'nv_button_clicked' }, { kind:'block', type:'nv_variable_changed' }] },
-        { kind:'category', name:'Variables', colour:'280', contents:[{ kind:'block', type:'nv_toggle_boolean' }, { kind:'block', type:'nv_set_variable' }, { kind:'block', type:'nv_read_variable' },{kind:'block',type:'nv_proc_toggle_boolean'},{kind:'block',type:'nv_proc_get_boolean'},{kind:'block',type:'nv_proc_get_uint32'},{kind:'block',type:'nv_proc_set_boolean',inputs:{VALUE:{shadow:{type:'logic_boolean',fields:{BOOL:'FALSE'}}}}},{kind:'block',type:'nv_proc_set_uint32',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:0}}}}}] },
+        { kind:'category', name:'Variables', colour:'280', contents:[{ kind:'block', type:'nv_toggle_boolean' }, { kind:'block', type:'nv_set_variable' }, { kind:'block', type:'nv_read_variable' },{kind:'block',type:'nv_proc_toggle_boolean'},{kind:'block',type:'nv_proc_get_boolean'},{kind:'block',type:'nv_proc_get_uint32'},{kind:'block',type:'nv_proc_set_boolean',inputs:{VALUE:{shadow:{type:'logic_boolean',fields:{BOOL:'FALSE'}}}}},{kind:'block',type:'nv_proc_set_uint32',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:0}}}}},{kind:'block',type:'nv_proc_compound',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:1}}}}}] },
         { kind:'category', name:'GPIO', colour:'210', contents:[{ kind:'block', type:'nv_digital_write' }, { kind:'block', type:'nv_proc_pin_mode', inputs:{ PIN:{ shadow:{ type:'math_number', fields:{ NUM:5 } } } } }, { kind:'block', type:'nv_proc_digital_write', inputs:{ PIN:{ shadow:{ type:'math_number', fields:{ NUM:5 } } }, VALUE:{ shadow:{ type:'logic_boolean', fields:{ BOOL:'TRUE' } } } } }] },
         { kind:'category', name:'Timing', colour:'60', contents:[{ kind:'block',type:'nv_proc_millis' },{ kind:'block',type:'nv_proc_micros' },{ kind:'block', type:'nv_proc_delay', inputs:{ TIME:{ shadow:{ type:'math_number', fields:{ NUM:500 } } } } }, { kind:'block', type:'nv_proc_delay_us', inputs:{ TIME:{ shadow:{ type:'math_number', fields:{ NUM:500 } } } } }] },
         { kind:'category', name:'Control', colour:'120', contents:[...['nv_proc_while','nv_proc_if','nv_proc_if_else'].map(type=>({ kind:'block',type,inputs:{ CONDITION:{ shadow:{ type:'logic_boolean',fields:{ BOOL:'FALSE' } } } } })),{kind:'block',type:'nv_proc_repeat',inputs:{COUNT:{shadow:{type:'math_number',fields:{NUM:10}}}}},{kind:'block',type:'nv_proc_break'},{kind:'block',type:'nv_proc_continue'}] },
-        { kind:'category', name:'Values', colour:'230', contents:[{ kind:'block', type:'math_number' }, { kind:'block', type:'logic_boolean' }, { kind:'block', type:'text' }, { kind:'block',type:'logic_compare' }, { kind:'block',type:'logic_operation' }, { kind:'block',type:'logic_negate' }] },
+        { kind:'category', name:'Values', colour:'230', contents:[{ kind:'block', type:'math_number' }, { kind:'block', type:'logic_boolean' }, { kind:'block',type:'logic_compare' }, { kind:'block',type:'logic_operation' }, { kind:'block',type:'logic_negate' }] },
+        { kind:'category', name:'Text', colour:'160', contents:[{kind:'block',type:'text'},{kind:'block',type:'nv_proc_char'},{kind:'label',text:'Append and join structure is shown in helper functions.'}] },
         { kind:'category', name:'Mathematics', colour:'230', contents:[{kind:'block',type:'math_number'},{kind:'block',type:'math_arithmetic'},{kind:'block',type:'math_modulo'}] },
         { kind:'category', name:'Serial', colour:'20', contents:[{ kind:'block', type:'nv_proc_serial_begin',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:9600}}}} }, { kind:'block', type:'nv_proc_serial_print',inputs:{VALUE:{shadow:{type:'text',fields:{TEXT:''}}}} }, { kind:'block', type:'nv_proc_serial_println',inputs:{VALUE:{shadow:{type:'text',fields:{TEXT:''}}}} }] },
         { kind:'category', name:'Wi-Fi', colour:'300', contents:[{ kind:'block', type:'nv_wifi_status' },{ kind:'block',type:'nv_wifi_constant' },{ kind:'block', type:'nv_proc_wifi_begin', inputs:{ SSID:{ shadow:{ type:'text', fields:{ TEXT:'' } } }, PASSWORD:{ shadow:{ type:'text', fields:{ TEXT:'' } } }, CHANNEL:{ shadow:{ type:'math_number', fields:{ NUM:1 } } } } }] },
@@ -292,6 +301,7 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
           renderedGraph = current.version===4 && previous.version!==4?'':JSON.stringify(current.version===4?[next.entryPoints,next.workspace]:[next.blocks, next.connections]);
         } catch (error) {
           failure = error.message;
+          if(isProceduralBlock(workspace.getBlockById(event.blockId)))renderedProcedure='';
           if (current?.version!==4 && graphChanged && !crossTransfer && next) {
             // A separate, incomplete source block must not prevent event edits.
             try { apply(target => { target.blocks=next.blocks; target.connections=next.connections; }); renderedGraph=JSON.stringify([next.blocks,next.connections]); }

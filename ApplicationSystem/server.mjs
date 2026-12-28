@@ -66,6 +66,8 @@ export default async function createApp(runtimeConfig = {}) {
   ctx.host = runtimeConfig.host;
   ctx.port = runtimeConfig.port;
   ctx.actualPort = runtimeConfig.actualPort;
+  // Programmatic service injection supports isolated application integration tests.
+  if(runtimeConfig.arduinoServices)ctx.arduinoServices=runtimeConfig.arduinoServices;
   ensureServerDirectories(ctx);
 
   let deviceIdentity;

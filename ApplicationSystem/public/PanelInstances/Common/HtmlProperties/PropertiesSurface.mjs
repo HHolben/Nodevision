@@ -27,8 +27,8 @@ export function createPropertiesSurface(host) {
   const undoNote = make('p', 'After an inline Properties edit, native undo is paused for this document. Properties Undo is available only before another document edit. Save and reopen to resume native history.');
   host.append(actions, status, explanation, sources, undoNote);
   return { identity, effective, authored, sources, status, property, destination, value, picker, buttons,
-    setMode(isolated) {
-      setProperties(isolated ? ['title', 'aria-label', 'alt', 'src', 'srcset', 'width', 'height', 'font-weight', 'text-align'] : ['color', 'margin-left']);
+    setMode(isolated, options = null) {
+      setProperties(isolated ? (options || ['title', 'aria-label', 'alt', 'src', 'srcset', 'width', 'height', 'font-weight', 'text-align']) : ['color', 'margin-left']);
       picker.element.hidden = explanation.hidden = undoNote.hidden = isolated;
       value.setAttribute('aria-label', isolated ? 'Canonical attribute value' : 'Authored CSS value');
     },

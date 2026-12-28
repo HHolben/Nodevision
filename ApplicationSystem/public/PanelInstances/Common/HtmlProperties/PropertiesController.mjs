@@ -70,7 +70,7 @@ export function mountHtmlProperties(host) {
     unsubscribe?.(); unsubscribe = null;
     try { cancel(); } catch (error) { message(error.message); }
     context = owner; element = owner?.selection.getElement() || null; last = null;
-    ui.setMode(Boolean(owner?.isolatedProperties));
+    ui.setMode(Boolean(owner?.isolatedProperties), owner?.propertyNames);
     unsubscribe = owner?.selection.subscribe(selectionChanged); void refresh();
   }
   const offOwner = subscribeHtmlPropertiesContext(bind);
@@ -95,7 +95,8 @@ export function mountHtmlProperties(host) {
         }
         if (name !== 'apply' || !element || !frameEditable) throw new Error('This isolated property operation is unavailable.');
         const property = ui.property.value || 'title';
-        if (['font-weight', 'text-align'].includes(property)) owner.setStyle(element, property, ui.value.value.trim().toLowerCase());
+        if (property === 'label' && owner.setLabel) owner.setLabel(element, ui.value.value);
+        else if ((owner.styleProperties || ['font-weight', 'text-align']).includes(property)) owner.setStyle(element, property, ui.value.value.trim().toLowerCase());
         else if (['src', 'srcset'].includes(property) && owner.setImageAttribute) await owner.setImageAttribute(element, property, ui.value.value || null);
         else owner.setAttribute(element, property, ui.value.value || null);
         await refresh();

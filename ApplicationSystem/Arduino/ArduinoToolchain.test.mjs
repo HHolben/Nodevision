@@ -69,3 +69,13 @@ test('allows successful compilation for an ESP32 core without a physical upload 
   const job=await service.compile({owner:'alice',source:'void setup(){}\nvoid loop(){}',fqbn:'esp32:esp32:esp32'});assert.equal(job.board.uploadSupported,false);
   child.emit('close',0);for(let i=0;i<100&&service.job(job.id,'alice').status==='running';i++)await new Promise(resolve=>setTimeout(resolve,5));assert.equal(service.job(job.id,'alice').status,'completed');
 });
+
+test('serial monitoring prefers a discovered user installation when the selected cache has no built-in monitor',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'nv-serial-config-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const user=path.join(root,'.arduino15'),cache=path.join(root,'node_modules/.cache/nv-arduino/data');
+  await fs.mkdir(path.join(user,'packages/builtin/tools/serial-monitor/0.15.0'),{recursive:true});await fs.mkdir(path.join(cache,'packages'),{recursive:true});
+  const fake=fakeCli(),ctx={runtimeRoot:root,applicationSystemRoot:root,userDataDir:path.join(root,'UserData')};
+  const service=createArduinoToolchain(ctx,{environment:{HOME:root,ARDUINO_CLI:'test-cli'},...fake});t.after(()=>service.dispose());
+  const inv=await service.inventory(),cached=inv.environments.find(item=>item.label==='Nodevision development cache');const configs=await service.serialConfigs(cached.id);
+  assert.equal(configs[0].data,user);assert.equal(configs[1].data,cache);assert.equal(configs[0].env.ARDUINO_DIRECTORIES_DATA,user);
+});

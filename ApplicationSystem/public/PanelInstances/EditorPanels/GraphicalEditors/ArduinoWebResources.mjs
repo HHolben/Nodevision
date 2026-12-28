@@ -1,7 +1,9 @@
+import { replaceLiteralRange } from './ArduinoLiteralMapping.mjs';
 // Conservative, non-executing C++ lexical analysis for static WebServer resources.
 // This is deliberately a subset, not a C++ compiler: uncertain constructs are never rewritten.
 function lex(source) {
-  const tokens = [], warnings = [], comments = [], directives = [];
+  const tokens = [], warnings = [], warningRanges = [], comments = [], directives = [];
+  const warn=(message,start,end)=>{warnings.push(message);warningRanges.push({message,start,end});};
   let i = 0, conditional = false;
   while (i < source.length) {
     const start = i, c = source[i];
@@ -14,11 +16,11 @@ function lex(source) {
       i = end; continue;
     }
     if (source.startsWith('//', i)) { i = source.indexOf('\n', i); if (i < 0) i = source.length; continue; }
-    if (source.startsWith('/*', i)) { const end = source.indexOf('*/', i + 2); if (end < 0) { warnings.push('Unterminated comment.'); comments.push(source.slice(i)); break; } i = end + 2; comments.push(source.slice(start, i)); continue; }
+    if (source.startsWith('/*', i)) { const end = source.indexOf('*/', i + 2); if (end < 0) { warn('Unterminated comment.',start,source.length); comments.push(source.slice(i)); break; } i = end + 2; comments.push(source.slice(start, i)); continue; }
     const raw = source.slice(i).match(/^(?:u8|u|U|L)?R"([^\s()\\]{0,16})\(/);
     if (raw) {
       const close = ')' + raw[1] + '"', body = i + raw[0].length, end = source.indexOf(close, body);
-      if (end < 0) { warnings.push('Unterminated raw string.'); break; }
+      if (end < 0) { warn('Unterminated raw string.',start,source.length); break; }
       i = end + close.length; tokens.push({ type:'string', start, end:i, value:source.slice(body, end), raw:true, delimiter:raw[1], supported:raw[0].startsWith('R"') }); continue;
     }
     const prefix = source.slice(i).match(/^(?:u8|u|U|L)?["']/);
@@ -37,15 +39,15 @@ function lex(source) {
         else if (esc === 'x') { let digits = ''; while (/[0-9a-fA-F]/.test(source[i] || '')) digits += source[i++]; const n = parseInt(digits, 16); if (!digits || n > 127 || n === 0) supported = false; value += String.fromCharCode(n || 0); }
         else supported = false;
       }
-      if (!closed) warnings.push('Unterminated string or character literal.');
+      if (!closed) warn('Unterminated string or character literal.',start,i);
       tokens.push({ type:quote === '"' ? 'string' : 'character', start, end:i, value, raw:false, supported:closed && supported }); continue;
     }
     const identifier = source.slice(i).match(/^[A-Za-z_][A-Za-z_0-9]*/);
     if (identifier) { i += identifier[0].length; tokens.push({ type:'id', value:identifier[0], start, end:i }); continue; }
     i++; tokens.push({ type:'punct', value:c, start, end:i });
   }
-  if (/\\\r?\n/.test(source)) warnings.push('C++ line splicing is not analyzed; resource editing is disabled.');
-  return { tokens, warnings, conditional, comments, directives };
+  const splice=/\\\r?\n/.exec(source);if(splice)warn('C++ line splicing is not analyzed; resource editing is disabled.',splice.index,splice.index+splice[0].length);
+  return { tokens, warnings, warningRanges, conditional, comments, directives };
 }
 // Shared non-executing tokenization for source-backed Arduino projections.
 export const lexArduinoSource = lex;
@@ -184,6 +186,26 @@ export function writeArduinoWebpage(source, name, html) {
     const token = page.literals[i]; result = result.slice(0, token.start) + (i ? '""' : replacement) + result.slice(token.end);
   }
   return result;
+}
+
+// A mapped edit must fit entirely within one literal. This keeps adjacent
+// literals, comments, escapes and surrounding firmware byte-for-byte intact.
+export function replaceStaticArduinoRange(source, name, start, end, previous, next, anchor = '') {
+  const matches = recognizeArduinoWebpages(source).resources.filter(item => item.name === name);
+  const page = matches.length === 1 ? matches[0] : null;
+  if (!page?.editable) throw Error('The resource is missing, ambiguous or unsafe to edit.');
+  if (typeof next !== 'string' || next.length > 10000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(next)) throw Error('The replacement contains unsupported characters or is too long.');
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || page.html.slice(start, end) !== previous) throw Error('The webpage changed; select the source element again.');
+  if (start === end && (!anchor || !page.html.startsWith(anchor, start))) throw Error('The insertion point changed; select the page again.');
+  let offset = 0;
+  for (const token of page.literals) {
+    const limit = offset + token.value.length;
+    if (start >= offset && end <= limit && (start !== end || start < limit)) {
+      return replaceLiteralRange(source, { ...token, text:token.value, rawString:token.raw, raw:source.slice(token.start, token.end) }, start-offset, end-offset, next);
+    }
+    offset = limit;
+  }
+  throw Error('The selected HTML crosses string literals and cannot be edited safely.');
 }
 
 // Insert a static page only when the surrounding Arduino integration can be

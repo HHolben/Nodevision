@@ -22,7 +22,7 @@ function runProcess(command,args,{signal,onData=()=>{},spawnProcess=spawn,timeou
     child.once('close',code=>{if(finished)return;finished=true;clearTimeout(timer);clearTimeout(killTimer);signal?.removeEventListener('abort',abort);if(signal?.aborted)return reject(Error('Operation cancelled.'));if(code!==0)return reject(Error(output || `Tool exited with code ${code}.`));resolve(output);});
   });
 }
-export function createArduinoUploadReviews({ toolchain, listPorts, disconnectSerial, startOrigin=startUsbIdentificationOrigin, processRunner=runProcess, clock=Date.now, portLocks=new Set() }={}) {
+export function createArduinoUploadReviews({ toolchain, listPorts, disconnectSerial, onUploadResult=()=>{}, startOrigin=startUsbIdentificationOrigin, processRunner=runProcess, clock=Date.now, portLocks=new Set() }={}) {
   if (!toolchain || typeof listPorts!=='function' || typeof disconnectSerial!=='function') throw TypeError('Upload review dependencies are required.');
   const reviews=new Map(), busyPorts=portLocks;
   function lookup(id,credential){const item=reviews.get(id);if(!item || item.credential!==credential || item.closed)throw Error('Upload review unavailable.');return item;}
@@ -82,8 +82,8 @@ export function createArduinoUploadReviews({ toolchain, listPorts, disconnectSer
             await validate(item);
             const config=item.job.config || toolchain.config;
             await processRunner(config.cli,['upload','--fqbn',item.job.board.fqbn,'--board-options',`UploadSpeed=${item.job.uploadSpeed || 115200}`,'--port',item.device.port,'--build-path',item.job.build,item.job.sketch],{signal:item.controller.signal,onData:text=>{item.output=text;},env:{...process.env,ARDUINO_DIRECTORIES_DATA:config.data,ARDUINO_DIRECTORIES_DOWNLOADS:config.downloads,ARDUINO_DIRECTORIES_USER:config.user}});
-          });item.state='completed';return {ok:true,output:item.output};}
-          catch(error){item.state=item.controller.signal.aborted?'cancelled':'failed';return {ok:false,error:String(error.message || 'Upload failed.').slice(0,500),output:item.output};}
+          });item.state='completed';onUploadResult(item.device.port,'completed');return {ok:true,output:item.output};}
+          catch(error){item.state=item.controller.signal.aborted?'cancelled':'failed';onUploadResult(item.device.port,item.state);return {ok:false,error:String(error.message || 'Upload failed.').slice(0,500),output:item.output};}
         }
         throw Error('Review action unavailable.');
       };

@@ -27,7 +27,7 @@ export async function startUsbIdentificationOrigin({ companion, lifetimeMs = 120
       if (!opened || req.method !== 'POST' || req.headers.origin !== origin || site !== 'same-origin' || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) return res.writeHead(403).end();
       let size = 0, body = ''; req.setEncoding('utf8');
       req.on('data', chunk => { size += Buffer.byteLength(chunk); if (size > (purpose === 'arduino-serial' ? 4096 : 1024)) req.destroy(); else body += chunk; });
-      req.on('end', async () => { try { const request = JSON.parse(body); const result = await companion(request); if (!res.destroyed) res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result)); } catch { if (!res.destroyed) res.writeHead(409).end(); } }); return;
+      req.on('end', async () => { try { const request = JSON.parse(body); const result = await companion(request); if (!res.destroyed) res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result)); } catch (error) { if (!res.destroyed) {if(purpose==='arduino-serial')res.writeHead(409,{'Content-Type':'application/json'}).end(JSON.stringify({error:error?.publicSerialMessage || 'The serial operation failed. Retry or return to Nodevision.',code:error?.publicSerialMessage ? error.code : 'SERIAL_ERROR'}));else res.writeHead(409).end();} } }); return;
     }
     const name = req.url === base ? 'index.html' : req.url?.startsWith(base) ? req.url.slice(base.length) : '', asset = assets.get(name);
     if (!['GET', 'HEAD'].includes(req.method) || !asset || name === 'index.html' && req.url !== base) return res.writeHead(404).end();

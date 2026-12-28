@@ -12,18 +12,24 @@ const specs={
   delay:{ type:'nv_proc_delay', args:['TIME'] }, delayMicroseconds:{ type:'nv_proc_delay_us', args:['TIME'] },
   serialBegin:{ type:'nv_proc_serial_begin', args:['VALUE'] }, serialPrint:{ type:'nv_proc_serial_print', args:['VALUE'] },
   serialPrintln:{ type:'nv_proc_serial_println', args:['VALUE'] }, wifiBegin:{ type:'nv_proc_wifi_begin', args:['SSID','PASSWORD','CHANNEL'] },
-  while:{ type:'nv_proc_while', args:[] }, if:{ type:'nv_proc_if', args:[] }, setVariable:{type:'nv_proc_set_boolean',args:[]}, repeat:{type:'nv_proc_repeat',args:['COUNT']}, break:{type:'nv_proc_break',args:[]}, continue:{type:'nv_proc_continue',args:[]}, webBegin:{type:'nv_proc_web_begin',args:[]}, webHandle:{type:'nv_proc_web_handle',args:[]}, opaque:{ type:'nv_proc_opaque', args:[] },
+  while:{ type:'nv_proc_while', args:[] }, if:{ type:'nv_proc_if', args:[] }, setVariable:{type:'nv_proc_set_boolean',args:[]}, compoundAssignment:{type:'nv_proc_compound',args:[]}, repeat:{type:'nv_proc_repeat',args:['COUNT']}, break:{type:'nv_proc_break',args:[]}, continue:{type:'nv_proc_continue',args:[]}, webBegin:{type:'nv_proc_web_begin',args:[]}, webHandle:{type:'nv_proc_web_handle',args:[]}, opaque:{ type:'nv_proc_opaque', args:[] }, declaration:{type:'nv_proc_declaration',args:[]}, textAppend:{type:'nv_proc_source_text_append',args:[]}, diagnostic:{type:'nv_proc_diagnostic',args:[]},
 };
-export const proceduralTypes = new Set(['nv_proc_setup','nv_proc_loop','nv_proc_if_else','nv_proc_get_boolean','nv_proc_get_uint32','nv_proc_set_uint32','nv_proc_toggle_boolean','nv_proc_millis','nv_proc_micros','nv_wifi_status','nv_wifi_constant', ...Object.values(specs).map(s=>s.type), 'math_number','math_arithmetic','math_modulo','logic_boolean','logic_compare','logic_operation','logic_negate','text']);
+export const proceduralTypes = new Set(['nv_proc_setup','nv_proc_loop','nv_proc_function','nv_proc_char','nv_proc_if_else','nv_proc_get_boolean','nv_proc_get_uint32','nv_proc_set_uint32','nv_proc_toggle_boolean','nv_proc_millis','nv_proc_micros','nv_wifi_status','nv_wifi_constant', ...Object.values(specs).map(s=>s.type), 'math_number','math_arithmetic','math_modulo','logic_boolean','logic_compare','logic_operation','logic_negate','text']);
 let registered=false;
 export function registerArduinoProceduralBlocks(Blockly) {
   if (registered) return;
   const def=(type,message0,args0,extra={})=>({ type,message0,args0,colour:210,...extra });
-  const number=name=>({ type:'input_value',name,check:'Number' }), value=name=>({ type:'input_value',name,check:['Number','String'] });
+  const number=name=>({ type:'input_value',name,check:'Number' }), value=name=>({ type:'input_value',name,check:['Number','String','ArduinoChar'] });
   const statement={ previousStatement:'nv_procedure',nextStatement:'nv_procedure' };
   const defs=[
     def('nv_proc_setup','Setup %1',[{type:'input_statement',name:'DO',check:'nv_procedure'}],{colour:170}),
     def('nv_proc_loop','Loop %1',[{type:'input_statement',name:'DO',check:'nv_procedure'}],{colour:170}),
+    def('nv_proc_function','Function %1 (source only) %2',[{type:'field_label_serializable',name:'NAME',text:'function'},{type:'input_statement',name:'DO',check:'nv_procedure'}],{colour:170}),
+    def('nv_proc_source_boolean','Source Boolean %1',[{type:'field_label_serializable',name:'NAME',text:'variable'}],{output:'Boolean',colour:280}),
+    def('nv_proc_source_text','Source text %1',[{type:'field_label_serializable',name:'NAME',text:'variable'}],{output:'String',colour:160}),
+    def('nv_proc_source_text_join','Join text %1 and %2',[{type:'input_value',name:'A',check:'String'},{type:'input_value',name:'B',check:'String'}],{output:'String',colour:160}),
+    def('nv_proc_source_text_append','Append text to %1 %2',[{type:'field_label_serializable',name:'NAME',text:'variable'},{type:'input_value',name:'VALUE',check:'String'}],{...statement,colour:160}),
+    def('nv_proc_char','Character %1',[{type:'field_input',name:'CHAR',text:'x'}],{output:'ArduinoChar',colour:160}),
     def('nv_proc_pin_mode','Set pin %1 mode %2',[number('PIN'),{type:'field_dropdown',name:'MODE',options:[['OUTPUT','OUTPUT'],['INPUT','INPUT'],['INPUT_PULLUP','INPUT_PULLUP']]}],statement),
     def('nv_proc_digital_write','Digital write pin %1 value %2',[number('PIN'),{type:'input_value',name:'VALUE',check:'Boolean'}],{previousStatement:['nv_procedure','nv_event'],nextStatement:'nv_procedure'}),
     def('nv_proc_delay','Delay %1 milliseconds',[number('TIME')],{...statement,colour:60}),
@@ -45,6 +51,8 @@ export function registerArduinoProceduralBlocks(Blockly) {
     def('nv_proc_millis','Milliseconds since start',[],{output:'Number',colour:60}),
     def('nv_proc_micros','Microseconds since start',[],{output:'Number',colour:60}),
     def('nv_proc_opaque','C++ (source only) %1',[{type:'field_label_serializable',name:'CODE',text:'unsupported statement'}],{...statement,colour:0}),
+    def('nv_proc_declaration','Declaration (source only) %1',[{type:'field_label_serializable',name:'CODE',text:'declaration'}],{...statement,colour:280}),
+    def('nv_proc_diagnostic','Incomplete source %1',[{type:'field_label_serializable',name:'CODE',text:'open in source'}],{...statement,colour:0}),
   ];
   (Blockly.common?.defineBlocksWithJsonArray || Blockly.defineBlocksWithJsonArray)(defs);
   function variableDropdown(type) {
@@ -61,18 +69,24 @@ export function registerArduinoProceduralBlocks(Blockly) {
     Blockly.Blocks[`nv_proc_set_${suffix}`]={init() { this.appendDummyInput().appendField('Set').appendField(variableDropdown(type),'REF');this.appendValueInput('VALUE').setCheck(check).appendField('to');this.setPreviousStatement(true,'nv_procedure');this.setNextStatement(true,'nv_procedure');this.setColour(280); }};
   }
   Blockly.Blocks.nv_proc_toggle_boolean={init() { this.appendDummyInput().appendField('Toggle Boolean').appendField(variableDropdown('bool'),'REF');this.setPreviousStatement(true,'nv_procedure');this.setNextStatement(true,'nv_procedure');this.setColour(280); }};
-  Blockly.Blocks.nv_proc_opaque.customContextMenu=function(options) {
+  Blockly.Blocks.nv_proc_compound={init() {this.appendDummyInput().appendField('Update').appendField(variableDropdown('uint32'),'REF').appendField(new Blockly.FieldDropdown([['+=','+'],['-=','-'],['*=','*'],['/=','/'],['%=','%']]),'OP');this.appendValueInput('VALUE').setCheck('Number');this.setPreviousStatement(true,'nv_procedure');this.setNextStatement(true,'nv_procedure');this.setColour(280);}};
+  const sourceContextMenu=function(options) {
     let data; try { data=JSON.parse(this.data || '{}').procedure; } catch { return; }
     if (data) options.push({ text:'Reveal in Source Editor',enabled:true,callback:()=>this.workspace.nvRevealSource?.(data.start,data.end) });
   };
+  Blockly.Blocks.nv_proc_opaque.customContextMenu=sourceContextMenu;
+  Blockly.Blocks.nv_proc_declaration.customContextMenu=sourceContextMenu;
+  Blockly.Blocks.nv_proc_diagnostic.customContextMenu=sourceContextMenu;
+  Blockly.Blocks.nv_proc_function.customContextMenu=sourceContextMenu;
   registered=true;
 }
-const argKind=(node,index)=> node.type==='digitalWrite' && index===1 ? 'boolean' : node.type==='wifiBegin' && index<2 || ['serialPrint','serialPrintln'].includes(node.type) && node.args[index].text.startsWith('"') ? 'string' : 'number';
+const argKind=(node,index)=> node.type==='digitalWrite' && index===1 ? 'boolean' : ['serialPrint','serialPrintln'].includes(node.type) && node.args[index].text.startsWith("'") ? 'char' : node.type==='wifiBegin' && index<2 || ['serialPrint','serialPrintln'].includes(node.type) && node.args[index].text.startsWith('"') ? 'string' : 'number';
 function makeValue(workspace, Blockly, arg, kind, event=false) {
-  const type=kind==='number'?'math_number':kind==='boolean'?'logic_boolean':'text';
+  const type=kind==='number'?'math_number':kind==='boolean'?'logic_boolean':kind==='char'?'nv_proc_char':'text';
   const block=workspace.newBlock(type); block.initSvg?.();
   if (kind==='number') block.setFieldValue(arg.text,'NUM');
   else if (kind==='boolean') block.setFieldValue(arg.text==='HIGH'?'TRUE':'FALSE','BOOL');
+  else if (kind==='char') block.setFieldValue(lexArduinoSource(arg.text).tokens[0].value,'CHAR');
   else { let value; try { value=JSON.parse(arg.text); } catch { value=arg.text.slice(1,-1); } block.setFieldValue(value,'TEXT'); }
   if (!event) block.data=JSON.stringify({ procedureArgument:{...arg,kind} }); return block;
 }
@@ -85,12 +99,13 @@ function restoreVariable(block, id) {
   delete field.nvRestoringValue;
 }
 function loadExpression(workspace, node) {
-  const type={boolean:'logic_boolean',number:'math_number',variable:node.valueType==='Boolean'?'nv_proc_get_boolean':'nv_proc_get_uint32',millis:'nv_proc_millis',micros:'nv_proc_micros',wifiStatus:'nv_wifi_status',wifiConstant:'nv_wifi_constant',not:'logic_negate'}[node.type] || (node.type==='binary' ? (['&&','||'].includes(node.op)?'logic_operation':['+','-','*','/'].includes(node.op)?'math_arithmetic':node.op==='%'?'math_modulo':'logic_compare') : null);
+  const type={boolean:'logic_boolean',number:'math_number',variable:node.valueType==='Boolean'?'nv_proc_get_boolean':'nv_proc_get_uint32',sourceVariable:'nv_proc_source_boolean',millis:'nv_proc_millis',micros:'nv_proc_micros',wifiStatus:'nv_wifi_status',wifiConstant:'nv_wifi_constant',not:'logic_negate'}[node.type] || (node.type==='binary' ? (['&&','||'].includes(node.op)?'logic_operation':['+','-','*','/'].includes(node.op)?'math_arithmetic':node.op==='%'?'math_modulo':'logic_compare') : null);
   if (!type) throw Error('Unsupported condition expression.');
   const block=workspace.newBlock(type); block.initSvg?.();
   if (node.type==='boolean') block.setFieldValue(node.value?'TRUE':'FALSE','BOOL');
   if (node.type==='number') { block.setFieldValue(String(node.value),'NUM'); block.data=JSON.stringify({expressionNumberType:node.numericType}); }
   if (node.type==='variable') restoreVariable(block,node.id);
+  if (node.type==='sourceVariable') block.setFieldValue(node.name,'NAME');
   if (node.type==='wifiConstant') block.setFieldValue(node.value,'STATUS');
   if (node.type==='not') block.getInput('BOOL').connection.connect(loadExpression(workspace,node.operand).outputConnection);
   if (node.type==='binary') {
@@ -100,6 +115,12 @@ function loadExpression(workspace, node) {
   }
   return block;
 }
+function loadSourceText(workspace,parts) {
+  const part=node=>{const block=workspace.newBlock(node.type==='text'?'text':'nv_proc_source_text');block.initSvg?.();block.setFieldValue(node.type==='text'?node.value:node.name,node.type==='text'?'TEXT':'NAME');if(node.range)block.data=JSON.stringify({procedureArgument:node.range});return block;};
+  let result=part(parts[0]);
+  for(const node of parts.slice(1)){const join=workspace.newBlock('nv_proc_source_text_join');join.initSvg?.();join.getInput('A').connection.connect(result.outputConnection);join.getInput('B').connection.connect(part(node).outputConnection);result=join;}
+  return result;
+}
 export function loadArduinoStatementsIntoBlockly(workspace, Blockly, input, nodes, {event=false,sourceMappings=null,root='',prefix=''}={}) {
   let connector=input;
   for (const [index,node] of nodes.entries()) {
@@ -108,11 +129,15 @@ export function loadArduinoStatementsIntoBlockly(workspace, Blockly, input, node
     const block=workspace.newBlock(node.type==='if' && node.elseBody!=null ? 'nv_proc_if_else' : node.type==='setVariable' && node.target.type==='uint32'?'nv_proc_set_uint32':spec.type,event?node.id:undefined); block.initSvg?.();
     block.data=event?JSON.stringify({eventStatement:{id:node.id,provenance:node.provenance}}):JSON.stringify({ procedure:node,...(mapping && mapping.fingerprint===sourceStatementFingerprint(node.raw)?{eventStatement:{id:mapping.id,provenance:mapping.provenance}}:{}) });
     if (node.type==='opaque') block.setFieldValue(node.raw.replace(/\s+/g,' ').slice(0,90),'CODE');
+    if (node.type==='declaration') block.setFieldValue(node.raw.replace(/\s+/g,' ').slice(0,90),'CODE');
+    if (node.type==='textAppend') {block.setFieldValue(node.name,'NAME');block.getInput('VALUE').connection.connect(loadSourceText(workspace,node.parts).outputConnection);}
+    if (node.type==='diagnostic') { block.setFieldValue(node.message,'CODE');block.setMovable(false);block.setDeletable(false); }
     for (let i=0; i<spec.args.length; i++) {
       const value=node.type==='digitalWrite' && i===1 && node.valueExpression ? loadExpression(workspace,node.valueExpression) : makeValue(workspace,Blockly,node.args[i],argKind(node,i),event);
       block.getInput(spec.args[i]).connection.connect(value.outputConnection);
     }
     if (node.type==='setVariable') { restoreVariable(block,node.target.id); block.getInput('VALUE').connection.connect(loadExpression(workspace,node.valueExpression).outputConnection); }
+    if (node.type==='compoundAssignment') {restoreVariable(block,node.target.id);block.setFieldValue(node.operator,'OP');block.getInput('VALUE').connection.connect(loadExpression(workspace,node.valueExpression).outputConnection);}
     if (node.type==='pinMode') { block.setFieldValue(node.args[1].text,'MODE'); const meta=JSON.parse(block.data);meta.procedure={start:node.start,end:node.end,raw:node.raw,type:node.type,args:node.args,mode:node.args[1]};block.data=JSON.stringify(meta); }
     connector.connect(block.previousConnection); connector=block.nextConnection;
     if (['while','if','repeat'].includes(node.type)) {
@@ -124,12 +149,11 @@ export function loadArduinoStatementsIntoBlockly(workspace, Blockly, input, node
 }
 export function loadProceduresIntoBlockly(Blockly,workspace,source,priorPositions = null) {
   const program=recognizeArduinoProcedures(source,{variables:workspace.nvModelProvider?.().variables || []});
-  if (program.errors.length) throw Error(program.errors.join(' '));
   const positions=new Map(priorPositions || []), placed=[];
   Blockly.Events.disable();
   try {
-    for (const root of workspace.getTopBlocks(false).filter(b=>['nv_proc_setup','nv_proc_loop'].includes(b.type))) {
-      positions.set(root.type,root.getRelativeToSurfaceXY()); root.dispose(false);
+    for (const root of workspace.getTopBlocks(false).filter(b=>['nv_proc_setup','nv_proc_loop','nv_proc_function'].includes(b.type))) {
+      if(root.type!=='nv_proc_function')positions.set(root.type,root.getRelativeToSurfaceXY()); root.dispose(false);
     }
     const occupied=workspace.getTopBlocks(false).map(blockLayoutBounds);
     const sourceMappings=new Map((workspace.nvModelProvider?.().workspace?.sourceMappings || []).map(mapping=>[`${mapping.root}:${mapping.path}`,mapping]));
@@ -143,6 +167,12 @@ export function loadProceduresIntoBlockly(Blockly,workspace,source,priorPosition
       root.moveBy(p.x,p.y); root.render();
       occupied.push(blockLayoutBounds(root));
       if (!saved) placed.push({root,position:p});
+    }
+    for(const helper of program.helpers || []) {
+      const root=workspace.newBlock('nv_proc_function');root.initSvg();root.setFieldValue(helper.name,'NAME');root.data=JSON.stringify({procedure:{start:helper.start,end:helper.end}});
+      loadArduinoStatementsIntoBlockly(workspace,Blockly,root.getInput('DO').connection,helper.statements);
+      for(const child of root.getDescendants(false).reverse()){let textArgument=false;try{textArgument=child.type==='text'&&Boolean(JSON.parse(child.data || '{}').procedureArgument);}catch{}child.setEditable(textArgument);child.setMovable(false);child.setDeletable(false);child.render();}
+      const p=findAvailableBlockPosition(root.getHeightWidth(),occupied);root.moveBy(p.x,p.y);root.render();occupied.push(blockLayoutBounds(root));placed.push({root,position:p});
     }
   } finally { Blockly.Events.enable(); }
   // Blockly may finish laying out nested descendants on the next frame, after
@@ -172,11 +202,11 @@ function data(block) { try { return JSON.parse(block?.data || '{}'); } catch { r
 export function isProceduralBlock(block) {
   if (!block) return false;
   const root=block.getRootBlock?.();
-  return proceduralTypes.has(block.type) || Boolean(root && ['nv_proc_setup','nv_proc_loop'].includes(root.type));
+  return proceduralTypes.has(block.type) || Boolean(root && ['nv_proc_setup','nv_proc_loop','nv_proc_function'].includes(root.type));
 }
 export function detachUnrootedProcedureOrigins(workspace) {
   for (const top of workspace.getTopBlocks(false)) {
-    if (!isProceduralBlock(top) || ['nv_proc_setup','nv_proc_loop'].includes(top.type)) continue;
+    if (!isProceduralBlock(top) || ['nv_proc_setup','nv_proc_loop','nv_proc_function'].includes(top.type)) continue;
     for (const block of top.getDescendants(false)) {
       const metadata=data(block);
       if (!metadata.procedure && !metadata.procedureArgument) continue;
@@ -188,10 +218,12 @@ export function editProceduralField(source, block, event) {
   const meta=data(block);
   if (meta.procedureArgument) {
     const arg=meta.procedureArgument; let value;
-    const owner=data(block.getParent()).procedure;
+    let parent=block.getParent(),owner;
+    while(parent && !(owner=data(parent).procedure))parent=parent.getParent();
     if (!owner || arg.start<owner.start || arg.end>owner.end) throw Error('Reconnect this value before editing its source.');
     if (arg.kind==='number') { value=block.getFieldValue('NUM'); if (!/^(?:0|[1-9]\d{0,6})$/.test(String(value))) throw Error('Only non-negative integer literals up to seven digits are supported.'); }
     else if (arg.kind==='boolean') value=block.getFieldValue('BOOL')==='TRUE'?'HIGH':'LOW';
+    else if (arg.kind==='char') value=renderCharacter(block.getFieldValue('CHAR'));
     else { const text=block.getFieldValue('TEXT'); if (/[^\x20-\x7e\n\r\t]/.test(text)) throw Error('Only ASCII text literals are supported.'); value=JSON.stringify(text); }
     return replaceArduinoRange(source,arg,String(value));
   }
@@ -201,6 +233,7 @@ export function editProceduralField(source, block, event) {
 export function writeProcedureValues(source,workspace) {
   const changes=[]; let needsWifiInclude=false;
   for (const block of workspace.getAllBlocks(false)) {
+    if(block.getRootBlock?.()?.type==='nv_proc_function')continue;
     const original=data(block).procedure;
     if (original?.expression) {
       let value;
@@ -214,7 +247,13 @@ export function writeProcedureValues(source,workspace) {
       if (rendered.includes('WiFi.status()') || rendered.includes('WL_CONNECTED') || rendered.includes('WL_DISCONNECTED')) needsWifiInclude=true;
       if (rendered!==renderArduinoExpression(original.expression)) changes.push({start:original.conditionStart,end:original.conditionEnd,text:original.condition,replacement:rendered});
     }
-    if (original?.valueExpression) {
+    if (original?.type==='compoundAssignment') {
+      const variable=variableForBlock(block,'uint32'),value=expressionFromBlock(block.getInputTargetBlock('VALUE')),operator=block.getFieldValue('OP');
+      if(value.valueType!=='Number'||!['+','-','*','/','%'].includes(operator))throw Error('A supported numeric compound assignment is required.');
+      if(variable.id!==original.target.id)changes.push({start:original.target.start,end:original.target.end,text:original.target.name,replacement:variable.name});
+      if(operator!==original.operator)changes.push({start:original.operatorStart,end:original.operatorEnd,text:source.slice(original.operatorStart,original.operatorEnd),replacement:operator+'='});
+      if(renderArduinoExpression(value)!==renderArduinoExpression(original.valueExpression))changes.push({start:original.valueStart,end:original.valueEnd,text:original.valueText,replacement:renderArduinoExpression(value)});
+    } else if (original?.valueExpression) {
       let value;
       try { value=expressionFromBlock(block.getInputTargetBlock('VALUE')); }
       catch (error) { if (error.message.includes('missing Arduino value')) throw Error('Complete the expression before its source is updated.'); throw error; }
@@ -276,9 +315,16 @@ export function literal(block, input, kind) {
   if (kind==='number' && child.type==='math_number') { const n=String(child.getFieldValue('NUM')); if (/^(?:0|[1-9]\d{0,6})$/.test(n)) return n; }
   if (kind==='boolean') { const value=expressionFromBlock(child); if (value.valueType!=='Boolean') throw Error('A Boolean value is required.'); return child.type==='logic_boolean'?(value.value?'HIGH':'LOW'):renderArduinoExpression(value); }
   if (kind==='text' && child.type==='text') return JSON.stringify(child.getFieldValue('TEXT'));
+  if (kind==='char' && child.type==='nv_proc_char') return renderCharacter(child.getFieldValue('CHAR'));
   if (kind==='value' && child.type==='math_number') return literal(block,input,'number');
   if (kind==='value' && child.type==='text') return literal(block,input,'text');
+  if (kind==='value' && child.type==='nv_proc_char') return renderCharacter(child.getFieldValue('CHAR'));
   throw Error('This value expression is not yet supported for Arduino source.');
+}
+function renderCharacter(value) {
+  if(typeof value!=='string'||value.length!==1||!/[\x20-\x7e\n\r\t]/.test(value))throw Error('Enter one ASCII character.');
+  const escaped={'\\':'\\\\',"'":"\\'",'\n':'\\n','\r':'\\r','\t':'\\t'}[value] ?? value;
+  return `'${escaped}'`;
 }
 function renderStatement(block) {
   const original=data(block).procedure;
@@ -299,6 +345,7 @@ function renderStatement(block) {
     case 'nv_proc_serial_println': return render('serialPrintln',literal(block,'VALUE','value'));
     case 'nv_proc_wifi_begin': return render('wifiBegin',literal(block,'SSID','text'),literal(block,'PASSWORD','text'),literal(block,'CHANNEL','number'));
     case 'nv_proc_set_boolean': case 'nv_proc_set_uint32': { const type=block.type==='nv_proc_set_uint32'?'uint32':'bool', variable=variableForBlock(block,type), value=expressionFromBlock(block.getInputTargetBlock('VALUE')); return renderArduinoStatement({type:'setVariable',target:{id:variable.id,name:variable.name,type},valueExpression:value}); }
+    case 'nv_proc_compound': {const variable=variableForBlock(block,'uint32'),value=expressionFromBlock(block.getInputTargetBlock('VALUE')),operator=block.getFieldValue('OP');if(value.valueType!=='Number'||!['+','-','*','/','%'].includes(operator))throw Error('A supported numeric compound assignment is required.');return `${variable.name} ${operator}= ${renderArduinoExpression(value)};`;}
     case 'nv_proc_toggle_boolean': { const variable=variableForBlock(block,'bool'), reference={type:'variable',valueType:'Boolean',id:variable.id,name:variable.name}; return renderArduinoStatement({type:'setVariable',target:{id:variable.id,name:variable.name,type:'bool'},valueExpression:{type:'not',valueType:'Boolean',operand:reference}}); }
     case 'nv_proc_break': return 'break;';
     case 'nv_proc_continue': return 'continue;';
@@ -315,8 +362,8 @@ export function writeProcedureStructure(source,workspace) {
   const containsComment=text=>/\/\*|\/\//.test(text);
   function body(nodes,start,end,chain,depth,loopDepth=0) {
     const old=nodes.map(range).join(','), now=chain.map(block=>{const node=data(block).procedure;return node?range(node):'new';}).join(',');
-    const oldOpaque=nodes.filter(node=>node.type==='opaque').map(range).join(',');
-    const newOpaque=chain.map(block=>data(block).procedure).filter(node=>node?.type==='opaque').map(range).join(',');
+    const oldOpaque=nodes.filter(node=>['opaque','declaration','textAppend'].includes(node.type)).map(range).join(',');
+    const newOpaque=chain.map(block=>data(block).procedure).filter(node=>['opaque','declaration','textAppend'].includes(node?.type)).map(range).join(',');
     if (oldOpaque!==newOpaque) throw Error('An unsupported C++ statement cannot be removed or moved graphically.');
     const rendered=chain.map(block=>statement(block,depth,loopDepth));
     if (old===now) {
@@ -393,7 +440,9 @@ export function writeProcedureStructure(source,workspace) {
     const primary=body(original.body,original.bodyOpen,original.bodyClose,chainOf(block,'DO'),depth+1,nestedLoop);
     if (primary!==source.slice(original.bodyOpen,original.bodyClose)) edits.push({start:original.bodyOpen,end:original.bodyClose,text:primary});
     if (original.elseBody!==null) {
-      const otherwise=body(original.elseBody,original.elseOpen,original.elseClose,chainOf(block,'ELSE'),depth+1,nestedLoop);
+      const alternative=chainOf(block,'ELSE');
+      if (original.elseIf && (alternative.length!==1 || range(data(alternative[0]).procedure || {})!==range(original.elseBody[0]))) throw Error('Keep the existing else-if branch in place; edit its contents or use source to restructure it.');
+      const otherwise=body(original.elseBody,original.elseOpen,original.elseClose,alternative,depth+1,nestedLoop);
       if (otherwise!==source.slice(original.elseOpen,original.elseClose)) edits.push({start:original.elseOpen,end:original.elseClose,text:otherwise});
     }
     let result=original.raw;
@@ -408,8 +457,8 @@ export function writeProcedureStructure(source,workspace) {
   }
   function checkOpaque(nodes) {
     for (const node of nodes) {
-      if (node.type==='opaque' && !seen.has(range(node))) throw Error('An unsupported C++ statement cannot be removed graphically.');
-      if (node.type!=='opaque') { if (node.body) checkOpaque(node.body); if (node.elseBody) checkOpaque(node.elseBody); }
+      if (['opaque','declaration','textAppend'].includes(node.type) && !seen.has(range(node))) throw Error('An unsupported C++ statement cannot be removed graphically.');
+      if (!['opaque','declaration','textAppend'].includes(node.type)) { if (node.body) checkOpaque(node.body); if (node.elseBody) checkOpaque(node.elseBody); }
     }
   }
   for (const fn of Object.values(parsed.functions)) checkOpaque(fn.statements);
