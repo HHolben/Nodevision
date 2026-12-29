@@ -49,6 +49,40 @@ export function resolveHtmlElementPath(root, identity) {
   return node === root ? null : node;
 }
 
+// Choose the most specific explicit body element containing a virtual HTML
+// offset. Parser-reconstructed or equally specific elements are ambiguous.
+export function htmlElementPathAtOffset(html, offset) {
+  if (!Number.isInteger(offset) || offset < 0 || offset >= html.length) throw Error('The source position is outside the webpage.');
+  const tree=parse(html,{sourceCodeLocationInfo:true,scriptingEnabled:false}), pending=[tree], bodies=[];
+  while(pending.length){const node=pending.pop();pending.push(...(node.childNodes || []));if(node.tagName==='body')bodies.push(node);}
+  if(bodies.length!==1)throw Error('The webpage does not have a unique body.');
+  const candidates=[];
+  function visit(parent,path) {
+    for(const [index,node] of (parent.childNodes || []).entries()) {
+      if(!node.tagName)continue;
+      const next=[...path,{index,tag:node.tagName}], location=node.sourceCodeLocation;
+      if(location && location.startOffset<=offset && offset<location.endOffset) candidates.push({path:next,span:location.endOffset-location.startOffset});
+      visit(node,next);
+    }
+  }
+  visit(bodies[0],[]);candidates.sort((a,b)=>a.span-b.span);
+  if(!candidates.length || candidates[1]?.span===candidates[0].span)throw Error('No unique visible webpage element maps to this source position.');
+  return {path:candidates[0].path};
+}
+
+export function htmlElementPathsForAttribute(html, name, value) {
+  const tree=parse(html,{sourceCodeLocationInfo:true,scriptingEnabled:false}),pending=[tree],bodies=[];
+  while(pending.length){const node=pending.pop();pending.push(...(node.childNodes || []));if(node.tagName==='body')bodies.push(node);}
+  if(bodies.length!==1)return [];
+  const matches=[];
+  function visit(parent,path){for(const [index,node] of (parent.childNodes || []).entries()){
+    if(!node.tagName)continue;const next=[...path,{index,tag:node.tagName}];
+    if(node.sourceCodeLocation && node.attrs?.some(attr=>attr.name===name && attr.value===value))matches.push({path:next});
+    visit(node,next);
+  }}
+  visit(bodies[0],[]);return matches;
+}
+
 export function insertionPoint(html, id = null) {
   const node = findArduinoHtmlElement(html, id), location = node.sourceCodeLocation?.endTag;
   if (!location) throw Error('The selected element has no explicit closing tag; select a container.');
@@ -57,7 +91,7 @@ export function insertionPoint(html, id = null) {
 
 const escapeAttribute = value => String(value).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
 export function attributeEdit(html, id, name, value) {
-  if (!/^(?:id|name|title|aria-label|placeholder|value|min|max|step|width|height|disabled|required|style)$/.test(name)) throw Error('This property is not supported for embedded HTML.');
+  if (!/^(?:id|name|title|aria-label|placeholder|value|min|max|step|width|height|disabled|required|style|src|alt|href)$/.test(name)) throw Error('This property is not supported for embedded HTML.');
   const node = findArduinoHtmlElement(html, id), location = node.sourceCodeLocation, attr = location.attrs?.[name];
   const replacement = value === null ? '' : ` ${name}="${escapeAttribute(value)}"`;
   if (attr) {
@@ -78,4 +112,38 @@ export function labelEdit(html, id, value) {
   const {startOffset:start,endOffset:end} = texts[0].sourceCodeLocation;
   const old = html.slice(start,end), whitespace = old.match(/^(\s*)([\s\S]*?)(\s*)$/);
   return {start,end,previous:old,next:whitespace[1]+String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+whitespace[3]};
+}
+
+// Map UTF-16 caret positions in a projected text node to authored HTML. Entity
+// boundaries are atomic: an edit cannot split an entity or a surrogate pair.
+function htmlTextOffsets(raw, expected) {
+  let decoded='', offsets=[0], i=0;
+  function append(text, end, atomic=false) {
+    decoded+=text;
+    for(let n=1;n<=text.length;n++) offsets.push(atomic && n<text.length ? null : end-text.length+n);
+    if(atomic && text.length) offsets[offsets.length-1]=end;
+  }
+  while(i<raw.length) {
+    const entity=raw.slice(i).match(/^&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]+);/)?.[0];
+    if(entity) {
+      const tree=parse('<body>'+entity+'</body>',{scriptingEnabled:false}), pending=[tree];let body;
+      while(pending.length){const n=pending.pop();if(n.tagName==='body'){body=n;break;}pending.push(...(n.childNodes||[]));}
+      const value=(body?.childNodes || []).map(node=>node.nodeName==='#text'?node.value:'').join('');
+      if(value!==entity) { i+=entity.length;append(value,i,true);continue; }
+    }
+    if(raw[i]==='\r') {i+=raw[i+1]==='\n'?2:1;append('\n',i,true);continue;}
+    const point=raw.codePointAt(i), char=String.fromCodePoint(point);i+=char.length;append(char,i,char.length>1);
+  }
+  if(decoded!==expected)throw Error('This text uses HTML syntax that cannot be mapped safely. Edit it in source.');
+  return offsets;
+}
+
+export function arduinoHtmlTextRange(html, identity, childIndex, expected, start, end) {
+  const parent=findArduinoHtmlElement(html,identity), text=parent.childNodes?.[childIndex], loc=text?.sourceCodeLocation;
+  if(text?.nodeName!=='#text' || !loc || text.value!==expected) throw Error('The selected text no longer has a unique source mapping.');
+  if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>expected.length) throw Error('The text selection is invalid.');
+  const offsets=htmlTextOffsets(html.slice(loc.startOffset,loc.endOffset),expected), from=offsets[start],to=offsets[end];
+  if(from===null||to===null)throw Error('The selection splits an encoded character.');
+  const a=loc.startOffset+from,b=loc.startOffset+to;
+  return {start:a,end:b,previous:html.slice(a,b),anchor:html.slice(a,a+32)};
 }

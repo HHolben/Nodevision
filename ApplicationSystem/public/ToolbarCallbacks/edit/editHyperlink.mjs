@@ -85,7 +85,9 @@ function notifyHtmlChanged() {
 }
 
 export default async function editHyperlink() {
-  const context = selectedHyperlinkContext();
+  const iotOwner=window.NodevisionState?.currentMode==='IoTFirmwareEditing' ? window.NodevisionIoTContext : null;
+  const adapter=iotOwner?.isActive?.() && iotOwner.canInsert ? iotOwner.getHtmlEditorRoot?.()?.__nvEmbeddedHtmlAdapter : null;
+  const context = adapter ? adapter.getLinkContext() : selectedHyperlinkContext();
   if (!context) {
     alert("Place the caret inside a hyperlink or select a hyperlink first.");
     refreshHyperlinkSelectionState({ force: true });
@@ -114,6 +116,14 @@ export default async function editHyperlink() {
     primary: href
   });
   const nextText = details.text;
+
+  if (context.kind === "embedded") {
+    if (fallbacks.length) { alert("Fallback destinations are not yet supported for embedded hyperlinks."); return; }
+    if (window.NodevisionIoTContext !== iotOwner || !iotOwner?.isActive?.() || !adapter.editLink(context, { href, text:nextText })) {
+      console.warn("editHyperlink: The original embedded link could not be updated.");
+    }
+    return;
+  }
 
   if (context.kind !== "dom") {
     if (!applySourceHyperlinkEdit(context, { href, text: nextText, fallbacks })) {

@@ -37,7 +37,7 @@
   replace('home[]', 'homeNext[]'); replace('"text/html",home)', '"text/html",homeNext)');
   await wait(() => web.querySelector('[aria-label="Webpage resource"]')?.textContent.includes('homeNext'), 'resource rename synchronized');
   replace('server.on("/", [](){ server.send(200,"text/html",homeNext); });', '');
-  await wait(() => web.textContent.includes('No served webpage resource recognized.'), 'removed route updates webpage capability');
+  await wait(() => web.querySelector('iframe')?.contentDocument?.body?.textContent.includes('Changed in source'), 'unserved HTML resource remains visible');
   check(web.isConnected, 'source change does not close webpage panel');
   window.__nvActivateGraphicalEditorHost(source); [...source.querySelectorAll('button')].find(item => item.textContent === 'Undo').click();
   await wait(() => web.querySelector('[aria-label="Webpage resource"]')?.textContent.includes('homeNext'), 'undo restores hosted resource');

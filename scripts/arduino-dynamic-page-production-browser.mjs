@@ -13,6 +13,9 @@
   await wait(()=>blockly.getAllBlocks(false).some(block=>block.type==='nv_proc_setup')&&blockly.getAllBlocks(false).some(block=>block.type==='nv_proc_loop'),'entry points');
   await wait(()=>blockly.getAllBlocks(false).some(block=>block.type==='nv_proc_function')&&blockly.getAllBlocks(false).filter(block=>block.type==='nv_proc_if_else'||block.type==='nv_proc_if').length>=3,'read-only helper with nested conditions');
   check(blockly.getAllBlocks(false).some(block=>block.type==='nv_proc_source_text_append')&&blockly.getAllBlocks(false).some(block=>block.type==='nv_proc_source_text_join'),'string append and join projection');
+  const assignment=blockly.getAllBlocks(false).find(block=>block.type==='nv_proc_source_text_assign');check(assignment,'source String assignment is reconstructed');
+  const empty=assignment.getInputTargetBlock('VALUE');check(empty?.type==='text' && empty.isEditable(),'empty String literal is editable');empty.setFieldValue('cleared','TEXT');
+  await wait(()=>source.value.includes('note = "cleared";'),'String clear literal edit');window.__nvActivateGraphicalEditorHost(logic);button(logic,'Undo').click();await wait(()=>source.value===window.__nvDynamicFixture,'undo String literal edit');
   const literal=blockly.getAllBlocks(false).find(block=>block.type==='text'&&block.getFieldValue('TEXT').includes('Refresh status'));check(literal?.isEditable(),'source literal is editable');
   literal.setFieldValue(literal.getFieldValue('TEXT').replace('Refresh status','Reload status'),'TEXT');
   const base=window.__nvDynamicFixture.replace('Refresh status','Reload status');await pause(1200);check(source.value===base,`Blockly text literal updates source: ${logic.querySelector('[aria-label="Logic editor"]')?.textContent} metadata=${literal.data}`);
@@ -23,6 +26,9 @@
   const pageHost=await wait(()=>[...document.querySelectorAll('[data-nv-graphical-editor-root]')].find(node=>node.dataset.nvArduinoView==='web'&&node.__nvFamilyTextContext),'web editor'),page=pageHost.querySelector('[aria-label="Web page editor"]');
   const preview=()=>page.querySelector('iframe')?.contentDocument;
   await wait(()=>preview()?.body?.textContent.includes('First device offline'),'assembled preview');
+  check(preview().querySelectorAll('h1,h2').length>=2 && preview().querySelectorAll('.panel p').length>=2,'headings and ID-free shared-class paragraphs render');
+  for(const selector of ['input[type=number]','input[type=checkbox]','select','input[type=range]'])check(preview().querySelector(selector),`fixture control ${selector}`);
+  check(preview().querySelectorAll('input[type=text]').length>=2,'multiple text inputs render');
   for(const name of ['firstOnline','secondOnline']) {const input=page.querySelector(`[aria-label="Preview ${name}"]`);check(input,`preview control ${name}`);input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));}
   await wait(()=>preview()?.body?.textContent.includes('Both devices online'),'nested conditional preview');
   check(source.value===base,'preview values do not alter firmware');
@@ -38,10 +44,27 @@
   [...page.querySelectorAll('label')].find(label=>label.textContent.startsWith('Text to insert')).querySelector('input').value='Added note';button(page,'Add paragraph').click();
   const inserted=styled.replace('</body></html>','<p>Added note</p></body></html>');await wait(()=>source.value===inserted,'source-mapped static insertion');
   window.__nvActivateGraphicalEditorHost(logic);button(logic,'Undo').click();await wait(()=>source.value===styled,'undo insertion');button(logic,'Undo').click();await wait(()=>source.value===edited,'undo stylesheet edit');button(logic,'Undo').click();await wait(()=>source.value===base,'undo heading edit');button(logic,'Undo').click();await wait(()=>source.value===window.__nvDynamicFixture,'undo Blockly text edit');button(logic,'Redo').click();await wait(()=>source.value===base,'redo Blockly text edit');button(logic,'Redo').click();await wait(()=>source.value===edited,'redo heading edit');button(logic,'Redo').click();await wait(()=>source.value===styled,'redo stylesheet edit');button(logic,'Redo').click();await wait(()=>source.value===inserted,'redo insertion');
+  window.__nvActivateGraphicalEditorHost(logic);
+  button(layers,'firstOnline (global, source)').click();
+  window.__nvActivateGraphicalEditorHost(logic);
+  document.querySelector('#global-toolbar [data-heading="View"] > button').click();(await wait(()=>document.querySelector('[data-heading="Arduino Properties"] > button'),'Arduino Properties menu')).click();
+  let properties;
+  for(let i=0;i<120 && !properties;i++){properties=[...document.querySelectorAll('.panel-cell')].find(node=>node.querySelector('[aria-label="Source declaration initializer"]'));if(!properties)await pause(50);}
+  if(!properties)throw Error('Missing source declaration Properties: '+[...document.querySelectorAll('.panel-cell')].map(node=>node.textContent.slice(0,1000)).join(' | '));
+  properties.querySelector('[aria-label="Source declaration initializer"]').value='true';button(properties,'Apply source declaration').click();
+  const declared=inserted.replace('bool firstOnline = false;','bool firstOnline = true;');await wait(()=>source.value===declared,'source declaration edit');
+  window.__nvActivateGraphicalEditorHost(logic);button(logic,'Undo').click();await wait(()=>source.value===inserted,'undo declaration');button(logic,'Redo').click();await wait(()=>source.value===declared,'redo declaration');
+  window.__nvActivateGraphicalEditorHost(pageHost);
+  const sharedChoice=page.querySelector('[aria-label="Stylesheet declaration"]');
+  sharedChoice.value=[...sharedChoice.options].find(option=>option.textContent==='.panel — color').value;sharedChoice.dispatchEvent(new Event('change',{bubbles:true}));
+  page.querySelector('[aria-label="Stylesheet value"]').value='#345678';button(page,'Apply stylesheet value').click();
+  const finalSource=declared.replace('color: #234567','color: #345678');await wait(()=>source.value===finalSource,'shared CSS source edit');
+  await wait(()=>[...preview().querySelectorAll('.panel p')].every(node=>preview().defaultView.getComputedStyle(node).color==='rgb(52, 86, 120)'),'shared CSS affects both paragraphs');
+  window.__nvActivateGraphicalEditorHost(logic);button(logic,'Undo').click();await wait(()=>source.value===declared,'undo shared CSS');button(logic,'Redo').click();await wait(()=>source.value===finalSource,'redo shared CSS');
   check(await window.saveCurrentFile(),'save updated sketch');
   const {getActivePanelTab,closePanelTab}=await import('/panels/panelTabs.mjs');const tab=getActivePanelTab(cell);check(tab&&closePanelTab(cell,tab.tabId),'close saved sketch');
   const reopened=await workspace.replaceWorkspaceWithPanel('GraphicalEditor',{panelClass:'EditorPanel',filePath:created.path});
   const host=await wait(()=>reopened.querySelector('[data-nv-graphical-editor-root]')?.__nvFamilyTextContext && reopened.querySelector('[data-nv-graphical-editor-root]'),'reopened sketch');
-  check(host.querySelector('textarea').value===inserted,'reopen preserves source');
-  return {ok:true,checks:['ordinary Arduino document','source declarations in Layers','editable Blockly text literal and join projection','conditional dynamic preview and Properties','separate simulated values','source-mapped heading, stylesheet and insertion edits','undo and redo','save and reopen']};
+  check(host.querySelector('textarea').value===finalSource,'reopen preserves source');
+  return {ok:true,checks:['ordinary Arduino document','source declarations in Layers and Properties','editable Blockly text assignment, literal and join projection','conditional dynamic preview, shared CSS and form controls','separate simulated values','source-mapped heading, stylesheet and insertion edits','undo and redo','save and reopen']};
 })()

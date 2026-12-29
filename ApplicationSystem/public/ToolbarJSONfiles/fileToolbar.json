@@ -1,4 +1,14 @@
 [
+  {"ToolbarCategory":"File","heading":"Save Arduino Copy…","callbackKey":"iotSaveCopy","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"preventAutoSubToolbar":true},
+  {
+    "ToolbarCategory": "File",
+    "heading": "Save As…",
+    "callbackKey": "meshSaveAs",
+    "routeToActivePanel": true,
+    "modes": ["GraphicalEditing"],
+    "conditions": { "activeFileIsGlb": true, "meshCanInsert": true },
+    "preventAutoSubToolbar": true
+  },
   {
     "ToolbarCategory": "File",
     "heading": "Download",

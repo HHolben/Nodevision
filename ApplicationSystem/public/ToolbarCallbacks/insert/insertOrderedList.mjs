@@ -1,7 +1,10 @@
 // Nodevision/ApplicationSystem/public/ToolbarCallbacks/insert/insertOrderedList.mjs
 // This file defines browser-side insert Ordered List logic for the Nodevision UI. It renders interface components and handles user interactions.
 
+import { createHtmlList, insertEmbeddedHtmlList } from "./utils/htmlListInsertion.mjs";
+
 export default function insertOrderedList() {
+  if (insertEmbeddedHtmlList("ol")) return;
   const wysiwyg = document.querySelector("#wysiwyg[contenteditable='true']");
 
   if (!wysiwyg) {
@@ -43,17 +46,11 @@ export default function insertOrderedList() {
   const selectedText = range.toString();
 
   // Create ordered list
-  const ol = document.createElement("ol");
-
   const lines = selectedText
     ? selectedText.split(/\r?\n/).filter(l => l.trim())
     : ["List item"];
 
-  for (const line of lines) {
-    const li = document.createElement("li");
-    li.textContent = line;
-    ol.appendChild(li);
-  }
+  const ol = createHtmlList(document, "ol", lines);
 
   // Replace selection
   range.deleteContents();

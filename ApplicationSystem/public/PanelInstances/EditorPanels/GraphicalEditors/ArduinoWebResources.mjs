@@ -1,4 +1,4 @@
-import { replaceLiteralRange } from './ArduinoLiteralMapping.mjs';
+import { replaceLiteralRange, replaceLiteralFragmentsRange } from './ArduinoLiteralMapping.mjs';
 // Conservative, non-executing C++ lexical analysis for static WebServer resources.
 // This is deliberately a subset, not a C++ compiler: uncertain constructs are never rewritten.
 function lex(source) {
@@ -194,9 +194,17 @@ export function replaceStaticArduinoRange(source, name, start, end, previous, ne
   const matches = recognizeArduinoWebpages(source).resources.filter(item => item.name === name);
   const page = matches.length === 1 ? matches[0] : null;
   if (!page?.editable) throw Error('The resource is missing, ambiguous or unsafe to edit.');
-  if (typeof next !== 'string' || next.length > 10000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(next)) throw Error('The replacement contains unsupported characters or is too long.');
+  if (typeof next !== 'string' || next.length > 262144 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(next)) throw Error('The replacement contains unsupported characters or is too long.');
   if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || page.html.slice(start, end) !== previous) throw Error('The webpage changed; select the source element again.');
   if (start === end && (!anchor || !page.html.startsWith(anchor, start))) throw Error('The insertion point changed; select the page again.');
+  if (start !== end) {
+    let virtualStart = 0;
+    const fragments = page.literals.map(token => {
+      const fragment = { ...token, text:token.value, rawString:token.raw, raw:source.slice(token.start,token.end), virtualStart, virtualEnd:virtualStart+token.value.length };
+      virtualStart = fragment.virtualEnd; return fragment;
+    });
+    return replaceLiteralFragmentsRange(source, fragments, start, end, next);
+  }
   let offset = 0;
   for (const token of page.literals) {
     const limit = offset + token.value.length;

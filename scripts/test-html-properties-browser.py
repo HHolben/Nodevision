@@ -4,6 +4,7 @@ import http.server
 import pathlib
 import subprocess
 import threading
+import tempfile
 import re
 from urllib.parse import urljoin
 
@@ -58,11 +59,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 try:
-    result = subprocess.run([
-        'node', str(root / 'scripts/run-browser-regression.mjs'),
-        f'http://127.0.0.1:{server.server_port}/', 'chromium', '60000',
-        '/tmp/nodevision-html-properties-browser.txt', 'PASS: HTML Properties browser integration',
-    ], timeout=70)
+    with tempfile.TemporaryDirectory(prefix='nodevision-html-properties-') as directory:
+        result = subprocess.run([
+            'node', str(root / 'scripts/run-browser-regression.mjs'),
+            f'http://127.0.0.1:{server.server_port}/', 'chromium', '60000',
+            str(pathlib.Path(directory) / 'result.txt'), 'PASS: HTML Properties browser integration',
+        ], timeout=70)
 finally:
     server.shutdown()
 raise SystemExit(result.returncode)

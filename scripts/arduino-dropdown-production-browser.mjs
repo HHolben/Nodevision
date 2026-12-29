@@ -8,7 +8,7 @@
   const viewport=await wait(()=>logic.querySelector('[aria-label="Blockly workspace"]')?.__nvBlocklyWorkspace && logic.querySelector('[aria-label="Blockly workspace"]'),'workspace'),ws=viewport.__nvBlocklyWorkspace;
   let sequence=0;const mouse=async(a,b=a)=>{const n=++sequence;window.__nvBlocklyMouseRequest={sequence:n,x:a.x,y:a.y,tx:b.x,ty:b.y};await wait(()=>window.__nvBlocklyMouseComplete===n,'native mouse');await pause(100);};
   const mid=node=>{const r=node.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2};};
-  const category=await wait(()=>[...viewport.querySelectorAll('.blocklyToolboxCategory')].find(node=>node.textContent.trim()==='Values'),'Values category');await mouse(mid(category));
+  window.__nvActivateGraphicalEditorHost(logic);document.querySelector('#global-toolbar [data-heading="Insert"] > button').click();(await wait(()=>document.querySelector('[data-heading="Logic Blocks"] > button'),'Logic Blocks menu')).click();(await wait(()=>document.querySelector('[data-heading="Values"] > button'),'Values category')).click();await pause(100);
   const ids=new Set(ws.getAllBlocks(false).map(block=>block.id)),fly=await wait(()=>ws.getFlyout().getWorkspace().getTopBlocks(false).find(block=>block.type==='logic_compare'),'comparison block'),r=viewport.getBoundingClientRect();
   await mouse(mid(fly.getSvgRoot()),{x:r.x+Math.max(250,r.width*.52),y:r.y+Math.min(320,r.height-90)});
   const compare=await wait(()=>ws.getAllBlocks(false).find(block=>block.type==='logic_compare'&&!ids.has(block.id)),'new comparison');

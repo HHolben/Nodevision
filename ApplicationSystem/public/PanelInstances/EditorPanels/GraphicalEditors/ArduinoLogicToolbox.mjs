@@ -1,0 +1,20 @@
+// Authoritative Blockly toolbox used by the workspace and Insert menu.
+export const arduinoLogicToolbox={ kind:'categoryToolbox', contents:[
+        { kind:'category', name:'Program', colour:'170', contents:[{ kind:'label', text:'Setup and Loop are on the workspace.' }] },
+        { kind:'category', name:'Events', colour:'35', contents:[{ kind:'block', type:'nv_button_clicked' }, { kind:'block', type:'nv_variable_changed' }] },
+        { kind:'category', name:'Variables', colour:'280', contents:[{ kind:'block', type:'nv_toggle_boolean' }, { kind:'block', type:'nv_set_variable' }, { kind:'block', type:'nv_read_variable' },{kind:'block',type:'nv_proc_toggle_boolean'},{kind:'block',type:'nv_proc_get_boolean'},{kind:'block',type:'nv_proc_get_uint32'},{kind:'block',type:'nv_proc_set_boolean',inputs:{VALUE:{shadow:{type:'logic_boolean',fields:{BOOL:'FALSE'}}}}},{kind:'block',type:'nv_proc_set_uint32',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:0}}}}},{kind:'block',type:'nv_proc_compound',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:1}}}}}] },
+        { kind:'category', name:'GPIO', colour:'210', contents:[{ kind:'block', type:'nv_digital_write' }, { kind:'block', type:'nv_proc_pin_mode', inputs:{ PIN:{ shadow:{ type:'math_number', fields:{ NUM:5 } } } } }, { kind:'block', type:'nv_proc_digital_write', inputs:{ PIN:{ shadow:{ type:'math_number', fields:{ NUM:5 } } }, VALUE:{ shadow:{ type:'logic_boolean', fields:{ BOOL:'TRUE' } } } } }] },
+        { kind:'category', name:'Timing', colour:'60', contents:[{ kind:'block',type:'nv_proc_millis' },{ kind:'block',type:'nv_proc_micros' },{ kind:'block', type:'nv_proc_delay', inputs:{ TIME:{ shadow:{ type:'math_number', fields:{ NUM:500 } } } } }, { kind:'block', type:'nv_proc_delay_us', inputs:{ TIME:{ shadow:{ type:'math_number', fields:{ NUM:500 } } } } }] },
+        { kind:'category', name:'Control', colour:'120', contents:[...['nv_proc_while','nv_proc_if','nv_proc_if_else'].map(type=>({ kind:'block',type,inputs:{ CONDITION:{ shadow:{ type:'logic_boolean',fields:{ BOOL:'FALSE' } } } } })),{kind:'block',type:'nv_proc_repeat',inputs:{COUNT:{shadow:{type:'math_number',fields:{NUM:10}}}}},{kind:'block',type:'nv_proc_break'},{kind:'block',type:'nv_proc_continue'}] },
+        { kind:'category', name:'Values', colour:'230', contents:[{ kind:'block', type:'math_number' }, { kind:'block', type:'logic_boolean' }, { kind:'block',type:'logic_compare' }, { kind:'block',type:'logic_operation' }, { kind:'block',type:'logic_negate' }] },
+        { kind:'category', name:'Mathematics', colour:'230', contents:[{kind:'block',type:'math_number'},{kind:'block',type:'math_arithmetic'},{kind:'block',type:'math_modulo'}] },
+        { kind:'category', name:'Text', colour:'160', contents:[{kind:'block',type:'text'},{kind:'block',type:'nv_proc_char'},{kind:'label',text:'Append and join structure is shown in helper functions.'}] },
+        { kind:'category', name:'Serial', colour:'20', contents:[{ kind:'block', type:'nv_proc_serial_begin',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:9600}}}} }, { kind:'block', type:'nv_proc_serial_print',inputs:{VALUE:{shadow:{type:'text',fields:{TEXT:''}}}} }, { kind:'block', type:'nv_proc_serial_println',inputs:{VALUE:{shadow:{type:'text',fields:{TEXT:''}}}} }] },
+        { kind:'category', name:'Wi-Fi', colour:'300', contents:[{ kind:'block', type:'nv_wifi_status' },{ kind:'block',type:'nv_wifi_constant' },{ kind:'block', type:'nv_proc_wifi_begin', inputs:{ SSID:{ shadow:{ type:'text', fields:{ TEXT:'' } } }, PASSWORD:{ shadow:{ type:'text', fields:{ TEXT:'' } } }, CHANNEL:{ shadow:{ type:'math_number', fields:{ NUM:1 } } } } }] },
+      ] };
+
+export function arduinoLogicCategories(version) {
+  const categories=structuredClone(arduinoLogicToolbox.contents);
+  if(version===4) for(const category of categories) category.contents=category.contents.filter(item=>!['nv_toggle_boolean','nv_set_variable','nv_read_variable','nv_digital_write'].includes(item.type));
+  return categories;
+}

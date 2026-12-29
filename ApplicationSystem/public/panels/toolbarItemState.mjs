@@ -25,6 +25,7 @@ export function getToolbarItemState(item, state = window.NodevisionState || {}) 
     activeFileIsPdf: activePdf,
     activeFileIsCsv: isToolbarActiveFileCsv(state, activePatternPath),
     activeFileIsWav: activePatternPath.toLowerCase().endsWith('.wav'),
+    activeFileIsGlb: activePatternPath.toLowerCase().endsWith('.glb'),
     activeAnalysisToolsAvailable: Boolean(getActiveAnalysisTools()),
     activeFileIsSvg: activePatternPath.toLowerCase().endsWith(".svg"),
     activeFileIsReadablePage: activeHtml || activePdf,
@@ -39,12 +40,20 @@ export function getToolbarItemState(item, state = window.NodevisionState || {}) 
   };
   // The embedded editor consumes exactly the existing HTML form menu entries.
   // Use the same metadata for future form entries and require the Arduino web view.
+  const tableInsert = item.callbackKey === 'insertTable' && item.modes?.includes('HTMLediting');
+  const imageEntry = item.callbackKey === 'insertImage' && item.heading === 'Insert Image';
+  const linkEdit = item.callbackKey === 'editHyperlink';
   const formEntry = item.heading === 'Form Element' || item.parentHeading === 'Form Element';
-  if (formEntry && state.currentMode === 'IoTFirmwareEditing' && !enhancedState.activeArduinoWebEditor) {
+  const textGroup = item.heading === 'Insert Text' || item.parentHeading === 'Insert Text';
+  const htmlBlock = item.heading === 'Insert Text' || /^(?:insertH[1-6]|insertParagraph|insertOrderedList|insertUnorderedList|insertBold|insertItalics|insertUnderline|insertStrikethrough|insertLink)$/.test(item.callbackKey || '');
+  if (state.currentMode === 'IoTFirmwareEditing' && textGroup && (!enhancedState.activeArduinoWebEditor || !htmlBlock)) {
     return { visible:false, enabled:false, disabledReason:'' };
   }
-  const effectiveItem = formEntry && state.currentMode === 'IoTFirmwareEditing'
-    ? { ...item, modes:[...(item.modes || []), 'IoTFirmwareEditing'] } : item;
+  if ((formEntry || tableInsert || imageEntry || linkEdit) && state.currentMode === 'IoTFirmwareEditing' && !enhancedState.activeArduinoWebEditor) {
+    return { visible:false, enabled:false, disabledReason:'' };
+  }
+  const effectiveItem = (formEntry || tableInsert || imageEntry || linkEdit) && state.currentMode === 'IoTFirmwareEditing'
+    ? { ...item, modes:[...(item.modes || []), 'IoTFirmwareEditing'], ...(linkEdit ? {conditions:{activeArduinoWebEditor:true}} : {}) } : item;
   const itemState = evaluateToolbarItemState(effectiveItem, {
     state: enhancedState,
     attentionSnapshot: getEditorAttentionSnapshot(),

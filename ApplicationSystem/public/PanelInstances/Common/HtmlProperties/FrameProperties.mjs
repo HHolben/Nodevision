@@ -16,7 +16,9 @@ export function renderFrameProperties(ui, context, element) {
   ui.sources.replaceChildren(...info.attributes.map(attribute => {
     const row = document.createElement('li'); row.textContent = `${attribute.name} = ${attribute.value}`; return row;
   }));
-  ui.status.textContent = info.editable ? (style ? (context.styleProperties ? 'Enter a supported literal CSS value.' : 'Use normal or bold for font-weight; left, right, center or justify for text-align.') : 'Apply changes the canonical attribute; an empty value removes it.') :
-    'This retained-content placeholder is inspectable but its properties are not editable.';
-  return info.editable;
+  const capability = info.editable ? context.inspectProperty?.(element, name) : null;
+  const editable = info.editable && capability?.editable !== false;
+  ui.status.textContent = capability?.reason || (editable ? (style ? (context.styleProperties ? 'Enter a supported literal CSS value.' : 'Use normal or bold for font-weight; left, right, center or justify for text-align.') : 'Apply changes the canonical attribute; an empty value removes it.') :
+    'This retained-content placeholder is inspectable but its properties are not editable.');
+  return editable;
 }

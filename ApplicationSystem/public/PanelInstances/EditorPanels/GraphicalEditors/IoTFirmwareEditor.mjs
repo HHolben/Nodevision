@@ -19,6 +19,7 @@ import { analyzeArduinoProceduralReferences } from './ArduinoProceduralReference
 import { reconcileArduinoVariableEdits } from './ArduinoVariableEdits.mjs';
 import { createArduinoInspector } from './ArduinoInspector.mjs';
 import { synchronizeIoTFirmware } from './IoTFirmwareConsistency.mjs';
+import { installArduinoWorkspaceCoordinator } from './ArduinoWorkspaceCoordinator.mjs';
 
 function webLoopWarnings(source,variables=[]) {
   const program=recognizeArduinoProcedures(source,{variables}), warnings=[];
@@ -48,6 +49,7 @@ function field(label, control) {
 }
 
 export async function renderEditor(filePath, container, { arduinoView = 'combined' } = {}) {
+  installArduinoWorkspaceCoordinator();
   window.NodevisionState = window.NodevisionState || {};
   const label = arduinoView === 'web' ? 'Graphical Editor' : arduinoView === 'source' ? 'Source Editor' : 'Logic Editor';
   const { status, body } = createBaseLayout(container, `${label} — ${filePath}`);
@@ -87,13 +89,15 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
   const undo = element('button', 'Undo'); undo.type = 'button';
   const redo = element('button', 'Redo'); redo.type = 'button';
   historyBar.append(undo, redo);
-  const webHost = element('div'); webHost.style.cssText = 'min-width:320px;flex:1 1 400px';
+  const webHost = element('div'); webHost.style.cssText = 'min-width:0;flex:1 1 400px';
   const anchor = element('div'); webHost.append(anchor); workbench.append(webHost);
   body.append(historyBar, hardware, workbench, sourceHeading, generate, generateNote, source);
   if (arduinoView === 'logic') {
     body.style.cssText = 'flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;gap:4px';
     workbench.style.cssText = 'display:flex;flex:1 1 auto;min-height:0;overflow:hidden';
     webHost.hidden = true;
+    historyBar.hidden = true;
+    generate.hidden = true;
     sourceHeading.hidden = generateNote.hidden = true;
     source.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
   } else if (arduinoView === 'web') {
@@ -131,9 +135,17 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
       status.textContent = `Saved a copy to ${result.filename}. The original editor remains open.`;
     } catch (error) { status.textContent = `Save copy failed: ${error.message}`; }
   });
+  let hardwareDialog=null;
+  if (arduinoView === 'logic') {
+    hardwareDialog=element('dialog');hardwareDialog.setAttribute('aria-label','Arduino hardware configuration');
+    hardwareDialog.style.cssText='max-width:min(40rem,90vw);max-height:85vh;overflow:auto';
+    const close=element('button','Close');close.type='button';close.addEventListener('click',()=>hardwareDialog.close());
+    hardware.open=true;hardwareDialog.append(hardware,close);body.append(hardwareDialog);
+  }
   status.textContent = session.formatError() || 'Source loaded. Changes are saved with the document.';
   if (session.formatError()) source.readOnly = true;
-  const monacoView = arduinoView === 'source' ? mountArduinoMonaco({ filePath, source, session, body, status }) : null;
+  const monacoView = arduinoView === 'source' ? mountArduinoMonaco({ filePath, source, session, body, status, revealLogic, revealWeb, initialView:container.__nvArduinoRestoredSourceView }) : null;
+  delete container.__nvArduinoRestoredSourceView;
   const history = action => {
     if (!session.isActive() || session.formatError()) return;
     if (!session[action]()) status.textContent = `Nothing to ${action}.`;
@@ -253,12 +265,47 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
       status.textContent = model.widgets.some(widget => ['button','display'].includes(widget.type)) ? 'Firmware generated. Review the source and save the document.' : 'GPIO-only source generated. Review the source and save the document.';
     } catch (error) { status.textContent = `Generation failed: ${error.message}`; }
   });
-  const web = arduinoView === 'logic' || arduinoView === 'source' ? null : mountIoTWebPagePanel({ before: anchor, source, updateSource, applyGraph, session, filePath, hideWhenEmpty: arduinoView === 'combined' && !/\.nodevision\.iot\.(?:ino|cpp)$/i.test(filePath) });
-  const unsubscribeSimulation = web ? session.subscribeSimulation((...args) => web.setSimulation(...args)) : () => {};
-  const logic = arduinoView === 'web' || arduinoView === 'source' ? null : mountIoTLogicPanel({ host:workbench, source, apply:applyGraph, updateSource,
-    commitProgram:(text,previous,next)=>updateSource(reconcileArduinoVariableEdits(text,previous,next)),
-    prepareProgram:(snapshot,text,previous,next)=>synchronizeIoTFirmware(snapshot,reconcileArduinoVariableEdits(text,previous,next),documentRevision),
-    onBlockSelected:block=>inspector.selectBlock(block?.toString?.() || block?.type || ''), async revealSource(start, end) {
+  async function revealLogic(offset) {
+    const result=await dispatchNodevisionCommand('arduino.openLogic');
+    if(result?.ok===false){status.textContent=result.reason || 'Logic Editor is unavailable.';return false;}
+    let workspace;
+    for(let attempt=0;attempt<100&&!workspace;attempt++) {
+      workspace=[...document.querySelectorAll('[data-nv-arduino-view="logic"]')].find(node=>node.dataset.nvGraphicalEditorPath===filePath)?.querySelector('[aria-label="Blockly workspace"]')?.__nvBlocklyWorkspace;
+      if(!workspace)await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    if(!workspace){status.textContent='The Logic Editor did not finish opening.';return false;}
+    const candidates=workspace.getAllBlocks(false).flatMap(block=>{
+      try {const range=JSON.parse(block.data || '{}').procedure;return range && Number.isInteger(range.start) && Number.isInteger(range.end) && range.start<=offset && offset<range.end ? [{block,range}] : [];}
+      catch{return [];}
+    }).sort((a,b)=>(a.range.end-a.range.start)-(b.range.end-b.range.start));
+    if(!candidates.length){status.textContent='No mapped Blockly statement contains the source cursor.';return false;}
+    if(candidates[1] && candidates[0].range.start===candidates[1].range.start && candidates[0].range.end===candidates[1].range.end){status.textContent='The source cursor has multiple Blockly mappings.';return false;}
+    candidates[0].block.select();workspace.centerOnBlock(candidates[0].block.id);return true;
+  }
+  async function revealWeb(offset) {
+    const snapshot=source.value,result=await dispatchNodevisionCommand('arduino.openWeb');
+    if(result?.ok===false){status.textContent=result.reason || 'Webpage Editor is unavailable.';return false;}
+    const target=session.getWeb();
+    if (!target || source.value!==snapshot) {status.textContent='The webpage or source changed; try navigation again.';return false;}
+    try {await target.revealSourceOffset(offset);return true;}
+    catch(error){status.textContent=error.message;return false;}
+  }
+  async function revealButtonEvent(id) {
+    const snapshot=source.value,result=await dispatchNodevisionCommand('arduino.openLogic');
+    if(result?.ok===false)throw Error(result.reason || 'Logic Editor is unavailable.');
+    if(source.value!==snapshot)throw Error('The document changed during navigation; try again.');
+    const target=session.getLogic();if(!target)throw Error('Logic Editor is unavailable.');
+    return target.revealButtonEvent(id);
+  }
+  async function revealWebWidget(id) {
+    try {const snapshot=source.value,result=await dispatchNodevisionCommand('arduino.openWeb');
+      if(result?.ok===false)throw Error(result.reason || 'Webpage Editor is unavailable.');
+      if(source.value!==snapshot)throw Error('The document changed during navigation; try again.');
+      const target=session.getWeb();if(!target)throw Error('Webpage Editor is unavailable.');
+      return await target.revealWidget(id);
+    } catch(error){status.textContent=error.message;return false;}
+  }
+  async function revealSource(start, end) {
     const result = await dispatchNodevisionCommand('arduino.openSource');
     if (result?.ok === false) { status.textContent = result.reason || 'Source Editor is unavailable.'; return; }
     let editor;
@@ -270,7 +317,15 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
     const a=editor.getModel().getPositionAt(start), b=editor.getModel().getPositionAt(end);
     editor.setSelection({ startLineNumber:a.lineNumber, startColumn:a.column, endLineNumber:b.lineNumber, endColumn:b.column });
     editor.revealLineInCenter(a.lineNumber); editor.focus();
-  }, undo:() => history('undo'), redo:() => history('redo'), additionalDiagnostics:model => iotWebBindingDiagnostics(source.value, model), beforeStart:() => session.prepareLogic(logic), onSimulation:(...args) => session.publishSimulation(...args) });
+  }
+  const web = arduinoView === 'logic' || arduinoView === 'source' ? null : mountIoTWebPagePanel({ before: anchor, source, updateSource, applyGraph, session, filePath, revealSource, revealButtonEvent, initialView:container.__nvArduinoRestoredWebView, hideWhenEmpty: arduinoView === 'combined' && !/\.nodevision\.iot\.(?:ino|cpp)$/i.test(filePath) });
+  delete container.__nvArduinoRestoredWebView;
+  if (web) session.setWeb(web);
+  const unsubscribeSimulation = web ? session.subscribeSimulation((...args) => web.setSimulation(...args)) : () => {};
+  const logic = arduinoView === 'web' || arduinoView === 'source' ? null : mountIoTLogicPanel({ host:workbench, source, apply:applyGraph, updateSource,
+    commitProgram:(text,previous,next)=>updateSource(reconcileArduinoVariableEdits(text,previous,next)),
+    prepareProgram:(snapshot,text,previous,next)=>synchronizeIoTFirmware(snapshot,reconcileArduinoVariableEdits(text,previous,next),documentRevision),
+    onBlockSelected:block=>inspector.selectBlock(block?.toString?.() || block?.type || ''), revealSource, revealWebWidget, undo:() => history('undo'), redo:() => history('redo'), additionalDiagnostics:model => iotWebBindingDiagnostics(source.value, model), beforeStart:() => session.prepareLogic(logic), onSimulation:(...args) => session.publishSimulation(...args), compact:arduinoView==='logic' });
   if (logic) session.setLogic(logic);
   workbench.append(webHost);
   iotContext = {
@@ -302,12 +357,23 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
     run:() => session.getLogic()?.start() || false, pause:() => session.getLogic()?.pause() || false, step:() => session.getLogic()?.step() || false,
     stop:() => session.getLogic()?.stop() || false, reset:() => session.getLogic()?.reset() || false,
     verify:() => session.getLogic()?.verify() || false, preview:() => web?.preview() || false,
-    canInsert:Boolean(web), canInsertLogic:Boolean(logic), insertHtmlForm:kind => web?.insertHtmlForm(kind) || false, insertButton:() => web?.insertButton() || false, insertDisplay:() => web?.insertDisplay() || false, insertNumberInput:()=>web?.insertNumberInput() || false, insertSlider:()=>web?.insertSlider() || false,
-    handleToolbarAction(key) {
-      if (this.isActive() && key.startsWith('iotInsertLogic')) {
-        try { return Boolean(logic?.insertLogic(key)); }
-        catch (error) { status.textContent = error.message; return true; }
+    canInsert:Boolean(web), canInsertLogic:Boolean(logic), insertHtmlForm:kind => web?.insertHtmlForm(kind) || false, getHtmlEditorRoot:() => web?.getHtmlEditorRoot() || null, insertButton:() => web?.insertButton() || false, insertDisplay:() => web?.insertDisplay() || false, insertNumberInput:()=>web?.insertNumberInput() || false, insertSlider:()=>web?.insertSlider() || false,
+    getLogicCategories:()=>logic?.getLogicCategories() || [],
+    openLogicCategory:(name,panel)=>Boolean(logic?.openLogicCategory(name,panel)),
+    handleToolbarAction(key, item) {
+      if(this.isActive() && key==='iotShowLogicCategory') return this.openLogicCategory(item?.logicCategory);
+      if (this.isActive() && key==='iotGenerateFirmware') { generate.click(); return true; }
+      if (this.isActive() && key==='iotSaveCopy') { saveCopy.click(); return true; }
+      if (this.isActive() && (key==='iotUndo' || key==='iotRedo')) { history(key==='iotUndo'?'undo':'redo'); return true; }
+      if (this.isActive() && logic) {
+        if (key==='iotBoardConfiguration' || key==='iotGpioConfiguration') { if (hardwareDialog && !hardwareDialog.open) hardwareDialog.showModal(); (key==='iotBoardConfiguration'?board:name).focus(); return true; }
+        if (key==='iotVariableConfiguration' || key==='iotSimulationDetails') return logic.showConfiguration();
+        const viewActions={iotFitBlocks:'fit',iotFitSelection:'fitSelection',iotResetView:'reset',iotArrangeBlocks:'arrange',iotCenterBlock:'center'};
+        if (viewActions[key]) return logic.workspaceAction(viewActions[key]);
       }
+      const formats={insertBold:'b',insertItalics:'i',insertUnderline:'u',insertStrikethrough:'s'};
+      if(this.isActive() && web && formats[key]) { web.formatSelection(formats[key]); return true; }
+      if(this.isActive() && web && key==='insertImage') { web.openImageDialog().catch(error=>{status.textContent=error.message;}); return true; }
       const commands = { iotRun:'iot.run', iotPause:'iot.pause', iotStep:'iot.step', iotStop:'iot.stop', iotReset:'iot.reset', iotPreview:'iot.preview', iotVerify:'iot.verify', iotLayers:'arduino.openLayers', iotProperties:'arduino.openProperties', iotInsertWebpage:'iot.insertWebpage', iotInsertButton:'iot.insertButton', iotInsertDisplay:'iot.insertDisplay', iotInsertNumberInput:'iot.insertNumberInput', iotInsertSlider:'iot.insertSlider' };
       if (!this.isActive() || !commands[key]) return false;
       dispatchNodevisionCommand(commands[key]).catch(error => { status.textContent = error.message; });
@@ -317,5 +383,5 @@ export async function renderEditor(filePath, container, { arduinoView = 'combine
   if (session.isActive()) { window.NodevisionIoTContext = iotContext; window.dispatchEvent(new Event('nv-arduino-context-changed')); session.activate(); }
   source.addEventListener('input', () => { logic?.stopForEdit(); refresh(); web?.refresh(); logic?.refresh(); });
   refresh();
-  return { ...session, destroy() { if (window.NodevisionIoTContext === iotContext) { window.NodevisionIoTContext = null; window.dispatchEvent(new Event('nv-arduino-context-changed')); } inspector.destroy(); monacoView?.destroy(); unsubscribeSimulation(); if (logic) { session.clearLogic(logic); logic.destroy(); } web?.destroy(); session.destroy(); } };
+  return { ...session, destroy() { if (window.NodevisionIoTContext === iotContext) { window.NodevisionIoTContext = null; window.dispatchEvent(new Event('nv-arduino-context-changed')); } inspector.destroy(); monacoView?.destroy(); unsubscribeSimulation(); if (logic) { session.clearLogic(logic); logic.destroy(); } if(web){session.clearWeb(web);web.destroy();} session.destroy(); } };
 }

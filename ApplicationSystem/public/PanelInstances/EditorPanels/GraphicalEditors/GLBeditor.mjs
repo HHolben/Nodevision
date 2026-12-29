@@ -11,6 +11,10 @@ import { mountWidget } from "/Widgets/WidgetHost.mjs";
 import { ViewportOrientationWidget } from "/Widgets/ViewportOrientationWidget.mjs";
 import { exportSceneToSTL } from "/ModelExport/STLExport.mjs";
 import { createMeshPrimitive } from "./MeshPrimitives.mjs";
+import { appendGlbPrimitives } from "./GLBAppendPrimitives.mjs";
+import { captureAnimationBaseline, originalSceneSignature as serializeOriginalScene } from "./GLBSceneSignature.mjs";
+import { documentRevision, sameDocumentPath, saveDocumentRevision } from "/utils/documentRevision.mjs";
+import { promptWorkspace } from "/ui/modals/WorkspaceDialog.mjs";
 
 const NOTEBOOK_BASE = "/Notebook";
 const LAYERS_PANEL_ID = "SVGLayersPanel";
@@ -546,12 +550,161 @@ export async function renderEditor(filePath, container) {
   const insertedPast = [];
   const insertedFuture = [];
   let glbDirty = false;
+  let sourceGlbBytes = null;
+  let glbRevision;
+  let originalSceneSnapshot = null;
+  let originalFrameIds = null;
+  let unsupportedOriginalEdit = false;
+  let animationBaseline = [];
+  const insertedObjects = new Set();
+  const customMeshEdges = new Map();
+  const primitiveParameters = new WeakMap();
 
   function markGlbDirty() {
+    if (glbDirty) return;
     glbDirty = true;
     updateToolbarState({ fileIsDirty: true });
     window.dispatchEvent(new CustomEvent("nodevision-editor-dirty", { detail: { filePath } }));
   }
+
+  function recordGlbHistory(entry) {
+    insertedPast.push(entry);
+    while (insertedPast.length > 30 || (insertedPast.length > 1 && insertedPast.reduce((total, item) => total + (item.bytes || 0), 0) > 32 * 1024 * 1024)) disposeHistoryEntry(insertedPast.shift());
+    insertedFuture.forEach(item => {
+      if (item.kind === 'insertion' && !item.object.parent) { insertedObjects.delete(item.object); disposeObject(item.object); }
+      disposeHistoryEntry(item);
+    });
+    insertedFuture.length = 0;
+    markGlbDirty();
+  }
+
+  function disposeHistoryEntry(entry) {
+    if (entry?.kind === 'geometry') { entry.before.geometry.dispose(); entry.after.geometry.dispose(); }
+    if (entry?.kind === 'deletion') for (const object of entry.objects) {
+      if (!object.parent && !insertedPast.some(item => item.object === object || item.objects?.includes(object)) && !insertedFuture.some(item => item.object === object || item.objects?.includes(object))) {
+        insertedObjects.delete(object); customMeshEdges.delete(object); disposeObject(object);
+      }
+    }
+  }
+
+  function captureGeometry(edit) {
+    const parametric = primitiveParameters.get(edit.mesh);
+    return { geometry: edit.mesh.geometry.clone(), edges: edit.topology.customEdges.map(edge => [...edge]), selection: [...edit.selectedVertices], parametric: parametric ? structuredClone(parametric) : null };
+  }
+
+  function geometryBytes(geometry) {
+    let bytes = geometry.index?.array?.byteLength || 0;
+    for (const attribute of Object.values(geometry.attributes)) bytes += attribute.array?.byteLength || attribute.data?.array?.byteLength || 0;
+    for (const attributes of Object.values(geometry.morphAttributes || {})) for (const attribute of attributes) bytes += attribute.array?.byteLength || 0;
+    return bytes;
+  }
+
+  function recordGeometry(edit, before) {
+    const after = captureGeometry(edit);
+    recordGlbHistory({ kind: 'geometry', object: edit.mesh, owners: [...state.selectedObjects], before, after, bytes: geometryBytes(before.geometry) + geometryBytes(after.geometry) });
+  }
+
+  function restoreGeometry(entry, snapshot) {
+    const object = entry.object;
+    object.geometry.dispose();
+    object.geometry = snapshot.geometry.clone();
+    if (snapshot.parametric) primitiveParameters.set(object, structuredClone(snapshot.parametric));
+    else primitiveParameters.delete(object);
+    customMeshEdges.set(object, snapshot.edges.map(edge => [...edge]));
+    clearMeshEditOverlay();
+    setSelection(entry.owners);
+    if (state.meshEdit?.mesh === object) {
+      state.meshEdit.selectedVertices = new Set(snapshot.selection);
+      rebuildMeshEditOverlay();
+    }
+    updateSelectionHelper();
+  }
+
+  function captureTransforms(objects) {
+    return objects.map(object => ({ object, position: object.position.clone(), quaternion: object.quaternion.clone(), scale: object.scale.clone() }));
+  }
+
+  function recordTransform(before) {
+    const after = captureTransforms(before.map(entry => entry.object));
+    if (before.every((entry, index) => entry.position.equals(after[index].position) && entry.quaternion.equals(after[index].quaternion) && entry.scale.equals(after[index].scale))) return;
+    if (before.some(entry => !insertedObjects.has(entry.object))) unsupportedOriginalEdit = true;
+    recordGlbHistory({ kind: 'transform', before, after, selection: [...state.selectedObjects] });
+  }
+
+  function restoreTransforms(entries, selection) {
+    entries.forEach(({ object, position, quaternion, scale }) => {
+      object.position.copy(position); object.quaternion.copy(quaternion); object.scale.copy(scale); object.updateMatrixWorld(true);
+    });
+    setSelection(selection);
+    updateSelectionHelper();
+    notifyLayersChanged();
+  }
+
+  function updatePrimitiveParameter(object, key, value) {
+    const info = primitiveParameters.get(object);
+    if (!info || !Number.isFinite(value)) throw Error('This primitive is no longer parametric.');
+    if (info.type === 'vertex') {
+      if (!['x', 'y', 'z'].includes(key)) throw Error('Unknown vertex coordinate.');
+      const before = captureTransforms([object]);
+      const position = object.getWorldPosition(new THREE.Vector3());
+      position[key] = value;
+      object.position.copy(state.root.worldToLocal(position));
+      object.updateMatrixWorld(true);
+      recordTransform(before);
+      updateSelectionHelper(); notifyLayersChanged();
+      return;
+    }
+    const edit = state.meshEdit;
+    if (!edit || edit.mesh !== object || !Object.hasOwn(info.parameters, key)) throw Error('Select the inserted primitive first.');
+    const parameters = { ...info.parameters, [key]: value };
+    const topology = createMeshPrimitive(info.type, parameters);
+    const before = captureGeometry(edit);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(topology.vertices.flat(), 3));
+    geometry.setIndex(topology.faces.flat());
+    geometry.computeVertexNormals();
+    object.geometry.dispose(); object.geometry = geometry;
+    primitiveParameters.set(object, { type: info.type, parameters });
+    customMeshEdges.delete(object);
+    clearMeshEditOverlay();
+    selectObject(object);
+    recordGeometry(state.meshEdit, before);
+    setStatus('Updated ' + info.type + ' ' + key + '.');
+  }
+
+  const meshPropertiesContext = {
+    filePath,
+    title: 'Mesh Properties',
+    attachHost(host) {
+      function render() {
+        host.replaceChildren();
+        const object = state.selectedObjects.size === 1 ? state.selectedObject : null;
+        const info = object && primitiveParameters.get(object);
+        if (!info) { host.textContent = 'Select a newly inserted primitive to edit its parameters.'; return; }
+        const title = document.createElement('div');
+        title.textContent = object.name;
+        title.style.cssText = 'font-weight:600;margin-bottom:8px;';
+        host.appendChild(title);
+        const values = info.type === 'vertex' ? Object.fromEntries(['x','y','z'].map(key => [key, object.getWorldPosition(new THREE.Vector3())[key]])) : info.parameters;
+        for (const [key, value] of Object.entries(values)) {
+          const label = document.createElement('label');
+          label.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;margin:5px 0;';
+          label.textContent = ({ radiusX:'Horizontal radius', radiusY:'Vertical radius', horizontalSegments:'Horizontal segments', verticalSegments:'Vertical segments', topRadius:'Top radius', bottomRadius:'Bottom radius', radialSegments:'Radial segments' })[key] || key[0].toUpperCase() + key.slice(1);
+          const input = document.createElement('input');
+          input.type = 'number'; input.step = /segments|subdivisions/i.test(key) ? '1' : 'any';
+          input.value = String(Number(value.toFixed(6))); input.setAttribute('aria-label', label.textContent); input.dataset.meshParameter = key;
+          input.addEventListener('change', () => {
+            try { updatePrimitiveParameter(object, key, Number(input.value)); }
+            catch (error) { setStatus(error.message); render(); }
+          });
+          input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); input.blur(); } });
+          label.appendChild(input); host.appendChild(label);
+        }
+      }
+      layerListeners.add(render); render();
+      return () => layerListeners.delete(render);
+    },
+  };
 
   function insertSharedPrimitive(type) {
     if (!state.root) return false;
@@ -569,13 +722,12 @@ export async function renderEditor(filePath, container) {
     object.name = nextPrimitiveName(type);
     object.userData.nvInsertedPrimitive = true;
     object.userData.nvInsertedPrimitiveType = type;
+    const dimensions = new Set(['width', 'height', 'depth', 'radius', 'radiusX', 'radiusY', 'topRadius', 'bottomRadius']);
+    primitiveParameters.set(object, { type, parameters: Object.fromEntries(Object.entries(primitive.parameters).map(([key, value]) => [key, dimensions.has(key) ? value * size : value])) });
     const previousSelection = [...state.selectedObjects];
     if (!addObjectToGlbRoot(object, controls.target.clone())) return false;
-    insertedPast.push({ object, previousSelection });
-    if (insertedPast.length > 30) insertedPast.shift();
-    insertedFuture.forEach(entry => disposeObject(entry.object));
-    insertedFuture.length = 0;
-    markGlbDirty();
+    insertedObjects.add(object);
+    recordGlbHistory({ kind: 'insertion', object, previousSelection });
     setStatus('Inserted ' + type + '.');
     window.dispatchEvent(new CustomEvent('nv-show-subtoolbar', { detail: { heading: 'Mesh', force: true, toggle: false } }));
     return true;
@@ -584,10 +736,18 @@ export async function renderEditor(filePath, container) {
   function undoGlbInsertion() {
     const entry = insertedPast.pop();
     if (!entry) return false;
-    state.root.remove(entry.object);
-    state.selectableSet.delete(entry.object);
-    state.selectableObjects = state.selectableObjects.filter(item => item !== entry.object);
-    setSelection(entry.previousSelection);
+    if (entry.kind === 'transform') restoreTransforms(entry.before, entry.selection);
+    else if (entry.kind === 'geometry') restoreGeometry(entry, entry.before);
+    else if (entry.kind === 'deletion') {
+      entry.objects.forEach(object => { state.root.add(object); addSelectableObject(object); });
+      setSelection(entry.objects);
+    }
+    else {
+      state.root.remove(entry.object);
+      state.selectableSet.delete(entry.object);
+      state.selectableObjects = state.selectableObjects.filter(item => item !== entry.object);
+      setSelection(entry.previousSelection);
+    }
     insertedFuture.push(entry);
     markGlbDirty();
     return true;
@@ -596,11 +756,100 @@ export async function renderEditor(filePath, container) {
   function redoGlbInsertion() {
     const entry = insertedFuture.pop();
     if (!entry) return false;
-    state.root.add(entry.object);
-    addSelectableObject(entry.object);
-    selectObject(entry.object);
+    if (entry.kind === 'transform') restoreTransforms(entry.after, entry.selection);
+    else if (entry.kind === 'geometry') restoreGeometry(entry, entry.after);
+    else if (entry.kind === 'deletion') detachInsertedObjects(entry.objects);
+    else {
+      state.root.add(entry.object);
+      addSelectableObject(entry.object);
+      selectObject(entry.object);
+    }
     insertedPast.push(entry);
     markGlbDirty();
+    return true;
+  }
+
+  function detachInsertedObjects(objects) {
+    for (const object of objects) {
+      state.root.remove(object);
+      state.selectableSet.delete(object);
+      state.selectableObjects = state.selectableObjects.filter(item => item !== object);
+    }
+    setSelection([]);
+  }
+
+  function deleteInsertedSelection() {
+    const objects = [...state.selectedObjects];
+    if (!objects.length) return false;
+    if (state.meshEdit?.selectedVertices?.size) {
+      setStatus('Deselect mesh vertices before deleting an object.');
+      return true;
+    }
+    if (objects.some(object => !insertedObjects.has(object) || object.parent !== state.root)) {
+      setStatus('Only newly inserted objects can be deleted safely.');
+      return true;
+    }
+    detachInsertedObjects(objects);
+    recordGlbHistory({ kind: 'deletion', objects });
+    setStatus('Deleted ' + objects.length + (objects.length === 1 ? ' object.' : ' objects.'));
+    return true;
+  }
+
+  // Ignore only editor-owned overlays and newly inserted objects when comparing
+  // the loaded scene. Any other scene edit blocks an append-only save.
+  function originalSceneSignature() {
+    return serializeOriginalScene(state.root, animationBaseline, child =>
+      insertedObjects.has(child) || child.userData?.nvBoneDisplay || child.name === 'GLBMeshEditOverlay');
+  }
+
+  function getAppendPrimitives() {
+    for (const object of insertedObjects) {
+      if (object.parent && object.parent !== state.root) throw Error('A primitive was reparented and cannot yet be saved safely.');
+    }
+    return [...insertedObjects].filter(object => object.parent === state.root).map(object => {
+      const geometry = object.geometry, position = geometry?.getAttribute('position');
+      if (!position || position.itemSize !== 3 || position.isInterleavedBufferAttribute || geometry.morphAttributes && Object.keys(geometry.morphAttributes).length || Object.keys(geometry.attributes).some(key => key !== 'position' && key !== 'normal') || geometry.groups.length || geometry.drawRange.start !== 0 || geometry.drawRange.count !== Infinity) throw Error('This primitive has mesh features that cannot yet be saved safely.');
+      if (object.children.some(child => child.name !== 'GLBMeshEditOverlay')) throw Error('This primitive has child objects that cannot yet be saved safely.');
+      if (state.meshEdit?.mesh === object && state.meshEdit.topology.customEdges?.length) throw Error('GLB triangle primitives cannot preserve custom mesh edges.');
+      const material = object.material;
+      if (Array.isArray(material) || !material || !(material.isMeshStandardMaterial || material.isPointsMaterial) || Object.keys(material).some(key => material[key]?.isTexture)) throw Error('This primitive has a material that cannot yet be saved safely.');
+      const positions = [], normals = [], normal = geometry.getAttribute('normal');
+      for (let i = 0; i < position.count; i++) {
+        positions.push(position.getX(i), position.getY(i), position.getZ(i));
+        if (normal) normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+      }
+      const indices = geometry.index ? Array.from(geometry.index.array) : object.isPoints ? [] : Array.from({ length: position.count }, (_, i) => i);
+      if ((!object.isPoints && !object.isMesh) || object.visible === false || !object.matrixAutoUpdate || Object.keys(object.userData).some(key => key !== 'nvInsertedPrimitive' && key !== 'nvInsertedPrimitiveType')) throw Error('This primitive cannot yet be saved safely.');
+      if (material.emissive && material.emissive.getHex() !== 0) throw Error('An emissive primitive material cannot yet be saved safely.');
+      if (material.side === THREE.BackSide || material.wireframe || material.flatShading || material.vertexColors || material.alphaTest > 0 || (!material.transparent && material.opacity !== 1)) throw Error('This primitive has material settings that cannot yet be saved safely.');
+      return {
+        name: object.name, mode: object.isPoints ? 0 : 4, positions, indices,
+        ...(normal ? { normals } : {}), translation: object.position.toArray(), rotation: object.quaternion.toArray(), scale: object.scale.toArray(),
+        material: { pbrMetallicRoughness: { baseColorFactor: [material.color.r, material.color.g, material.color.b, material.opacity], metallicFactor: material.metalness ?? 0, roughnessFactor: material.roughness ?? 1 }, doubleSided: material.side === THREE.DoubleSide, ...(material.transparent ? { alphaMode: 'BLEND' } : {}) },
+      };
+    });
+  }
+
+  async function saveAppendedGLB(path = filePath) {
+    if (!/\.glb$/i.test(String(path))) throw Error('Choose a .glb file name.');
+    if (!sourceGlbBytes || !originalSceneSnapshot || !state.root) throw Error('The original GLB and its revision are unavailable; reopen before saving.');
+    if ([...customMeshEdges].some(([object, edges]) => object.parent === state.root && edges.length)) throw Error('GLB save cannot yet preserve custom mesh edges, so the file was not written.');
+    if (unsupportedOriginalEdit || state.keyframeAnimation.keyframes.length || JSON.stringify(state.animationFrames.map(frame => frame.id)) !== originalFrameIds || originalSceneSignature() !== originalSceneSnapshot) throw Error('The original scene or animation was edited. Append-only GLB save cannot preserve those edits, so the file was not written.');
+    const primitives = getAppendPrimitives();
+    const output = appendGlbPrimitives(sourceGlbBytes, primitives);
+    const chunks = [];
+    for (let i = 0; i < output.length; i += 4096) chunks.push(String.fromCharCode(...output.subarray(i, i + 4096)));
+    const samePath = sameDocumentPath(path, filePath);
+    const result = await saveDocumentRevision({ path, content: btoa(chunks.join('')), encoding: 'base64', mimeType: 'model/gltf-binary' }, samePath ? glbRevision : null, { canInteract: () => !state.destroyed });
+    if (result.notSaved || result.reloaded || result.savedCopy) return false;
+    if (samePath) {
+      if (!/^[a-f0-9]{64}$/.test(result.revision || '')) throw Error('Saved revision is unavailable; reopen the document.');
+      glbRevision = result.revision;
+      try {
+        glbDirty = JSON.stringify(primitives) !== JSON.stringify(getAppendPrimitives()) || unsupportedOriginalEdit || originalSceneSignature() !== originalSceneSnapshot || state.keyframeAnimation.keyframes.length > 0 || JSON.stringify(state.animationFrames.map(frame => frame.id)) !== originalFrameIds;
+      } catch { glbDirty = true; }
+      updateGLBToolbarState({ fileIsDirty: glbDirty });
+    }
     return true;
   }
 
@@ -715,6 +964,7 @@ export async function renderEditor(filePath, container) {
     const target = state.selectableObjects.find((obj) => obj.uuid === uuid);
     if (!target) return;
     target.visible = !!visible;
+    markGlbDirty();
     if (state.selectedObjects.has(target) && !target.visible) {
       setSelection(Array.from(state.selectedObjects).filter((obj) => obj !== target));
     } else {
@@ -725,6 +975,7 @@ export async function renderEditor(filePath, container) {
   function nudgeSelected(dx, dy, dz) {
     const targets = Array.from(state.selectedObjects);
     if (!targets.length) return;
+    const before = captureTransforms(targets);
     targets.forEach((target) => {
       target.position.x += Number(dx || 0);
       target.position.y += Number(dy || 0);
@@ -732,6 +983,7 @@ export async function renderEditor(filePath, container) {
     });
     updateSelectionHelper();
     notifyLayersChanged();
+    recordTransform(before);
   }
 
   function attachLayersHost(host) {
@@ -786,6 +1038,15 @@ export async function renderEditor(filePath, container) {
     const list = document.createElement("div");
     list.style.cssText = "flex:1;min-height:0;overflow:auto;border:1px solid #d4d8df;border-radius:6px;";
     host.appendChild(list);
+    const properties = document.createElement('section');
+    properties.style.cssText = 'flex:0 1 auto;max-height:45%;overflow:auto;border-top:1px solid #d4d8df;padding-top:8px;';
+    const propertiesTitle = document.createElement('strong');
+    propertiesTitle.textContent = 'Properties';
+    const propertiesHost = document.createElement('div');
+    propertiesHost.dataset.meshProperties = 'true';
+    properties.append(propertiesTitle, propertiesHost);
+    host.appendChild(properties);
+    const detachProperties = meshPropertiesContext.attachHost(propertiesHost);
 
     const renderList = () => {
       list.innerHTML = "";
@@ -838,6 +1099,7 @@ export async function renderEditor(filePath, container) {
     renderList();
     return () => {
       layerListeners.delete(listener);
+      detachProperties();
     };
   }
 
@@ -884,6 +1146,8 @@ export async function renderEditor(filePath, container) {
 
   function applySnapshotToObject(object, snapshot) {
     if (!object || !snapshot) return false;
+    if (!insertedObjects.has(object)) unsupportedOriginalEdit = true;
+    markGlbDirty();
     const position = snapshot.position || {};
     const rotation = snapshot.rotation || {};
     const scale = snapshot.scale || {};
@@ -1561,6 +1825,7 @@ export async function renderEditor(filePath, container) {
     insertMeshVertex,
     fillOrConnectMeshSelection,
     handleToolbarAction: handleGLBToolbarAction,
+    saveAppendOnly: saveAppendedGLB,
     exportSTL,
   };
   const glbContexts = {
@@ -1571,7 +1836,11 @@ export async function renderEditor(filePath, container) {
     editor: window.GLBEditorContext,
   };
   const meshContext = {
+    kind: 'glb',
     filePath,
+    properties: meshPropertiesContext,
+    isDirty: () => glbDirty,
+    save: saveAppendedGLB,
     activate() {
       if (state.destroyed) return false;
       window.GLBLayersContext = glbContexts.layers;
@@ -1579,12 +1848,13 @@ export async function renderEditor(filePath, container) {
       window.KeyframeAnimationContext = glbContexts.keyframes;
       window.NodevisionModelExportContext = glbContexts.export;
       window.GLBEditorContext = glbContexts.editor;
+      if (window.MeshPropertiesContext !== meshPropertiesContext) {
+        window.MeshPropertiesContext = meshPropertiesContext;
+        window.dispatchEvent(new Event('nv-mesh-properties-context-changed'));
+      }
       window.getEditorMarkdown = undefined;
       window.saveMDFile = undefined;
-      window.saveWYSIWYGFile = async () => {
-        alert('GLB saving is not yet available. The open document has not been written.');
-        return false;
-      };
+      window.saveWYSIWYGFile = saveAppendedGLB;
       updateGLBToolbarState({ fileIsDirty: glbDirty });
       return true;
     },
@@ -1796,12 +2066,14 @@ export async function renderEditor(filePath, container) {
     if (!edit?.mesh || !edit.topology) {
       return insertPrimitive("vertex");
     }
+    const before = captureGeometry(edit);
     const worldPosition = insertionWorldPosition();
     const localPosition = edit.mesh.worldToLocal(worldPosition.clone());
     const index = edit.topology.vertices.length;
     edit.topology.vertices.push(localPosition);
     edit.selectedVertices = new Set([index]);
     rebuildMeshGeometryFromTopology(edit);
+    recordGeometry(edit, before);
     setStatus("Inserted mesh vertex " + (index + 1) + ".");
     return true;
   }
@@ -1823,13 +2095,20 @@ export async function renderEditor(filePath, container) {
       return false;
     }
     if (selected.length === 2) {
-      if (!meshHasEdge(selected[0], selected[1], edit)) edit.topology.customEdges.push([selected[0], selected[1]]);
+      if (!meshHasEdge(selected[0], selected[1], edit)) {
+        const before = captureGeometry(edit);
+        edit.topology.customEdges.push([selected[0], selected[1]]);
+        customMeshEdges.set(edit.mesh, edit.topology.customEdges.map(edge => [...edge]));
+        recordGeometry(edit, before);
+      }
       rebuildMeshEditOverlay();
       setStatus("Inserted mesh edge.");
       return true;
     }
+    const before = captureGeometry(edit);
     edit.topology.faces.push(selected);
     rebuildMeshGeometryFromTopology(edit);
+    recordGeometry(edit, before);
     setStatus("Inserted mesh face.");
     return true;
   }
@@ -1951,6 +2230,16 @@ export async function renderEditor(filePath, container) {
 
   function handleGLBToolbarAction(callbackKey) {
     const key = String(callbackKey || "");
+    if (key === 'meshSaveAs') {
+      (async () => {
+        const path = await promptWorkspace('Save GLB copy as a new Notebook path:');
+        if (!path) return;
+        if (sameDocumentPath(path, filePath)) { setStatus('Choose a different path for the copy.'); return; }
+        try { if (await saveAppendedGLB(path)) setStatus('Saved GLB copy: ' + path); }
+        catch (error) { setStatus('GLB save failed.'); alert(error?.message || String(error)); }
+      })();
+      return true;
+    }
     const primitive = /^meshInsert(Vertex|Plane|Ellipse|Cube|Sphere|Cylinder)$/.exec(key);
     if (primitive) return insertSharedPrimitive(primitive[1].toLowerCase());
     if (key === 'meshUndo') { undoGlbInsertion(); return true; }
@@ -2029,7 +2318,7 @@ export async function renderEditor(filePath, container) {
     } else {
       for (let i = 0; i + 2 < position.count; i += 3) faces.push([i, i + 1, i + 2]);
     }
-    return { vertices, faces, customEdges: [] };
+    return { vertices, faces, customEdges: (customMeshEdges.get(mesh) || []).map(edge => [...edge]) };
   }
 
   function refreshMeshEditForSelection() {
@@ -2107,6 +2396,8 @@ export async function renderEditor(filePath, container) {
 
   function rebuildMeshGeometryFromTopology(edit = state.meshEdit) {
     if (!edit?.mesh || !edit.topology) return false;
+    primitiveParameters.delete(edit.mesh);
+    customMeshEdges.set(edit.mesh, edit.topology.customEdges.map(edge => [...edge]));
     const positions = [];
     edit.topology.vertices.forEach((vertex) => positions.push(vertex.x, vertex.y, vertex.z));
     const indices = [];
@@ -2122,6 +2413,7 @@ export async function renderEditor(filePath, container) {
     geometry.computeVertexNormals();
     edit.mesh.geometry?.dispose?.();
     edit.mesh.geometry = geometry;
+    markGlbDirty();
     rebuildMeshEditOverlay();
     updateSelectionHelper();
     return true;
@@ -2175,6 +2467,7 @@ export async function renderEditor(filePath, container) {
     const cameraDir = camera.getWorldDirection(new THREE.Vector3()).normalize();
     const rect = renderer.domElement.getBoundingClientRect();
     edit.grab = {
+      before: captureGeometry(edit),
       entries: unique.map((index) => ({ index, start: (overrides.get(index) || edit.topology.vertices[index]).clone() })),
       startMouse: new THREE.Vector2(Number.isFinite(event?.clientX) ? event.clientX : rect.left + rect.width * 0.5, Number.isFinite(event?.clientY) ? event.clientY : rect.top + rect.height * 0.5),
       centroidLocal,
@@ -2219,9 +2512,11 @@ export async function renderEditor(filePath, container) {
     if (cancel) {
       grab.entries.forEach((entry) => edit.topology.vertices[entry.index].copy(entry.start));
       rebuildMeshGeometryFromTopology(edit);
+      grab.before.geometry.dispose();
       setStatus("Mesh grab canceled.");
       return true;
     }
+    recordGeometry(edit, grab.before);
     setStatus("Mesh grab confirmed.");
     return true;
   }
@@ -2361,6 +2656,7 @@ export async function renderEditor(filePath, container) {
       object: obj,
       startWorld: obj.getWorldPosition(new THREE.Vector3()),
     }));
+    state.dragBefore = captureTransforms(dragObjects);
     state.dragActive = true;
     controls.enabled = false;
     renderer.domElement.style.cursor = "grabbing";
@@ -2368,6 +2664,8 @@ export async function renderEditor(filePath, container) {
 
   function stopDrag() {
     if (!state.dragActive) return;
+    recordTransform(state.dragBefore || []);
+    state.dragBefore = null;
     state.dragActive = false;
     state.dragObject = null;
     state.dragItems = [];
@@ -2625,6 +2923,12 @@ export async function renderEditor(filePath, container) {
     }
     if (state.selectedObjects.size === 0) return;
 
+    if (key === 'delete' || key === 'backspace') {
+      event.preventDefault();
+      deleteInsertedSelection();
+      return;
+    }
+
     const step = event.shiftKey ? state.moveStep * 10 : state.moveStep;
     let handled = true;
     switch (event.key) {
@@ -2665,10 +2969,18 @@ export async function renderEditor(filePath, container) {
 
   async function loadModel() {
     clearModel();
+    const url = notebookUrl(filePath);
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) throw Error('Failed to load GLB: HTTP ' + response.status);
+    const bytes = await response.arrayBuffer();
+    sourceGlbBytes = new Uint8Array(bytes);
+    try { glbRevision = await documentRevision(bytes); }
+    catch (error) { glbRevision = undefined; console.warn('GLB revision checking is unavailable:', error); }
     return await new Promise((resolve, reject) => {
       const loader = new GLTFLoader();
-      loader.load(
-        notebookUrl(filePath),
+      loader.parse(
+        bytes,
+        new URL('.', new URL(url, window.location.href)).href,
         (gltf) => {
           const root = gltf.scene || gltf.scenes?.[0];
           if (!root) {
@@ -2682,6 +2994,8 @@ export async function renderEditor(filePath, container) {
           applyPixelArtTextureSampling(root);
 
           state.animationClips = Array.isArray(gltf.animations) ? gltf.animations : [];
+          try { animationBaseline = captureAnimationBaseline(root, state.animationClips); }
+          catch (error) { unsupportedOriginalEdit = true; console.warn('GLB animation cannot be checked for safe saving:', error); }
           buildAnimationFrameSequence(state.animationClips);
           if (state.animationClips.length > 0) {
             state.mixer = new THREE.AnimationMixer(root);
@@ -2707,9 +3021,14 @@ export async function renderEditor(filePath, container) {
             setStatus("GLB loaded, but no movable objects were found.");
             notifyLayersChanged();
           }
+          try {
+            originalSceneSnapshot = originalSceneSignature();
+            originalFrameIds = JSON.stringify(state.animationFrames.map(frame => frame.id));
+          } catch (error) {
+            console.warn('GLB scene cannot be checked for a safe append-only save:', error);
+          }
           resolve();
         },
-        undefined,
         (err) => reject(err),
       );
     });
@@ -2771,8 +3090,13 @@ export async function renderEditor(filePath, container) {
 
   const cleanup = () => {
     state.destroyed = true;
+    if (window.MeshPropertiesContext === meshPropertiesContext) {
+      window.MeshPropertiesContext = null;
+      window.dispatchEvent(new Event('nv-mesh-properties-context-changed'));
+    }
     if (container.__nvMeshEditorContext === meshContext) delete container.__nvMeshEditorContext;
-    insertedFuture.forEach(entry => disposeObject(entry.object));
+    insertedFuture.forEach(entry => { if (entry.kind === 'insertion' && !entry.object.parent) disposeObject(entry.object); disposeHistoryEntry(entry); });
+    insertedPast.forEach(disposeHistoryEntry);
     state.animationThumbnailRequest += 1;
     hideKeyframeAnimationPanel();
     renderer.setAnimationLoop(null);

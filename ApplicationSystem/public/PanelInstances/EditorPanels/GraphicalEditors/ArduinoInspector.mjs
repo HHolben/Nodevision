@@ -5,7 +5,7 @@ import { recognizeArduinoProcedures } from './ArduinoProcedural.mjs';
 import { recognizeArduinoWebpages, inspectArduinoWebController } from './ArduinoWebResources.mjs';
 import { analyzeArduinoProceduralReferences } from './ArduinoProceduralReferences.mjs';
 import { reconcileArduinoVariableEdits } from './ArduinoVariableEdits.mjs';
-import { recognizeArduinoDeclarations } from './ArduinoDeclarations.mjs';
+import { recognizeArduinoDeclarations, editableArduinoDeclarationType, editArduinoDeclaration } from './ArduinoDeclarations.mjs';
 import { recognizeDynamicArduinoPages } from './ArduinoDynamicWebpage.mjs';
 
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
@@ -41,7 +41,7 @@ export function createArduinoInspector({source, replace, isCurrent=()=>true}) {
     for(const variable of recognizeArduinoDeclarations(source.value))add(variables,`${variable.name} (${variable.scopeLabel}, source)`,'sourceVariable',variable.id);
     const functions=group('Functions','functions');const program=recognizeArduinoProcedures(source.value);for(const name of ['setup','loop'])if(program.functions[name])add(functions,name,'function',name);for(const helper of program.helpers || [])add(functions,`${helper.name} (source only)`,'function',helper.name);
     const events=group('Events','events');for(const block of current.version===4?current.entryPoints:(current.blocks || []).filter(b=>['buttonClicked','variableChanged'].includes(b.type)))add(events,(block.kind || block.type)==='buttonClicked'?'Button clicked':'Variable changed','event',block.id);
-    const pages=group('Webpages','pages');for(const page of recognizeArduinoWebpages(source.value).resources.filter(p=>p.routes.length))add(pages,page.name,'page',page.name);
+    const pages=group('Webpages','pages');for(const page of recognizeArduinoWebpages(source.value).resources)add(pages,page.name,'page',page.name);
     for(const page of recognizeDynamicArduinoPages(source.value))add(pages,`${page.name} (dynamic preview)`,'page',page.id);
     for(const widget of current.widgets)add(pages,widget.label || widget.id,'widget',widget.id);
     group('Network','network');
@@ -90,7 +90,25 @@ export function createArduinoInspector({source, replace, isCurrent=()=>true}) {
     }else if(selected.kind==='sourceVariable'){
       const item=recognizeArduinoDeclarations(source.value).find(variable=>variable.id===selected.id);
       if(!item){host.append(el('p','Source declaration no longer exists.'));return;}
-      host.append(el('h3','Source declaration'),el('p',`Name: ${item.name}`),el('p',`Type: ${item.type}`),el('p',`Scope: ${item.scopeLabel}`),el('p',`Initializer: ${item.initializer ?? '(none)'}${item.initializerKind==='opaque'?' (source only)':''}`),el('p','This declaration is preserved in source. Edit it in the Source Editor.'));
+      const editableType=editableArduinoDeclarationType(item);
+      host.append(el('h3','Source declaration'),el('p',`Scope: ${item.scopeLabel} (change scope in source)`));
+      if (!editableType || item.initializerKind==='opaque') {
+        host.append(el('p',`Name: ${item.name}`),el('p',`Type: ${item.type}`),el('p',`Initializer: ${item.initializer ?? '(none)'}`),el('p','This declaration uses unsupported syntax. Edit it in the Source Editor.'));
+      } else {
+        const name=input(item.name,'Source declaration name'), initial=input(item.initializer ?? '','Source declaration initializer');
+        const type=select(['bool','char','int','unsigned int','long','unsigned long','float','String','char*'].map(value=>[value,value]),editableType,'Source declaration type');
+        const constant=el('input');constant.type='checkbox';constant.checked=item.constant;constant.setAttribute('aria-label','Source declaration const');
+        host.append(row('Name',name),row('Type',type),row('Initial value (C++ literal)',initial),row('Const',constant),el('p','Renaming is available only for unused local declarations; referenced names require source editing.'));
+        host.append(button('Apply source declaration',()=>run(async()=>{
+          if (!isCurrent()) throw Error('Select the owning Arduino document first.');
+          const snapshot=source.value;
+          const next=editArduinoDeclaration(snapshot,item.id,{name:name.value,type:type.value,initializer:initial.value,constant:constant.checked});
+          if (source.value!==snapshot) throw Error('The source changed; select the declaration again.');
+          await replace(next);
+          const replacement=recognizeArduinoDeclarations(source.value).find(variable=>variable.scope===item.scope && variable.name===name.value.trim());
+          if(replacement) choose('sourceVariable',replacement.id);
+        })));
+      }
     }else if(selected.kind==='variableGroup'||selected.kind==='variable'){
       const item=selected.kind==='variable'?current.variables.find(v=>v.id===selected.id):null;
       if(selected.kind==='variable'&&!item){host.append(el('p','Variable no longer exists.'));return;}

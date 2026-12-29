@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseArduinoDeclaration,recognizeArduinoDeclarations} from './ArduinoDeclarations.mjs';
+import {parseArduinoDeclaration,recognizeArduinoDeclarations,editArduinoDeclaration,editableArduinoDeclarationType} from './ArduinoDeclarations.mjs';
 import {recognizeArduinoProcedures} from './ArduinoProcedural.mjs';
 
 test('inventories source declarations by lexical scope without evaluating initializers',()=>{
@@ -32,4 +32,23 @@ test('rejects ambiguous constructs instead of projecting them as declarations',(
 test('omits generated firmware infrastructure from the handwritten declaration inventory',()=>{
   const source=`bool userState;\n// @nodevision-iot-generated-v1 begin ${'a'.repeat(64)}\nbool nv_internal;\n// @nodevision-iot-generated-v1 end\nvoid setup(){} void loop(){}`;
   assert.deepEqual(recognizeArduinoDeclarations(source).map(item=>item.name),['userState']);
+});
+
+test('updates supported literals and qualifiers without changing references or surrounding source',()=>{
+  const source='bool active = false; // keep\nfloat level = 1.5f;\nvoid setup(){ String unused = "hi"; } void loop(){ if (active) {} }';
+  const items=recognizeArduinoDeclarations(source), active=items.find(item=>item.name==='active'), level=items.find(item=>item.name==='level'), local=items.find(item=>item.name==='unused');
+  assert.equal(level.initializerKind,'literal');
+  assert.equal(editArduinoDeclaration(source,active.id,{name:'active',type:'bool',initializer:'true',constant:false}),source.replace('active = false','active = true'));
+  assert.equal(editArduinoDeclaration(source,level.id,{name:'level',type:'float',initializer:'2.25f',constant:true}),source.replace('float level = 1.5f','const float level = 2.25f'));
+  assert.equal(editArduinoDeclaration(source,local.id,{name:'note',type:'String',initializer:'"hi"',constant:false}),source.replace('String unused','String note'));
+  assert.throws(()=>editArduinoDeclaration(source,active.id,{name:'enabled',type:'bool',initializer:'true',constant:false}),/unsafe/);
+  assert.throws(()=>editArduinoDeclaration(source,level.id,{name:'level',type:'float',initializer:'foo()',constant:false}),/literal/);
+});
+test('supports string and character literal declarations without accepting unsupported syntax',()=>{
+  const source=`const char* title = "Ready";\nchar marker = 'a';\nvoid setup(){} void loop(){}`;
+  const [title,marker]=recognizeArduinoDeclarations(source);
+  assert.equal(editableArduinoDeclarationType(title),'char*');
+  assert.equal(editArduinoDeclaration(source,title.id,{name:'title',type:'char*',initializer:'"Go"',constant:true}),source.replace('"Ready"','"Go"'));
+  assert.equal(editArduinoDeclaration(source,marker.id,{name:'marker',type:'char',initializer:"'z'",constant:false}),source.replace("'a'","'z'"));
+  assert.throws(()=>editArduinoDeclaration(source,marker.id,{name:'marker',type:'char',initializer:"'ab'",constant:false}),/literal/);
 });

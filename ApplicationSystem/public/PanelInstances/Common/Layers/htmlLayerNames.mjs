@@ -13,7 +13,7 @@ function frameEmbeddedKind(element) {
 export const HTML_LAYER_TAGS = new Set([
   "SECTION", "ARTICLE", "ASIDE", "MAIN", "HEADER", "FOOTER", "NAV", "DIV",
   "FIGURE", "FIGCAPTION", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "UL",
-  "OL", "LI", "CANVAS", "SVG", "IMG", "VIDEO", "AUDIO", "IFRAME", "FORM",
+  "OL", "LI", "P", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "HR", "TD", "TH", "CANVAS", "SVG", "IMG", "VIDEO", "AUDIO", "IFRAME", "FORM",
   "BUTTON", "INPUT", "TEXTAREA", "SELECT", "LABEL", "FIELDSET"
 ]);
 
@@ -66,8 +66,8 @@ function associatedLabelText(el) {
 
 function ownTextLabel(el) {
   const tag = String(el?.tagName || "").toUpperCase();
-  if (!["BUTTON", "LABEL", "LEGEND", "TEXTAREA"].includes(tag)) return "";
-  return cleanText(el?.textContent || "");
+  if (!["BUTTON", "LABEL", "LEGEND", "TEXTAREA", "P", "H1", "H2", "H3", "H4", "H5", "H6"].includes(tag)) return "";
+  return cleanText(el?.textContent || "").slice(0, 120);
 }
 
 function typeLabel(el) {

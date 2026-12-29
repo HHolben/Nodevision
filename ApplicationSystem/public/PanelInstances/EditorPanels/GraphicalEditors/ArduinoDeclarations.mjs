@@ -2,13 +2,13 @@
 // infer that an arbitrary type, initializer, or scope is safe to rewrite.
 import {lexArduinoSource,maskArduinoStringLiterals} from './ArduinoWebResources.mjs';
 
-const declaration=/^\s*((?:(?:static|const|volatile|constexpr|extern)\s+)*(?:(?:unsigned|signed)(?:\s+(?:long(?:\s+long)?|short|int|char)(?:\s+int)?)?|long(?:\s+long)?(?:\s+int)?|short(?:\s+int)?|int|char|bool|String|[A-Z][A-Za-z_0-9:]*)((?:\s*\*\s*(?:const\s*)?)|\s+))([A-Za-z_]\w*)\s*(?:(=)\s*([\s\S]*?)|\(([\s\S]+)\))?\s*;$/;
+const declaration=/^\s*((?:(?:static|const|volatile|constexpr|extern)\s+)*(?:(?:unsigned|signed)(?:\s+(?:long(?:\s+long)?|short|int|char)(?:\s+int)?)?|long(?:\s+long)?(?:\s+int)?|short(?:\s+int)?|int|char|bool|float|String|[A-Z][A-Za-z_0-9:]*)((?:\s*\*\s*(?:const\s*)?)|\s+))([A-Za-z_]\w*)\s*(?:(=)\s*([\s\S]*?)|\(([\s\S]+)\))?\s*;$/;
 export function parseArduinoDeclaration(raw,start=0) {
   const match=raw.match(declaration);if(!match)return null;
   const [,type,,name,equal,assignment,constructor]=match;
   if (equal && !assignment.trim()) return null;
   const initializer=equal?assignment.trim():constructor?.trim() ?? null;
-  const simple=initializer===null || /^(?:true|false|[-+]?\d+[uUlL]*|"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\\\r\n]|\\.)')$/.test(initializer);
+  const simple=initializer===null || /^(?:true|false|[-+]?(?:\d+[uUlL]*|\d+\.\d*(?:[eE][-+]?\d+)?[fF]?)|"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\\\r\n]|\\.)')$/.test(initializer);
   return {name,type:type.trim(),initializer,initializerKind:simple?'literal':'opaque',constant:/\b(?:const|constexpr)\b/.test(type),start,end:start+raw.length,raw};
 }
 
@@ -41,4 +41,61 @@ export function recognizeArduinoDeclarations(source) {
     }
   }
   return found;
+}
+
+
+const editableTypes = new Set(['bool','char','int','unsigned int','long','unsigned long','float','String','char*']);
+const reserved = new Set(('alignas alignof asm auto bool break case catch char class const constexpr continue default delete do double else enum explicit extern false float for friend goto if inline int long namespace new operator private protected public register return short signed sizeof static struct switch template this throw true try typedef typename union unsigned using virtual void volatile while').split(' '));
+export function editableArduinoDeclarationType(item) {
+  const normalized=item.type.replace(/\s+/g,' ').replace(/\s*\*\s*/g,'*').trim();
+  const type=normalized.replace(/^const /,'');
+  return editableTypes.has(type) && !/\b(?:static|volatile|constexpr|extern)\b/.test(normalized) ? type : null;
+}
+function validInitializer(type,value) {
+  if (!value) return true;
+  if (type === 'bool') return /^(?:true|false)$/.test(value);
+  if (type === 'char' || type === 'String' || type === 'char*') {
+    const parsed=lexArduinoSource(value), token=parsed.tokens[0];
+    if (type === 'char') return /^'(?:[^'\\\r\n]|\\[nrt\\'"])'$/.test(value) && token?.type==='character' && token.value.length===1;
+    return !parsed.warnings.length && parsed.tokens.length===1 && token?.start===0 && token.end===value.length && token.supported && token.type==='string';
+  }
+  if (type === 'float') return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[fF]?$/.test(value);
+  return /^[+-]?(?:0[xX][0-9a-fA-F]+|\d+)[uUlL]*$/.test(value) && (!type.startsWith('unsigned') || value[0] !== '-');
+}
+
+// Only rewrite declarations whose preimage and initializer are understood.
+// Renaming is intentionally limited to unused local declarations: lexical
+// tokens alone cannot establish bindings in arbitrary handwritten C++.
+export function editArduinoDeclaration(source,id,{name,type,initializer,constant}) {
+  const declarations=recognizeArduinoDeclarations(source),matches=declarations.filter(item=>item.id===id);
+  const item=matches.length===1?matches[0]:null, oldType=item && editableArduinoDeclarationType(item);
+  if (!item || !oldType || item.initializerKind==='opaque') throw Error('This declaration has an unsupported type or initializer; edit it in source.');
+  if (!editableTypes.has(type)) throw Error('Choose a supported declaration type.');
+  name=String(name || '').trim(); initializer=String(initializer ?? '').trim();
+  if (!/^[A-Za-z_][A-Za-z_0-9]*$/.test(name) || reserved.has(name) || /^__|^_[A-Z]/.test(name)) throw Error('Enter a non-reserved C++ identifier.');
+  if (!validInitializer(type,initializer)) throw Error('Enter a supported literal initializer for the selected type.');
+  if (constant && !initializer) throw Error('A const declaration requires an initializer.');
+  const parsed=lexArduinoSource(source), identifiers=parsed.tokens.filter(token=>token.type==='id');
+  if (name!==item.name) {
+    if (item.scope==='global' || identifiers.filter(token=>token.value===item.name).length!==1 || identifiers.some(token=>token.value===name) || parsed.directives.some(line=>!/^\s*#\s*(?:include|pragma)\b/.test(line))) throw Error('Rename is unsafe because references or preprocessor definitions may be present; edit the source manually.');
+  }
+  const local=lexArduinoSource(item.raw), nameToken=local.tokens.find(token=>token.type==='id' && token.value===item.name);
+  if (!nameToken) throw Error('The declaration changed; select it again.');
+  const tail=item.raw.slice(nameToken.end), assignment=tail.match(/^(\s*=\s*)([\s\S]*?)(\s*;)$/), noAssignment=tail.match(/^(\s*;)$/);
+  if (!assignment && !noAssignment) throw Error('This initializer syntax must be edited in source.');
+  const changes=[];
+  if (name!==item.name) changes.push({start:nameToken.start,end:nameToken.end,text:name});
+  if (type!==oldType || Boolean(constant)!==item.constant) {
+    const prefix=item.raw.slice(0,nameToken.start), leading=prefix.match(/^\s*/)[0];
+    changes.push({start:0,end:nameToken.start,text:leading+(constant?'const ':'')+type+' '});
+  }
+  if (initializer !== (item.initializer ?? '')) {
+    if (assignment) {
+      const start=nameToken.end, end=item.raw.length-assignment[3].length;
+      changes.push({start,end,text:initializer?assignment[1]+initializer:''});
+    } else if (initializer) changes.push({start:nameToken.end,end:nameToken.end,text:' = '+initializer});
+  }
+  let result=item.raw;
+  for (const change of changes.sort((a,b)=>b.start-a.start)) result=result.slice(0,change.start)+change.text+result.slice(change.end);
+  return source.slice(0,item.start)+result+source.slice(item.end);
 }

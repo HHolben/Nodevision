@@ -63,6 +63,8 @@ export function createToolbarDropdowns({ prebuiltDropdowns, isDirty, rebuildPreb
   function closeToolbarDropdown(dropdown) {
     if (!dropdown) return;
     clearToolbarDropdownCloseTimer(dropdown);
+    dropdown.querySelectorAll?.('[data-nv-logic-preview="true"]').forEach(panel => panel.dispatchEvent(new Event('nv-toolbar-close')));
+    if (dropdown.dataset?.nvLogicPreview === 'true') dropdown.dispatchEvent(new Event('nv-toolbar-close'));
     if (dropdown.style.display === "block") invalidateHeading(dropdown.parentElement?.dataset?.heading);
     dropdown.style.display = "none";
     const trigger = dropdown.parentElement?.querySelector?.(":scope > .toolbar-main-button, :scope > .toolbar-dropdown-button");
@@ -160,7 +162,7 @@ export function createToolbarDropdowns({ prebuiltDropdowns, isDirty, rebuildPreb
   }
 
   function showToolbarDropdown(dropdown, anchor) {
-    dropdown = refreshPrebuiltDropdownForAnchor(dropdown, anchor);
+    if (dropdown?.dataset?.nvLogicPreview !== 'true') dropdown = refreshPrebuiltDropdownForAnchor(dropdown, anchor);
     if (!dropdown) return;
     clearToolbarDropdownCloseTimer(dropdown);
     hideUnrelatedDropdowns(dropdown);

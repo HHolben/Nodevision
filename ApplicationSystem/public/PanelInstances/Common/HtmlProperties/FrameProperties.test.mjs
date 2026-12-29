@@ -56,6 +56,10 @@ ui.property.value = 'font-weight'; await controller.refresh(); assert.equal(ui.v
 ui.value.value = ' BOLD '; await controller.invoke('apply');
 assert.deepEqual(styleChange, { element: selected, name: 'font-weight', value: 'bold' }); assert.equal(changes, 3);
 await controller.invoke('undo'); assert.equal(history.undone, true);
+context.inspectProperty = (_element, name) => name === 'title' ? {editable:false,reason:'Dynamic value is protected.'} : null;
+ui.property.value='title'; await controller.refresh();
+assert.equal(ui.buttons.apply.disabled,true); assert.match(ui.status.textContent,/Dynamic value is protected/);
+await controller.invoke('apply'); assert.equal(changes,3); delete context.inspectProperty;
 selected = { localName: 'span' }; editable = false; selectionHandler(); await Promise.resolve();
 assert.equal(ui.buttons.apply.disabled, true);
 await controller.invoke('apply'); assert.equal(changes, 3);

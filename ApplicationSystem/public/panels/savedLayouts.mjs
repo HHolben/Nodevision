@@ -1,5 +1,5 @@
 // Nodevision/ApplicationSystem/public/panels/savedLayouts.mjs
-// This module connects named structural layouts to the existing workspace renderer and cleanup lifecycle. Restored file panels start neutral and no document buffers are included in local settings storage.
+// This module connects named layouts to the workspace renderer and cleanup lifecycle. Arduino tabs can restore their saved file associations; document buffers are not stored in layout settings.
 import { serializeWorkspace, renderLayout } from './workspace.mjs';
 import { serializeWorkspaceCollapseState, applySerializedWorkspaceCollapseState } from './workspaceLayoutCollapseIntegration.mjs';
 import { cleanupPanelCells } from './workspaceParts/workspacePanelLoader.mjs';

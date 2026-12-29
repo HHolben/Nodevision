@@ -1,4 +1,8 @@
 [
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Undo Arduino Edit","callbackKey":"iotUndo","routeToContext":"NodevisionIoTContext","hotkeyText":"Ctrl+Z","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Redo Arduino Edit","callbackKey":"iotRedo","routeToContext":"NodevisionIoTContext","hotkeyText":"Ctrl+Y","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Board Configuration","callbackKey":"iotBoardConfiguration","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoLogicEditor":true}},
+  {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"GPIO Configuration","callbackKey":"iotGpioConfiguration","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoLogicEditor":true}},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Undo Mesh Edit","callbackKey":"meshUndo","routeToActivePanel":true,"hotkeyText":"Ctrl+Z","modes":["STLediting","OBJediting","GraphicalEditing"],"conditions":{"meshCanInsert":true},"preventAutoSubToolbar":true},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Redo Mesh Edit","callbackKey":"meshRedo","routeToActivePanel":true,"hotkeyText":"Ctrl+Y","modes":["STLediting","OBJediting","GraphicalEditing"],"conditions":{"meshCanInsert":true},"preventAutoSubToolbar":true},
   {"ToolbarCategory":"Edit","parentHeading":"Edit","heading":"Logic Editor","callbackKey":"openArduinoLogic","command":"arduino.openLogic","conditions":{"activeFileIsArduinoDocument":true}},

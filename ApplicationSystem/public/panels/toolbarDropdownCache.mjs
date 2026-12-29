@@ -5,7 +5,7 @@ export function createToolbarDropdownCache({ toolbarDataCache, prebuiltDropdowns
   const versions = new Map();
   function remove(heading) {
     const old = prebuiltDropdowns[heading];
-    if (old) { clearTimer(old); old.remove?.(); delete prebuiltDropdowns[heading]; }
+    if (old) { clearTimer(old); old.querySelectorAll?.('[data-nv-logic-preview="true"]').forEach(panel => panel.dispatchEvent(new Event('nv-toolbar-close'))); old.remove?.(); delete prebuiltDropdowns[heading]; }
   }
   function rebuild(heading) {
     const single = typeof heading === 'string' && heading.length > 0;
@@ -26,7 +26,7 @@ export function createToolbarDropdownCache({ toolbarDataCache, prebuiltDropdowns
   }
   function invalidate() {
     generation++;
-    for (const dropdown of Object.values(prebuiltDropdowns)) { clearTimer(dropdown); if (dropdown?.style) dropdown.style.display = 'none'; }
+    for (const dropdown of Object.values(prebuiltDropdowns)) { clearTimer(dropdown); dropdown?.querySelectorAll?.('[data-nv-logic-preview="true"]').forEach(panel => panel.dispatchEvent(new Event('nv-toolbar-close'))); if (dropdown?.style) dropdown.style.display = 'none'; }
   }
   return { rebuild, invalidate, invalidateHeading(heading) { versions.delete(heading); },
     isDirty(heading) { return versions.get(heading) !== generation; } };

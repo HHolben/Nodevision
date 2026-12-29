@@ -197,11 +197,26 @@ export function refreshPanelTabMetadata(tab, cell = null) {
 }
 
 export function serializePanelTab(tab) {
+  const panelVars = { ...(tab.panelVars || {}), filePath: tab.resourcePath || tab.panelVars?.filePath || null, reference: serializeNodevisionReference(tab.reference || null) };
+  if (tab.panelType === 'GraphicalEditor' && panelVars.editorMode === 'arduino-logic') {
+    const workspace = tab.contentElement?.querySelector?.('[aria-label="Blockly workspace"]')?.__nvBlocklyWorkspace;
+    if (workspace && [workspace.scale, workspace.scrollX, workspace.scrollY].every(Number.isFinite)) {
+      panelVars.arduinoViewport = { scale: workspace.scale, scrollX: workspace.scrollX, scrollY: workspace.scrollY };
+    }
+  }
+  if (tab.panelType === 'GraphicalEditor' && panelVars.editorMode === 'arduino-source') {
+    const editor=tab.contentElement?.querySelector?.('.monaco-editor-container')?.__nvArduinoMonaco, selection=editor?.getSelection?.();
+    if (selection) panelVars.arduinoSourceView={anchorLine:selection.selectionStartLineNumber,anchorColumn:selection.selectionStartColumn,activeLine:selection.positionLineNumber,activeColumn:selection.positionColumn,scrollTop:editor.getScrollTop(),scrollLeft:editor.getScrollLeft()};
+  }
+  if (tab.panelType === 'GraphicalEditor' && panelVars.editorMode === 'arduino-web') {
+    const view=tab.contentElement?.querySelector?.('[aria-label="Web page editor"]')?.__nvGetArduinoWebViewState?.();
+    if(view)panelVars.arduinoWebView=view;
+  }
   return {
     tabId: tab.tabId,
     panelType: tab.panelType,
     panelClass: tab.panelClass,
-    panelVars: { ...(tab.panelVars || {}), filePath: tab.resourcePath || tab.panelVars?.filePath || null, reference: serializeNodevisionReference(tab.reference || null) },
+    panelVars,
     reference: serializeNodevisionReference(tab.reference || null),
     displayName: tab.displayName,
     fullDisplayName: tab.fullDisplayName,

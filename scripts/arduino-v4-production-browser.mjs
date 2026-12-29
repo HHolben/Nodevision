@@ -45,7 +45,7 @@
   const mid=node=>{const r=node.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2};};
   const chain=(block,input='DO')=>{const result=[];for(let node=block.getInputTargetBlock(input);node;node=node.getNextBlock())result.push(node);return result;};
   const add=async(category,type)=>{
-    const item=await wait(()=>[...viewport.querySelectorAll('.blocklyToolboxCategory')].find(node=>node.textContent.trim()===category),`category ${category}`);await mouse(mid(item));
+    window.__nvActivateGraphicalEditorHost(logic);document.querySelector('#global-toolbar [data-heading="Insert"] > button').click();(await wait(()=>document.querySelector('[data-heading="Logic Blocks"] > button'),'Logic Blocks menu')).click();(await wait(()=>document.querySelector(`[data-heading="${category}"] > button`),`category ${category}`)).click();await pause(100);
     const beforeSource=source.value, ids=new Set(ws.getAllBlocks(false).map(block=>block.id)), fly=await wait(()=>ws.getFlyout().getWorkspace().getTopBlocks(false).find(block=>block.type===type),`flyout ${type}`),rect=viewport.getBoundingClientRect();
     const from=mid(fly.getSvgRoot()),to={x:rect.x+Math.min(800,rect.width-250),y:rect.y+Math.min(400,rect.height-160)};await mouse(from,to);
     try {return await wait(()=>ws.getAllBlocks(false).find(block=>block.type===type&&!ids.has(block.id)),`create ${type}`);}

@@ -253,3 +253,10 @@ test('repeat blocks generate recognizable source and reject break outside loops'
   assert.equal(recognizeArduinoProcedures(result).functions.setup.statements[0].body[0].type,'break');
   assert.throws(()=>writeProcedureStructure('',{getTopBlocks:()=>[{...setup,getInputTargetBlock:()=>stop},loop]}),/must be inside a loop/);
 });
+test('recognizes source-backed String assignments and empty-string clears in helpers',()=>{
+  const source='String make(){ String page = "one"; page = ""; page = page + " two"; return page; } void setup(){} void loop(){}';
+  const helper=recognizeArduinoProcedures(source).helpers.find(item=>item.name==='make');
+  assert.deepEqual(helper.statements.map(node=>node.type),['declaration','textAssign','textAssign','opaque']);
+  assert.equal(helper.statements[1].parts[0].value,'');
+  assert.deepEqual(helper.statements[2].parts.map(part=>part.type),['sourceText','text']);
+});

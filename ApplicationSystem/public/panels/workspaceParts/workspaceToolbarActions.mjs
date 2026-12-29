@@ -47,6 +47,20 @@ export function installWorkspaceToolbarActions() {
       else await openWorkspace();
       return;
     }
+    // A fresh Graphical Editing request for an Arduino document should focus
+    // its existing logic view, rather than creating another paired workspace.
+    if (normalizedId === "GraphicalEditor" && !panelVars.editorMode && !replaceActive) {
+      const selected = normalizeNotebookPath(panelVars.filePath || e.detail?.filePath || window.NodevisionState?.selectedFile || "");
+      if (/(?:\.ino|\.nodevision\.iot\.cpp)$/i.test(selected)) {
+        const host = [...document.querySelectorAll('[data-nv-arduino-view="logic"]')].find(node => normalizeNotebookPath(node.dataset.nvGraphicalEditorPath || "") === selected && node.__nvFamilyTextContext);
+        const cell = host?.closest('.panel-cell'), tab = cell?.__nvPanelTabs?.tabs?.find(item => item.contentElement?.contains(host));
+        if (cell && tab) {
+          activatePanelTab(cell, tab.tabId, { announce:false });
+          window.__nvActivateGraphicalEditorHost?.(host);
+          return;
+        }
+      }
+    }
     if (shouldGuardToolbarEditorSwitch(e.detail, normalizedId, panelClass)) {
       const nextPath = resolveActiveFilePath(e.detail?.panelVars?.filePath || e.detail?.filePath, { panelType: normalizedId, panelClass });
       window.__nvGuardEditorSwitch(nextPath, () => replayGuardedToolbarAction(e.detail));

@@ -96,6 +96,10 @@ function statement(t, i, limit, source, variables) {
     const parts=sourceTextParts(t,start+3,end,variables,source);
     if(parts){node.type='textAppend';node.name=v(t,start);node.parts=parts;return {node,next:end+1};}
   }
+  if (variables.some(variable=>variable.sourceOnly && variable.type==='text' && variable.name===v(t,start)) && v(t,start+1)==='=') {
+    const parts=sourceTextParts(t,start+2,end,variables,source);
+    if (parts) {node.type='textAssign';node.name=v(t,start);node.parts=parts;return {node,next:end+1};}
+  }
   if (end===start+1 && ['break','continue'].includes(v(t,start))) { node.type=v(t,start); node.args=[]; return {node,next:end+1}; }
   const target=variables.find(variable=>!variable.sourceOnly && variable.name===v(t,start));
   if(target?.type==='uint32' && ['+','-','*','/','%'].includes(v(t,start+1)) && v(t,start+2)==='=' && t[start+1].end===t[start+2].start && start+3<end) {

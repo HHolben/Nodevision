@@ -3,7 +3,7 @@
 import { detectLanguage, configureFoldingMarkers } from '../CodeEditorParts/DetectLanguage.mjs';
 import { toggleEditorWordWrap } from '../CodeEditorParts/RegisterCodeEditorLiveProvider.mjs';
 
-export function mountArduinoMonaco({ filePath, source, session, body, status }) {
+export function mountArduinoMonaco({ filePath, source, session, body, status, revealLogic = () => {}, revealWeb = () => {}, initialView = null }) {
   const container = document.createElement('div');
   container.className = 'monaco-editor-container';
   container.setAttribute('aria-label', 'Arduino source editor');
@@ -57,6 +57,8 @@ export function mountArduinoMonaco({ filePath, source, session, body, status }) 
       model = editor.getModel();
       container.__nvArduinoMonaco = editor;
       configureFoldingMarkers();
+      editor.addAction({ id:'nv.arduinoRevealLogic', label:'Reveal in Logic Editor', contextMenuGroupId:'navigation', run:() => revealLogic(model.getOffsetAt(editor.getPosition())) });
+      editor.addAction({ id:'nv.arduinoRevealWeb', label:'Reveal in Webpage Editor', contextMenuGroupId:'navigation', run:() => revealWeb(model.getOffsetAt(editor.getPosition())) });
       editor.addAction({ id:'nv.arduinoWordWrap', label:'Toggle Word Wrap', keybindings:[monaco.KeyMod.Alt | monaco.KeyCode.KeyZ], run:() => toggleEditorWordWrap(editor) });
       editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyZ, () => session.undo());
       editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyZ, () => session.redo());
@@ -75,6 +77,10 @@ export function mountArduinoMonaco({ filePath, source, session, body, status }) 
         source.dispatchEvent(new Event('input', { bubbles:true }));
       });
       reflectSource();
+      if(initialView && initialView.filePath===filePath) {
+        editor.setSelection(new monaco.Selection(initialView.anchorLine,initialView.anchorColumn,initialView.activeLine,initialView.activeColumn));
+        editor.setScrollPosition({scrollTop:initialView.scrollTop,scrollLeft:initialView.scrollLeft});
+      }
     }, error => { if (!disposed) { source.hidden = false; status.textContent = `Monaco could not be loaded: ${error?.message || error}`; } });
   }
   return { destroy() {

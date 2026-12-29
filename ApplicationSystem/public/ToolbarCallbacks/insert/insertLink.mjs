@@ -389,12 +389,15 @@ function insertAnchorAtSelection(wysiwyg, href, linkText, linkType = "external",
 }
 
 export default async function insertLink() {
-  const activeContext = window.__nvActiveHtmlEditorContext;
-  if (activeContext?.isolatedProperties) {
+  const iotOwner=window.NodevisionState?.currentMode==='IoTFirmwareEditing' ? window.NodevisionIoTContext : null;
+  const embeddedRoot=iotOwner?.canInsert && iotOwner.isActive?.() ? iotOwner.getHtmlEditorRoot?.() : null;
+  const activeContext = embeddedRoot ? {editorElement:embeddedRoot,filePath:window.NodevisionState?.activeEditorFilePath,isolatedProperties:true} : window.__nvActiveHtmlEditorContext;
+  const embeddedAdapter=activeContext?.editorElement?.__nvEmbeddedHtmlAdapter;
+  if (activeContext?.isolatedProperties && !embeddedAdapter) {
     alert("Insert Hyperlink is unavailable in the isolated HTML editor. Switch to the Full HTML Editor to insert a link.");
     return;
   }
-  const wysiwyg = activeContext
+  const wysiwyg = embeddedAdapter ? activeContext.editorElement : activeContext
     ? (activeContext.transactions ? activeContext.getEditorElement?.() : null)
     : document.querySelector("#wysiwyg[contenteditable='true']");
   if (!wysiwyg) {
@@ -470,9 +473,14 @@ export default async function insertLink() {
   const resolvedLinkType = !href.startsWith("#") && isExternalNotebookReference(href)
     ? "external" : linkType === "external" ? "internal" : linkType;
 
-  if (!wysiwyg.isConnected || (activeContext && window.__nvActiveHtmlEditorContext !== activeContext) ||
+  if (!wysiwyg.isConnected || (embeddedAdapter ? window.NodevisionIoTContext !== iotOwner || !iotOwner?.isActive?.() : activeContext && window.__nvActiveHtmlEditorContext !== activeContext) ||
       (savedRange && (!wysiwyg.contains(savedRange.startContainer) || !wysiwyg.contains(savedRange.endContainer)))) {
     console.warn("insertLink: The original editor or selection is no longer active.");
+    return;
+  }
+  if (embeddedAdapter) {
+    if (fallbacks.length) { alert("Fallback destinations are not yet supported for embedded hyperlinks."); return; }
+    embeddedAdapter.insertLink({ href, text:linkText, range:savedRange });
     return;
   }
   let inserted;

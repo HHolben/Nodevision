@@ -35,7 +35,7 @@ export async function openArduinoEditorCommand(_args, { commandId }) {
   const text = owned?.__nvFamilyTextContext?.getContent() ?? new TextDecoder().decode(await fetchArrayBuffer(path));
   if (!owned && hasLegacyArduinoBlocks(text) && view !== 'logic') return { ok:false, reason:'The legacy Blockly editor does not yet share source ownership with these views.' };
   if (view === 'web') {
-    if (!readIoTPage(text).present && !recognizeArduinoWebpages(text).resources.some(item => item.routes.length) && !recognizeDynamicArduinoPages(text).length) return { ok:false, reason:'No supported webpage is recognized in this sketch.' };
+    if (!readIoTPage(text).present && !recognizeArduinoWebpages(text).resources.length && !recognizeDynamicArduinoPages(text).length) return { ok:false, reason:'No supported webpage is recognized in this sketch.' };
   }
   const origin = window.activeCell?.closest?.('.panel-cell') || window.activeCell;
   const split = ensureAdjacentPanelCell({ originCell:origin, panelId:'GraphicalEditor', panelClass:'EditorPanel', edge:view === 'logic' ? 'left' : 'right', splitPercent:50, reuseExistingPanel:false, reuseAdjacentSibling:false });

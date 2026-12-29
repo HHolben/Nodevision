@@ -51,6 +51,19 @@ test('dirty WAV saves its owning panel and rejects a different path', async t =>
   assert.equal(await saveFile({ path: 'other.wav', graphicalEditor: true }), false);
   assert.deepEqual(state.calls, ['sound.wav']);
 });
+test('GLB save uses the active editor, refuses mismatches and keeps failed saves dirty', async t => {
+  const state = editor(t, 'GraphicalEditing', 'model.glb');
+  let dirty = true, succeed = true;
+  const api = { kind: 'glb', filePath: 'model.glb', isDirty: () => dirty, save: async path => { state.calls.push(path); if (succeed) dirty = false; return succeed; } };
+  window.activeCell = { querySelectorAll: query => query === '[data-nv-graphical-editor-root]' ? [{ closest: () => null, __nvMeshEditorContext: api }] : [] };
+  window.saveMDFile = async () => { throw Error('Stale Markdown save'); };
+  assert.equal(await saveFile({ path: 'other.glb', graphicalEditor: true }), false);
+  assert.equal(await saveFile({ path: 'model.glb', graphicalEditor: true }), true);
+  dirty = true; succeed = false;
+  assert.equal(await saveFile({ path: 'model.glb', graphicalEditor: true }), false);
+  assert.deepEqual(state.calls, ['model.glb', 'model.glb']);
+  assert.deepEqual(state.saved, ['model.glb']);
+});
 test('active Game View saves its world and reports only successful saves', async t => {
   const state = editor(t);
   window.activePanel = 'GameView';

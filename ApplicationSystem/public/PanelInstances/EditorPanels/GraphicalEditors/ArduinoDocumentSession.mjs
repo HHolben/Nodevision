@@ -25,7 +25,7 @@ async function acquire(filePath, bytes, initial) {
   let promise = documents.get(key);
   if (!promise) {
     promise = (async () => ({ key, filePath, identity:Object.freeze({}), model:createArduinoDocumentModel(initial), revision:bytes === null ? null : await documentRevision(bytes),
-      format:inspectFamilyTextBytes(bytes), owners:new Set(), saving:false, logics:new Map(), simulation:null, simulationListeners:new Set() }))();
+      format:inspectFamilyTextBytes(bytes), owners:new Set(), saving:false, logics:new Map(), webs:new Map(), simulation:null, simulationListeners:new Set() }))();
     documents.set(key, promise);
   }
   try { return await promise; }
@@ -111,6 +111,9 @@ export async function createArduinoDocumentSession({ filePath, host, textarea, b
     formatError:() => doc.format.error, ownerCount:() => doc.owners.size,
     setLogic(logic) { doc.logics.set(token, logic); },
     getLogic() { return doc.logics.get(token) || [...doc.logics.values()].at(-1) || null; },
+    setWeb(web) { doc.webs.set(token, web); },
+    getWeb() { return doc.webs.get(token) || [...doc.webs.values()].at(-1) || null; },
+    clearWeb(web) { if (doc.webs.get(token) === web) doc.webs.delete(token); },
     prepareLogic(logic) { const previous = doc.simulation?.owner && doc.logics.get(doc.simulation.owner); if (previous && previous !== logic) previous.stop(); },
     clearLogic(logic) { if (doc.logics.get(token) === logic) { doc.logics.delete(token); if (doc.simulation?.owner === token) session.publishSimulation(null, null, null); } },
     publishSimulation(snapshot, model, runtime) {

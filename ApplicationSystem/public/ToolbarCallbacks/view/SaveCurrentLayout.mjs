@@ -1,5 +1,5 @@
 // Nodevision/ApplicationSystem/public/ToolbarCallbacks/view/SaveCurrentLayout.mjs
-// This callback saves a named structural workspace through the common layout serializer while rejecting duplicate names and excluding document state.
+// This callback saves a named workspace through the common layout serializer while rejecting duplicate names and excluding document buffers.
 import { saveCurrentNamedLayout } from "/panels/savedLayouts.mjs";
 export function onToolbarClick() {
   const name = prompt("Name this workspace layout:");

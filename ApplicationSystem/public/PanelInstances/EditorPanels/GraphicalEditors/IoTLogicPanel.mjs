@@ -6,7 +6,10 @@ import { readIoTDocument } from './IoTDocument.mjs';
 import { randomId } from '/utils/randomId.mjs';
 import { recognizeArduinoProcedures } from './ArduinoProcedural.mjs';
 import { registerArduinoProceduralBlocks, loadProceduresIntoBlockly, editProceduralField, writeProcedureValues, writeProcedureStructure, detachUnrootedProcedureOrigins, isProceduralBlock } from './ArduinoProceduralBlockly.mjs';
-import { insertLogicBlock } from './ArduinoLogicInsertion.mjs';
+import { connectInsertedLogicBlock } from './ArduinoLogicInsertion.mjs';
+import { createArduinoBlocklyMenu } from './ArduinoBlocklyMenu.mjs';
+import { arduinoLogicCategories } from './ArduinoLogicToolbox.mjs';
+import { blockLayoutBounds, findAvailableBlockPosition } from './ArduinoWorkspaceLayout.mjs';
 import { registerIoTBlocklyBlocks, registerIoTBlocklyRenderer } from './IoTBlocklyBlocks.mjs';
 import { loadRecursiveEventsIntoBlockly, recursiveEventsFromBlockly } from './ArduinoEventBlockly.mjs';
 import { migrateLegacyArduinoEvents } from './ArduinoProgram.mjs';
@@ -17,7 +20,7 @@ const button = (label, handler) => { const node = make('button', label); node.ty
 const option = (value, text) => { const node = make('option', text); node.value = value; return node; };
 const field = (label, control) => { const node = make('label', label + ' '); node.append(control); return node; };
 
-export function mountIoTLogicPanel({ host, source, apply, updateSource, commitProgram, prepareProgram, revealSource = () => {}, onBlockSelected = () => {}, undo = () => {}, redo = () => {}, onSimulation = () => {}, additionalDiagnostics = () => [], beforeStart = () => {} }) {
+export function mountIoTLogicPanel({ host, source, apply, updateSource, commitProgram, prepareProgram, revealSource = () => {}, revealWebWidget = () => {}, onBlockSelected = () => {}, undo = () => {}, redo = () => {}, onSimulation = () => {}, additionalDiagnostics = () => [], beforeStart = () => {}, compact = false }) {
   const root = make('section'); root.setAttribute('aria-label', 'Logic editor');
   root.style.cssText = 'min-width:0;min-height:0;flex:1 1 auto;display:flex;flex-direction:column;gap:4px;height:100%';
   const controls = make('details'); controls.append(make('summary', 'Variables and simulation'));
@@ -44,11 +47,51 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
   const values = make('div'), pinStates = make('div'), serial = make('pre'); serial.setAttribute('aria-label', 'Simulated serial output');
   sim.append(button('Run simulation', start), button('Pause simulation', () => runtime?.pause()), button('Step instruction', step), button('Stop simulation', () => runtime?.stop()), button('Reset simulation', () => runtime?.reset()), state, values, pinStates, serial);
   controls.append(sim);
+  const workspaceTools=make('details');workspaceTools.append(make('summary','Workspace view'));
+  workspaceTools.setAttribute('aria-label','Blockly workspace view controls');
+  const selectedBlock=()=>workspace?.getBlockById(selectedBlockId);
+  function focusSelected(fit=false) {
+    const block=selectedBlock();
+    if(!block) { status.textContent='Select a Blockly block first.';return; }
+    if(fit) {
+      const size=block.getHeightWidth(), metrics=workspace.getMetrics();
+      const scale=Math.max(0.65,Math.min(1.5,(metrics.viewWidth-36)/Math.max(size.width,1),(metrics.viewHeight-36)/Math.max(size.height,1)));
+      workspace.setScale(scale);
+    }
+    workspace.centerOnBlock(block.id);
+  }
+  function arrangeBlocks() {
+    if(!workspace || !Blockly)return;
+    const roots=workspace.getTopBlocks(true), occupied=roots.filter(block=>!block.isMovable()).map(blockLayoutBounds);
+    Blockly.Events.setGroup(true);
+    try {
+      for(const block of roots.filter(block=>block.isMovable())) {
+        const target=findAvailableBlockPosition(block.getHeightWidth(),occupied),current=block.getRelativeToSurfaceXY();
+        block.moveBy(target.x-current.x,target.y-current.y);occupied.push(blockLayoutBounds(block));
+      }
+    } finally { Blockly.Events.setGroup(false); }
+  }
+  workspaceTools.append(
+    button('Fit all blocks',()=>{if(!workspace)return;workspace.zoomToFit();if(workspace.scale<0.65){workspace.setScale(0.65);workspace.scrollCenter();}}),
+    button('Fit selection',()=>focusSelected(true)),
+    button('Reset zoom',()=>{if(workspace){workspace.setScale(1);const block=selectedBlock();if(block)workspace.centerOnBlock(block.id);}}),
+    button('Arrange blocks',arrangeBlocks),
+    button('Center on selected block',()=>focusSelected(false)));
   const status = make('div'); status.setAttribute('role', 'status');
   const diagnosticLinks = make('div'); diagnosticLinks.setAttribute('aria-label','Source diagnostics');
   const viewport = make('div'); viewport.setAttribute('aria-label', 'Blockly workspace');
   viewport.style.cssText = 'position:relative;flex:1 1 auto;min-height:280px;width:100%';
-  root.append(controls, status, diagnosticLinks, viewport); host.append(root);
+  let configurationDialog=null;
+  if (compact) {
+    configurationDialog=make('dialog');configurationDialog.setAttribute('aria-label','Arduino variables and simulation');
+    configurationDialog.style.cssText='max-width:min(40rem,90vw);max-height:85vh;overflow:auto';
+    const title=make('h3','Variables and simulation'),close=button('Close',()=>configurationDialog.close());
+    controls.open=true;configurationDialog.append(title,controls,close);
+    const tools=make('div');tools.hidden=true;tools.append(workspaceTools);
+    const diagnostics=make('details');diagnostics.append(make('summary','Logic diagnostics'),status,diagnosticLinks);
+    root.append(configurationDialog,tools,diagnostics,viewport);
+  } else root.append(controls, workspaceTools, status, diagnosticLinks, viewport);
+  host.append(root);
   let runtime = null, runtimeModel = null, disposed = false, workspace = null, Blockly = null, writing = false, renderedGraph = '', renderedChoices = '', renderedProcedure = '', timer = null;
   let pendingEvent = null, refreshAfterDrag = false, dragBaseSource = null, selectedBlockId = null, workspaceRevision=0, updateToolbox=()=>{};
   const model = () => {const loaded=readIoTDocument(source.value).model;return loaded.version===4?loaded:upgradeIoTDocument(loaded);};
@@ -171,28 +214,13 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
   loadBlockly().then(library => {
     if (disposed) return;
     Blockly = library; registerIoTBlocklyBlocks(Blockly); registerArduinoProceduralBlocks(Blockly); registerIoTBlocklyRenderer(Blockly);
-    const toolbox={ kind:'categoryToolbox', contents:[
-        { kind:'category', name:'Program', colour:'170', contents:[{ kind:'label', text:'Setup and Loop are on the workspace.' }] },
-        { kind:'category', name:'Events', colour:'35', contents:[{ kind:'block', type:'nv_button_clicked' }, { kind:'block', type:'nv_variable_changed' }] },
-        { kind:'category', name:'Variables', colour:'280', contents:[{ kind:'block', type:'nv_toggle_boolean' }, { kind:'block', type:'nv_set_variable' }, { kind:'block', type:'nv_read_variable' },{kind:'block',type:'nv_proc_toggle_boolean'},{kind:'block',type:'nv_proc_get_boolean'},{kind:'block',type:'nv_proc_get_uint32'},{kind:'block',type:'nv_proc_set_boolean',inputs:{VALUE:{shadow:{type:'logic_boolean',fields:{BOOL:'FALSE'}}}}},{kind:'block',type:'nv_proc_set_uint32',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:0}}}}},{kind:'block',type:'nv_proc_compound',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:1}}}}}] },
-        { kind:'category', name:'GPIO', colour:'210', contents:[{ kind:'block', type:'nv_digital_write' }, { kind:'block', type:'nv_proc_pin_mode', inputs:{ PIN:{ shadow:{ type:'math_number', fields:{ NUM:5 } } } } }, { kind:'block', type:'nv_proc_digital_write', inputs:{ PIN:{ shadow:{ type:'math_number', fields:{ NUM:5 } } }, VALUE:{ shadow:{ type:'logic_boolean', fields:{ BOOL:'TRUE' } } } } }] },
-        { kind:'category', name:'Timing', colour:'60', contents:[{ kind:'block',type:'nv_proc_millis' },{ kind:'block',type:'nv_proc_micros' },{ kind:'block', type:'nv_proc_delay', inputs:{ TIME:{ shadow:{ type:'math_number', fields:{ NUM:500 } } } } }, { kind:'block', type:'nv_proc_delay_us', inputs:{ TIME:{ shadow:{ type:'math_number', fields:{ NUM:500 } } } } }] },
-        { kind:'category', name:'Control', colour:'120', contents:[...['nv_proc_while','nv_proc_if','nv_proc_if_else'].map(type=>({ kind:'block',type,inputs:{ CONDITION:{ shadow:{ type:'logic_boolean',fields:{ BOOL:'FALSE' } } } } })),{kind:'block',type:'nv_proc_repeat',inputs:{COUNT:{shadow:{type:'math_number',fields:{NUM:10}}}}},{kind:'block',type:'nv_proc_break'},{kind:'block',type:'nv_proc_continue'}] },
-        { kind:'category', name:'Values', colour:'230', contents:[{ kind:'block', type:'math_number' }, { kind:'block', type:'logic_boolean' }, { kind:'block',type:'logic_compare' }, { kind:'block',type:'logic_operation' }, { kind:'block',type:'logic_negate' }] },
-        { kind:'category', name:'Text', colour:'160', contents:[{kind:'block',type:'text'},{kind:'block',type:'nv_proc_char'},{kind:'label',text:'Append and join structure is shown in helper functions.'}] },
-        { kind:'category', name:'Mathematics', colour:'230', contents:[{kind:'block',type:'math_number'},{kind:'block',type:'math_arithmetic'},{kind:'block',type:'math_modulo'}] },
-        { kind:'category', name:'Serial', colour:'20', contents:[{ kind:'block', type:'nv_proc_serial_begin',inputs:{VALUE:{shadow:{type:'math_number',fields:{NUM:9600}}}} }, { kind:'block', type:'nv_proc_serial_print',inputs:{VALUE:{shadow:{type:'text',fields:{TEXT:''}}}} }, { kind:'block', type:'nv_proc_serial_println',inputs:{VALUE:{shadow:{type:'text',fields:{TEXT:''}}}} }] },
-        { kind:'category', name:'Wi-Fi', colour:'300', contents:[{ kind:'block', type:'nv_wifi_status' },{ kind:'block',type:'nv_wifi_constant' },{ kind:'block', type:'nv_proc_wifi_begin', inputs:{ SSID:{ shadow:{ type:'text', fields:{ TEXT:'' } } }, PASSWORD:{ shadow:{ type:'text', fields:{ TEXT:'' } } }, CHANNEL:{ shadow:{ type:'math_number', fields:{ NUM:1 } } } } }] },
-      ] };
     let toolboxMode='';
     updateToolbox=current=>{
       const mode=current.version===4?'recursive':'legacy';if(mode===toolboxMode)return;
-      const contents=structuredClone(toolbox);
-      if(mode==='recursive') for(const category of contents.contents) category.contents=category.contents.filter(item=>!['nv_toggle_boolean','nv_set_variable','nv_read_variable','nv_digital_write'].includes(item.type));
-      workspace.updateToolbox(contents);toolboxMode=mode;
+      toolboxMode=mode;
     };
     workspace = Blockly.inject(viewport, {
-      toolbox,
+      toolbox:{kind:'flyoutToolbox',contents:[]},
       media:'/vendor/blockly/media/', trashcan:true, scrollbars:true, move:{ scrollbars:true, drag:true, wheel:true },
       zoom:{ controls:true, wheel:true, startScale:1, minScale:0.4, maxScale:2 },
       // These are renderer measurements, not SVG/CSS scaling: Blockly uses the
@@ -200,15 +228,54 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
       renderer:'nodevision-statements',
       rendererOverrides:{ EMPTY_STATEMENT_INPUT_HEIGHT:48, INSERTION_MARKER_OPACITY:0.75 },
     });
+    workspace.getFlyout()?.setAutoClose(true);workspace.getFlyout()?.hide();
     viewport.__nvBlocklyWorkspace = workspace;
     workspace.nvRevealSource = revealSource;
+    workspace.nvRevealWebWidget = revealWebWidget;
     // Blockly shortcuts and its context menu must use the same history as Monaco and the webpage.
     workspace.undo = isRedo => isRedo ? redo() : undo();
     workspace.nvModelProvider = model;
+    const placeVisible = block => {
+      const rect=viewport.getBoundingClientRect(), matrix=workspace.getCanvas().getScreenCTM();
+      if (!matrix || !rect.width || !rect.height) return;
+      const point=new DOMPoint(rect.left+Math.min(90,rect.width/3),rect.top+Math.min(70,rect.height/3)).matrixTransform(matrix.inverse());
+      block.moveTo(new Blockly.utils.Coordinate(point.x,point.y));
+    };
+    const flyoutMenu=createArduinoBlocklyMenu({Blockly,workspace,insertFromKeyboard:(preview,flyout)=>{
+      if (!preview.isEnabled()) return;
+      const selected=workspace.getBlockById(selectedBlockId);
+      Blockly.Events.setGroup(true);
+      try { const block=flyout.createBlock(preview); if (!connectInsertedLogicBlock(workspace,block,selected)) placeVisible(block); }
+      finally { Blockly.Events.setGroup(false); flyoutMenu.dismiss(); }
+    }});
+    // Blockly's flyout implements native drag and click. Remember the selected
+    // destination only for a click, so dragging retains ordinary placement.
+    let flyoutPress=null,flyoutClick=null,flyoutClickTimer=null;
+    const onFlyoutDown=event=>{
+      const flyout=workspace?.getFlyout(),flyWorkspace=flyout?.getWorkspace();
+      if (!flyWorkspace?.getTopBlocks(false).some(block=>block.getSvgRoot()?.contains(event.target)))return;
+      flyoutPress={x:event.clientX,y:event.clientY,selected:selectedBlockId};
+    };
+    let flyoutPointer=null;
+    const onFlyoutMove=event=>{
+      if (!flyoutPress) return;
+      flyoutPointer={x:event.clientX,y:event.clientY};
+      if (workspace.isDragging() && viewport.contains(document.elementFromPoint(event.clientX,event.clientY))) flyoutMenu.dismiss();
+    };
+    const onFlyoutUp=event=>{
+      if(!flyoutPress)return;
+      if(Math.hypot(event.clientX-flyoutPress.x,event.clientY-flyoutPress.y)<5) {
+        flyoutClick=flyoutPress;clearTimeout(flyoutClickTimer);flyoutClickTimer=setTimeout(()=>{flyoutClick=null;},1000);
+      }
+      flyoutPress=null;flyoutPointer=null;
+    };
+    const cancelFlyoutPress=()=>{flyoutPress=null;flyoutPointer=null;flyoutClick=null;clearTimeout(flyoutClickTimer);};
+    document.addEventListener('pointerdown',onFlyoutDown,true);window.addEventListener('pointermove',onFlyoutMove,true);window.addEventListener('pointerup',onFlyoutUp,true);window.addEventListener('pointercancel',cancelFlyoutPress,true);window.addEventListener('blur',cancelFlyoutPress);
     workspace.addChangeListener(event => {
       if (event.type === 'selected') { selectedBlockId = event.newElementId; onBlockSelected(workspace.getBlockById(event.newElementId)); return; }
       if (event.type === Blockly.Events.BLOCK_DRAG) {
         if (event.isStart) {
+          if (flyoutPointer && viewport.contains(document.elementFromPoint(flyoutPointer.x,flyoutPointer.y))) flyoutMenu.dismiss();
           dragBaseSource = source.value;
           const block = workspace.getBlockById(event.blockId);
           if (['nv_button_clicked','nv_variable_changed'].includes(block?.type)) status.textContent = 'Event handlers must be placed at the top level.';
@@ -225,6 +292,15 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
       if (disposed || event.isUiEvent || !['create','delete','move','change'].includes(event.type)) return;
       workspaceRevision++;
       if (writing) { pendingEvent=event; return; }
+      if (event.type === 'create' && flyoutClick) {
+        const block=workspace.getBlockById(event.blockId),selected=workspace.getBlockById(flyoutClick.selected);
+        flyoutClick=null;clearTimeout(flyoutClickTimer);
+        if(block) {
+          Blockly.Events.setGroup(event.group || true);
+          try { if (!connectInsertedLogicBlock(workspace,block,selected)) placeVisible(block); } finally { Blockly.Events.setGroup(false); }
+        }
+        flyoutMenu.dismiss();
+      }
       if (event.type === 'create') for (const id of event.ids || []) {
         const block=workspace.getBlockById(id);
         if (['nv_proc_setup','nv_proc_loop'].includes(block?.type) && workspace.getTopBlocks(false).some(other=>other.id!==block.id && other.type===block.type)) {
@@ -318,15 +394,52 @@ export function mountIoTLogicPanel({ host, source, apply, updateSource, commitPr
         }
       }, 0);
     }
+    openMenu=(category,panel)=>flyoutMenu.open(category,panel);
+    flyoutCleanup=()=>{flyoutMenu.close();document.removeEventListener('pointerdown',onFlyoutDown,true);window.removeEventListener('pointermove',onFlyoutMove,true);window.removeEventListener('pointerup',onFlyoutUp,true);window.removeEventListener('pointercancel',cancelFlyoutPress,true);window.removeEventListener('blur',cancelFlyoutPress);clearTimeout(flyoutClickTimer);};
     refresh(); Blockly.svgResize(workspace);
-    resize = new ResizeObserver(() => { if (workspace) Blockly.svgResize(workspace); }); resize.observe(viewport);
+    const editorHost = viewport.closest('[data-nv-graphical-editor-root]'), saved = editorHost?.__nvArduinoRestoredViewport;
+    const restoredViewport = saved && saved.filePath === editorHost.dataset.nvGraphicalEditorPath && [saved.scale,saved.scrollX,saved.scrollY].every(Number.isFinite) ? saved : null;
+    if (restoredViewport) delete editorHost.__nvArduinoRestoredViewport;
+    let initialViewportDone=false, initialViewportScheduled=false;workspace.__nvInitialViewportReady=false;
+    const userViewportChoice=()=>{initialViewportDone=true;workspace.__nvInitialViewportReady=true;};
+    viewport.addEventListener('pointerdown',userViewportChoice,true);viewport.addEventListener('wheel',userViewportChoice,{capture:true,passive:true});viewport.addEventListener('keydown',userViewportChoice,true);
+    workspaceTools.addEventListener('click',userViewportChoice,true);
+    const attemptInitialViewport=()=>{
+      if (disposed || initialViewportDone || initialViewportScheduled || !workspace || !viewport.isConnected) return;
+      const rect=viewport.getBoundingClientRect();if (rect.width<40 || rect.height<40 || !viewport.getClientRects().length) return;
+      initialViewportScheduled=true;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        initialViewportScheduled=false;
+        if (disposed || initialViewportDone || !workspace) return;
+        const size=viewport.getBoundingClientRect();if(size.width<40 || size.height<40 || !viewport.getClientRects().length)return;
+        Blockly.svgResize(workspace);
+        if (restoredViewport) {workspace.setScale(restoredViewport.scale);workspace.scroll(restoredViewport.scrollX,restoredViewport.scrollY);}
+        else if (workspace.getTopBlocks(false).length) {workspace.zoomToFit();if(workspace.scale<0.65){workspace.setScale(0.65);workspace.scrollCenter();}}
+        initialViewportDone=true;workspace.__nvInitialViewportReady=true;
+      }));
+    };
+    const previousCleanup=flyoutCleanup;
+    flyoutCleanup=()=>{previousCleanup();viewport.removeEventListener('pointerdown',userViewportChoice,true);viewport.removeEventListener('wheel',userViewportChoice,true);viewport.removeEventListener('keydown',userViewportChoice,true);workspaceTools.removeEventListener('click',userViewportChoice,true);};
+    resize = new ResizeObserver(() => { if (workspace) {Blockly.svgResize(workspace);attemptInitialViewport();} }); resize.observe(viewport);attemptInitialViewport();
   }).catch(error => { status.textContent = `Unable to load Blockly: ${error.message}`; });
-  let resize = null;
+  let resize = null, flyoutCleanup = () => {}, openMenu = () => false;
   renderSimulation(); refresh();
   return { refresh, stopForEdit, start, step,
-    insertLogic(action) { return workspace && insertLogicBlock(Blockly, workspace, action, workspace.getBlockById(selectedBlockId)); },
+    revealButtonEvent(id) {
+      const matches=workspace?.getTopBlocks(false).filter(block=>block.type==='nv_button_clicked' && block.getFieldValue('REF')===id) || [];
+      if(matches.length!==1)throw Error('This button does not have one unique graphical event handler.');
+      matches[0].select();workspace.centerOnBlock(matches[0].id);matches[0].getSvgRoot()?.animate?.([{filter:'drop-shadow(0 0 5px #ffb000)'},{filter:'none'}],{duration:1400});return true;
+    },
+    showConfiguration() { if (!configurationDialog) { controls.open=true; return true; } if (!configurationDialog.open) configurationDialog.showModal(); return true; },
+    workspaceAction(action) {
+      const labels={fit:'Fit all blocks',fitSelection:'Fit selection',reset:'Reset zoom',arrange:'Arrange blocks',center:'Center on selected block'};
+      const target=[...workspaceTools.querySelectorAll('button')].find(item=>item.textContent===labels[action]);
+      if (!target) return false;target.click();return true;
+    },
+    getLogicCategories() { try { return arduinoLogicCategories(model().version); } catch { return []; } },
+    openLogicCategory(name,panel) { const category=this.getLogicCategories().find(item=>item.name===name); return Boolean(workspace && category && panel && openMenu(category,panel)); },
     pause() { if (!runtime) return false; runtime.pause(); return true; },
     stop() { if (!runtime) return false; runtime.stop(); return true; }, reset() { if (!runtime) return false; runtime.reset(); return true; },
     verify() { const current = model(), issues = [...issuesFor(current), ...additionalDiagnostics(current)]; status.textContent = issues.length ? issues.join(' ') : 'Logic is ready to simulate.'; return !issues.length; },
-    destroy() { disposed = true; clearTimeout(timer); resize?.disconnect(); workspace?.dispose(); delete viewport.__nvBlocklyWorkspace; runtime?.dispose(); runtime = null; } };
+    destroy() { disposed = true; clearTimeout(timer); resize?.disconnect(); flyoutCleanup(); workspace?.dispose(); delete viewport.__nvBlocklyWorkspace; runtime?.dispose(); runtime = null; } };
 }

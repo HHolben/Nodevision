@@ -14,7 +14,7 @@
   let viewport=await wait(()=>logic.querySelector('[aria-label="Blockly workspace"]')?.__nvBlocklyWorkspace && logic.querySelector('[aria-label="Blockly workspace"]'),'Blockly');let ws=viewport.__nvBlocklyWorkspace;
   const root=name=>ws.getTopBlocks(false).find(b=>b.type==='nv_proc_'+name);
   await wait(()=>root('setup')&&root('loop'),'entry blocks');
-  const category=async label=>{const el=await wait(()=>[...viewport.querySelectorAll('.blocklyToolboxCategory')].find(n=>n.textContent.trim()===label),label);await mouse(mid(el));};
+  const category=async name=>{window.__nvActivateGraphicalEditorHost(logic);document.querySelector('#global-toolbar [data-heading="Insert"] > button').click();(await wait(()=>document.querySelector('[data-heading="Logic Blocks"] > button'),'Logic Blocks menu')).click();(await wait(()=>document.querySelector(`[data-heading="${name}"] > button`),'category '+name)).click();await pause(100);};
   const add=async(cat,type)=>{
     await category(cat);const before=new Set(ws.getAllBlocks(false).map(b=>b.id));
     const block=await wait(()=>ws.getFlyout().getWorkspace().getTopBlocks(false).find(b=>b.type===type),'toolbox '+type);

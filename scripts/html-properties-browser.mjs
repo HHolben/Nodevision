@@ -103,8 +103,10 @@ try {
   ok(b.getHTML() === bHtml && getComputedStyle(b.selection.getElement()).color === 'rgb(0, 0, 128)', 'panel applies explicit local CSS target');
   const savesBefore = saves.length;
   ui.value.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
-  for (let i = 0; i < 30 && saves.length === savesBefore; i++) await delay(10);
+  // The request being observed does not mean its asynchronous revision update has finished.
+  for (let i = 0; i < 200 && (saves.length === savesBefore || bTarget.entry.source.dirty); i++) await delay(10);
   ok(saves.length === savesBefore + 1 && saves.at(-1).path === 'b.css', 'Properties save shortcut saves CSS exactly once');
+  ok(!bTarget.entry.source.dirty && bTarget.entry.source.text === files.get('b.css'), 'CSS save finishes updating its revision before conflict checks');
   const diskTarget = (await discover(b)).targets.find(target => target.entry?.path === 'b.css');
   const savedCss = files.get('b.css'); files.set('b.css', savedCss + '/* changed externally */');
   refused = false;
@@ -187,6 +189,7 @@ try {
   // Exercise the actual toolbar widget, overlay wrapper and factory, not a stub.
   const { initToolbarWidget } = await import('/ToolbarJSONfiles/htmlPropertiesButton.mjs');
   const toolbarHost = document.createElement('div'); document.body.append(toolbarHost); initToolbarWidget(toolbarHost);
+  const overlayBaseline=foundationDiagnostics.counts();
   const overlayCounts = [];
   for (let i = 0; i < 3; i++) {
     toolbarHost.querySelector('button').click();
@@ -199,12 +202,16 @@ try {
     overlayController.ui.value.value = 'pink'; await overlayController.invoke('preview');
     if (i % 2) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     else overlay.closest('.panel').querySelector('.panel-close-btn').click();
-    await delay(30);
+    for (let j=0;j<100;j++) {
+      const counts=foundationDiagnostics.counts();
+      if (!overlay.__nvHtmlProperties && counts.globalListeners===overlayBaseline.globalListeners && counts.observingMutationObservers===overlayBaseline.observingMutationObservers) break;
+      await delay(20);
+    }
     ok(!overlay.__nvHtmlProperties && a.getHTML() === beforeOverlay, 'closing overlay cancels preview and disposes owner subscription');
     overlayCounts.push(foundationDiagnostics.counts());
   }
   toolbarHost.remove();
-  ok(overlayCounts.every(count => count.globalListeners === lifecycle[0].globalListeners && count.observingMutationObservers === lifecycle[0].observingMutationObservers), 'real overlay shell and content release listeners/observers');
+  ok(overlayCounts.every(count => count.globalListeners === overlayBaseline.globalListeners && count.observingMutationObservers === overlayBaseline.observingMutationObservers), 'real overlay shell and content release listeners/observers');
   checks.push('real toolbar/factory overlay entry, close/Escape preview cancellation and resource cleanup');
   window.propertiesTest = { ready: true, a, b, controller, checks, timings, lifecycle, diagnostics: propertiesDiagnostics,
     prepareNative() { const root = a.editorElement, text = root.querySelector('#thing').firstChild, range = document.createRange(); root.focus(); range.setStart(text, text.length); range.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(range); a.selection.capture(); },

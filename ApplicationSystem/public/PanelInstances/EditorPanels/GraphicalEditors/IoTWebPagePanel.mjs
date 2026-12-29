@@ -7,19 +7,20 @@ import { recognizeArduinoWebpages, writeArduinoWebpage, replaceStaticArduinoRang
 import { readIoTDocument, writeIoTDocument, validateIoTDocument } from './IoTDocument.mjs';
 import { upgradeIoTDocument, upgradeIoTTypedDocument, validateLogicShape } from './IoTLogic.mjs';
 import { randomId } from '/utils/randomId.mjs';
-import { recognizeDynamicArduinoPages, renderDynamicArduinoPage, replaceDynamicArduinoText, replaceDynamicArduinoRange } from './ArduinoDynamicWebpage.mjs';
-import { dynamicStyles, safeDynamicCssValue } from './ArduinoDynamicStyles.mjs';
-import { insertionPoint, attributeEdit, labelEdit, htmlElementPath, findArduinoHtmlElement, resolveHtmlElementPath } from './ArduinoHtmlMapping.mjs';
+import { recognizeDynamicArduinoPages, renderDynamicArduinoPage, replaceDynamicArduinoText, replaceDynamicArduinoRange, minimizeDynamicArduinoEdit } from './ArduinoDynamicWebpage.mjs';
+import { dynamicStyles, safeDynamicCssValue, patchArduinoInlineStyle } from './ArduinoDynamicStyles.mjs';
+import { insertionPoint, attributeEdit, labelEdit, htmlElementPath, htmlElementPathAtOffset, htmlElementPathsForAttribute, findArduinoHtmlElement, resolveHtmlElementPath, arduinoHtmlTextRange } from './ArduinoHtmlMapping.mjs';
+import { sourceOffsetToVirtualHtml } from './ArduinoHtmlNavigation.mjs';
 import { buildFormElementHtml } from '/ToolbarCallbacks/insert/formElementInsertTools.mjs';
 import { createHtmlEditorSelection } from './HTMLeditorComponents/HtmlEditorSelection.mjs';
 import { createHtmlFrameLayers } from './HTMLeditorComponents/HtmlFrameLayers.mjs';
 import { mountHtmlProperties } from '/PanelInstances/Common/HtmlProperties/PropertiesController.mjs';
 import { activateHtmlPropertiesContext, removeHtmlPropertiesContext } from '/PanelInstances/Common/HtmlProperties/HtmlPropertiesContexts.mjs';
 
-export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph, session, filePath, hideWhenEmpty = false }) {
+export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph, session, filePath, revealSource = () => {}, revealButtonEvent = () => {}, initialView = null, hideWhenEmpty = false }) {
   const section = document.createElement('section');
   section.setAttribute('aria-label', 'Web page editor');
-  section.style.cssText = 'display:grid;gap:8px;margin-bottom:12px;min-width:320px;flex:1 1 400px';
+  section.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-bottom:12px;min-width:0;width:100%';
   const title = document.createElement('h3'); title.textContent = 'Graphical Editor';
   const pageSelector = document.createElement('select'); pageSelector.setAttribute('aria-label', 'Webpage resource');
   const note = document.createElement('p');
@@ -38,6 +39,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   const titleInput = document.createElement('input'); titleInput.setAttribute('aria-label', 'Selected element title');
   const setTitle = document.createElement('button'); setTitle.type = 'button'; setTitle.textContent = 'Update title';
   const removeElement = document.createElement('button'); removeElement.type = 'button'; removeElement.textContent = 'Remove selected element';
+  const removeLink = document.createElement('button'); removeLink.type = 'button'; removeLink.textContent = 'Remove hyperlink';
   const propId = document.createElement('input'); propId.setAttribute('aria-label', 'Selected element ID');
   const propLabel = document.createElement('input'); propLabel.setAttribute('aria-label', 'Display label');
   const propTrue = document.createElement('input'); propTrue.setAttribute('aria-label', 'Boolean true text');
@@ -48,7 +50,9 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   for(const [input,label] of [[propMin,'Minimum value'],[propMax,'Maximum value'],[propStep,'Step size'],[propUnits,'Units']]) { input.setAttribute('aria-label',label);input.placeholder=label; }
   const applyProperties = document.createElement('button'); applyProperties.type = 'button'; applyProperties.textContent = 'Apply element properties'; applyProperties.disabled = true;
   setText.disabled = setTitle.disabled = removeElement.disabled = true;
-  selection.append(selectedName, selectedCondition, selectedText, setText, titleInput, setTitle, propId, propLabel, propTrue, propFalse, propInterval, propMin, propMax, propStep, propUnits, propStyle, applyProperties, removeElement);
+  selection.append(selectedName, selectedCondition, selectedText, setText, titleInput, setTitle, propId, propLabel, propTrue, propFalse, propInterval, propMin, propMax, propStep, propUnits, propStyle, applyProperties, removeElement, removeLink);
+  const revealSelected = document.createElement('button'); revealSelected.type='button'; revealSelected.textContent='Reveal selected element in source';
+  const revealEvent = document.createElement('button'); revealEvent.type='button'; revealEvent.textContent='Reveal associated event logic';
   const componentLabel = document.createElement('input'); componentLabel.placeholder = 'LED'; componentLabel.setAttribute('aria-label', 'Component label');
   const componentId = document.createElement('input'); componentId.placeholder = 'toggleButton'; componentId.setAttribute('aria-label', 'Element ID');
   const addButton = document.createElement('button'); addButton.type = 'button'; addButton.textContent = 'Add button';
@@ -65,19 +69,25 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   const cssControls=document.createElement('div');cssControls.setAttribute('aria-label','Dynamic stylesheet');
   const cssChoice=document.createElement('select');cssChoice.setAttribute('aria-label','Stylesheet declaration');
   const cssValue=document.createElement('input');cssValue.setAttribute('aria-label','Stylesheet value');
-  const cssApply=document.createElement('button');cssApply.type='button';cssApply.textContent='Apply stylesheet value';cssControls.append(cssChoice,cssValue,cssApply);
+  const cssApply=document.createElement('button');cssApply.type='button';cssApply.textContent='Apply stylesheet value';cssControls.append(Object.assign(document.createElement('p'),{textContent:'Stylesheet edits affect every element matched by the selected rule. Properties edits apply only to the selected element.'}),cssChoice,cssValue,cssApply);
   const status = document.createElement('div'); status.setAttribute('role', 'status');
-  const preview = document.createElement('div'); preview.style.cssText = 'height:240px;min-height:200px';
-  section.append(title, note, pageSelector, designMode, previewMode, create, label, heading, paragraph, container, selection, componentLabel, componentId, addButton, addDisplay, addNumber, addSlider, addToggle, addStatus, components, simulated, dynamicControls, cssControls, status, preview);
+  const preview = document.createElement('div'); preview.style.cssText = 'height: min(50vh, 480px); min-height:240px; width:100%';
+  const modeBar=document.createElement('div');modeBar.style.cssText='display:flex;gap:6px;flex-wrap:wrap';modeBar.append(designMode,previewMode);
+  const tools=document.createElement('details');tools.append(Object.assign(document.createElement('summary'),{textContent:'Page tools'}),create,label,heading,paragraph,container,selection,revealSelected,revealEvent,componentLabel,componentId,addButton,addDisplay,addNumber,addSlider,addToggle,addStatus,components,cssControls);
+  tools.style.cssText='min-width:0';
+  const states=document.createElement('details');states.append(Object.assign(document.createElement('summary'),{textContent:'Preview values'}),dynamicControls,simulated);
+  section.append(title, pageSelector, modeBar, status, preview, states, tools, note);
   before.before(section);
   let disposed = false, generation = 0, current = null, projection = null, requestedPage = null;
-  let selectedPage = '', availablePages = [], selectedId = null, selectedTextId = null, selectedOriginalText = '', selectedSourceSnapshot = '';
+  let restoredView=initialView?.filePath===filePath ? initialView : null;
+  let selectedPage = restoredView?.resource || '', availablePages = [], selectedId = null, selectedTextId = null, selectedOriginalText = '', selectedSourceSnapshot = '';
   let cssDeclarations=[],cssSourceSnapshot='';
-  let htmlSelection = null, htmlLayers = null, htmlContext = null, pendingSelection = null;
+  let htmlSelection = null, htmlLayers = null, htmlContext = null, pendingSelection = null, pendingCaret = null;
   const dynamicValues=new Map();
   let mode = 'design', simSnapshot = null, simModel = null, simRuntime = null;
   function showMode() {
     const editing = mode === 'design';
+    if (surface.frame?.isConnected) try { surface.root().contentEditable=editing?'true':'false'; } catch {}
     for (const node of [pageSelector, create, label, heading, paragraph, container, selection, componentLabel, componentId, addButton, addDisplay, addNumber, addSlider, addToggle, addStatus, components]) node.hidden = !editing;
     simulated.hidden = editing;
     designMode.setAttribute('aria-pressed', String(editing)); previewMode.setAttribute('aria-pressed', String(!editing));
@@ -121,25 +131,55 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   const surface = createHtmlEditingSurface(preview, { onInvalidated() { status.textContent = 'Webpage preview was closed or navigated. Reopen the document to restore it.'; } });
   const ready = surface.ready.then(() => {
     if (disposed) return;
-    surface.root().contentEditable = 'false';
+    surface.root().contentEditable = mode === 'design' ? 'true' : 'false';
+    surface.root().__nvEmbeddedHtmlAdapter = { insertElement(node, label) { return insertHtmlMarkup(node.outerHTML, null, label); }, insertBlock(tag, text) {
+      if (!/^(?:h[1-6]|p)$/.test(tag)) return false;
+      const node=surface.document().createElement(tag); node.textContent=text;
+      return insertHtmlMarkup(node.outerHTML, null, tag === 'p' ? 'Paragraph' : 'Heading');
+    }, insertLink(details) { return insertLinkAtSelection(details); }, getLinkContext() { return selectedLinkContext(); }, editLink(context, details) { return editSelectedLink(context, details); } };
+    surface.listen(surface.document(),'pointerdown',()=>{const owner=before.closest('[data-nv-graphical-editor-root]');if(owner)window.__nvActivateGraphicalEditorHost?.(owner);},true);
     htmlSelection = createHtmlEditorSelection(surface.root());
-    htmlLayers = createHtmlFrameLayers(surface.root(), htmlSelection, surface.assertCurrent);
-    const styles = ['width','height','border','color','background-color','font-family','font-size','font-weight','text-align','margin','margin-top','margin-right','margin-bottom','margin-left','padding','padding-top','padding-right','padding-bottom','padding-left','border-width','border-style','border-color','border-radius'];
+    surface.root().__nvHtmlSelection = htmlSelection;
+    htmlLayers = createHtmlFrameLayers(surface.root(), htmlSelection, surface.assertCurrent, {onError:error => {status.textContent=error.message;}});
+    const styles = ['width','height','border','color','background-color','font-family','font-size','font-weight','text-align','margin','margin-top','margin-right','margin-bottom','margin-left','padding','padding-top','padding-right','padding-bottom','padding-left','border-width','border-style','border-color','border-radius','display','flex-direction','flex-wrap','justify-content','align-items','gap','row-gap','column-gap'];
     htmlContext = {
       kind:'html', filePath, editorElement:surface.root(), isolatedProperties:true, selection:htmlSelection,
-      propertyNames:['id','name','label','title','aria-label','value','placeholder','min','max','step','disabled','required',...styles], styleProperties:styles,
+      propertyNames:['id','name','label','title','aria-label','value','placeholder','min','max','step','disabled','required','src','alt','href',...styles], styleProperties:styles,
       history:{canUndo:session.canUndo,canRedo:session.canRedo,undo:session.undoFromInspector,redo:session.redoFromInspector},
       save:async () => ({success:await session.saveFromInspector()}),
       inspect(element) {
         const id=current?.canonical.idForProjection(element); if(!id) throw Error('Select the element again.');
         const info=current.canonical.inspect(id); let mapped=false;
-        try { findArduinoHtmlElement(selected().html, htmlElementPath(surface.root(),element)); mapped=true; } catch {}
-        return {...info,editable:Boolean((selected()?.editable || selected()?.dynamic && selected()?.complete) && mapped)};
+        try {
+          const page=selected(), node=findArduinoHtmlElement(page.html, htmlElementPath(surface.root(),element));
+          const start=node.sourceCodeLocation.startTag.startOffset;
+          mapped=!page.dynamic || canMapDynamic(page,start,start+1);
+        } catch {}
+        return {...info,editable:Boolean((selected()?.editable || selected()?.dynamic && selected()?.mappingSafe) && mapped)};
+      },
+      inspectProperty(element,name) {
+        const page=selected();if(!page?.dynamic)return null;
+        try {
+          const path=htmlElementPath(surface.root(),element);
+          if(name==='label') {
+            const edit=labelEdit(page.html,path,element.textContent);
+            const pieces=page.fragments.filter(fragment=>fragment.virtualStart<edit.end && fragment.virtualEnd>edit.start);
+            const mapped=pieces.some(fragment=>{const at=Math.max(edit.start,fragment.virtualStart);return canMapDynamic(page,at,at+1);});
+            return {editable:mapped,reason:mapped?'Only mapped literal text can be changed; simulated values remain protected.':'This text has no uniquely mapped literal region.'};
+          }
+          const edit=attributeEdit(page.html,path,styles.includes(name)?'style':name,'');
+          const mapped=edit && canMapDynamic(page,edit.start,edit.end,edit.anchor || '');
+          return mapped?null:{editable:false,reason:'This property crosses a dynamic or ambiguous source region and is protected.'};
+        } catch(error) {return {editable:false,reason:error.message};}
       },
       getLabel(element) { return element.localName === 'input' && element.parentElement?.localName === 'label' ? [...element.parentElement.childNodes].filter(node=>node.nodeType===3).map(node=>node.data).join('').trim() : element.textContent; },
-      setLabel(element,value) { const path=htmlElementPath(surface.root(),element); commitMapped(labelEdit(selected().html,path,value),path); },
+      setLabel(element,value) { const path=htmlElementPath(surface.root(),element); commitMapped({...labelEdit(selected().html,path,value),minimize:true},path); },
       setAttribute(element,name,value) {
-        if (name === 'id' && value && [...surface.root().querySelectorAll('[id]')].some(node => node !== element && node.id === value)) throw Error('The element ID is already in use.');
+        if (name === 'id' && value && value !== element.id) {
+          const escaped=value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+          const elsewhere=new RegExp(`\\bid\\s*=\\s*\\\\?["']${escaped}\\\\?["']`,'i').test(source.value);
+          if (elsewhere || [...surface.root().querySelectorAll('[id]')].some(node => node !== element && node.id === value)) throw Error('The element ID is already in use.');
+        }
         const path=htmlElementPath(surface.root(),element);
         commitMapped(attributeEdit(selected().html,path,name,value),path);
       },
@@ -148,7 +188,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
         if(!value) throw Error('Removing an embedded CSS declaration is not supported; edit it in source.');
         const id=current.canonical.idForProjection(element), info=current.canonical.inspect(id), existing=info.attributes.find(attr=>attr.name==='style')?.value || '';
         const path=htmlElementPath(surface.root(),element);
-        commitMapped(attributeEdit(selected().html,path,'style',existing+(existing.trim()&&!existing.trim().endsWith(';')?';':'')+`${name}:${value};`),path);
+        commitMapped(attributeEdit(selected().html,path,'style',patchArduinoInlineStyle(existing,name,value)),path);
       },
     };
     htmlSelection.subscribe(() => { if (session.isActive()) activateHtmlPropertiesContext(htmlContext); });
@@ -169,13 +209,13 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
         }
         return;
       }
-      event.preventDefault();
-      if (!current || !(selected()?.editable || selected()?.dynamic && selected()?.complete)) return;
+      if (event.target?.closest?.('button,input,select,textarea,form')) event.preventDefault();
+      if (!current || !(selected()?.editable || selected()?.dynamic)) return;
       const node = event.target?.closest?.('*');
       if (!node || node === surface.root()) { selectedId = selectedTextId = null; htmlSelection.clear(); selectedName.textContent = 'Select an element in the page.'; return; }
       const id = current.canonical.idForProjection(node);
       if (!id) return;
-      event.preventDefault(); selectedId = id; htmlSelection.selectElement(node);
+      selectedId = id; htmlSelection.selectElement(node);
       const info = current.canonical.inspect(id);
       selectedName.textContent = `Selected: ${info.localName}`;
       selectedTextId = node.childNodes.length === 1 && node.firstChild.nodeType === 3 ? current.canonical.idForProjection(node.firstChild) : null;
@@ -188,7 +228,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
         const encoded=selectedOriginalText.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),at=page.html.indexOf(encoded);
         const fragment=encoded && at>=0 && at===page.html.lastIndexOf(encoded) && page.fragments.find(item=>at>=item.virtualStart&&at+encoded.length<=item.virtualEnd);
         selectedCondition.textContent=fragment?.conditions.length ? 'Condition: '+fragment.conditions.map(item=>`${item.name} = ${item.value}`).join(' and ') : '';
-        setText.disabled=!fragment;
+        setText.disabled=!(encoded && at>=0 && at===page.html.lastIndexOf(encoded) && page.mappingSafe && page.fragments.some(item=>item.virtualStart<at+encoded.length && item.virtualEnd>at));
       } else setText.disabled = !selectedTextId;
       const attribute = name => info.attributes.find(item => item.name === name)?.value;
       titleInput.value = attribute('title') || '';
@@ -215,14 +255,14 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
     try {
       const legacy = readIoTPage(source.value);
       const recognized = recognizeArduinoWebpages(source.value);
-      availablePages = recognized.resources.filter(item => item.routes.length && !(legacy.present && item.name === 'nodevision_iot_page_main'))
+      availablePages = recognized.resources.filter(item => !(legacy.present && item.name === 'nodevision_iot_page_main'))
         .map(item => ({ ...item, key:'resource:' + item.name, present:true, sourceSnapshot:source.value }));
       for(const dynamic of recognizeDynamicArduinoPages(source.value)) {
         const values=dynamicValues.get(dynamic.id) || {};dynamicValues.set(dynamic.id,values);
         availablePages.push({...dynamic,...renderDynamicArduinoPage(dynamic,values),key:'dynamic:'+dynamic.id,dynamic:true,present:true,editable:false,routes:[],sourceSnapshot:source.value});
       }
       if (legacy.present) availablePages.unshift({ key:'legacy', legacy:true, present:true, html:legacy.html, editable:true, name:'nodevision_iot_page_main', routes:[] });
-      if (!availablePages.some(item => item.key === selectedPage)) selectedPage = availablePages[0]?.key || '';
+      if (!availablePages.some(item => item.key === selectedPage)) { selectedPage = availablePages[0]?.key || ''; restoredView=null; }
       pageSelector.replaceChildren();
       for (const item of availablePages) {
         const option = document.createElement('option'); option.value = item.key;
@@ -233,11 +273,11 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       pageSelector.value = selectedPage;
       page = selected();
       dynamicControls.replaceChildren();
-      const priorCss=cssChoice.value;cssChoice.replaceChildren();cssDeclarations=page?.dynamic?dynamicStyles(page.html).declarations:[];cssSourceSnapshot=source.value;
+      const priorCss=cssChoice.value;cssChoice.replaceChildren();cssDeclarations=page && !page.legacy ? dynamicStyles(page.html).declarations : [];cssSourceSnapshot=source.value;
       for(const [index,item] of cssDeclarations.entries()){const option=document.createElement('option');option.value=String(index);option.textContent=`${item.selector} — ${item.name}`;cssChoice.append(option);}
       if([...cssChoice.options].some(option=>option.value===priorCss))cssChoice.value=priorCss;
       cssValue.value=cssDeclarations[Number(cssChoice.value)]?.value || '';
-      cssControls.hidden=!page?.dynamic||!cssDeclarations.length;cssApply.disabled=!page?.complete;
+      cssControls.hidden=!cssDeclarations.length;cssApply.disabled=!(page?.editable || page?.dynamic && page.mappingSafe);
       if(page?.dynamic) {
         const description=document.createElement('p');description.textContent='Preview values are simulated and are not saved to the sketch.';dynamicControls.append(description);
         const values=dynamicValues.get(page.id);
@@ -268,10 +308,10 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
         row.append(remove); components.append(row);
       }
       create.disabled = Boolean(page);
-      heading.disabled = paragraph.disabled = container.disabled = !(page?.editable || page?.dynamic && page.complete);
+      heading.disabled = paragraph.disabled = container.disabled = !(page?.editable || page?.dynamic && page.mappingSafe);
       addToggle.disabled = addStatus.disabled = !page;
       addButton.disabled = addDisplay.disabled = addNumber.disabled = addSlider.disabled = !page?.editable;
-      status.textContent = page ? (page.dynamic ? (page.complete?'Dynamic preview uses simulated values. Changes must map unambiguously to one source literal.':'Dynamic preview is incomplete because some source could not be analyzed; edit in source.') : page.editable ? (page.legacy ? 'Preview is isolated; this page is not yet served by firmware.' : 'Preview is isolated; edits update the selected source resource.') : 'This resource cannot be safely edited; its source is preserved.') : (recognized.warnings.join(' ') || 'No served webpage resource recognized.');
+      status.textContent = page ? (page.dynamic ? (page.complete?'Dynamic preview uses simulated values. Changes must map unambiguously to one source literal.':(page.mappingSafe?'Partial preview: mapped literal regions can be edited; dynamic and ambiguous regions are protected.':'Partial preview: source mutations or preprocessing prevent safe graphical edits.')) : page.editable ? (page.legacy ? 'Preview is isolated; this page is not yet served by firmware.' : 'Preview is isolated; edits update the selected source resource.') : 'This resource cannot be safely edited; its source is preserved.') : (recognized.warnings.join(' ') || 'No served webpage resource recognized.');
     } catch (error) {
       create.disabled = heading.disabled = paragraph.disabled = container.disabled = addToggle.disabled = addStatus.disabled = addButton.disabled = addDisplay.disabled = addNumber.disabled = addSlider.disabled = true;
       status.textContent = error.message; page = null;
@@ -289,20 +329,256 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       if (!page?.present) return;
       try {
         current = createConfinedHtmlCanonical(page.html);
-        projection = createHtmlControlledProjection({ head: surface.head(), body: surface.root(), hidden: surface.hidden(), iotControls:true, iotForms:true });
+        projection = createHtmlControlledProjection({ head: surface.head(), body: surface.root(), hidden: surface.hidden(), iotControls:true, iotForms:true, resources:{ display:src=>/^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i.test(src || '') && src.length<=262144 ? src : null, resolveSrcset:()=>'' } });
         projection.load(page.html, current);
         if (pendingSelection) { const node=typeof pendingSelection === 'string' ? surface.document().getElementById(pendingSelection) : resolveHtmlElementPath(surface.root(),pendingSelection); pendingSelection=null; if(node && surface.root().contains(node)) htmlSelection.selectElement(node); }
         else htmlSelection.clear();
-        if(page.dynamic) {const css=dynamicStyles(page.html).css;if(css){const style=surface.document().createElement('style');style.textContent=css;surface.head().append(style);}}
+        if(restoredView && restoredView.resource===page.key) {
+          const saved=restoredView;restoredView=null;
+          const node=saved.selection && resolveHtmlElementPath(surface.root(),saved.selection);
+          if(node)node.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+          requestAnimationFrame(()=>{if(!disposed && revision===generation)surface.document().defaultView?.scrollTo(saved.scrollX,saved.scrollY);});
+        }
+        if (pendingCaret) {
+          const saved=pendingCaret; pendingCaret=null;
+          if(saved.kind) {
+            const root=surface.root(),parent=saved.path.path.length?resolveHtmlElementPath(root,saved.path):root;
+            const target=parent?.childNodes?.[saved.index], caret=surface.document().createRange();
+            if(saved.kind==='afterBreak' && target?.localName==='br') caret.setStartAfter(target);
+            else if(saved.kind==='paragraph' && target?.localName==='p') caret.setStart(target,0);
+            else throw Error('The new caret location could not be restored.');
+            caret.collapse(true);root.focus();const native=surface.selection();native.removeAllRanges();native.addRange(caret);htmlSelection.capture();
+          } else htmlSelection.restore(saved);
+        }
+        {const css=dynamicStyles(page.html).css;if(css){const style=surface.document().createElement('style');style.textContent=css;surface.head().append(style);}}
         renderSimulation();
       } catch (error) { status.textContent = `Cannot preview this page: ${error.message}`; }
     }).catch(error => { if (!disposed && revision === generation) status.textContent = `Cannot open webpage preview: ${error.message}`; });
+  }
+  function editCaretText(range, replacement) {
+    const page=selected(), root=surface.root();let node=range?.startContainer;
+    if(mode!=='design'||!page||!current||!node||!root.contains(node))throw Error('Place the caret in editable webpage text.');
+    if(typeof replacement!=='string'||/[\x00-\x1f\x7f]/.test(replacement))throw Error('Only single-line text can be inserted here.');
+    if(node.nodeType===1 && range.collapsed) {
+      const parent=node,offset=range.startOffset,right=parent.childNodes[offset],left=parent.childNodes[offset-1];
+      if(right?.nodeType===3){node=right;range.setStart(node,0);range.collapse(true);}
+      else if(left?.nodeType===3){node=left;range.setStart(node,node.length);range.collapse(true);}
+      else if(offset===parent.childNodes.length && replacement) {
+        const path=htmlElementPath(root,parent), place=insertionPoint(page.html,parent===root?null:path);
+        htmlSelection.capture();const bookmark=htmlSelection.bookmark();
+        if(bookmark.range){const child=bookmark.range.start.concat(offset);bookmark.range.start=child;bookmark.range.end=child.slice();bookmark.range.startOffset=bookmark.range.endOffset=replacement.length;bookmark.range.backward=false;}
+        pendingCaret=bookmark;commitMapped({start:place.start,end:place.start,previous:'',next:replacement.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),anchor:place.anchor},path);return;
+      } else throw Error('Place the caret within a mapped text node.');
+    }
+    if(node.nodeType!==3 || range.endContainer!==node || node.parentElement?.closest('[contenteditable="false"]'))throw Error('Select text within one editable text node.');
+    const parent=node.parentElement, path=htmlElementPath(root,parent), index=Array.prototype.indexOf.call(parent.childNodes,node);
+    const edit=arduinoHtmlTextRange(page.html,path,index,node.data,range.startOffset,range.endOffset);
+    edit.next=replacement.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    if(!edit.previous && !edit.next)return;
+    const native=surface.selection();native.removeAllRanges();native.addRange(range.cloneRange());
+    htmlSelection.capture();const bookmark=htmlSelection.bookmark();
+    if(bookmark.range) { const offset=range.startOffset+replacement.length; bookmark.range.startOffset=bookmark.range.endOffset=offset; bookmark.range.end=bookmark.range.start.slice(); bookmark.range.backward=false; }
+    pendingCaret=bookmark;commitMapped(edit,path);
+  }
+  function insertCaretBreak(range,paragraph) {
+    const root=surface.root(),page=selected(),node=range?.startContainer;
+    if(!page || node?.nodeType!==3 || range.endContainer!==node || !root.contains(node) || node.parentElement?.closest('[contenteditable="false"]'))throw Error('Place the caret inside one editable text node.');
+    const parent=node.parentElement,path=htmlElementPath(root,parent),index=Array.prototype.indexOf.call(parent.childNodes,node);
+    const edit=arduinoHtmlTextRange(page.html,path,index,node.data,range.startOffset,range.endOffset);
+    if(paragraph) {
+      if(parent.localName!=='p'||parent.childNodes.length!==1)throw Error('Paragraph splitting requires a paragraph containing one text node.');
+      const container=parent.parentElement,containerPath=htmlElementPath(root,container),paragraphIndex=Array.prototype.indexOf.call(container.childNodes,parent);
+      edit.next='</p><p>';pendingCaret={kind:'paragraph',path:containerPath,index:paragraphIndex+1};
+    } else {edit.next='<br>';pendingCaret={kind:'afterBreak',path,index:index+(range.startOffset>0?1:0)};}
+    commitMapped(edit,path);
+  }
+  function insertMarkupAtRange(markup, range=htmlSelection?.getRange(), selectId=null) {
+    const page=selected(), root=surface.root(), node=range?.startContainer;
+    if(!page || !current || mode!=='design')throw Error('Open the webpage in design mode.');
+    if(!range || node?.nodeType!==3 || range.endContainer!==node || !root.contains(node)) throw Error('Place the caret or select text within one editable text node.');
+    const path=htmlElementPath(root,node.parentElement),index=Array.prototype.indexOf.call(node.parentElement.childNodes,node);
+    const edit=arduinoHtmlTextRange(page.html,path,index,node.data,range.startOffset,range.endOffset);
+    edit.next=markup;commitMapped(edit,selectId || path);return true;
+  }
+  function insertLinkAtSelection({href,text,range}) {
+    try {
+      const root=surface.root(), selection=range || htmlSelection?.getRange();
+      if(!selection || !root.contains(selection.startContainer) || !root.contains(selection.endContainer))throw Error('The original link selection is no longer available.');
+      const node=selection.startContainer;
+      if(node.nodeType!==3 || selection.endContainer!==node)throw Error('Select text within one webpage text node.');
+      const page=selected(),path=htmlElementPath(root,node.parentElement),index=Array.prototype.indexOf.call(node.parentElement.childNodes,node);
+      const edit=arduinoHtmlTextRange(page.html,path,index,node.data,selection.startOffset,selection.endOffset);
+      const label=text ? String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') : edit.previous || String(href).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+      const safeHref=String(href).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+      edit.next=`<a href="${safeHref}">${label}</a>`;commitMapped(edit,path);return true;
+    } catch(error){status.textContent=error.message;return false;}
+  }
+  function selectedLinkContext() {
+    try {
+      const root=surface.root(),page=selected(),range=currentRange() || htmlSelection?.getRange();
+      const node=range?.startContainer, fromRange=(node?.nodeType===1 ? node : node?.parentElement)?.closest('a');
+      const selectedElement=htmlSelection?.getElement(), link=fromRange || selectedElement?.closest('a');
+      if(!page || !link || !root.contains(link))return null;
+      if(source.value!==page.sourceSnapshot)throw Error('The source changed; select the hyperlink again.');
+      const identity=htmlElementPath(root,link),canonical=findArduinoHtmlElement(page.html,identity);
+      return {kind:'embedded',element:link,identity,snapshot:source.value,href:canonical.attrs?.find(attr=>attr.name==='href')?.value || '',text:link.textContent || '',filePath,fallbacks:[]};
+    } catch(error){status.textContent=error.message;return null;}
+  }
+  function editSelectedLink(context,{href,text}) {
+    try {
+      const page=selected(),root=surface.root();
+      if(!page || mode!=='design' || !session.isActive() || source.value!==context.snapshot || !root.contains(context.element))throw Error('The selected link or source changed; select it again.');
+      const identity=htmlElementPath(root,context.element);
+      if(JSON.stringify(identity)!==JSON.stringify(context.identity))throw Error('The selected link moved; select it again.');
+      const edits=[];
+      if(href!==context.href)edits.push(attributeEdit(page.html,identity,'href',href));
+      if(text!==null && text!==context.text) {
+        const child=context.element.childNodes;
+        if(child.length!==1 || child[0].nodeType!==3)throw Error('Edit text inside the link directly to preserve nested formatting.');
+        const edit=arduinoHtmlTextRange(page.html,identity,0,child[0].data,0,child[0].length);
+        edit.next=String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');edits.push(edit);
+      }
+      if(!edits.length)return true;
+      let next=source.value;
+      for(const edit of edits.sort((a,b)=>b.start-a.start)) {
+        next=page.dynamic ? replaceDynamicArduinoRange(next,page.id,dynamicValues.get(page.id),edit.start,edit.end,edit.previous,edit.next,edit.anchor || '') : replaceStaticArduinoRange(next,page.name,edit.start,edit.end,edit.previous,edit.next,edit.anchor || '');
+      }
+      pendingSelection=identity;updateSource(next);status.textContent='Link updated. Save the sketch to keep it.';return true;
+    } catch(error){status.textContent=error.message;return false;}
+  }
+  removeLink.addEventListener('click',()=>{
+    try {
+      const context=selectedLinkContext(),page=selected();
+      if(!context || !page || mode!=='design' || !session.isActive())throw Error('Select a hyperlink in the webpage first.');
+      if(source.value!==context.snapshot)throw Error('The source changed; select the hyperlink again.');
+      const canonical=findArduinoHtmlElement(page.html,context.identity),location=canonical.sourceCodeLocation;
+      if(!location.startTag || !location.endTag)throw Error('This hyperlink has no explicit opening and closing tags.');
+      let next=source.value;
+      for(const part of [location.endTag,location.startTag]) {
+        const previous=page.html.slice(part.startOffset,part.endOffset);
+        next=page.dynamic ? replaceDynamicArduinoRange(next,page.id,dynamicValues.get(page.id),part.startOffset,part.endOffset,previous,'') : replaceStaticArduinoRange(next,page.name,part.startOffset,part.endOffset,previous,'');
+      }
+      updateSource(next);status.textContent='Hyperlink removed; its contents were preserved.';
+    } catch(error){status.textContent=error.message;}
+  });
+  async function openImageDialog() {
+    if(!current || mode!=='design')return false;
+    const root=surface.root(),range=currentRange() || htmlSelection?.getRange(),snapshot=source.value;
+    const {openInsertImageForm}=await import('./HTMLeditorComponents/HTMLeditorImplParts/OpenInsertImageForm.mjs');
+    if(!session.isActive() || source.value!==snapshot)return false;
+    await openInsertImageForm(root,filePath,range,{embeddedNoExternalFetch:true,applyInsertion:async insertion=>{
+      if(!root.isConnected || source.value!==snapshot || session.getContent()!==snapshot || (window.__nvActiveFamilyTextContext && window.__nvActiveFamilyTextContext!==session))throw Error('The editor or source changed while the image dialog was open.');
+      const host=before.closest('[data-nv-graphical-editor-root]'),cell=host?.closest('.panel-cell'),tab=cell?.__nvPanelTabs?.tabs?.find(item=>item.contentElement?.contains(host));
+      if(cell && tab && window.__nvPanelTabContentIsActive && !window.__nvPanelTabContentIsActive(host)) {const {activatePanelTab}=await import('/panels/panelTabs.mjs');activatePanelTab(cell,tab.tabId);}
+      window.__nvActivateGraphicalEditorHost?.(host);
+      if(!session.isActive() || source.value!==snapshot)throw Error('The original webpage editor is no longer active.');
+      const img=surface.document().createElement('img');img.setAttribute('src',insertion.src);img.setAttribute('alt','Inserted image');
+      const ok=range ? insertMarkupAtRange(img.outerHTML,range) : insertHtmlMarkup(img.outerHTML,null,'Image');
+      if(ok && !/^data:image\//i.test(insertion.src)) status.textContent='Image reference inserted. Relative and external images are not loaded in design mode; check availability in the deployed document.';
+      return ok;
+    }});
+    return true;
+  }
+  function formatSelection(tag) {
+    try {
+      if(!['b','i','u','s'].includes(tag))throw Error('Unsupported text formatting.');
+      const page=selected(), root=surface.root(), range=htmlSelection?.getRange(), node=range?.startContainer;
+      if(mode!=='design'||!page||!range||range.collapsed||node?.nodeType!==3||range.endContainer!==node||!root.contains(node))throw Error('Select text within one webpage text node.');
+      const parent=node.parentElement,path=htmlElementPath(root,parent),index=Array.prototype.indexOf.call(parent.childNodes,node);
+      const edit=arduinoHtmlTextRange(page.html,path,index,node.data,range.startOffset,range.endOffset);
+      edit.next=`<${tag}>${edit.previous}</${tag}>`;
+      const bookmark=htmlSelection.bookmark();
+      if(bookmark.range) {
+        const target=bookmark.range.start.slice();target[target.length-1]=index+(range.startOffset>0?1:0);target.push(0);
+        bookmark.range.start=target;bookmark.range.end=target.slice();bookmark.range.startOffset=0;bookmark.range.endOffset=range.endOffset-range.startOffset;bookmark.range.backward=false;
+      }
+      pendingCaret=bookmark;commitMapped(edit,path);return true;
+    } catch(error) {pendingCaret=null;status.textContent=error.message;return false;}
+  }
+  function currentRange() {
+    const selection=surface.selection();return selection?.rangeCount===1?selection.getRangeAt(0).cloneRange():null;
+  }
+  function performCaretInput(type,data,range) {
+    if(!range)throw Error('Place the caret inside webpage text first.');
+    if(['deleteContentBackward','deleteContentForward'].includes(type) && range.collapsed && range.startContainer?.nodeType===3) {
+      const node=range.startContainer, offset=range.startOffset;
+      if(type==='deleteContentBackward' && offset>0) range.setStart(node,offset-[...node.data.slice(0,offset)].at(-1).length);
+      if(type==='deleteContentForward' && offset<node.data.length) range.setEnd(node,offset+[...node.data.slice(offset)][0].length);
+    }
+    editCaretText(range,type==='insertText'||type==='insertReplacementText'?data:'');
+  }
+  ready.then(()=>{
+    const root=surface.root();
+    surface.listen(root,'beforeinput',event=>{
+      if(mode!=='design'||event.target?.closest?.('input,textarea,select'))return;
+      if(!event.cancelable){status.textContent='This input could not be safely cancelled; reopen the webpage.';root.contentEditable='false';return;}
+      event.preventDefault();
+      try {
+        if(!event.isTrusted)throw Error('Synthetic editing input is not supported.');
+        if(['formatBold','formatItalic','formatUnderline','formatStrikeThrough'].includes(event.inputType)){htmlSelection.capture();formatSelection({formatBold:'b',formatItalic:'i',formatUnderline:'u',formatStrikeThrough:'s'}[event.inputType]);return;}
+        if(/^history(Undo|Redo)$/.test(event.inputType)){session[event.inputType==='historyRedo'?'redo':'undo']();return;}
+        if(event.isComposing || !['insertText','insertReplacementText','deleteContentBackward','deleteContentForward','deleteByCut','insertParagraph','insertLineBreak'].includes(event.inputType)) throw Error('This editing operation is not yet supported in the embedded page.');
+        const native=event.getTargetRanges?.(), target=(event.inputType==='insertReplacementText' && native?.length===1 ? native[0] : currentRange()) || (native?.length===1 ? native[0] : null);
+        if(!target)throw Error('Place the caret inside webpage text first.');
+        const range=surface.document().createRange();range.setStart(target.startContainer,target.startOffset);range.setEnd(target.endContainer,target.endOffset);
+        if(event.inputType==='insertParagraph'||event.inputType==='insertLineBreak') insertCaretBreak(range,event.inputType==='insertParagraph');
+        else performCaretInput(event.inputType,event.data,range);
+      } catch(error){pendingCaret=null;status.textContent=error.message;}
+    },true);
+    surface.listen(root,'paste',event=>{
+      if(mode!=='design'||event.target?.closest?.('input,textarea,select'))return;
+      event.preventDefault();
+      try {if(!event.isTrusted || !event.clipboardData?.types?.includes('text/plain'))throw Error('A plain-text clipboard is required.');performCaretInput('insertText',event.clipboardData.getData('text/plain'),currentRange());}
+      catch(error){pendingCaret=null;status.textContent=error.message;}
+    },true);
+    surface.listen(root,'keydown',event=>{
+      if(mode!=='design'||!(event.ctrlKey||event.metaKey)||event.altKey||!['z','y'].includes(event.key.toLowerCase()))return;
+      event.preventDefault();event.stopPropagation();session[event.shiftKey||event.key.toLowerCase()==='y'?'redo':'undo']();
+    },true);
+  }).catch(()=>{});
+  revealSelected.addEventListener('click', async () => {
+    try {
+      const page=selected(),element=htmlSelection?.getElement();
+      if(!page || !element) throw Error('Select an element in the webpage first.');
+      if(source.value!==page.sourceSnapshot) throw Error('The source changed; select the element again.');
+      const node=findArduinoHtmlElement(page.html,htmlElementPath(surface.root(),element));
+      const at=node.sourceCodeLocation.startTag.startOffset;
+      let fragment;
+      if(page.dynamic) {
+        fragment=page.fragments.find(item=>at>=item.virtualStart&&at<item.virtualEnd);
+        if(fragment && page.fragments.filter(item=>item.start===fragment.start&&item.end===fragment.end).length!==1) fragment=null;
+      } else if(page.literals) {
+        let offset=0;for(const literal of page.literals){const end=offset+literal.value.length;if(at>=offset&&at<end){fragment=literal;break;}offset=end;}
+      }
+      if(!fragment) throw Error('The selected element has no unique source literal.');
+      await revealSource(fragment.start,fragment.end);
+    } catch(error) {status.textContent=error.message;}
+  });
+  revealEvent.addEventListener('click',async()=>{
+    try {const node=htmlSelection?.getElement(),id=node?.getAttribute('data-nv-iot-widget');
+      if(node?.localName!=='button' || !id)throw Error('Select a bound webpage button first.');
+      await revealButtonEvent(id);
+    } catch(error){status.textContent=error.message;}
+  });
+  async function selectMappedElement(page,identity,snapshot) {
+    selectedPage=page.key;mode='design';showMode();refresh();await ready;await Promise.resolve();
+    if(disposed || source.value!==snapshot || selected()?.key!==page.key || !current)throw Error('The webpage changed during navigation; try again.');
+    const node=resolveHtmlElementPath(surface.root(),identity);
+    if(!node)throw Error('The mapped webpage element is not visible in the current preview.');
+    node.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));node.scrollIntoView({block:'center',inline:'nearest'});
+    node.animate?.([{outline:'3px solid #ffb000'},{outline:'3px solid transparent'}],{duration:1400});
+    return true;
+  }
+  function canMapDynamic(page,start,end,anchor='') {
+    try { const previous=page.html.slice(start,end);replaceDynamicArduinoRange(source.value,page.id,dynamicValues.get(page.id),start,end,previous,previous,anchor);return true; }
+    catch { return false; }
   }
   function commitMapped(edit, selectId = null) {
     if (!edit) return;
     const page=selected();
     if (!page || page.legacy) throw Error('This webpage does not have a supported source mapping. Edit it in source.');
     if (source.value !== page.sourceSnapshot) throw Error('The source changed; select the element again.');
+    if (page.dynamic && edit.minimize) { edit=minimizeDynamicArduinoEdit(edit); if (!edit) return; if (!edit.previous) edit.anchor=page.html.slice(edit.start,edit.start+16); }
     const next=page.dynamic
       ? replaceDynamicArduinoRange(source.value,page.id,dynamicValues.get(page.id),edit.start,edit.end,edit.previous,edit.next,edit.anchor || '')
       : replaceStaticArduinoRange(source.value,page.name,edit.start,edit.end,edit.previous,edit.next,edit.anchor || '');
@@ -311,22 +587,33 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
     else if (window.__nvActiveFamilyTextContext === session && window.NodevisionState?.currentMode === 'IoTFirmwareEditing' && window.NodevisionIoTContext?.canInsert) session.replaceFromInspector(next);
     else throw Error('The owning Arduino editor is no longer active.');
   }
-  function insertHtmlForm(kind) {
+  function insertHtmlMarkup(markup, selectId = null, label = 'HTML element') {
     try {
       if (mode !== 'design' || !current) throw Error('Open the webpage in design mode.');
       const page=selected();
-      if (!(page?.editable || page?.dynamic && page.complete)) throw Error('This webpage is not safely editable.');
+      if (!(page?.editable || page?.dynamic && page.mappingSafe)) throw Error('This webpage is not safely editable.');
+      const range=htmlSelection?.getRange(), parent=range?.startContainer?.parentElement;
+      if (/^<(?:input|button|label|select|textarea)\b/i.test(markup) && range?.startContainer?.nodeType===3 && range.endContainer===range.startContainer && surface.root().contains(range.startContainer)) {
+        if(parent?.closest('button,label,select,textarea,option,a'))throw Error('Select a location outside an existing interactive element.');
+        insertMarkupAtRange(markup,range,selectId);status.textContent=`${label} inserted. Save the sketch to keep it.`;return true;
+      }
+      const target=htmlSelection?.getElement();
+      const container=target && ['div','section','article','main','form','fieldset'].includes(target.localName) ? target : null;
+      const {start,anchor}=insertionPoint(page.html,container ? htmlElementPath(surface.root(),container) : null);
+      commitMapped({start,end:start,previous:'',next:markup,anchor},selectId);
+      status.textContent=`${label} inserted. Save the sketch to keep it.`;
+      return true;
+    } catch(error) { status.textContent=error.message; return false; }
+  }
+  function insertHtmlForm(kind) {
+    try {
+      if (!current) throw Error('Open the webpage in design mode.');
       const insertion=buildFormElementHtml(kind,surface.root(), candidate => {
         const escaped=candidate.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
         return new RegExp(`\\bid\\s*=\\s*\\\\?["']${escaped}\\\\?["']`,'i').test(source.value);
       });
       if (!insertion) throw Error('Unknown form element.');
-      const target=htmlSelection?.getElement();
-      const container=target && ['div','section','article','main','form','fieldset'].includes(target.localName) ? target : null;
-      const {start,anchor}=insertionPoint(page.html,container ? htmlElementPath(surface.root(),container) : null);
-      commitMapped({start,end:start,previous:'',next:insertion.html,anchor},insertion.id);
-      status.textContent=`${insertion.label} inserted. Save the sketch to keep it.`;
-      return true;
+      return insertHtmlMarkup(insertion.html,insertion.id,insertion.label);
     } catch(error) { status.textContent=error.message; return false; }
   }
   create.addEventListener('click', () => {
@@ -405,7 +692,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       if (!value.trim()) throw Error('Enter text to insert.');
       const page = selected();
       if(page?.dynamic) {
-        if(!page.complete)throw Error('The dynamic page contains unsupported source; insert this element in source.');
+        if(!page.mappingSafe)throw Error('The dynamic page has ambiguous source mutations; insert this element in source.');
         if(source.value!==page.sourceSnapshot)throw Error('The source changed; select the page again.');
         const closings=[...page.html.matchAll(/<\/body\s*>/gi)];if(closings.length!==1)throw Error('A unique closing body tag is required to insert into this dynamic page.');
         const escaped=value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),at=closings[0].index;
@@ -428,7 +715,7 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   function changeSelection(operation) {
     try {
       if(selected()?.dynamic) {
-        const page=selected();if(operation!=='text'||!selectedTextId||!page.complete)throw Error('This dynamic edit cannot be mapped safely; edit it in source.');
+        const page=selected();if(operation!=='text'||!selectedTextId||!page.mappingSafe)throw Error('This dynamic edit cannot be mapped safely; edit it in source.');
         if(source.value!==selectedSourceSnapshot)throw Error('The source changed; select the element again.');
         updateSource(replaceDynamicArduinoText(source.value,page.id,dynamicValues.get(page.id),selectedOriginalText,selectedText.value));return;
       }
@@ -453,10 +740,10 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   cssApply.addEventListener('click',()=>{
     try {
       const page=selected(),item=cssDeclarations[Number(cssChoice.value)],value=cssValue.value.trim();
-      if(!page?.dynamic||!page.complete||!item)throw Error('Select an editable dynamic stylesheet declaration.');
+      if(!(page?.editable || page?.dynamic && page.mappingSafe)||page?.legacy||!item)throw Error('Select an editable stylesheet declaration.');
       if(source.value!==cssSourceSnapshot)throw Error('The source changed; select the stylesheet declaration again.');
-      if(!safeDynamicCssValue(item.name,value))throw Error('Enter a supported literal color, font size, weight or alignment.');
-      updateSource(replaceDynamicArduinoRange(source.value,page.id,dynamicValues.get(page.id),item.start,item.end,item.value,value));
+      if(!safeDynamicCssValue(item.name,value))throw Error('Enter a supported literal CSS value.');
+      commitMapped({start:item.start,end:item.end,previous:item.value,next:value});
     } catch(error){status.textContent=error.message;}
   });
   applyProperties.addEventListener('click', () => {
@@ -494,7 +781,30 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
   removeElement.addEventListener('click', () => changeSelection('remove'));
   refresh();
   showMode();
-  return { refresh, insertHtmlForm,
+  section.__nvGetArduinoWebViewState=()=>{
+    if(!current || !selectedPage)return null;
+    try {const node=htmlSelection?.getElement(),view=surface.document().defaultView;
+      return {resource:selectedPage,scrollX:Math.max(0,view?.scrollX || 0),scrollY:Math.max(0,view?.scrollY || 0),...(node?{selection:htmlElementPath(surface.root(),node)}:{})};
+    } catch {return null;}
+  };
+  return { refresh, insertHtmlForm, formatSelection, openImageDialog, getHtmlEditorRoot:() => current ? surface.root() : null,
+    async revealSourceOffset(offset) {
+      const snapshot=source.value,matches=[];
+      for(const page of availablePages) {
+        let fragments=page.fragments;
+        if (!fragments && page.literals) {let start=0;fragments=page.literals.map(token=>{const item={...token,text:token.value,rawString:token.raw,raw:source.value.slice(token.start,token.end),virtualStart:start};start+=token.value.length;return item;});}
+        if(!fragments?.some(item=>offset>=item.start && offset<item.end))continue;
+        const virtual=sourceOffsetToVirtualHtml(snapshot,fragments,offset);
+        matches.push({page,identity:htmlElementPathAtOffset(page.html,virtual)});
+      }
+      if(matches.length!==1)throw Error('The source position does not identify one visible webpage element.');
+      const {page,identity}=matches[0];return selectMappedElement(page,identity,snapshot);
+    },
+    async revealWidget(id) {
+      const snapshot=source.value,matches=availablePages.flatMap(page=>htmlElementPathsForAttribute(page.html,'data-nv-iot-widget',id).map(identity=>({page,identity})));
+      if(matches.length!==1)throw Error('The event does not identify one unique webpage element.');
+      return selectMappedElement(matches[0].page,matches[0].identity,snapshot);
+    },
     activate() { if(htmlContext) activateHtmlPropertiesContext(htmlContext); },
     layers:{id:'arduino-html',title:'HTML Layers',attachHost(host) { let cleanup=null, cancelled=false; ready.then(()=>{if(!cancelled && htmlLayers) cleanup=htmlLayers.attachHost(host);}); return ()=>{cancelled=true;cleanup?.();}; }},
     properties:{title:'HTML Properties',attachHost(host) { let controller=null, cancelled=false; ready.then(()=>{if(!cancelled && htmlContext){activateHtmlPropertiesContext(htmlContext);controller=mountHtmlProperties(host);}}); return ()=>{cancelled=true;controller?.dispose();}; }},
@@ -506,5 +816,5 @@ export function mountIoTWebPagePanel({ before, source, updateSource, applyGraph,
       else if (previous === 'running' || previous === 'paused') { mode = 'design'; showMode(); requestedPage = null; refresh(); }
       else renderSimulation();
     },
-    destroy() { disposed = true; generation++; htmlLayers?.dispose(); htmlSelection?.dispose(); if(htmlContext) removeHtmlPropertiesContext(htmlContext); projection?.dispose(); current?.dispose(); surface.dispose(); } };
+    destroy() { disposed = true; generation++; delete section.__nvGetArduinoWebViewState; htmlLayers?.dispose(); htmlSelection?.dispose(); if(htmlContext) removeHtmlPropertiesContext(htmlContext); projection?.dispose(); current?.dispose(); surface.dispose(); } };
 }

@@ -49,6 +49,12 @@ export default async function saveFile(options = {}) {
   }
 
   try {
+    const mesh = activePanelApi('[data-nv-graphical-editor-root]', '__nvMeshEditorContext');
+    if (mesh?.kind === 'glb') {
+      if (!sameSavePath(filePath, mesh.filePath)) return false;
+      if (!await mesh.save(filePath) || mesh.isDirty()) return false;
+      return notifyFileSaved(filePath);
+    }
     const wav = activePanelApi('[data-nv-wav-editor]', '__nvWavApi');
     if (wav?.isDirty()) return sameSavePath(filePath, wav.filePath) && await wav.save(filePath) ? notifyFileSaved(filePath) : false;
     const context = readEditorSaveContext(filePath, activeHtmlContext);

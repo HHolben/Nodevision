@@ -7,7 +7,7 @@ export function createHtmlFrameLayers(root, selection, assertCurrent,
   { reorder = null, remove = null, duplicate = null, insert = null, move = null, onError = () => {} } = {}) {
   const marker = Symbol('read-only frame layers');
   const shared = createHtmlLayersContext(root, { title: remove ? 'HTML Layers (limited editing)' : reorder ? 'HTML Layers (sibling reorder)' : 'HTML Layers (read only)', readOnly: true,
-    onReveal(element) { try { assertCurrent(); selection.selectElement(element); } catch {} } });
+    onReveal(element) { try { assertCurrent(); selection.selectElement(element); } catch (error) { onError(error); } } });
   root.__nvFrameReadOnlyLayers = marker;
   const hosts = new Map();
   let disposed = false;

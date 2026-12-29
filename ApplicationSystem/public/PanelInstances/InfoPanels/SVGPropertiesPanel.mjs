@@ -187,12 +187,22 @@ function disposePropertiesPanel(panel) {
 }
 
 function installPropertiesPanelCleanup(panel, cleanup) {
+  if (!panel.__nvMeshContextListener) {
+    panel.__nvMeshContextListener = () => {
+      if (panel.isConnected && panel.__nvBoundMeshProperties !== (window.MeshPropertiesContext || null)) setupPanel(panel, panel.__nvPropertiesInstanceVars || {});
+    };
+    window.addEventListener('nv-mesh-properties-context-changed', panel.__nvMeshContextListener);
+  }
   let cleaned = false;
   const run = () => {
     if (cleaned) return;
     cleaned = true;
     if (panel?.__nvCleanupPropertiesPanel === run) panel.__nvCleanupPropertiesPanel = null;
     if (panel?.cleanup === run) panel.cleanup = null;
+    if (panel.__nvMeshContextListener) {
+      window.removeEventListener('nv-mesh-properties-context-changed', panel.__nvMeshContextListener);
+      panel.__nvMeshContextListener = null;
+    }
     cleanup?.();
   };
   panel.__nvCleanupPropertiesPanel = run;
@@ -543,6 +553,8 @@ function attachExternalPropertiesPanel(panel, context, instanceVars = {}) {
 export async function setupPanel(panel, instanceVars = {}) {
   if (!panel) throw new Error("Panel container required.");
   disposePropertiesPanel(panel);
+  panel.__nvPropertiesInstanceVars = instanceVars;
+  panel.__nvBoundMeshProperties = window.MeshPropertiesContext || null;
   panel.innerHTML = "";
   Object.assign(panel.style, {
     display: "flex",
@@ -558,6 +570,10 @@ export async function setupPanel(panel, instanceVars = {}) {
     const changed=()=>{if(panel.isConnected && window.NodevisionIoTContext!==bound) setupPanel(panel,instanceVars);};
     window.addEventListener('nv-arduino-context-changed',changed);
     return installPropertiesPanelCleanup(panel,()=>{window.removeEventListener('nv-arduino-context-changed',changed);prior?.();});
+  }
+
+  if (window.MeshPropertiesContext?.attachHost) {
+    return attachExternalPropertiesPanel(panel, window.MeshPropertiesContext, instanceVars);
   }
 
   if (shouldUseKMLProperties(instanceVars)) {

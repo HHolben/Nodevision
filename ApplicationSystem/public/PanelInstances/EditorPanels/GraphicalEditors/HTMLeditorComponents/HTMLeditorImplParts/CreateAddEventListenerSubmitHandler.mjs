@@ -51,6 +51,7 @@ export function createAddEventListenerSubmitHandler(owner) {
           throw new Error("Enter an existing image source or select a local file.");
         }
         if (storageMode === "inline") {
+          if (owner.options?.embeddedNoExternalFetch && !localFileSelected && !/^data:/i.test(existingSource) && isExternalOrNonNotebookAbsoluteSource(existingSource)) throw new Error("External images cannot be fetched by the embedded editor; use a data URL or a local file.");
           const inlineDataUrl = localFileSelected ? owner.imageDialogState.localFileState.dataUrl : await sourceInputToInlineDataUrl(existingSource, owner.editorFilePath);
           insertion = {
             src: inlineDataUrl,
@@ -107,9 +108,11 @@ export function createAddEventListenerSubmitHandler(owner) {
           preferredInsertRange: owner.preferredInsertRange
         });
         if (!applied) throw new Error("Failed to apply image to selected text.");
-        owner.wysiwyg.__nvProgrammaticHistory?.record?.(beforeHtml);
-        markHtmlEditorDirty(owner.wysiwyg, owner.editorFilePath);
-        syncEditorImageTextPresentation(owner.wysiwyg, owner.editorFilePath);
+        if (!owner.options.embeddedNoExternalFetch) {
+          owner.wysiwyg.__nvProgrammaticHistory?.record?.(beforeHtml);
+          markHtmlEditorDirty(owner.wysiwyg, owner.editorFilePath);
+          syncEditorImageTextPresentation(owner.wysiwyg, owner.editorFilePath);
+        }
         owner.imageDialogState.closePanel();
         return;
       }

@@ -3,6 +3,6 @@
 import { insertIntoContentEditable } from "./utils/insertHelpers.mjs";
 
 export default function insertParagraph() {
-  const editor = window.__nvActiveHtmlEditorContext?.editorElement;
+  const editor = window.NodevisionState?.currentMode === 'IoTFirmwareEditing' ? (window.NodevisionIoTContext?.isActive?.() && window.NodevisionIoTContext?.getHtmlEditorRoot?.()) : window.__nvActiveHtmlEditorContext?.editorElement;
   if (editor) return insertIntoContentEditable(editor, "p", "Paragraph");
 }

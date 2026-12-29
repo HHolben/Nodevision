@@ -61,6 +61,43 @@ export function createToolbarBuilders({ toolbarDataCache, prebuiltDropdowns, too
       btnWrapper.appendChild(btn);
       btn.addEventListener("mouseenter", playToolbarHighlightSound);
 
+      // Categories own a final submenu containing Blockly's rendered flyout.
+      const logicPreview = item.logicCategory ? document.createElement('div') : null;
+      if (logicPreview) {
+        logicPreview.className = 'toolbar-dropdown-panel';
+        logicPreview.dataset.nvLogicPreview = 'true';
+        logicPreview.setAttribute('role', 'menu');
+        logicPreview.setAttribute('aria-label', `${item.logicCategory} blocks`);
+        logicPreview.style.cssText = 'display:none;overflow:auto;min-width:220px;max-width:calc(100vw - 16px)';
+        btnWrapper.appendChild(logicPreview);
+        btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
+        const showPreview = () => {
+          showToolbarDropdown(logicPreview, btnWrapper);
+          if (window.NodevisionIoTContext?.openLogicCategory?.(item.logicCategory, logicPreview)) showToolbarDropdown(logicPreview, btnWrapper);
+        };
+        btnWrapper.addEventListener('mouseenter', showPreview);
+        btnWrapper.addEventListener('mouseleave', () => scheduleToolbarDropdownClose(logicPreview, btnWrapper));
+        logicPreview.addEventListener('mouseenter', () => showToolbarDropdown(logicPreview, btnWrapper));
+        logicPreview.addEventListener('mouseleave', () => scheduleToolbarDropdownClose(logicPreview, btnWrapper));
+        logicPreview.addEventListener('nv-toolbar-menu-dismiss', () => hideUnrelatedDropdowns(null));
+        logicPreview.addEventListener('keydown', event => {
+          if (event.key === 'Escape') { event.preventDefault(); logicPreview.dispatchEvent(new Event('nv-toolbar-close')); logicPreview.style.display='none'; btn.setAttribute('aria-expanded','false'); btn.focus(); }
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            const options=[...logicPreview.querySelectorAll('[role="menuitem"]')];
+            if (!options.length) return;
+            event.preventDefault(); const index=options.indexOf(document.activeElement), delta=event.key==='ArrowDown'?1:-1;
+            options[index<0 ? (delta>0?0:options.length-1) : (index+delta+options.length)%options.length].focus();
+          }
+        });
+        btn.addEventListener('keydown', event => {
+          if (event.key !== 'ArrowRight') return;
+          event.preventDefault(); showPreview(); logicPreview.querySelector('[role="menuitem"]')?.focus();
+        });
+        btn.addEventListener('click', event => { event.stopPropagation(); if (!btn.disabled) showPreview(); });
+        container.appendChild(btnWrapper);
+        return;
+      }
+
       // Dropdown handling
       // Parent menus may be constructed before their nested menus are cached.
       // Resolve on interaction rather than capturing an absent child dropdown.
@@ -133,6 +170,13 @@ export function createToolbarBuilders({ toolbarDataCache, prebuiltDropdowns, too
   function toolbarDropdownItems(item, state, { firstOnly = false } = {}) {
     const heading = toolbarLogicalHeading(item);
     if (!heading || item.preventDropdown === true) return [];
+    if (heading === 'Logic Blocks' && state.currentMode === 'IoTFirmwareEditing') {
+      const owner=window.NodevisionIoTContext;
+      if (!owner?.canInsertLogic || !owner.isActive?.()) return [];
+      const categories=owner.getLogicCategories?.() || [];
+      const items=categories.map(category=>({ToolbarCategory:'Insert',parentHeading:'Logic Blocks',heading:category.name,callbackKey:'iotShowLogicCategory',routeToContext:'NodevisionIoTContext',logicCategory:category.name,modes:['IoTFirmwareEditing'],conditions:{activeArduinoLogicEditor:true},preventAutoSubToolbar:true}));
+      return firstOnly ? items.slice(0,1) : items;
+    }
     const normalizedHeading = heading.toLowerCase();
     const jsonName = normalizedHeading + "Toolbar.json";
     const fileItems = toolbarDataCache[jsonName] || [];

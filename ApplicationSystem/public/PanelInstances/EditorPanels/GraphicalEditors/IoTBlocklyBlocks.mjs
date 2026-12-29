@@ -50,6 +50,9 @@ export function registerIoTBlocklyBlocks(Blockly) {
       if (shape === 'statement' || shape === 'terminal' || shape === 'input') this.setPreviousStatement(true, shape === 'terminal' ? ['nv_event','nv_procedure'] : 'nv_event');
       if (shape === 'statement' || shape === 'input') this.setNextStatement(true, 'nv_event');
       if (shape === 'terminal' || shape === 'input') this.appendValueInput('VALUE').setCheck('Boolean').appendField('value');
+      if (type === 'nv_button_clicked') this.customContextMenu = options => {
+        options.push({text:'Reveal associated webpage button',enabled:Boolean(this.getFieldValue('REF')),callback:()=>this.workspace.nvRevealWebWidget?.(this.getFieldValue('REF'))});
+      };
       this.setColour(colour);
     } };
   }

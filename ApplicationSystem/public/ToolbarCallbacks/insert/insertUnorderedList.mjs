@@ -1,7 +1,10 @@
 // Nodevision/ApplicationSystem/public/ToolbarCallbacks/insert/insertUnorderedList.mjs
 // This file defines browser-side insert Unordered List logic for the Nodevision UI. It renders interface components and handles user interactions.
 
+import { createHtmlList, insertEmbeddedHtmlList } from "./utils/htmlListInsertion.mjs";
+
 export default function insertUnorderedList() {
+  if (insertEmbeddedHtmlList("ul")) return;
   const wysiwyg = document.querySelector("#wysiwyg[contenteditable='true']");
 
   if (!wysiwyg) {
@@ -21,11 +24,8 @@ export default function insertUnorderedList() {
   const selectedText = range.toString().trim();
 
   // Create list structure
-  const ul = document.createElement("ul");
-  const li = document.createElement("li");
-
-  li.textContent = selectedText || "List item";
-  ul.appendChild(li);
+  const ul = createHtmlList(document, "ul", [selectedText || "List item"]);
+  const li = ul.firstElementChild;
 
   // Replace selection with list
   range.deleteContents();

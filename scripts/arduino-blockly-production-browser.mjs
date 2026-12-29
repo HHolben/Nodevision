@@ -47,8 +47,12 @@
   }
   page.querySelector('[aria-label="Component label"]').value = 'LED Status'; page.querySelector('[aria-label="Element ID"]').value = 'ledStatus'; await insert('Variable Display');
   const binding = await wait(() => page.querySelector('[aria-label="Variable for LED Status"]'), 'display variable selector'); binding.focus(); binding.value = [...binding.options].find(item => item.textContent === 'ledState').value; binding.dispatchEvent(new Event('change', { bubbles:true }));
+  try { await wait(() => page.querySelector('[aria-label="Variable for LED Status"]')?.selectedOptions[0]?.textContent === 'ledState', 'first display binding persisted'); }
+  catch(error) { throw Error(`${error.message}; status=${[...web.querySelectorAll('[role=status]')].map(node=>node.textContent).join('|')}; active=${web.__nvFamilyTextContext.isActive()}`); }
   page.querySelector('[aria-label="Component label"]').value = 'LED mirror'; page.querySelector('[aria-label="Element ID"]').value = 'ledMirror'; await insert('Variable Display');
   const mirrorBinding = await wait(() => page.querySelector('[aria-label="Variable for LED mirror"]'), 'second display variable selector'); mirrorBinding.value = [...mirrorBinding.options].find(item => item.textContent === 'ledState').value; mirrorBinding.dispatchEvent(new Event('change', { bubbles:true }));
+  try { await wait(() => page.querySelector('[aria-label="Variable for LED mirror"]')?.selectedOptions[0]?.textContent === 'ledState', 'second display binding persisted'); }
+  catch(error) { throw Error(`${error.message}; status=${[...web.querySelectorAll('[role=status]')].map(node=>node.textContent).join('|')}; active=${web.__nvFamilyTextContext.isActive()}`); }
   await wait(() => page.querySelector('iframe')?.contentDocument?.querySelector('#ledMirror'), 'second display in page');
   page.querySelector('iframe').contentDocument.querySelector('#ledMirror').click();
   page.querySelector('[aria-label="Update interval milliseconds"]').value = '60000'; button(page, 'Apply element properties').click();
@@ -73,7 +77,7 @@
     const root=blockly.getTopBlocks(false).find(block=>block.type===type), box=root.getSvgRoot().getBoundingClientRect(), area=viewport.getBoundingClientRect();
     await mouse({x:box.x+18,y:box.y+14}, {x:area.x+650,y:box.y+14});
   }
-  const category = async label => { const node = await wait(() => [...viewport.querySelectorAll('.blocklyToolboxCategory')].find(n => n.textContent.trim() === label), `category ${label}`); await mouse(middle(node)); };
+  const category=async name=>{window.__nvActivateGraphicalEditorHost(logic);document.querySelector('#global-toolbar [data-heading="Insert"] > button').click();(await wait(()=>document.querySelector('[data-heading="Logic Blocks"] > button'),'Logic Blocks menu')).click();(await wait(()=>document.querySelector(`[data-heading="${name}"] > button`),'category '+name)).click();await pause(100);};
   const add = async (categoryName, type, x, y) => {
     await category(categoryName);
     const block = await wait(() => blockly.getFlyout().getWorkspace().getTopBlocks(false).find(b => b.type === type), `flyout ${type}`);
@@ -93,7 +97,8 @@
     await wait(() => parent.getInputTargetBlock(input) === child, `snap ${child.type} into ${parent.type}`);
   };
   let clickEvent = await add('Events','nv_button_clicked',220,100); await choose(clickEvent,'Toggle LED');
-  await wait(()=>logic.querySelector('textarea').value.includes('@nodevision-iot-v4'),'recursive event document');
+  try { await wait(()=>logic.querySelector('textarea').value.includes('@nodevision-iot-v4'),'recursive event document'); }
+  catch (error) { throw Error(`${error.message}; status=${[...logic.querySelectorAll('[role=status]')].map(node=>node.textContent).join('|')}; blocks=${blockly.getTopBlocks(false).map(block=>block.type).join(',')}; event=${JSON.stringify(clickEvent.getFieldValue('REF'))}; bindings=${[...page.querySelectorAll('select[aria-label^="Variable for"]')].map(node=>`${node.getAttribute('aria-label')}:${node.value}`).join('|')}`); }
   clickEvent=await wait(()=>blockly.getTopBlocks(false).find(block=>block.type==='nv_button_clicked'),'reprojected event');
   const toggle = await add('Variables','nv_proc_toggle_boolean',310,200); await choose(toggle,'ledState'); await connect(clickEvent,'DO',toggle);
   const changed = await add('Events','nv_variable_changed',230,330); await choose(changed,'ledState');

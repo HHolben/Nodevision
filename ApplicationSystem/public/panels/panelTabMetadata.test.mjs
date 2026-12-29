@@ -107,6 +107,8 @@ refreshPanelTabMetadata(logicTab);
 refreshPanelTabMetadata(webTab);
 assert.notEqual(logicTab.identityKey, webTab.identityKey, 'refresh preserves distinct Arduino view identities');
 assert.equal(logicTab.displayName, 'Logic Editor: led.ino');
+logicTab.contentElement = {querySelector:()=>({__nvBlocklyWorkspace:{scale:0.75,scrollX:-40,scrollY:20}})};
+assert.deepEqual(serializePanelTab(logicTab).panelVars.arduinoViewport, {scale:0.75,scrollX:-40,scrollY:20});
 
 const directoryTab = buildPanelTabMetadata({
   panelType: "FileView",

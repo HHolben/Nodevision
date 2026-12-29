@@ -1,4 +1,9 @@
 [
+  {"ToolbarCategory":"View","heading":"Fit Arduino Blocks","callbackKey":"iotFitBlocks","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoLogicEditor":true}},
+  {"ToolbarCategory":"View","heading":"Fit Selected Arduino Block","callbackKey":"iotFitSelection","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoLogicEditor":true}},
+  {"ToolbarCategory":"View","heading":"Reset Arduino Zoom","callbackKey":"iotResetView","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoLogicEditor":true}},
+  {"ToolbarCategory":"View","heading":"Arrange Arduino Blocks","callbackKey":"iotArrangeBlocks","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoLogicEditor":true}},
+  {"ToolbarCategory":"View","heading":"Center Selected Arduino Block","callbackKey":"iotCenterBlock","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoLogicEditor":true}},
   {"ToolbarCategory":"View","heading":"Arduino Layers","callbackKey":"iotLayers","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
   {"ToolbarCategory":"View","heading":"Arduino Properties","callbackKey":"iotProperties","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
   {"ToolbarCategory":"View","parentHeading":"View","heading":"Play Signal","callbackKey":"wavPlaySignal","command":"wav.playSignal","modes":["SoundFamilyEditing","GraphicalEditing"],"conditions":{"activeFileIsWav":true},"preventDropdown":true,"preventAutoSubToolbar":true},

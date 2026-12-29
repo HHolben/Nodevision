@@ -7,16 +7,8 @@ import { copyCellStyle } from "./SplitOrdinaryTableCell.mjs";
 import { focusCell, getActiveTableCell } from "./ExpandRectToWholeCellSpans.mjs";
 import { updateToolbarState } from "/panels/createToolbar.mjs";
 
-// Insert Table At Caret operations.
-export function insertTableAtCaret(rows = 3, cols = 3) {
-  const wysiwyg = getTableEditorRoot();
-  if (!wysiwyg) {
-    alert("Open an HTML document to insert a table.");
-    return false;
-  }
-  const rowCount = Math.max(1, Number.parseInt(rows, 10) || 3);
-  const colCount = Math.max(1, Number.parseInt(cols, 10) || 3);
-  const beforeHtml = readEditorHtml(wysiwyg);
+// The same table construction is used by the ordinary editor and virtual documents.
+export function createHtmlTable(document, rowCount, colCount) {
   const table = document.createElement("table");
   table.style.borderCollapse = "collapse";
   table.style.margin = "8px 0";
@@ -25,11 +17,26 @@ export function insertTableAtCaret(rows = 3, cols = 3) {
     const tr = document.createElement("tr");
     for (let c = 0; c < colCount; c += 1) {
       const cell = document.createElement("td");
-      copyCellStyle(cell, null);
-      tr.appendChild(cell);
+      copyCellStyle(cell, null); tr.appendChild(cell);
     }
     table.appendChild(tr);
   }
+  return table;
+}
+
+export function insertTableAtCaret(rows = 3, cols = 3) {
+  const rowCount = Math.max(1, Number.parseInt(rows, 10) || 3);
+  const colCount = Math.max(1, Number.parseInt(cols, 10) || 3);
+  if (window.NodevisionState?.currentMode === 'IoTFirmwareEditing') {
+    const owner=window.NodevisionIoTContext, root=owner?.canInsert && owner.isActive?.() ? owner.getHtmlEditorRoot?.() : null;
+    if (!root?.__nvEmbeddedHtmlAdapter) return false;
+    if (rowCount > 50 || colCount > 50) { alert('Use at most 50 rows and 50 columns.'); return false; }
+    return root.__nvEmbeddedHtmlAdapter.insertElement(createHtmlTable(root.ownerDocument,rowCount,colCount),'Table');
+  }
+  const wysiwyg = getTableEditorRoot();
+  if (!wysiwyg) { alert("Open an HTML document to insert a table."); return false; }
+  const beforeHtml = readEditorHtml(wysiwyg);
+  const table = createHtmlTable(document,rowCount,colCount);
   const sel = window.getSelection?.();
   const range = sel?.rangeCount ? sel.getRangeAt(0) : null;
   if (range && wysiwyg.contains(range.commonAncestorContainer)) {

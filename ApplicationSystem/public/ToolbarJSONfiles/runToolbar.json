@@ -1,4 +1,6 @@
 [
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Generate IoT Firmware…","callbackKey":"iotGenerateFirmware","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
+  {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Simulation Details","callbackKey":"iotSimulationDetails","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"],"conditions":{"activeArduinoLogicEditor":true}},
   {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Run IoT Simulation","callbackKey":"iotRun","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
   {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Pause IoT Simulation","callbackKey":"iotPause","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},
   {"ToolbarCategory":"Terminal","parentHeading":"Run","heading":"Resume IoT Simulation","callbackKey":"iotRun","routeToContext":"NodevisionIoTContext","modes":["IoTFirmwareEditing"]},

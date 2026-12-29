@@ -39,6 +39,8 @@ import {
 } from "/PanelInstances/ViewPanels/FileViewers/MTL/mtlFormat.mjs";
 import { meshBooleanLabel, renderBooleanOperationToTopology } from "./MeshBooleanScad.mjs";
 import { createMeshPrimitive } from "./MeshPrimitives.mjs";
+import { updateObjVertexCoordinates } from "./ObjVertexSource.mjs";
+import { sliceObjEdgeSource } from "./ObjSliceSource.mjs";
 import { createSnapshotHistory } from "/PanelInstances/Common/SnapshotHistory.mjs";
 import { documentRevision, sameDocumentPath, saveDocumentRevision } from "/utils/documentRevision.mjs";
 
@@ -1072,26 +1074,6 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     return true;
   }
 
-  function insertObjIndexBetween(sequence = [], a, b, newIndex, closed = false) {
-    if (!Array.isArray(sequence) || sequence.length < 2) return { sequence, changed: false };
-    const targetKey = a < b ? String(a) + ":" + String(b) : String(b) + ":" + String(a);
-    const next = [];
-    let changed = false;
-    for (let i = 0; i < sequence.length; i += 1) {
-      const current = sequence[i];
-      next.push(current);
-      const hasNext = i < sequence.length - 1 || closed;
-      if (!hasNext) continue;
-      const following = sequence[(i + 1) % sequence.length];
-      const key = current < following ? String(current) + ":" + String(following) : String(following) + ":" + String(current);
-      if (key === targetKey) {
-        next.push(newIndex);
-        changed = true;
-      }
-    }
-    return { sequence: changed ? next : sequence, changed };
-  }
-
   function selectedObjSliceEdge() {
     const selectedVertices = Array.from(selectedVertexIndices).filter((index) => Number.isInteger(index) && objPoint(index));
     if (selectedVertices.length === 2) {
@@ -1107,39 +1089,19 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     const a = objPoint(edge.a);
     const b = objPoint(edge.b);
     if (!a || !b) return false;
-    const newIndex = parsedObj.vertices.length;
     const midpoint = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
-    parsedObj.vertices.push([midpoint.x, midpoint.y, midpoint.z]);
-    let touched = false;
-    parsedObj.parts.forEach((part) => {
-      let partTouched = false;
-      part.faces = part.faces.map((face) => {
-        const result = insertObjIndexBetween(face, edge.a, edge.b, newIndex, true);
-        if (result.changed) partTouched = true;
-        return result.sequence;
-      });
-      part.lines = part.lines.map((line) => {
-        const result = insertObjIndexBetween(line, edge.a, edge.b, newIndex, false);
-        if (result.changed) partTouched = true;
-        return result.sequence;
-      });
-      if (partTouched) {
-        touched = true;
-        part.pointIndices.add(newIndex);
-      }
-    });
-    if (!touched) {
-      parsedObj.vertices.pop();
-      status.textContent = "Select two joined OBJ vertices or hover an edge first.";
+    let result;
+    try {
+      result = sliceObjEdgeSource(currentSourceText, edge.a, edge.b, [midpoint.x, midpoint.y, midpoint.z]);
+    } catch (error) {
+      status.textContent = error.message;
       return false;
     }
-    selectedIds = new Set();
-    selectedEdgeIndex = null;
-    selectedVertexIndices = new Set([newIndex]);
+    const before = { source: currentSourceText, selection: [...selectedVertexIndices] };
     setObjSlicePreviewActive(false);
-    syncObjSourceFromParsed();
-    rebuildObjDisplayFromParsed();
-    status.textContent = "OBJ edge sliced.";
+    setSource(result.source, { frame: false, selectedVertexIndices: [result.vertexIndex], statusText: "OBJ edge sliced." });
+    objHistory.record(before);
+    options.onSourceChange?.(currentSourceText);
     notifyObjToolbarState({ fileIsDirty: true });
     return true;
   }
@@ -1235,6 +1197,13 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     return part;
   }
 
+  function appendObjSourceBlock(lines) {
+    const before = { source: currentSourceText, selection: [...selectedVertexIndices] };
+    currentSourceText += (currentSourceText && !/[\r\n]$/.test(currentSourceText) ? '\n' : '') + lines.join('\n') + '\n';
+    objHistory.record(before);
+    options.onSourceChange?.(currentSourceText);
+  }
+
   function appendObjExtrusion(edge, event = null) {
     if (!parsedObj || !edge) return false;
     const a = objPoint(edge.a);
@@ -1250,14 +1219,14 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     part.faces.push([edge.a, edge.b, b2, a2]);
     [edge.a, edge.b, a2, b2].forEach((index) => part.pointIndices.add(index));
 
-    const block = "\n# Nodevision edge extrusion\n"
-      + "v " + [nextA.x, nextA.y, nextA.z].map(formatObjNumber).join(" ") + "\n"
-      + "v " + [nextB.x, nextB.y, nextB.z].map(formatObjNumber).join(" ") + "\n"
-      + "f " + [edge.a + 1, edge.b + 1, b2 + 1, a2 + 1].join(" ") + "\n";
-    currentSourceText = currentSourceText.trimEnd() + block;
-    options.onSourceChange?.(currentSourceText);
+    appendObjSourceBlock([
+      '# Nodevision edge extrusion', 'o Nodevision_Extrusion',
+      'v ' + [nextA.x, nextA.y, nextA.z].map(formatObjNumber).join(' '),
+      'v ' + [nextB.x, nextB.y, nextB.z].map(formatObjNumber).join(' '),
+      'f ' + [edge.a + 1, edge.b + 1, b2 + 1, a2 + 1].join(' '),
+    ]);
     const center = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
-    setSource(currentSourceText, { selectedEdgeVertices: [a2, b2], statusText: "OBJ edge extruded. Move mouse, click/Enter to confirm." });
+    setSource(currentSourceText, { frame: false, selectedEdgeVertices: [a2, b2], statusText: "OBJ edge extruded. Move mouse, click/Enter to confirm." });
     startObjVertexGrab([a2, b2], event, center, new Map([[a2, a], [b2, b]]));
     return true;
   }
@@ -1287,22 +1256,18 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     part.pointIndices.add(sourceIndex);
     part.pointIndices.add(nextIndex);
 
-    currentSourceText = serializeObjFromParsed(parsedObj);
-    options.onSourceChange?.(currentSourceText);
-    setSource(currentSourceText, { selectedVertexIndices: [nextIndex], statusText: "OBJ vertex extruded. Move mouse, click/Enter to confirm." });
+    appendObjSourceBlock([
+      '# Nodevision vertex extrusion', 'o Nodevision_Extrusion',
+      'v ' + [next.x, next.y, next.z].map(formatObjNumber).join(' '),
+      'l ' + [sourceIndex + 1, nextIndex + 1].join(' '),
+    ]);
+    setSource(currentSourceText, { frame: false, selectedVertexIndices: [nextIndex], statusText: "OBJ vertex extruded. Move mouse, click/Enter to confirm." });
     startObjVertexGrab([nextIndex], event, source, new Map([[nextIndex, source]]));
     return true;
   }
 
   function serializeObjFromParsed(parsed) {
     return serializeObjParsedText(parsed, currentSourceText);
-  }
-
-  function syncObjSourceFromParsed() {
-    const before = { source: currentSourceText, selection: [...selectedVertexIndices] };
-    currentSourceText = serializeObjFromParsed(parsedObj);
-    objHistory.record(before);
-    options.onSourceChange?.(currentSourceText);
   }
 
   function objFaceNormal(face = []) {
@@ -1380,6 +1345,7 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     });
 
     const part = ensureExtrusionPart(parsedObj);
+    const firstNewFace = part.faces.length;
     sourceFaces.forEach((face) => {
       const duplicate = face.map((index) => oldToNew.get(index));
       if (duplicate.every(Number.isInteger)) part.faces.push(duplicate);
@@ -1406,10 +1372,13 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
 
     sourceIndices.forEach((index) => part.pointIndices.add(index));
     Array.from(oldToNew.values()).forEach((index) => part.pointIndices.add(index));
-    currentSourceText = serializeObjFromParsed(parsedObj);
-    options.onSourceChange?.(currentSourceText);
     const newIndices = Array.from(oldToNew.values());
-    setSource(currentSourceText, { selectedVertexIndices: newIndices, statusText: "OBJ face extruded. Move mouse, click/Enter to confirm." });
+    appendObjSourceBlock([
+      '# Nodevision face extrusion', 'o Nodevision_Extrusion',
+      ...newIndices.map(index => 'v ' + parsedObj.vertices[index].map(formatObjNumber).join(' ')),
+      ...part.faces.slice(firstNewFace).map(face => 'f ' + face.map(index => index + 1).join(' ')),
+    ]);
+    setSource(currentSourceText, { frame: false, selectedVertexIndices: newIndices, statusText: "OBJ face extruded. Move mouse, click/Enter to confirm." });
     startObjVertexGrab(newIndices, event, centroid, startOverrides);
     return true;
   }
@@ -1669,20 +1638,21 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     grabState = null;
     controls.enabled = true;
     if (cancel && parsedObj) {
-      snap.entries.forEach((entry) => {
-        parsedObj.vertices[entry.index] = [entry.start.x, entry.start.y, entry.start.z];
-      });
+      // The source may already contain an extrusion offset; the grab's start
+      // overrides are interaction anchors, not necessarily the saved geometry.
+      parsedObj = parseObjText(currentSourceText);
       rebuildObjDisplayFromParsed();
       status.textContent = "OBJ grab canceled.";
       return true;
     }
-    let vertexIndex = 0;
-    currentSourceText = currentSourceText.replace(/^(\s*v\s+)([^\r\n]*)(\r?)$/gm, (line, prefix, rest, cr) => {
-      const point = parsedObj.vertices[vertexIndex++];
-      if (!point) return line;
-      const match = rest.match(/^\S+\s+\S+\s+\S+(.*)$/);
-      return prefix + point.map(formatObjNumber).join(' ') + (match?.[1] || '') + cr;
-    });
+    try {
+      currentSourceText = updateObjVertexCoordinates(currentSourceText, new Map(snap.entries.map(entry => [entry.index, parsedObj.vertices[entry.index]])));
+    } catch (error) {
+      parsedObj = parseObjText(currentSourceText);
+      rebuildObjDisplayFromParsed();
+      status.textContent = error.message;
+      return false;
+    }
     objHistory.record(snap.before);
     options.onSourceChange?.(currentSourceText);
     status.textContent = "OBJ grab confirmed.";
@@ -1800,7 +1770,7 @@ export async function createObjGraphicalPreview(host, sourceText, status, option
     currentSourceText = String(nextSource || "");
     parsedObj = parseObjText(currentSourceText);
     selectedEdgeIndex = null;
-    rebuildObjDisplayFromParsed({ frame: true });
+    rebuildObjDisplayFromParsed({ frame: setOptions.frame !== false });
     if (setOptions.selectedEdgeVertices) selectEdgeByVertices(setOptions.selectedEdgeVertices);
     if (Array.isArray(setOptions.selectedVertexIndices)) {
       selectedEdgeIndex = null;

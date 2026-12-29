@@ -24,6 +24,10 @@ function resolveToolbarContextHandler(item) {
 
 export function runToolbarItemCallback(item) {
   if (!item?.callbackKey) return;
+  if (/^(?:insertBold|insertItalics|insertUnderline|insertStrikethrough|insertImage)$/.test(item.callbackKey) && window.NodevisionState?.currentMode==='IoTFirmwareEditing') {
+    const owner=window.NodevisionIoTContext;
+    if (owner?.canInsert && owner.isActive?.()) { owner.handleToolbarAction(item.callbackKey,item); return; }
+  }
   const contextHandler = resolveToolbarContextHandler(item);
   if (typeof contextHandler === "function") {
     const handled = contextHandler(item.callbackKey, item);
@@ -45,7 +49,7 @@ async function handleToolbarClick(category, key) {
   if(!sessionActionAvailable("toolbar.command"))return;
   // Loading a shared callback is asynchronous. Do not let a menu click in one
   // Arduino document insert into another document activated in the meantime.
-  const formOwner = category.toLowerCase() === 'insert' && key.startsWith('insertForm') && window.NodevisionState?.currentMode === 'IoTFirmwareEditing'
+  const formOwner = category.toLowerCase() === 'insert' && (key.startsWith('insertForm') || /^(?:insertH[1-6]|insertParagraph|insertOrderedList|insertUnorderedList|insertTable|insertLink)$/.test(key)) && window.NodevisionState?.currentMode === 'IoTFirmwareEditing'
     ? window.NodevisionIoTContext : null;
   const callback = await loadCallback(category.toLowerCase(), key);
   if (formOwner && (window.NodevisionIoTContext !== formOwner || !formOwner.isActive?.())) return;

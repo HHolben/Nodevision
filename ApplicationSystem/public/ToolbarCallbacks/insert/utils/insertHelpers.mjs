@@ -35,6 +35,7 @@ export function insertIntoTextarea(el, startTag, endTag) {
  * @param {string} defaultText - text to insert if nothing is selected
  */
 export function insertIntoContentEditable(el, tagName = "h1", defaultText = "Heading") {
+  if (el?.__nvEmbeddedHtmlAdapter) return el.__nvEmbeddedHtmlAdapter.insertBlock(tagName, defaultText);
   if (el.__nvHtmlEditorContext) return insertHtmlBlock(el, tagName, defaultText);
   el.focus();
   const selection = window.getSelection();
@@ -54,6 +55,7 @@ export function insertIntoContentEditable(el, tagName = "h1", defaultText = "Hea
  */
 export function insertBlock(el, tagName = "h1") {
   if (!el) return;
+  if (el.__nvEmbeddedHtmlAdapter) return insertIntoContentEditable(el, tagName);
   if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
     insertIntoTextarea(el, `<${tagName}>`, `</${tagName}>`);
   } else if (el.isContentEditable) {
@@ -65,6 +67,10 @@ export function insertBlock(el, tagName = "h1") {
 
 // Resolve retained HTML tabs by their owning context before considering legacy editors.
 export function resolveHeadingEditor() {
+  if (window.NodevisionState?.currentMode === 'IoTFirmwareEditing') {
+    const owner=window.NodevisionIoTContext;
+    return owner?.canInsert && owner.isActive?.() ? owner.getHtmlEditorRoot?.() : null;
+  }
   const activeHtml = window.__nvActiveHtmlEditorContext?.editorElement;
   const cell = window.activeCell;
   const owner = cell || window.__nvActivePanelElement;

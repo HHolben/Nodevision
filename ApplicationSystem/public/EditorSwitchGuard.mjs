@@ -169,10 +169,7 @@ export function requestNodevisionFileSelection(filePath, options = {}) {
   const graphicalTarget = !selectedIsDirectory && options.switchGraphicalEditor
     ? window.__nvGetGraphicalEditorFileSwitchTarget?.() || null
     : null;
-  guardFileSwitch(nextPath, async ({ allowDirtyHtmlReplacement = false } = {}) => {
-    if (graphicalTarget && !samePath(graphicalTarget.filePath, nextPath)) {
-      await graphicalTarget.switchTo(nextPath, { allowDirtyHtmlReplacement });
-    }
+  const finishSelection = async () => {
     try {
       options.beforeSelected?.(nextPath);
     } catch (err) {
@@ -190,6 +187,21 @@ export function requestNodevisionFileSelection(filePath, options = {}) {
     }
     window.NodevisionState = window.NodevisionState || {};
     await options.onSelected?.(nextPath);
+  };
+  const coordinator = !selectedIsDirectory && options.switchGraphicalEditor && window.__nvArduinoWorkspaceCoordinator;
+  if (coordinator?.canHandle(nextPath)) {
+    void coordinator.switchTo(nextPath).then(switched => switched && finishSelection()).catch(async error => {
+      console.error('Arduino workspace switch failed:',error);
+      const { alertWorkspace } = await import('/ui/modals/WorkspaceDialog.mjs');
+      void alertWorkspace(`Could not switch Arduino workspace: ${error.message || error}`);
+    });
+    return;
+  }
+  guardFileSwitch(nextPath, async ({ allowDirtyHtmlReplacement = false } = {}) => {
+    if (graphicalTarget && !samePath(graphicalTarget.filePath, nextPath)) {
+      await graphicalTarget.switchTo(nextPath, { allowDirtyHtmlReplacement });
+    }
+    await finishSelection();
   }, { graphicalTarget });
 }
 

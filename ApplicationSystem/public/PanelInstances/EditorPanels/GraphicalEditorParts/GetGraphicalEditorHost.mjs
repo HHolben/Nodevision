@@ -75,6 +75,10 @@ function activateGraphicalEditorHostImpl(host, { fromTabContext = false } = {}) 
   const familyTextActivated = editorDiv.__nvFamilyTextContext?.activate();
   editorDiv.__nvFamilyBinaryContext?.activate();
   editorDiv.__nvMeshEditorContext?.activate?.();
+  if (!editorDiv.__nvMeshEditorContext?.properties && window.MeshPropertiesContext) {
+    window.MeshPropertiesContext = null;
+    window.dispatchEvent(new Event('nv-mesh-properties-context-changed'));
+  }
   const pdfActivated = editorDiv.__nvPdfWorkspace?.activate();
   const svgContext = editorDiv.__nvSvgEditorContext || owningCell?.__nvSvgEditorContext || null;
   if (wavApi || midiActivated || pdfActivated || (familyTextActivated && editorDiv.__nvScadEditorContext)) {
@@ -132,6 +136,11 @@ export async function setupPanel(cell, instanceVars = {}) {
   container.className = "nv-graphical-editor-host";
   container.dataset.nvGraphicalEditorRoot = "true";
   if (["arduino-logic", "arduino-web", "arduino-source"].includes(instanceVars.editorMode)) container.dataset.nvArduinoView = instanceVars.editorMode.slice(8);
+  if (instanceVars.editorMode === 'arduino-logic' && instanceVars.__nvLayoutRestore && instanceVars.arduinoViewport) {
+    container.__nvArduinoRestoredViewport = { ...instanceVars.arduinoViewport, filePath:instanceVars.filePath };
+  }
+  if (instanceVars.editorMode === 'arduino-source' && instanceVars.__nvLayoutRestore && instanceVars.arduinoSourceView) container.__nvArduinoRestoredSourceView={...instanceVars.arduinoSourceView,filePath:instanceVars.filePath};
+  if (instanceVars.editorMode === 'arduino-web' && instanceVars.__nvLayoutRestore && instanceVars.arduinoWebView) container.__nvArduinoRestoredWebView={...instanceVars.arduinoWebView,filePath:instanceVars.filePath};
   container.style.width = "100%";
   container.style.height = "100%";
   container.style.display = "flex";
@@ -153,13 +162,13 @@ export async function setupPanel(cell, instanceVars = {}) {
   let openArduinoPage = false;
   if (!instanceVars.editorMode && !instanceVars.__nvLayoutRestore && /(?:\.ino|\.nodevision\.iot\.cpp)$/i.test(initialPath || '')) {
     try {
-      const [{ fetchArrayBuffer }, { hasLegacyArduinoBlocks, recognizeArduinoWebpages }, { readIoTPage }, { recognizeDynamicArduinoPages }] = await Promise.all([
-        import('../GraphicalEditors/FamilyEditorCommon.mjs'), import('../GraphicalEditors/ArduinoWebResources.mjs'), import('../GraphicalEditors/IoTPageSource.mjs'), import('../GraphicalEditors/ArduinoDynamicWebpage.mjs')
+      const [{ fetchArrayBuffer }, { hasLegacyArduinoBlocks, recognizeArduinoWebpages }, { readIoTPage }, { recognizeDynamicArduinoPages }, { getOpenArduinoDocumentSource }] = await Promise.all([
+        import('../GraphicalEditors/FamilyEditorCommon.mjs'), import('../GraphicalEditors/ArduinoWebResources.mjs'), import('../GraphicalEditors/IoTPageSource.mjs'), import('../GraphicalEditors/ArduinoDynamicWebpage.mjs'), import('../GraphicalEditors/ArduinoDocumentSession.mjs')
       ]);
-      const source = new TextDecoder().decode(await fetchArrayBuffer(initialPath));
+      const source = await getOpenArduinoDocumentSource(initialPath) ?? new TextDecoder().decode(await fetchArrayBuffer(initialPath));
       const compound = /\.nodevision\.iot\.(?:ino|cpp)$/i.test(initialPath);
       if (!hasLegacyArduinoBlocks(source)) {
-        openArduinoPage = recognizeArduinoWebpages(source).resources.some(item => item.routes.length) || readIoTPage(source).present || recognizeDynamicArduinoPages(source).length>0;
+        openArduinoPage = recognizeArduinoWebpages(source).resources.length > 0 || readIoTPage(source).present || recognizeDynamicArduinoPages(source).length>0;
         if (openArduinoPage || !compound) {
           container.dataset.nvArduinoView = 'logic';
           const panelCell = cell.closest('.panel-cell');
@@ -174,11 +183,30 @@ export async function setupPanel(cell, instanceVars = {}) {
     host: container
   });
   activateGraphicalEditorHost(container);
-  if (openArduinoPage && container.isConnected) {
+  if (!instanceVars.editorMode && !instanceVars.__nvLayoutRestore && container.dataset.nvArduinoView === 'logic' && container.isConnected) {
+    const origin = cell.closest('.panel-cell');
+    const cells = [...document.querySelectorAll('.panel-cell')];
+    const managerCell = cells.find(panel => panel.__nvPanelTabs?.tabs?.some(tab => (tab.panelType || tab.panelId || tab.id) === 'FileManager') || panel.dataset.id === 'FileManager' || panel.dataset.panelId === 'FileManager');
+    // The menu may have opened the editor as a tab in the File Manager's
+    // cell. Move that existing tab instead of hiding it or duplicating it.
+    if (!managerCell || managerCell === origin) try {
+      const { ensureAdjacentPanelCell } = await import('/panels/workspaceParts/workspaceAdjacentPanel.mjs');
+      const { loadPanelIntoCell } = await import('/panels/workspace.mjs');
+      const split = ensureAdjacentPanelCell({ originCell:origin, panelId:'FileManager', panelClass:'InfoPanel', edge:'left', splitPercent:18, reuseExistingPanel:false, reuseAdjacentSibling:false });
+      if (split?.cell) {
+        const managerTab = origin.__nvPanelTabs?.tabs?.find(tab => (tab.panelType || tab.panelId || tab.id) === 'FileManager');
+        if (managerTab) { const { movePanelTab } = await import('/panels/panelTabs.mjs'); movePanelTab(origin, managerTab.tabId, split.cell); }
+        else { window.activeCell=split.cell; await loadPanelIntoCell('FileManager', { panelClass:'InfoPanel' }); }
+        activateGraphicalEditorHost(container);
+      }
+    } catch (error) { console.error('Unable to open the Arduino file manager:', error); }
+  }
+  const existingArduinoPage = [...document.querySelectorAll('[data-nv-arduino-view="web"]')].some(host => host !== container && host.dataset.nvGraphicalEditorPath === initialPath);
+  if (openArduinoPage && container.isConnected && !existingArduinoPage) {
     try {
       const { ensureAdjacentPanelCell } = await import('/panels/workspaceParts/workspaceAdjacentPanel.mjs');
       const { loadPanelIntoCell } = await import('/panels/workspace.mjs');
-      const split = ensureAdjacentPanelCell({ originCell:cell.closest('.panel-cell'), panelId:'GraphicalEditor', panelClass:'EditorPanel', edge:'right', splitPercent:50, reuseExistingPanel:false, reuseAdjacentSibling:false });
+      const split = ensureAdjacentPanelCell({ originCell:cell.closest('.panel-cell'), panelId:'GraphicalEditor', panelClass:'EditorPanel', edge:'right', splitPercent:51.22, reuseExistingPanel:false, reuseAdjacentSibling:false });
       if (split?.cell) {
         window.activeCell = split.cell;
         await loadPanelIntoCell('GraphicalEditor', { panelClass:'EditorPanel', filePath:initialPath, editorMode:'arduino-web' });
